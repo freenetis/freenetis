@@ -38,7 +38,7 @@ class SessionController extends Controller
             userId: $user->id,
             username: is_string($user->login) ? $user->login : '',
             fullName: $user->fullName(),
-            userType: $user->type,
+            userType: $user->type->value,
             memberId: $user->member_id,
             memberAccountId: $account->of($user->member_id),
             currency: $settings->string('currency'),

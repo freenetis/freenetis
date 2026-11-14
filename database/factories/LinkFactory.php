@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\LinkMedium;
 use App\Models\Link;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,7 +20,7 @@ class LinkFactory extends Factory
     public function definition(): array
     {
         return [
-            'medium' => fake()->numberBetween(1, 1000),
+            'medium' => fake()->randomElement(LinkMedium::cases()),
         ];
     }
 }

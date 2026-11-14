@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\InvoiceDirection;
 use App\Models\Invoice;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -21,7 +22,7 @@ class InvoiceFactory extends Factory
     {
         return [
             'invoice_nr' => fake()->numberBetween(1, 1000),
-            'invoice_type' => fake()->boolean(),
+            'invoice_type' => fake()->randomElement(InvoiceDirection::cases()),
             'var_sym' => fake()->paragraph(),
             'date_inv' => fake()->date(),
             'date_due' => fake()->date(),

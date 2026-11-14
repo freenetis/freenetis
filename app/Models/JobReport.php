@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\JobReportPayment;
+use App\Models\Enums\JobReportState;
 use Database\Factories\JobReportFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -83,11 +85,11 @@ class JobReport extends Model
             'added_by_id' => 'integer',
             'transfer_id' => 'integer',
             'approval_template_id' => 'integer',
-            'state' => 'integer',
+            'state' => JobReportState::class,
             'price_per_hour' => 'decimal:2',
             'price_per_km' => 'decimal:2',
             'concept' => 'boolean',
-            'payment_type' => 'boolean',
+            'payment_type' => JobReportPayment::class,
         ];
     }
 }

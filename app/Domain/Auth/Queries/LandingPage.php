@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Auth\Queries;
 
+use App\Models\Enums\UserKind;
 use App\Models\User;
 use App\Models\UserFavouritePage;
 
@@ -17,9 +18,6 @@ use App\Models\UserFavouritePage;
  */
 final class LandingPage
 {
-    /** `User_Model::USER` — uživatel pod členem, který není jeho hlavní. */
-    private const int ORDINARY_USER = 2;
-
     public function for(User $user): string
     {
         $favourite = UserFavouritePage::query()
@@ -31,7 +29,7 @@ final class LandingPage
             return $favourite;
         }
 
-        return $user->type === self::ORDINARY_USER
+        return $user->type === UserKind::Other
             ? 'users/show/'.$user->id
             : 'members/show/'.$user->member_id;
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\RequestKind;
+use App\Models\Enums\RequestState;
 use Database\Factories\RequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,10 +59,10 @@ class Request extends Model
         return [
             'user_id' => 'integer',
             'approval_template_id' => 'integer',
-            'type' => 'integer',
+            'type' => RequestKind::class,
             'suggest_amount' => 'decimal:2',
             'date' => 'date',
-            'state' => 'integer',
+            'state' => RequestState::class,
             'comments_thread_id' => 'integer',
         ];
     }

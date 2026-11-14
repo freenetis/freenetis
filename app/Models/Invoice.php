@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\InvoiceDirection;
 use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -76,7 +77,7 @@ class Invoice extends Model
             'member_id' => 'integer',
             'sequence_id' => 'integer',
             'invoice_nr' => 'integer',
-            'invoice_type' => 'boolean',
+            'invoice_type' => InvoiceDirection::class,
             'date_inv' => 'date',
             'date_due' => 'date',
             'date_vat' => 'date',

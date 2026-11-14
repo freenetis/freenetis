@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\FileCategoryKind;
 use Database\Factories\FileCategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,7 +55,7 @@ class FileCategory extends Model
     protected function casts(): array
     {
         return [
-            'type' => 'integer',
+            'type' => FileCategoryKind::class,
             'file_category_id' => 'integer',
             'created' => 'datetime',
             'creator_id' => 'integer',

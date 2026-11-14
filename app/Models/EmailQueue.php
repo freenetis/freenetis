@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\EmailState;
 use Database\Factories\EmailQueueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,7 +63,7 @@ class EmailQueue extends Model
     {
         return [
             'prev_email_queue_id' => 'integer',
-            'state' => 'integer',
+            'state' => EmailState::class,
             'access_time' => 'datetime',
             'create_date' => 'datetime',
         ];

@@ -13,3 +13,8 @@ parameters:
         - tests
 
     checkMissingCallableSignature: true
+
+    # Modely nesou casty metodou `casts()`, ne vlastností `$casts`; bez tohoto
+    # přepínače bere Larastan typ sloupce z migrace, takže výčet v castu
+    # nevidí a porovnání s ním hlásí jako vždy nepravdivé.
+    parseModelCastsMethod: true

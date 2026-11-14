@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\TransferKind;
 use Database\Factories\TransferFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -93,7 +94,7 @@ class Transfer extends Model
             'previous_transfer_id' => 'integer',
             'member_id' => 'integer',
             'user_id' => 'integer',
-            'type' => 'integer',
+            'type' => TransferKind::class,
             'datetime' => 'datetime',
             'creation_datetime' => 'datetime',
             'amount' => 'decimal:2',

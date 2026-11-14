@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\SelfCancel;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -45,7 +46,7 @@ class Message extends Model
     {
         return [
             'type' => 'integer',
-            'self_cancel' => 'boolean',
+            'self_cancel' => SelfCancel::class,
             'ignore_whitelist' => 'boolean',
         ];
     }

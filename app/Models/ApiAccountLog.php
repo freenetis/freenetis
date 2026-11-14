@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\ApiRequestKind;
 use Database\Factories\ApiAccountLogFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,7 +42,7 @@ class ApiAccountLog extends Model
     {
         return [
             'api_account_id' => 'integer',
-            'type' => 'integer',
+            'type' => ApiRequestKind::class,
             'date' => 'datetime',
             'responsible_user_id' => 'integer',
         ];

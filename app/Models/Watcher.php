@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\WatchedKind;
+use App\Models\Enums\WatcherSubject;
 use Database\Factories\WatcherFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -27,8 +29,8 @@ class Watcher extends Model
     {
         return [
             'aro_id' => 'integer',
-            'aro_type' => 'integer',
-            'type' => 'integer',
+            'aro_type' => WatcherSubject::class,
+            'type' => WatchedKind::class,
             'fk_id' => 'integer',
         ];
     }

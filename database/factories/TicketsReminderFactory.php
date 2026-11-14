@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\ReminderState;
 use App\Models\Ticket;
 use App\Models\TicketsReminder;
 use App\Models\User;
@@ -23,7 +24,7 @@ class TicketsReminderFactory extends Factory
         return [
             'ticket_id' => Ticket::factory(),
             'user_id' => User::factory(),
-            'state' => fake()->numberBetween(1, 1000),
+            'state' => fake()->randomElement(ReminderState::cases()),
         ];
     }
 }

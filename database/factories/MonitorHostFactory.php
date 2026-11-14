@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Device;
+use App\Models\Enums\MonitorState;
 use App\Models\MonitorHost;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -21,7 +22,7 @@ class MonitorHostFactory extends Factory
     {
         return [
             'device_id' => Device::factory(),
-            'state' => fake()->numberBetween(1, 1000),
+            'state' => fake()->randomElement(MonitorState::cases()),
             'state_changed' => fake()->boolean(),
         ];
     }

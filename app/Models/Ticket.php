@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\TicketState;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -117,7 +118,7 @@ class Ticket extends Model
             'address_point_id' => 'integer',
             'email_queue_id' => 'integer',
             'type' => 'integer',
-            'state' => 'integer',
+            'state' => TicketState::class,
             'priority' => 'integer',
             'planned_date_start' => 'date',
             'planned_date_end' => 'date',

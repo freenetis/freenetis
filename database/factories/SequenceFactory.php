@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\SequenceKind;
 use App\Models\Sequence;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -22,7 +23,7 @@ class SequenceFactory extends Factory
         return [
             'name' => Str::limit(fake()->sentence(), 100, ''),
             'prefix' => Str::limit(fake()->sentence(), 20, ''),
-            'type' => fake()->numberBetween(1, 1000),
+            'type' => fake()->randomElement(SequenceKind::cases()),
         ];
     }
 }

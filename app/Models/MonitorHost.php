@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\MonitorState;
 use Database\Factories\MonitorHostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,7 +37,7 @@ class MonitorHost extends Model
     {
         return [
             'device_id' => 'integer',
-            'state' => 'integer',
+            'state' => MonitorState::class,
             'state_changed' => 'boolean',
             'state_changed_date' => 'datetime',
             'last_attempt_date' => 'datetime',

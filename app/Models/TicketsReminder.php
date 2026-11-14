@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\ReminderState;
 use Database\Factories\TicketsReminderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,7 +50,7 @@ class TicketsReminder extends Model
             'minutes' => 'integer',
             'hours' => 'integer',
             'days' => 'integer',
-            'state' => 'integer',
+            'state' => ReminderState::class,
             'self_created' => 'boolean',
             'create_date' => 'datetime',
             'update_date' => 'datetime',

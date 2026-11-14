@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\LogAction;
 use Database\Factories\LogFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,7 +38,7 @@ class Log extends Model
         return [
             'values' => 'array',
             'time' => 'datetime',
-            'action' => 'integer',
+            'action' => LogAction::class,
             'object_id' => 'integer',
             'user_id' => 'integer',
         ];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\LinkMedium;
 use Database\Factories\LinkFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -41,7 +42,7 @@ class Link extends Model
     protected function casts(): array
     {
         return [
-            'medium' => 'integer',
+            'medium' => LinkMedium::class,
             'bitrate' => 'integer',
             'duplex' => 'boolean',
             'wireless_norm' => 'integer',

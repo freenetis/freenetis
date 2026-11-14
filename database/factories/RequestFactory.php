@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\RequestKind;
+use App\Models\Enums\RequestState;
 use App\Models\Request;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -20,10 +22,11 @@ class RequestFactory extends Factory
     public function definition(): array
     {
         return [
+            'type' => fake()->randomElement(RequestKind::cases()),
             'user_id' => User::factory(),
             'suggest_amount' => fake()->randomFloat(2, 0, 10000),
             'date' => fake()->date(),
-            'state' => fake()->numberBetween(1, 1000),
+            'state' => fake()->randomElement(RequestState::cases()),
         ];
     }
 }

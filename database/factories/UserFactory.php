@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -23,7 +24,10 @@ class UserFactory extends Factory
         return [
             'member_id' => Member::factory(),
             'password_is_onetime' => fake()->boolean(),
-            'type' => fake()->numberBetween(1, 1000),
+            // Pevně, ne náhodně: na typu uživatele závisí, kam ho přihlášení
+            // pošle (`App\Domain\Auth\Queries\LandingPage`), takže náhodná
+            // hodnota by udělala z každého takového testu losování.
+            'type' => UserKind::MainUser,
             'application_password' => Str::limit(fake()->sentence(), 50, ''),
             'settings' => [],
         ];

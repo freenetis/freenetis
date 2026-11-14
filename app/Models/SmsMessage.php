@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\SmsDirection;
 use Database\Factories\SmsMessageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,7 +59,7 @@ class SmsMessage extends Model
             'stamp' => 'datetime',
             'send_date' => 'datetime',
             'driver' => 'integer',
-            'type' => 'boolean',
+            'type' => SmsDirection::class,
             'state' => 'integer',
         ];
     }

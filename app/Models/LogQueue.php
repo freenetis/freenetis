@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\LogQueueSeverity;
+use App\Models\Enums\LogQueueState;
 use Database\Factories\LogQueueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,8 +45,8 @@ class LogQueue extends Model
     protected function casts(): array
     {
         return [
-            'type' => 'integer',
-            'state' => 'integer',
+            'type' => LogQueueSeverity::class,
+            'state' => LogQueueState::class,
             'created_at' => 'datetime',
             'closed_by_user_id' => 'integer',
             'closed_at' => 'datetime',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\ConnectionRequestState;
 use Database\Factories\ConnectionRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -88,7 +89,7 @@ class ConnectionRequest extends Model
             'member_id' => 'integer',
             'added_user_id' => 'integer',
             'decided_user_id' => 'integer',
-            'state' => 'integer',
+            'state' => ConnectionRequestState::class,
             'created_at' => 'datetime',
             'decided_at' => 'datetime',
             'subnet_id' => 'integer',

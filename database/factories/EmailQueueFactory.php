@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\EmailQueue;
+use App\Models\Enums\EmailState;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -24,7 +25,7 @@ class EmailQueueFactory extends Factory
             'to' => Str::limit(fake()->sentence(), 255, ''),
             'subject' => Str::limit(fake()->sentence(), 255, ''),
             'body' => fake()->paragraph(),
-            'state' => fake()->numberBetween(1, 1000),
+            'state' => fake()->randomElement(EmailState::cases()),
             'hash' => Str::limit(fake()->sentence(), 50, ''),
         ];
     }

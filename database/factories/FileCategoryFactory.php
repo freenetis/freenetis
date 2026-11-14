@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\FileCategoryKind;
 use App\Models\FileCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -21,7 +22,7 @@ class FileCategoryFactory extends Factory
     {
         return [
             'name' => Str::limit(fake()->sentence(), 255, ''),
-            'type' => fake()->numberBetween(1, 1000),
+            'type' => fake()->randomElement(FileCategoryKind::cases()),
         ];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\BankAccountKind;
 use Database\Factories\BankAccountFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,7 +71,7 @@ class BankAccount extends Model
     {
         return [
             'member_id' => 'integer',
-            'type' => 'integer',
+            'type' => BankAccountKind::class,
             'settings' => 'array',
         ];
     }

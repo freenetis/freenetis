@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\UserKind;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -368,7 +369,7 @@ class User extends Authenticatable
             'member_id' => 'integer',
             'birthday' => 'date',
             'password_is_onetime' => 'boolean',
-            'type' => 'integer',
+            'type' => UserKind::class,
             'settings' => 'array',
         ];
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\DeviceLinkTarget;
 use Database\Factories\DeviceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -88,7 +89,7 @@ class Device extends Model
 
     /**
      * Jen řádky typu „zařízení" — u typu 2 nese `device_id` id šablony
-     * (`DeviceActiveLink::TYPE_TEMPLATE`).
+     * (`DeviceLinkTarget::Template`).
      *
      * @return BelongsToMany<DeviceActiveLink, $this>
      */
@@ -96,7 +97,7 @@ class Device extends Model
     {
         return $this->belongsToMany(DeviceActiveLink::class, 'device_active_links_map')
             ->withPivot('type')
-            ->wherePivot('type', DeviceActiveLink::TYPE_DEVICE);
+            ->wherePivot('type', DeviceLinkTarget::Device);
     }
 
     /** @return array<string, string> */

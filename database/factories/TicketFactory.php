@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\TicketState;
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -24,7 +25,7 @@ class TicketFactory extends Factory
             'name' => Str::limit(fake()->sentence(), 100, ''),
             'email' => Str::limit(fake()->sentence(), 100, ''),
             'comment' => fake()->paragraph(),
-            'state' => fake()->numberBetween(1, 1000),
+            'state' => fake()->randomElement(TicketState::cases()),
             'priority' => fake()->numberBetween(1, 1000),
         ];
     }

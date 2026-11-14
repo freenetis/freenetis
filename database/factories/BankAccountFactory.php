@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\BankAccount;
+use App\Models\Enums\BankAccountKind;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -20,6 +21,7 @@ class BankAccountFactory extends Factory
     public function definition(): array
     {
         return [
+            'type' => fake()->randomElement(BankAccountKind::cases()),
             'name' => Str::limit(fake()->sentence(), 254, ''),
         ];
     }

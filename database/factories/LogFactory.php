@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\LogAction;
 use App\Models\Log;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,6 +22,7 @@ class LogFactory extends Factory
     public function definition(): array
     {
         return [
+            'action' => fake()->randomElement(LogAction::cases()),
             'table_name' => Str::limit(fake()->sentence(), 255, ''),
             'object_id' => fake()->numberBetween(1, 1000),
             'user_id' => User::factory(),

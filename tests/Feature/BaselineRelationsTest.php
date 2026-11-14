@@ -10,6 +10,7 @@ use App\Models\ConnectionRequest;
 use App\Models\Contact;
 use App\Models\Device;
 use App\Models\DeviceActiveLink;
+use App\Models\Enums\DeviceLinkTarget;
 use App\Models\File;
 use App\Models\Iface;
 use App\Models\IfacesRelationship;
@@ -482,12 +483,12 @@ it('keeps the rows that mean a template out of a link\'s devices', function (): 
         [
             'device_active_link_id' => $link->id,
             'device_id' => $device->id,
-            'type' => DeviceActiveLink::TYPE_DEVICE,
+            'type' => DeviceLinkTarget::Device->value,
         ],
         [
             'device_active_link_id' => $link->id,
             'device_id' => $device->id,
-            'type' => DeviceActiveLink::TYPE_TEMPLATE,
+            'type' => DeviceLinkTarget::Template->value,
         ],
     ]);
 

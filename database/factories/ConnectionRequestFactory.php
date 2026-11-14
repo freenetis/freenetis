@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\ConnectionRequest;
+use App\Models\Enums\ConnectionRequestState;
 use App\Models\Member;
 use App\Models\Subnet;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,6 +22,7 @@ class ConnectionRequestFactory extends Factory
     public function definition(): array
     {
         return [
+            'state' => fake()->randomElement(ConnectionRequestState::cases()),
             'member_id' => Member::factory(),
             'ip_address' => fake()->ipv4(),
             'subnet_id' => Subnet::factory(),

@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\ApiAccount;
 use App\Models\ApiAccountLog;
+use App\Models\Enums\ApiRequestKind;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,7 @@ class ApiAccountLogFactory extends Factory
     {
         return [
             'api_account_id' => ApiAccount::factory(),
-            'type' => fake()->numberBetween(1, 1000),
+            'type' => fake()->randomElement(ApiRequestKind::cases()),
         ];
     }
 }

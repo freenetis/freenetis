@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\SequenceKind;
 use Database\Factories\SequenceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,7 +51,7 @@ class Sequence extends Model
             'starting_value' => 'integer',
             'num_length' => 'integer',
             'active' => 'boolean',
-            'type' => 'integer',
+            'type' => SequenceKind::class,
         ];
     }
 }

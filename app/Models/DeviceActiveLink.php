@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\DeviceLinkTarget;
 use Database\Factories\DeviceActiveLinkFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,16 +13,6 @@ class DeviceActiveLink extends Model
 {
     /** @use HasFactory<DeviceActiveLinkFactory> */
     use HasFactory;
-
-    /**
-     * `device_active_links_map.type` rozhoduje, na co `device_id` míří:
-     * na zařízení, nebo na šablonu. Stará verze podle toho mění join
-     * (`models/device_active_link.php:203`) a tytéž konstanty používá
-     * při každém zápisu i mazání.
-     */
-    public const int TYPE_DEVICE = 1;
-
-    public const int TYPE_TEMPLATE = 2;
 
     protected $table = 'device_active_links';
 
@@ -46,7 +37,7 @@ class DeviceActiveLink extends Model
     {
         return $this->belongsToMany(Device::class, 'device_active_links_map')
             ->withPivot('type')
-            ->wherePivot('type', self::TYPE_DEVICE);
+            ->wherePivot('type', DeviceLinkTarget::Device);
     }
 
     /** @return array<string, string> */

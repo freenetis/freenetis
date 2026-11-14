@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\SmsDirection;
 use App\Models\SmsMessage;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -26,7 +27,7 @@ class SmsMessageFactory extends Factory
             'sender' => Str::limit(fake()->sentence(), 14, ''),
             'receiver' => Str::limit(fake()->sentence(), 14, ''),
             'driver' => fake()->numberBetween(1, 1000),
-            'type' => fake()->boolean(),
+            'type' => fake()->randomElement(SmsDirection::cases()),
             'state' => fake()->numberBetween(1, 1000),
         ];
     }

@@ -46,24 +46,23 @@ class SchemaEqualityTest extends TestCase
 
         $this->setUpLegacyDatabase();
         $this->legacySchemaVersion();
-        $this->resolutions = (string) tempnam(sys_get_temp_dir(), 'resolutions');
+        $this->resolutions = $this->scratchResolutions();
         $this->source = sys_get_temp_dir().'/freenetis-upload-'.bin2hex(random_bytes(6));
-        file_put_contents($this->resolutions, (string) json_encode(['resolutions' => []]));
-        config(['freenetis.legacy_protocol' => $this->resolutions.'.protocol.json']);
+        $this->write($this->resolutions, (string) json_encode(['resolutions' => []]));
         Storage::fake('files');
         $this->seed(PermissionSeeder::class);
     }
 
     public function test_the_conversion_leaves_the_schema_the_migrations_built(): void
     {
+        $migrated = SchemaFingerprint::take();
         $this->legacyInstallation();
         $this->files()->assertSuccessful();
-        $migrated = SchemaFingerprint::take();
 
         $this->import()->assertSuccessful();
 
-        $this->assertSame([], SchemaFingerprint::difference($migrated, SchemaFingerprint::take()));
         $this->assertConverted();
+        $this->assertSame([], SchemaFingerprint::difference($migrated, SchemaFingerprint::take()));
     }
 
     /**
@@ -75,22 +74,29 @@ class SchemaEqualityTest extends TestCase
      */
     public function test_an_interrupted_run_does_not_leave_its_log_in_the_schema(): void
     {
+        $migrated = SchemaFingerprint::take();
         $this->legacyInstallation();
         $this->files()->assertSuccessful();
-        $migrated = SchemaFingerprint::take();
         app(ImportLog::class)->start(Resolutions::load($this->resolutions)->fingerprint());
 
         $this->import()->assertSuccessful();
 
-        $this->assertSame([], SchemaFingerprint::difference($migrated, SchemaFingerprint::take()));
         $this->assertConverted();
+        $this->assertSame([], SchemaFingerprint::difference($migrated, SchemaFingerprint::take()));
     }
 
-    /** Bez tohohle by shodu schématu dokázal i import, který neudělal nic. */
+    /**
+     * Bez tohohle by shodu schématu dokázal i import, který neudělal nic.
+     *
+     * Náhled se ptá na směr, ne na počet: před otočením ukazuje original
+     * (1) na náhled (2), po něm náhled na original — počet vyplněných
+     * odkazů je v obou případech jeden.
+     */
     private function assertConverted(): void
     {
         $this->assertSame(2, DB::table('files')->count());
-        $this->assertSame(1, DB::table('files')->whereNotNull('file_id')->count());
+        $this->assertEquals(1, DB::table('files')->where('id', 2)->value('file_id'));
+        $this->assertNull(DB::table('files')->where('id', 1)->value('file_id'));
         $this->assertSame(['all', 'engineers'], DB::table('roles')->orderBy('id')->pluck('name')->all());
     }
 
@@ -159,13 +165,16 @@ class SchemaEqualityTest extends TestCase
 
     private function onDisk(string $path, string $content): void
     {
-        $file = $this->source.'/'.$path;
+        $this->write($this->source.'/'.$path, $content);
+    }
 
-        if (! is_dir(dirname($file))) {
-            mkdir(dirname($file), 0o777, true);
+    private function write(string $path, string $content): void
+    {
+        if (! is_dir(dirname($path))) {
+            mkdir(dirname($path), 0o777, true);
         }
 
-        file_put_contents($file, $content);
+        file_put_contents($path, $content);
     }
 
     /** Bez přenosu souborů import `files` odmítne: neví, kde jejich obsah leží. */

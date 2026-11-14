@@ -110,6 +110,23 @@ class ThumbnailLinksTest extends TestCase
         );
     }
 
+    /**
+     * Krok si pro dvojice zakládá tabulku a po sobě ji zahodí.
+     *
+     * Leží v `pg_temp`, takže do schématu převedené databáze nepatří a
+     * `SchemaEqualityTest` ji nevidí — zůstat po ní ale nemá: zbytek
+     * importu běží v témže spojení a druhý běh kroku by na ni narazil.
+     */
+    public function test_the_step_leaves_no_table_of_its_own_behind(): void
+    {
+        $this->file(2);
+        $this->file(1, thumbnail: 2);
+
+        ThumbnailLinks::run();
+
+        $this->assertNull(DB::scalar("SELECT to_regclass('legacy_thumbnail_pairs')::text"));
+    }
+
     private function file(int $id, ?int $thumbnail = null): void
     {
         DB::table('files')->insert([

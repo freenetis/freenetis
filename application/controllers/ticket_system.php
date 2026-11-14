@@ -1220,7 +1220,306 @@ class Ticket_system_Controller extends Controller
 		$view->content->filter_form = $filter_form;
 		$view->content->events = json_encode($events);
 		$view->content->new_events = $new_events;
+
+		// The new frontend draws the calendar itself, so it needs the events with
+		// the page. The legacy view reads none of this - it loads
+		// json/calendar_tickets over AJAX - and behind the accept check its
+		// answer costs exactly what it cost before.
+		if (Request::accepts_json())
+		{
+			$view->content->calendar_events = $this->calendar_events($ticket_model, $can_edit);
+			$view->content->calendar_technicians = $technicians;
+			$view->content->calendar_user_id = $this->user_id ? (int) $this->user_id : NULL;
+			$view->content->calendar_can_edit = $can_edit;
+		}
+
 		$view->render(TRUE);
+	}
+
+	/**
+	 * The window the calendar is asking about, as timestamps.
+	 *
+	 * The frontend sends the bounds of the grid it draws, which for a month
+	 * reaches into the neighbouring months; without them this answers for the
+	 * current month rather than for the whole table.
+	 *
+	 * @return array
+	 */
+	private function calendar_window()
+	{
+		$from = strtotime((string) $this->input->get('from'));
+		$to = strtotime((string) $this->input->get('to'));
+
+		if (!$from)
+		{
+			$from = strtotime('first day of this month 00:00:00');
+		}
+
+		if (!$to || $to < $from)
+		{
+			$to = strtotime('last day of ' . date('Y-m', $from) . ' 23:59:59');
+		}
+
+		return array($from, $to);
+	}
+
+	/**
+	 * A comma separated list of ids, as numbers and nothing else.
+	 *
+	 * get_tickets_in_interval() puts these straight into an IN (...) instead of
+	 * binding them, so what reaches it must already be integers.
+	 *
+	 * @param string $value
+	 * @return string|null
+	 */
+	private static function calendar_id_list($value)
+	{
+		$ids = array();
+
+		foreach (explode(',', (string) $value) as $id)
+		{
+			$id = trim($id);
+
+			if ($id !== '' && ctype_digit($id))
+			{
+				$ids[] = (int) $id;
+			}
+		}
+
+		return count($ids) ? implode(',', $ids) : NULL;
+	}
+
+	/**
+	 * The calendar's events in the window asked about, for the new frontend.
+	 *
+	 * An appointment is the only thing with a place in the calendar for now: a
+	 * ticket carries four different dates and no single deadline, and the
+	 * planned window is a span of whole days rather than a meeting. A ticket
+	 * with neither an agreed nor a done date has no hour to be drawn at.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private function calendar_events($ticket_model, $can_edit)
+	{
+		list($from, $to) = $this->calendar_window();
+
+		$tickets = $ticket_model->get_tickets_in_interval(
+				$from, $to, NULL,
+				self::calendar_id_list($this->input->get('technicians')),
+				self::calendar_id_list($this->input->get('types'))
+		)->as_array();
+
+		$ticket_ids = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$ticket_ids[] = $ticket->id;
+		}
+
+		$assigned = $ticket_model->get_assigned_users_of($ticket_ids);
+
+		$events = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$starts_at = $ticket->agreed_date ? $ticket->agreed_date : $ticket->done_date;
+			$at = $starts_at ? strtotime($starts_at) : FALSE;
+
+			// get_tickets_in_interval() also matches a ticket whose planned
+			// span merely covers the window, which says nothing about where the
+			// appointment itself falls - so the query is a coarse prefilter and
+			// the hour actually drawn has to be inside the window asked about.
+			if (!$at || $at < $from || $at > $to)
+			{
+				continue;
+			}
+
+			$events[] = array
+			(
+				'id' => (int) $ticket->id,
+				'title' => $ticket->title,
+				'contact_name' => $ticket->name,
+				'phone' => $ticket->phone,
+				'starts_at' => $starts_at,
+				'duration' => $ticket->duration,
+				'agreed_date' => $ticket->agreed_date,
+				'done_date' => $ticket->done_date,
+				'planned_date_start' => $ticket->planned_date_start,
+				'planned_date_end' => $ticket->planned_date_end,
+				'state_id' => (int) $ticket->state,
+				'state' => Ticket_Model::get_ticket_state($ticket->state),
+				'priority_id' => (int) $ticket->priority,
+				'priority' => Ticket_Model::get_ticket_priority($ticket->priority),
+				'type_id' => (int) $ticket->type,
+				'type' => Ticket_Model::get_ticket_type($ticket->type),
+				'member_id' => $ticket->member_id ? (int) $ticket->member_id : NULL,
+				'assigned_users' => isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
+				'can_edit' => (bool) $can_edit
+			);
+		}
+
+		return $events;
+	}
+
+	/**
+	 * Answers the new frontend's calendar and stops.
+	 *
+	 * @param array $data
+	 * @param integer $status
+	 */
+	private static function calendar_answer($data, $status = 200)
+	{
+		if ($status != 200)
+		{
+			header('HTTP/1.1 ' . $status);
+		}
+
+		header('Content-type: application/json');
+
+		die(json_encode(array
+		(
+			'_global' => array
+			(
+				'uri' => url_lang::base() . 'ticket_system/show_calendar',
+				'status_messages' => class_exists('status') ? status::consume_memory() : array()
+			),
+			'data' => $data
+		)));
+	}
+
+	/**
+	 * Moves a ticket to another time, for the new frontend's calendar.
+	 *
+	 * The legacy calendar posts json/change_ticket_state, which writes back every
+	 * field of the event it was handed and checks no right at all. This changes
+	 * the dates and nothing else, behind the same right as any other edit of a
+	 * ticket, and leaves that endpoint untouched for the legacy page.
+	 *
+	 * Which dates may move is the caller's business: an appointment moves
+	 * agreed_date, a planned span moves both of its days. The change is recorded
+	 * the way every other edit of a ticket is, or it would be the one change to
+	 * a ticket that its history does not remember.
+	 *
+	 * @param integer $ticket_id
+	 */
+	public function calendar_move($ticket_id = NULL)
+	{
+		if (!$this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		if (!isset($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) != 'POST')
+		{
+			Controller::error(PAGE);
+		}
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if (!$ticket->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$agreed = (string) $this->input->post('agreed_date');
+		$planned_from = (string) $this->input->post('planned_date_start');
+		$planned_to = (string) $this->input->post('planned_date_end');
+		$duration = (string) $this->input->post('duration');
+		$moved = FALSE;
+
+		if (trim($agreed) !== '')
+		{
+			$at = strtotime($agreed);
+
+			if (!$at)
+			{
+				self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
+			}
+
+			$ticket->agreed_date = date('Y-m-d H:i:s', $at);
+			$moved = TRUE;
+		}
+
+		if (trim($planned_from) !== '' || trim($planned_to) !== '')
+		{
+			$start = strtotime($planned_from);
+			$end = strtotime($planned_to);
+
+			if (!$start || !$end || $end < $start)
+			{
+				self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
+			}
+
+			$ticket->planned_date_start = date('Y-m-d', $start);
+			$ticket->planned_date_end = date('Y-m-d', $end);
+			$moved = TRUE;
+		}
+
+		if (trim($duration) !== '')
+		{
+			$parts = explode(':', $duration);
+
+			if (count($parts) != 2 || !ctype_digit(trim($parts[0])) || !ctype_digit(trim($parts[1])))
+			{
+				self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
+			}
+
+			$ticket->duration = sprintf('%02d:%02d', (int) $parts[0], (int) $parts[1]);
+		}
+
+		if (!$moved)
+		{
+			self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
+		}
+
+		// Collected before the save, which is the only moment the old values are
+		// still there to be collected.
+		$changes = $ticket->get_ticket_changes();
+
+		try
+		{
+			$ticket->save_throwable();
+		}
+		catch (Exception $e)
+		{
+			Log::add_exception($e);
+
+			self::calendar_answer(array
+			(
+				'success' => FALSE,
+				'error' => __('Error - cannot update ticket time')
+			), 500);
+		}
+
+		if (count($changes))
+		{
+			$change = new Tickets_change_Model();
+			$change->ticket_id = $ticket->id;
+			$change->user_id = $this->session->get('user_id');
+			$change->save_throwable();
+
+			foreach ($changes as $attribute => $values)
+			{
+				$detail = new Tickets_changes_detail_Model();
+				$detail->tickets_change_id = $change->id;
+				$detail->attribute = $attribute;
+				$detail->old_value = $values['old'];
+				$detail->new_value = $values['new'];
+				$detail->save_throwable();
+			}
+		}
+
+		self::calendar_answer(array
+		(
+			'success' => TRUE,
+			'id' => (int) $ticket->id,
+			'agreed_date' => $ticket->agreed_date,
+			'planned_date_start' => $ticket->planned_date_start,
+			'planned_date_end' => $ticket->planned_date_end,
+			'duration' => $ticket->duration
+		));
 	}
 	
 	

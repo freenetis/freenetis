@@ -983,6 +983,48 @@ class Ticket_Model extends ORM
 				WHERE ticket_id = ?
 				', array($ticket_id));
 	}
+
+	/**
+	 * Gets the technicians assigned to each of several tickets, in one query.
+	 *
+	 * get_assigned_users() answers for one ticket, which a calendar month would
+	 * ask a few hundred times over.
+	 *
+	 * @param array $ticket_ids
+	 * @return array ticket id => array of array('id' => , 'name' => )
+	 */
+	public function get_assigned_users_of($ticket_ids)
+	{
+		$ticket_ids = array_values(array_unique(array_map('intval', (array) $ticket_ids)));
+
+		if (!count($ticket_ids))
+		{
+			return array();
+		}
+
+		$placeholders = implode(',', array_fill(0, count($ticket_ids), '?'));
+
+		$rows = $this->db->query('
+				SELECT tu.ticket_id, tu.user_id, CONCAT(u.name, " ", u.surname) AS name
+				FROM tickets_users tu
+				JOIN users u ON u.id = tu.user_id
+				WHERE tu.ticket_id IN (' . $placeholders . ')
+				ORDER BY u.surname, u.name
+				', $ticket_ids);
+
+		$assigned = array();
+
+		foreach ($rows as $row)
+		{
+			$assigned[$row->ticket_id][] = array
+			(
+				'id' => (int) $row->user_id,
+				'name' => $row->name
+			);
+		}
+
+		return $assigned;
+	}
 	
 	/**
 	 * Returns all enum attributes

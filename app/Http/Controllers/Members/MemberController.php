@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Members;
 
-use App\Domain\Members\Queries\MemberDetail;
-use App\Domain\Members\Queries\MemberSectionRows;
 use App\Domain\Members\Queries\MembersOverview;
 use App\Http\Controllers\Controller;
 use App\Models\Member;
@@ -80,88 +78,6 @@ class MemberController extends Controller
             'breadcrumbs' => Breadcrumbs::start()->text(__('members.members')),
             'table' => $grid->wrapped(),
         ]);
-    }
-
-    /**
-     * Detail člena — `Members_Controller::show`, 986 řádků v jedné metodě.
-     *
-     * Pět výpisů, které na detailu visí, má každý **svou adresu**
-     * (`MemberSectionController`). Posílají se zatím i tady, protože
-     * frontendová stránka `members/show/[id]` čeká jeden payload se vším;
-     * DoD fáze je splněná, až si je začne načítat sama (plán, F4.3).
-     */
-    public function show(
-        Request $request,
-        Member $member,
-        MemberPage $page,
-        MemberSections $sections,
-        MemberSectionRows $rows,
-        MemberDetail $detail,
-    ): UiView {
-        $viewer = $this->userOf($request);
-        $owner = $detail->mainUser($member);
-
-        return UiView::make('members/show', [
-            ...$page->of($viewer, $member, App::getLocale(), $owner),
-            ...$this->embeddedSections($request, $viewer, $member, $owner, $sections, $rows),
-            'breadcrumbs' => Breadcrumbs::start()
-                ->link(__('members.members'), 'members/show_all', $viewer->can('viewAny', Member::class))
-                ->text((string) $member->name),
-        ]);
-    }
-
-    /**
-     * Výpisy vložené do detailu — totéž, co pošlou jejich vlastní adresy.
-     *
-     * @return array<string, mixed>
-     */
-    private function embeddedSections(
-        Request $request,
-        User $viewer,
-        Member $member,
-        ?User $owner,
-        MemberSections $sections,
-        MemberSectionRows $rows,
-    ): array {
-        return [
-            'ticket_grid' => $sections->showsTickets($viewer)
-                ? $sections->tickets($viewer, $member)->rows($rows->tickets($member, App::getLocale())->get())->wrapped()
-                : '',
-            'users_grid' => $sections->users($viewer, $member)->rows($rows->users($member)->get())->wrapped(),
-            'contacts_grid' => $sections->contacts($viewer, $member, $owner)
-                ->rows($rows->contacts($owner, App::getLocale())->get())->wrapped(),
-            'membership_interrupts_grid' => $sections->showsInterrupts()
-                ? $sections->interrupts($viewer, $member)->rows($rows->interrupts($member)->get())->wrapped()
-                : '',
-            'redir_grid' => $sections->showsRedirections()
-                ? $this->redirections($request, $viewer, $member, $sections, $rows)->wrapped()
-                : '',
-        ];
-    }
-
-    /**
-     * Výpis přesměrování je ten jediný z pěti, který stránkuje.
-     *
-     * Bez načtení stavu by nesl všechny adresy člena najednou — u spolku
-     * samotného jich je v kopii produkce 1962 — v pořadí, v jakém je
-     * vrátila databáze, a stránkovač by k tomu tvrdil, že nejsou žádné.
-     */
-    private function redirections(
-        Request $request,
-        User $viewer,
-        Member $member,
-        MemberSections $sections,
-        MemberSectionRows $rows,
-    ): GridDefinition {
-        $grid = $sections->redirections($viewer, $member, $rows->redirectionCount($member));
-
-        GridQuery::load(
-            $grid,
-            $rows->redirections($member),
-            GridRequest::stateFor($grid, StringKeys::of($request->query())),
-        );
-
-        return $grid;
     }
 
     /** Spojení na cloudy stojí šest tabulek — přidá se, jen když se podle nich filtruje. */

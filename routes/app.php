@@ -13,10 +13,8 @@ use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
-use App\Http\Controllers\Members\MemberAddressController;
 use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberController;
-use App\Http\Controllers\Members\MemberSectionController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
@@ -81,21 +79,6 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.members.show_all')
         ->can('viewAny', Member::class);
 
-    Route::get('members/show_address_summary/{member}', [MemberAddressController::class, 'show'])
-        ->name('app.members.address_summary')
-        ->whereNumber('member')
-        ->can('view', 'member');
-
-    /*
-     * The old shape of the detail, still here so the two can be compared on
-     * the same member. It goes, with the classes behind it, once the new one
-     * is approved.
-     */
-    Route::get('members/show/{member}', [MemberController::class, 'show'])
-        ->name('app.members.show_legacy')
-        ->whereNumber('member')
-        ->can('view', 'member');
-
     /*
      * The member detail in the shape the rewrite settles on: a REST URI, a
      * form request that authorizes, and a resource for the answer. The
@@ -131,24 +114,6 @@ Route::middleware('auth')->group(function (): void {
     Route::get('members/{member}/ip-addresses', [MemberIpAddressController::class, 'index'])
         ->name('app.members.ip_addresses.index')
         ->whereNumber('member');
-
-    /*
-     * Pět výpisů detailu člena, každý sám. Právo je stejné jako na detail:
-     * jsou to jeho části, ne cizí agenda — co v nich čtenář uvidí, rozhoduje
-     * deklarace sloupců a akcí (`MemberSections`).
-     */
-    foreach ([
-        'tickets' => 'tickets',
-        'users' => 'users',
-        'contacts' => 'contacts',
-        'membership_interrupts' => 'interrupts',
-        'redirections' => 'redirections',
-    ] as $segment => $action) {
-        Route::get('members/show/{member}/'.$segment, [MemberSectionController::class, $action])
-            ->name('app.members.show.'.$segment)
-            ->whereNumber('member')
-            ->can('view', 'member');
-    }
 
     Route::get('users/show_all', [UserController::class, 'showAll'])
         ->name('app.users.show_all')

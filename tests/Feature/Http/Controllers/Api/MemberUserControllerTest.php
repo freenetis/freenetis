@@ -7,6 +7,7 @@ namespace Tests\Feature\Http\Controllers\Api;
 use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
+use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
@@ -157,6 +158,77 @@ class MemberUserControllerTest extends TestCase
         }
 
         return $member;
+    }
+
+    /**
+     * Adding and editing a user are asked twice by the old version: the
+     * plain right, or the right over one's own member **and** the reader
+     * is a main user (`members.php:1759`).
+     */
+    public function test_a_main_user_may_add_a_user_to_their_own_member(): void
+    {
+        $member = Member::factory()->createOne();
+        $owner = User::factory()->createOne([
+            'member_id' => $member->id,
+            'type' => UserKind::MainUser,
+        ]);
+        $this->grant($owner, 'members.view.own', 'users.new.own');
+
+        $this->actingAs($owner)
+            ->getJson('/app/v1/members/'.$member->id.'/users')
+            ->assertJsonPath('meta.abilities.add', true);
+    }
+
+    public function test_another_user_of_the_member_may_not(): void
+    {
+        $member = Member::factory()->createOne();
+        $other = User::factory()->createOne([
+            'member_id' => $member->id,
+            'type' => UserKind::Other,
+        ]);
+        $this->grant($other, 'members.view.own', 'users.new.own');
+
+        $this->actingAs($other)
+            ->getJson('/app/v1/members/'.$member->id.'/users')
+            ->assertJsonPath('meta.abilities.add', false);
+    }
+
+    public function test_it_says_what_may_be_done_with_a_user(): void
+    {
+        $member = Member::factory()->createOne();
+        $editor = $this->userWith('members.view', 'users.view', 'users.edit', 'users.delete');
+
+        $this->actingAs($editor)
+            ->getJson('/app/v1/members/'.$member->id.'/users')
+            ->assertJsonPath('meta.abilities.view', true)
+            ->assertJsonPath('meta.abilities.edit', true)
+            ->assertJsonPath('meta.abilities.delete', true)
+            ->assertJsonPath('meta.abilities.add', false)
+            ->assertJsonPath('meta.abilities.view_devices', false)
+            ->assertJsonPath('meta.abilities.view_works', false);
+    }
+
+    /**
+     * The link to a user's devices asks for the networks module, the way
+     * the same link above the page does — the old version asks for it in
+     * one place and not in the other.
+     */
+    public function test_the_devices_of_a_user_wait_for_the_networks_module(): void
+    {
+        $member = Member::factory()->createOne();
+        $reader = $this->userWith('members.view', 'devices.view');
+
+        app(Settings::class)->set('networks_enabled', false);
+
+        $this->actingAs($reader)
+            ->getJson('/app/v1/members/'.$member->id.'/users')
+            ->assertJsonPath('meta.abilities.view_devices', false);
+
+        app(Settings::class)->set('networks_enabled', true);
+
+        $this->actingAs($reader)
+            ->getJson('/app/v1/members/'.$member->id.'/users')
+            ->assertJsonPath('meta.abilities.view_devices', true);
     }
 
     /** @return TestResponse<JsonResponse> */

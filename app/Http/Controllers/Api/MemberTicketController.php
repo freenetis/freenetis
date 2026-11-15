@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ListMemberTicketsRequest;
+use App\Http\Resources\MemberListingAbilities;
 use App\Http\Resources\Table\TableField;
 use App\Http\Resources\Table\TableFields;
 use App\Http\Resources\TicketResource;
@@ -24,8 +25,11 @@ final class MemberTicketController extends Controller
 {
     private const int PER_PAGE = 50;
 
-    public function index(ListMemberTicketsRequest $request, Member $member): AnonymousResourceCollection
-    {
+    public function index(
+        ListMemberTicketsRequest $request,
+        Member $member,
+        MemberListingAbilities $abilities,
+    ): AnonymousResourceCollection {
         $fields = $this->fields();
 
         $tickets = QueryBuilder::for($member->tickets())
@@ -36,8 +40,10 @@ final class MemberTicketController extends Controller
             ->paginate($request->integer('per_page', self::PER_PAGE))
             ->appends($request->query());
 
-        return TicketResource::collection($tickets)
-            ->additional(['meta' => ['fields' => $fields->toMeta()]]);
+        return TicketResource::collection($tickets)->additional(['meta' => [
+            'fields' => $fields->toMeta(),
+            'abilities' => $abilities->tickets($this->userOf($request)),
+        ]]);
     }
 
     private function fields(): TableFields

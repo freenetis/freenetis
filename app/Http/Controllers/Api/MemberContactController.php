@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ListMemberContactsRequest;
 use App\Http\Resources\ContactResource;
+use App\Http\Resources\MemberListingAbilities;
 use App\Http\Resources\Table\TableField;
 use App\Http\Resources\Table\TableFields;
 use App\Models\Contact;
@@ -27,8 +28,11 @@ final class MemberContactController extends Controller
 {
     private const int PER_PAGE = 50;
 
-    public function index(ListMemberContactsRequest $request, Member $member): AnonymousResourceCollection
-    {
+    public function index(
+        ListMemberContactsRequest $request,
+        Member $member,
+        MemberListingAbilities $abilities,
+    ): AnonymousResourceCollection {
         $fields = $this->fields();
 
         $contacts = QueryBuilder::for($this->of($member))
@@ -41,8 +45,10 @@ final class MemberContactController extends Controller
             ->paginate($request->integer('per_page', self::PER_PAGE))
             ->appends($request->query());
 
-        return ContactResource::collection($contacts)
-            ->additional(['meta' => ['fields' => $fields->toMeta()]]);
+        return ContactResource::collection($contacts)->additional(['meta' => [
+            'fields' => $fields->toMeta(),
+            'abilities' => $abilities->contacts($this->userOf($request)),
+        ]]);
     }
 
     /**

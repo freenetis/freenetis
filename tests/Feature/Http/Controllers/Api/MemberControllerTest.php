@@ -233,12 +233,15 @@ class MemberControllerTest extends TestCase
             ->assertJsonPath('data.abilities.view_fees', false);
     }
 
-    /** A former member is restored, not ended; a current one the other way. */
+    /** A membership that has an end can be restored; one that has none cannot. */
     public function test_ending_and_restoring_a_membership_swap_with_the_state(): void
     {
         $editor = $this->userWith('members.view', 'members.edit');
         $current = Member::factory()->createOne();
-        $former = Member::factory()->createOne(['type' => Member::FORMER]);
+        $former = Member::factory()->createOne([
+            'type' => Member::FORMER,
+            'leaving_date' => '2025-06-30',
+        ]);
 
         $this->actingAs($editor)->getJson('/app/v1/members/'.$current->id)
             ->assertJsonPath('data.abilities.end_membership', true)
@@ -247,6 +250,35 @@ class MemberControllerTest extends TestCase
         $this->actingAs($editor)->getJson('/app/v1/members/'.$former->id)
             ->assertJsonPath('data.abilities.end_membership', false)
             ->assertJsonPath('data.abilities.restore_membership', true);
+    }
+
+    /**
+     * Restoring is one action with one right, wherever the page puts it.
+     *
+     * The old version offers it twice: as a link for a former member and
+     * as an icon beside the leaving date of one who is not, where it asks
+     * for no right at all and the action behind it then refuses
+     * (`members/show.php:63`). A member with a leaving date and the right
+     * to be edited can be restored, former or not.
+     */
+    public function test_a_member_with_an_end_but_still_a_member_can_be_restored(): void
+    {
+        $leaving = Member::factory()->createOne(['leaving_date' => '2025-06-30']);
+
+        $this->actingAs($this->userWith('members.view', 'members.edit'))
+            ->getJson('/app/v1/members/'.$leaving->id)
+            ->assertJsonPath('data.is_former', false)
+            ->assertJsonPath('data.abilities.restore_membership', true);
+    }
+
+    public function test_a_reader_who_may_not_edit_is_not_offered_the_restore(): void
+    {
+        $leaving = Member::factory()->createOne(['leaving_date' => '2025-06-30']);
+
+        $this->actingAs($this->userWith('members.view', 'members.leaving_date.view'))
+            ->getJson('/app/v1/members/'.$leaving->id)
+            ->assertJsonPath('data.leaving_date', '2025-06-30')
+            ->assertJsonPath('data.abilities.restore_membership', false);
     }
 
     /**
@@ -644,6 +676,68 @@ class MemberControllerTest extends TestCase
         $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)->assertOk();
 
         $this->assertLessThanOrEqual(15, $queries, "Detail položil {$queries} dotazů.");
+    }
+
+    /**
+     * Transfers belong to an account, so a member without one is offered
+     * nothing to look at — the old version builds that link out of the
+     * account's id and gets an address with nothing on the end of it
+     * (`members.php:2253`).
+     */
+    public function test_a_member_with_no_account_is_not_offered_its_transfers(): void
+    {
+        $reader = $this->userWith('members.view', 'accounts.transfers.view');
+        $credit = AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]);
+
+        $withAccount = Member::factory()->createOne();
+        Account::factory()->createOne([
+            'member_id' => $withAccount->id,
+            'account_attribute_id' => $credit->id,
+        ]);
+        $withoutAccount = Member::factory()->createOne();
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$withAccount->id)
+            ->assertJsonPath('data.abilities.view_transfers', true);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$withoutAccount->id)
+            ->assertJsonPath('data.abilities.view_transfers', false);
+    }
+
+    /** An applicant who filed the application can be approved. */
+    public function test_an_applicant_with_an_application_may_be_approved(): void
+    {
+        $editor = $this->userWith('members.view', 'members.edit');
+
+        $filed = Member::factory()->createOne(['type' => Member::APPLICANT, 'registration' => true]);
+        $unfiled = Member::factory()->createOne(['type' => Member::APPLICANT, 'registration' => false]);
+        $regular = Member::factory()->createOne(['registration' => true]);
+
+        $this->actingAs($editor)->getJson('/app/v1/members/'.$filed->id)
+            ->assertJsonPath('data.abilities.approve_applicant', true);
+
+        $this->actingAs($editor)->getJson('/app/v1/members/'.$unfiled->id)
+            ->assertJsonPath('data.abilities.approve_applicant', false);
+
+        $this->actingAs($editor)->getJson('/app/v1/members/'.$regular->id)
+            ->assertJsonPath('data.abilities.approve_applicant', false);
+    }
+
+    public function test_a_reader_who_may_not_edit_is_not_offered_the_approval(): void
+    {
+        $applicant = Member::factory()->createOne(['type' => Member::APPLICANT, 'registration' => true]);
+
+        $this->detail($applicant)->assertJsonPath('data.abilities.approve_applicant', false);
+    }
+
+    /**
+     * Two fields the page never read, and nobody maintains a key nobody
+     * reads: the old version's detail shows neither.
+     */
+    public function test_the_detail_sends_no_field_the_page_does_not_show(): void
+    {
+        $this->detail(Member::factory()->createOne())
+            ->assertJsonMissingPath('data.sequence_number')
+            ->assertJsonMissingPath('data.external_type');
     }
 
     /** @return TestResponse<JsonResponse> */

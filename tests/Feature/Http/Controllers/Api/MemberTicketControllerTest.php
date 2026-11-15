@@ -133,6 +133,33 @@ class MemberTicketControllerTest extends TestCase
             ->assertNotFound();
     }
 
+    /**
+     * One right stands behind editing a ticket, commenting on it and
+     * changing its state, because that is the one the old version asks
+     * (`members.php:1650`).
+     */
+    public function test_it_says_what_may_be_done_with_a_ticket(): void
+    {
+        $member = Member::factory()->createOne();
+        $editor = $this->userWith(
+            'members.view',
+            'ticket_system.ticket.view',
+            'ticket_system.ticket.edit',
+        );
+
+        $this->actingAs($editor)
+            ->getJson('/app/v1/members/'.$member->id.'/tickets')
+            ->assertJsonPath('meta.abilities.edit', true)
+            ->assertJsonPath('meta.abilities.add', false);
+    }
+
+    public function test_a_reader_who_may_only_look_is_offered_nothing(): void
+    {
+        $this->listing(Member::factory()->createOne())
+            ->assertJsonPath('meta.abilities.add', false)
+            ->assertJsonPath('meta.abilities.edit', false);
+    }
+
     /** @return TestResponse<JsonResponse> */
     private function listing(Member $member, string $query = ''): TestResponse
     {

@@ -7,10 +7,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ListMemberIpAddressesRequest;
 use App\Http\Resources\IpAddressResource;
+use App\Http\Resources\MemberListingAbilities;
 use App\Http\Resources\Table\TableField;
 use App\Http\Resources\Table\TableFields;
 use App\Models\IpAddress;
 use App\Models\Member;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -28,23 +30,14 @@ final class MemberIpAddressController extends Controller
 
     private const int TOO_MANY_TO_REDIRECT = 1000;
 
-    public function index(ListMemberIpAddressesRequest $request, Member $member): AnonymousResourceCollection
-    {
+    public function index(
+        ListMemberIpAddressesRequest $request,
+        Member $member,
+        MemberListingAbilities $abilities,
+    ): AnonymousResourceCollection {
         $fields = $this->fields();
         $query = $this->of($member);
-
-        $addresses = QueryBuilder::for($query->clone())
-            ->allowedFilters(...$fields->filters())
-            ->allowedSorts(...$fields->sorts())
-            ->defaultSort('ip_address')
-            // The message that stands on an address is the one that cancels
-            // itself, and of those the oldest. Loaded in that order, it is
-            // the first of them.
-            ->with(['messages' => fn ($messages) => $messages
-                ->orderByDesc('messages.self_cancel')
-                ->orderBy('messages_ip_addresses.datetime')])
-            ->paginate($request->integer('per_page', self::PER_PAGE))
-            ->appends($request->query());
+        $addresses = $this->rows($request, $query->clone(), $fields);
 
         // A second count, and deliberately so: the button asks how many
         // addresses the member **has**, not how many are on screen after a
@@ -60,12 +53,37 @@ final class MemberIpAddressController extends Controller
         return IpAddressResource::collection($addresses)->additional(['meta' => [
             'fields' => $fields->toMeta(),
             'whitelisted' => $member->whitelistState(),
-            'abilities' => [
-                'activate_redirection' => $request->user()?->can('redirect.new') === true
-                    && $total < self::TOO_MANY_TO_REDIRECT,
-                'cancel_redirection' => $request->user()?->can('redirect.delete') === true,
-            ],
+            'abilities' => $abilities->ipAddresses(
+                $this->userOf($request),
+                $total < self::TOO_MANY_TO_REDIRECT,
+            ),
         ]]);
+    }
+
+    /**
+     * The page of addresses the reader asked for.
+     *
+     * The message that stands on an address is the one that cancels
+     * itself, and of those the oldest. Loaded in that order, it is the
+     * first of them.
+     *
+     * @param  Builder<IpAddress>  $query
+     * @return LengthAwarePaginator<int, IpAddress>
+     */
+    private function rows(
+        ListMemberIpAddressesRequest $request,
+        Builder $query,
+        TableFields $fields,
+    ): LengthAwarePaginator {
+        return QueryBuilder::for($query)
+            ->allowedFilters(...$fields->filters())
+            ->allowedSorts(...$fields->sorts())
+            ->defaultSort('ip_address')
+            ->with(['messages' => fn ($messages) => $messages
+                ->orderByDesc('messages.self_cancel')
+                ->orderBy('messages_ip_addresses.datetime')])
+            ->paginate($request->integer('per_page', self::PER_PAGE))
+            ->appends($request->query());
     }
 
     /**

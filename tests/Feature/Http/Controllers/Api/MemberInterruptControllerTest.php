@@ -44,6 +44,49 @@ class MemberInterruptControllerTest extends TestCase
     }
 
     /**
+     * The right is asked first, so a reader who may not see the member is
+     * told that and nothing else — not which modules this installation
+     * runs.
+     */
+    public function test_a_reader_without_the_right_is_not_told_about_the_module(): void
+    {
+        $member = Member::factory()->createOne();
+
+        app(Settings::class)->set('membership_interrupt_enabled', false);
+
+        $this->actingAs($this->userWith())
+            ->getJson('/app/v1/members/'.$member->id.'/membership-interrupts?lang=cs')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This action is unauthorized.');
+    }
+
+    public function test_it_says_what_may_be_done_with_an_interruption(): void
+    {
+        $member = Member::factory()->createOne();
+        $editor = $this->userWith(
+            'members.view',
+            'members.membership_interrupts.new',
+            'members.membership_interrupts.edit',
+        );
+
+        $this->actingAs($editor)
+            ->getJson('/app/v1/members/'.$member->id.'/membership-interrupts')
+            ->assertJsonPath('meta.abilities.add', true)
+            ->assertJsonPath('meta.abilities.edit', true)
+            ->assertJsonPath('meta.abilities.delete', false);
+    }
+
+    public function test_a_reader_who_may_only_look_is_offered_nothing(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->listing($member)
+            ->assertJsonPath('meta.abilities.add', false)
+            ->assertJsonPath('meta.abilities.edit', false)
+            ->assertJsonPath('meta.abilities.delete', false);
+    }
+
+    /**
      * An interruption lasts as long as the fee period it hangs on, so the
      * dates come from that fee and not from the interrupt itself.
      */

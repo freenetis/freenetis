@@ -102,6 +102,11 @@ class MemberPolicy
         return $this->allows($user, 'users.view', 'users.view.own', $member);
     }
 
+    public function createUsers(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.new', 'users.new.own', $member);
+    }
+
     public function editUsers(User $user, Member $member): bool
     {
         return $this->allows($user, 'users.edit', 'users.edit.own', $member);
@@ -115,6 +120,26 @@ class MemberPolicy
     public function editWorks(User $user, Member $member): bool
     {
         return $this->allows($user, 'works.work.edit', 'works.work.edit.own', $member);
+    }
+
+    public function newMembershipInterrupt(User $user, Member $member): bool
+    {
+        return $this->allows(
+            $user,
+            'members.membership_interrupts.new',
+            'members.membership_interrupts.new.own',
+            $member,
+        );
+    }
+
+    public function editMembershipInterrupt(User $user, Member $member): bool
+    {
+        return $this->allows(
+            $user,
+            'members.membership_interrupts.edit',
+            'members.membership_interrupts.edit.own',
+            $member,
+        );
     }
 
     public function editPassword(User $user, Member $member): bool

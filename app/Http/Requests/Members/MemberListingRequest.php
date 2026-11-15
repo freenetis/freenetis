@@ -30,13 +30,21 @@ abstract class MemberListingRequest extends FormRequest
             return false;
         }
 
+        // The right comes first and the module second: the sentence about
+        // the installation is told to a reader who would have been allowed
+        // to see the listing, otherwise a bare refusal would be the answer
+        // to one question and this sentence the answer to another.
+        if ($this->user()?->can('view', $member) !== true) {
+            return false;
+        }
+
         $unavailable = $this->unavailable();
 
         if ($unavailable !== null) {
             throw new AuthorizationException($unavailable);
         }
 
-        return $this->user()?->can('view', $member) === true;
+        return true;
     }
 
     /** @return array<string, list<string>> */

@@ -54,8 +54,16 @@ final readonly class MemberAbilities
     {
         $finance = $this->modules->enabled(Module::Finance);
 
+        // The transfers of a member are the transfers of their credit
+        // account, so with no account there is nothing to look at and the
+        // page would be offered a link it cannot address. The relation is
+        // asked of what the controller loaded, which it does exactly when
+        // an account could be there — nothing here starts a query.
+        $account = $member->relationLoaded('creditAccount') ? $member->creditAccount : null;
+
         return [
-            'view_transfers' => $finance && ! $association && $reader->can('viewTransfers', $member),
+            'view_transfers' => $finance && ! $association && $account !== null
+                && $reader->can('viewTransfers', $member),
             'view_fees' => $finance && $reader->can('viewFees', $member),
         ];
     }
@@ -107,13 +115,29 @@ final readonly class MemberAbilities
                 && $member->runningInterrupts->every(
                     static fn (object $interrupt): bool => ! $interrupt->end_after_interrupt_end,
                 ),
-            'restore_membership' => $membership && $former && $reader->can('members.edit'),
+            // The old version offers this twice and differently: as a link
+            // for a former member (`members.php:2187`) and as an icon
+            // beside the leaving date for one who is not
+            // (`views/members/show.php:63`), where it asks for no right at
+            // all and the action then refuses. One right for one action,
+            // and the page puts it where it belongs by `is_former`.
+            'restore_membership' => $membership && $member->leaving_date !== null
+                && $reader->can('update', $member),
             'new_membership_transfer' => $mayTransfer && ! $transferred
                 && $reader->can('newMembershipTransfer', $member),
             'edit_membership_transfer' => $mayTransfer && $transferred
                 && $reader->can('editMembershipTransfer', $member),
             'delete_membership_transfer' => $mayTransfer && $transferred
                 && $reader->can('deleteMembershipTransfer', $member),
+            // Approving is for an applicant who filed the application. The
+            // old version also lets a setting of the self-registration
+            // module stand in for the application; that module is dropped
+            // (chapter 8, O5) and the setting with it, so what is left is
+            // the application itself — the same half the applicants'
+            // listing keeps.
+            'approve_applicant' => $applicant && ! $association
+                && (bool) $member->registration
+                && $reader->can('update', $member),
         ];
     }
 

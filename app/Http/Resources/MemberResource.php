@@ -75,8 +75,6 @@ final class MemberResource extends JsonResource
             'is_applicant' => $this->type === Member::APPLICANT,
             'registration' => $this->registration,
             'locked' => $this->locked,
-            'sequence_number' => $this->sequence_number,
-            'external_type' => $this->external_type,
             'entrance_fee' => $this->entrance_fee,
             'debt_payment_rate' => $this->debt_payment_rate,
             ...$this->restricted($reader),

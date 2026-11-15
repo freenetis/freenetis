@@ -22,9 +22,20 @@ trait UserWithPermissions
 {
     protected function userWith(string ...$permissions): User
     {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        return $this->grant(
+            User::factory()->createOne(['member_id' => Member::factory()]),
+            ...$permissions,
+        );
+    }
 
-        $user = User::factory()->createOne(['member_id' => Member::factory()]);
+    /**
+     * The same, for a user the test made itself — one belonging to the
+     * member whose page is being read, which is what an `own` right is
+     * about.
+     */
+    protected function grant(User $user, string ...$permissions): User
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $catalogue = app(PermissionSeeder::class)->catalogue();
 

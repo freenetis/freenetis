@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ListMemberUsersRequest;
+use App\Http\Resources\MemberListingAbilities;
 use App\Http\Resources\Table\TableField;
 use App\Http\Resources\Table\TableFields;
 use App\Http\Resources\UserRowResource;
@@ -24,8 +25,11 @@ final class MemberUserController extends Controller
 {
     private const int PER_PAGE = 50;
 
-    public function index(ListMemberUsersRequest $request, Member $member): AnonymousResourceCollection
-    {
+    public function index(
+        ListMemberUsersRequest $request,
+        Member $member,
+        MemberListingAbilities $abilities,
+    ): AnonymousResourceCollection {
         $fields = $this->fields();
 
         $users = QueryBuilder::for($member->users())
@@ -35,8 +39,10 @@ final class MemberUserController extends Controller
             ->paginate($request->integer('per_page', self::PER_PAGE))
             ->appends($request->query());
 
-        return UserRowResource::collection($users)
-            ->additional(['meta' => ['fields' => $fields->toMeta()]]);
+        return UserRowResource::collection($users)->additional(['meta' => [
+            'fields' => $fields->toMeta(),
+            'abilities' => $abilities->users($this->userOf($request), $member),
+        ]]);
     }
 
     /**

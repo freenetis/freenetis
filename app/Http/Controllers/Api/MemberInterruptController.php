@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ListMemberInterruptsRequest;
+use App\Http\Resources\MemberListingAbilities;
 use App\Http\Resources\MembershipInterruptResource;
 use App\Http\Resources\Table\TableField;
 use App\Http\Resources\Table\TableFields;
@@ -18,8 +19,11 @@ final class MemberInterruptController extends Controller
 {
     private const int PER_PAGE = 50;
 
-    public function index(ListMemberInterruptsRequest $request, Member $member): AnonymousResourceCollection
-    {
+    public function index(
+        ListMemberInterruptsRequest $request,
+        Member $member,
+        MemberListingAbilities $abilities,
+    ): AnonymousResourceCollection {
         $fields = $this->fields();
 
         $interrupts = QueryBuilder::for($member->membershipInterrupts())
@@ -30,8 +34,10 @@ final class MemberInterruptController extends Controller
             ->paginate($request->integer('per_page', self::PER_PAGE))
             ->appends($request->query());
 
-        return MembershipInterruptResource::collection($interrupts)
-            ->additional(['meta' => ['fields' => $fields->toMeta()]]);
+        return MembershipInterruptResource::collection($interrupts)->additional(['meta' => [
+            'fields' => $fields->toMeta(),
+            'abilities' => $abilities->interrupts($this->userOf($request), $member),
+        ]]);
     }
 
     private function fields(): TableFields

@@ -11,6 +11,7 @@ use App\Models\EnumType;
 use App\Models\Member;
 use App\Models\Translation;
 use App\Models\User;
+use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -156,6 +157,56 @@ class MemberContactControllerTest extends TestCase
         $this->actingAs($this->userWith('members.view', 'ticket_system.ticket.view'))
             ->getJson('/app/v1/members/9999/contacts')
             ->assertNotFound();
+    }
+
+    /**
+     * Writing to a contact waits for the module that can send: an e-mail
+     * for e-mail, a message for SMS.
+     */
+    public function test_sending_to_a_contact_waits_for_the_module_that_sends(): void
+    {
+        $member = Member::factory()->createOne();
+        $sender = $this->userWith('members.view', 'email_queues.email_queue.edit', 'sms.edit');
+
+        app(Settings::class)->set('email_enabled', false);
+        app(Settings::class)->set('sms_enabled', true);
+
+        $this->actingAs($sender)
+            ->getJson('/app/v1/members/'.$member->id.'/contacts')
+            ->assertJsonPath('meta.abilities.send_email', false)
+            ->assertJsonPath('meta.abilities.send_sms', true);
+
+        app(Settings::class)->set('email_enabled', true);
+
+        $this->actingAs($sender)
+            ->getJson('/app/v1/members/'.$member->id.'/contacts')
+            ->assertJsonPath('meta.abilities.send_email', true);
+    }
+
+    public function test_it_says_what_may_be_done_with_a_contact(): void
+    {
+        $member = Member::factory()->createOne();
+        $editor = $this->userWith(
+            'members.view',
+            'users.additional_contacts.new',
+            'users.additional_contacts.edit',
+        );
+
+        $this->actingAs($editor)
+            ->getJson('/app/v1/members/'.$member->id.'/contacts')
+            ->assertJsonPath('meta.abilities.add', true)
+            ->assertJsonPath('meta.abilities.edit', true)
+            ->assertJsonPath('meta.abilities.delete', false);
+    }
+
+    public function test_a_reader_who_may_only_look_is_offered_nothing(): void
+    {
+        $this->listing(Member::factory()->createOne())
+            ->assertJsonPath('meta.abilities.add', false)
+            ->assertJsonPath('meta.abilities.edit', false)
+            ->assertJsonPath('meta.abilities.delete', false)
+            ->assertJsonPath('meta.abilities.send_email', false)
+            ->assertJsonPath('meta.abilities.send_sms', false);
     }
 
     /** @return TestResponse<JsonResponse> */

@@ -313,6 +313,22 @@ class MemberIpAddressControllerTest extends TestCase
             ->assertNotFound();
     }
 
+    /**
+     * Looking at what a redirected address shows is a right of its own —
+     * the old version hangs a whole column on it
+     * (`members.php:2008`).
+     */
+    public function test_the_preview_of_a_redirection_has_a_right_of_its_own(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->listing($member)->assertJsonPath('meta.abilities.preview_redirection', false);
+
+        $this->actingAs($this->userWith('members.view', 'messages.member.view'))
+            ->getJson('/app/v1/members/'.$member->id.'/ip-addresses')
+            ->assertJsonPath('meta.abilities.preview_redirection', true);
+    }
+
     /** @return TestResponse<JsonResponse> */
     private function listing(Member $member, string $query = ''): TestResponse
     {

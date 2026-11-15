@@ -1,0 +1,356 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Members;
+
+use App\Models\Account;
+use App\Models\AccountAttribute;
+use App\Models\AddressPoint;
+use App\Models\Enums\UserKind;
+use App\Models\EnumType;
+use App\Models\Fee;
+use App\Models\Member;
+use App\Models\MembersDomicile;
+use App\Models\MembersFee;
+use App\Models\MembershipInterrupt;
+use App\Models\MembershipTransfer;
+use App\Models\Street;
+use App\Models\Town;
+use App\Models\User;
+use App\Models\VariableSymbol;
+use App\Support\Settings\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\ContractSchema;
+use Tests\Support\UserWithPermissions;
+use Tests\TestCase;
+
+/**
+ * `members/show` — detail člena bez vnořených výpisů.
+ */
+class MemberDetailTest extends TestCase
+{
+    use RefreshDatabase;
+    use UserWithPermissions;
+
+    public function test_without_the_permission_the_detail_is_refused(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->actingAs($this->userWith())->getJson('/app/v1/members/show/'.$member->id)->assertForbidden();
+    }
+
+    public function test_a_member_that_is_not_there_is_not_found(): void
+    {
+        $this->actingAs($this->userWith('members.view'))->getJson('/app/v1/members/show/9999')->assertNotFound();
+    }
+
+    /**
+     * Stránka `members/show/[id]` frontendu čte celý payload najednou
+     * a každý klíč si pojmenovává sama (`interface.ts`). Co se přejmenuje
+     * nebo vypadne, se na ní projeví prázdnou záložkou, ne chybou — proto
+     * je ten výčet tady.
+     */
+    public function test_the_detail_carries_every_key_the_page_reads(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $data = $this->detail($member)->json('data');
+
+        $this->assertIsArray($data);
+        $this->assertSame([
+            'title', 'type', 'member_state_flags', 'can_approve_applicant',
+            'member', 'user', 'user_name', 'member_user',
+            'account', 'variable_symbols', 'comments', 'account_comments',
+            'entrance_fee_paid', 'entrance_fee_left', 'fee', 'expiration_info',
+            'address_point_data', 'domicile_address_point_data',
+            'membership_transfer_from_member', 'membership_transfer_to_member',
+            'member_links', 'user_links', 'acl', 'settings',
+            'traffic_enabled', 'total_traffic', 'today_traffic', 'month_traffic',
+            'action_logs', 'is_association',
+            'ticket_grid', 'users_grid', 'contacts_grid',
+            'membership_interrupts_grid', 'redir_grid', 'breadcrumbs',
+        ], array_keys($data));
+    }
+
+    public function test_the_title_is_the_type_and_the_name(): void
+    {
+        $member = $this->memberOfType('Řádný člen', name: 'Novákovi');
+
+        $this->detail($member)
+            ->assertJsonPath('data.title', 'Řádný člen Novákovi')
+            ->assertJsonPath('data.type', 'Řádný člen')
+            ->assertJsonPath('data.member_state_flags', []);
+    }
+
+    /** Přerušené členství a jeho konec jsou v nadpisu dvě písmena. */
+    public function test_an_interrupted_membership_is_marked_in_the_title(): void
+    {
+        $member = $this->memberOfType('Řádný člen', name: 'Novákovi');
+        $fee = MembersFee::factory()->createOne([
+            'member_id' => $member->id,
+            'fee_id' => Fee::factory(),
+            'activation_date' => now()->subMonth(),
+            'deactivation_date' => now()->addMonth(),
+        ]);
+        MembershipInterrupt::factory()->createOne([
+            'member_id' => $member->id,
+            'members_fee_id' => $fee->id,
+            'end_after_interrupt_end' => 1,
+        ]);
+
+        $this->detail($member)
+            ->assertJsonPath('data.member_state_flags', ['I', 'E'])
+            ->assertJsonPath('data.title', 'Řádný člen Novákovi (I + E)');
+    }
+
+    /** Žadatel, který podal přihlášku, jde přijmout — a nadpis to řekne. */
+    public function test_an_applicant_with_an_application_can_be_approved(): void
+    {
+        $member = Member::factory()->createOne(['type' => Member::APPLICANT, 'registration' => true]);
+        $admin = $this->userWith('members.view', 'members.edit');
+
+        $answer = $this->actingAs($admin)->getJson('/app/v1/members/show/'.$member->id);
+
+        $answer->assertJsonPath('data.can_approve_applicant', true);
+        $title = $answer->json('data.title');
+
+        $this->assertIsString($title);
+        $this->assertStringContainsString('Approve application for membership', $title);
+    }
+
+    public function test_an_applicant_without_an_application_cannot(): void
+    {
+        $member = Member::factory()->createOne(['type' => Member::APPLICANT, 'registration' => false]);
+        $admin = $this->userWith('members.view', 'members.edit');
+
+        $this->actingAs($admin)->getJson('/app/v1/members/show/'.$member->id)
+            ->assertJsonPath('data.can_approve_applicant', false);
+    }
+
+    /**
+     * Datum vstupu a odchodu se posílá jen tomu, kdo na ně má právo;
+     * stará verze je jinak přepíše na `false` (`members.php:2405`).
+     */
+    public function test_the_dates_of_membership_wait_for_the_permission(): void
+    {
+        $member = Member::factory()->createOne(['entrance_date' => '2019-04-01', 'leaving_date' => '2024-09-01']);
+
+        $this->detail($member)
+            ->assertJsonPath('data.member.data.entrance_date', false)
+            ->assertJsonPath('data.member.data.leaving_date', false);
+
+        $reader = $this->userWith('members.view', 'members.entrance_date.view', 'members.leaving_date.view');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id)
+            ->assertJsonPath('data.member.data.entrance_date', '2019-04-01')
+            ->assertJsonPath('data.member.data.leaving_date', '2024-09-01');
+    }
+
+    /**
+     * Heslo v odpovědi není nikdy, aplikační heslo jen s právem.
+     *
+     * `application_password` leží v databázi v otevřené podobě (nález
+     * F1.2), takže ho detail posílá, jen když se na něj někdo smí dívat.
+     */
+    public function test_the_user_arrives_without_passwords_nobody_may_see(): void
+    {
+        $member = Member::factory()->createOne();
+        User::factory()->createOne([
+            'member_id' => $member->id,
+            'type' => UserKind::MainUser,
+            'password' => 'tajne-heslo-v-hashi',
+            'application_password' => 'otevrene-aplikacni-heslo',
+        ]);
+
+        $answer = (string) $this->detail($member)->getContent();
+
+        $this->assertStringNotContainsString('tajne-heslo-v-hashi', $answer);
+        $this->assertStringNotContainsString('otevrene-aplikacni-heslo', $answer);
+
+        $reader = $this->userWith('members.view', 'users.application_password.view');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id)
+            ->assertJsonPath('data.user.data.application_password', 'otevrene-aplikacni-heslo');
+    }
+
+    /** Jméno hlavního uživatele se skládá i s tituly (`members.php:1515`). */
+    public function test_the_main_user_is_named_with_their_titles(): void
+    {
+        $member = Member::factory()->createOne();
+        User::factory()->createOne([
+            'member_id' => $member->id,
+            'type' => UserKind::MainUser,
+            'pre_title' => 'Ing.',
+            'name' => 'Jan',
+            'middle_name' => 'Karel',
+            'surname' => 'Novák',
+            'post_title' => 'Ph.D.',
+        ]);
+
+        $this->detail($member)->assertJsonPath('data.user_name', 'Ing. Jan Karel Novák Ph.D.');
+    }
+
+    public function test_the_addresses_arrive_as_the_page_reads_them(): void
+    {
+        $town = Town::factory()->createOne(['town' => 'Slavičín', 'quarter' => 'Hrádek', 'zip_code' => '763 21']);
+        $street = Street::factory()->createOne(['town_id' => $town->id, 'street' => 'Osvobození']);
+        $point = AddressPoint::factory()->createOne([
+            'town_id' => $town->id,
+            'street_id' => $street->id,
+            'street_number' => '123',
+        ]);
+        $member = Member::factory()->createOne(['address_point_id' => $point->id]);
+        MembersDomicile::factory()->createOne(['member_id' => $member->id, 'address_point_id' => $point->id]);
+
+        $this->detail($member)
+            ->assertJsonPath('data.address_point_data.address', 'Osvobození 123')
+            ->assertJsonPath('data.address_point_data.town', 'Slavičín-Hrádek, 763 21')
+            ->assertJsonPath('data.address_point_data.map_query', 'Osvobození 123, Slavičín-Hrádek, 763 21')
+            ->assertJsonPath('data.domicile_address_point_data.address', 'Osvobození 123');
+    }
+
+    public function test_a_member_with_no_domicile_says_so(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->detail($member)->assertJsonPath('data.domicile_address_point_data', null);
+    }
+
+    public function test_the_credit_account_brings_its_symbols_and_comments(): void
+    {
+        $member = Member::factory()->createOne(['entrance_fee' => '500.00']);
+        $account = Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]),
+            'balance' => '125.50',
+        ]);
+        VariableSymbol::factory()->createOne(['account_id' => $account->id, 'variable_symbol' => '9001']);
+
+        $this->detail($member)
+            ->assertJsonPath('data.account._instance', 'Account_Model')
+            ->assertJsonPath('data.account.data.balance', '125.50')
+            ->assertJsonPath('data.variable_symbols.0.variable_symbol', '9001')
+            ->assertJsonPath('data.entrance_fee_paid', '0.00')
+            ->assertJsonPath('data.entrance_fee_left', '500.00');
+    }
+
+    /**
+     * Pravidelný příspěvek a datum vypršení jsou výpočet nad poplatky
+     * a odečty, ne čtení — port financí je fáze 5, takže je detail zatím
+     * posílá prázdné.
+     */
+    public function test_the_fee_and_the_expiry_wait_for_the_finance_port(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->detail($member)
+            ->assertJsonPath('data.fee', null)
+            ->assertJsonPath('data.expiration_info', null);
+    }
+
+    public function test_a_membership_transfer_names_the_member_on_the_other_side(): void
+    {
+        $member = Member::factory()->createOne();
+        $other = Member::factory()->createOne(['name' => 'Svobodovi']);
+        MembershipTransfer::factory()->createOne(['from_member_id' => $member->id, 'to_member_id' => $other->id]);
+
+        $this->detail($member)
+            ->assertJsonPath('data.membership_transfer_from_member.member_id', $other->id)
+            ->assertJsonPath('data.membership_transfer_from_member.member_name', 'Svobodovi')
+            ->assertJsonPath('data.membership_transfer_to_member', null);
+    }
+
+    public function test_the_access_flags_follow_what_the_reader_may_do(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->detail($member)
+            ->assertJsonPath('data.acl.data.can_view_entrance_date', false)
+            ->assertJsonPath('data.acl.data.can_view_users', false);
+
+        $reader = $this->userWith('members.view', 'members.entrance_date.view', 'users.view');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id)
+            ->assertJsonPath('data.acl.data.can_view_entrance_date', true)
+            ->assertJsonPath('data.acl.data.can_view_users', true);
+    }
+
+    /** Modul `ulogd` i samoregistrace se zahazují (kapitola 8, O5). */
+    public function test_the_traffic_and_the_self_registration_are_off_for_good(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->detail($member)
+            ->assertJsonPath('data.traffic_enabled', false)
+            ->assertJsonPath('data.total_traffic', null)
+            ->assertJsonPath('data.settings.data.self_registration_enabled', false);
+    }
+
+    /**
+     * Čtenář dostane jen export kontaktů — ten stará verze nabízí každému,
+     * kdo smí vidět členy (`members.php:2127`). Nic, co něco mění, ne.
+     */
+    public function test_a_reader_gets_no_links_that_change_anything(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $links = (array) $this->detail($member)->json('data.member_links');
+
+        $this->assertSame(
+            ['export/vcard/'.$member->id],
+            array_map(static fn (mixed $link): mixed => is_array($link) ? $link['url'] : null, $links),
+        );
+    }
+
+    public function test_someone_who_may_edit_gets_the_way_to_the_form(): void
+    {
+        $member = Member::factory()->createOne();
+        $admin = $this->userWith('members.view', 'members.edit');
+
+        $links = (array) $this->actingAs($admin)->getJson('/app/v1/members/show/'.$member->id)
+            ->json('data.member_links');
+
+        $this->assertContains(
+            'members/edit/'.$member->id,
+            array_map(static fn (mixed $link): mixed => is_array($link) ? $link['url'] : null, $links),
+        );
+    }
+
+    /** Dokud frontend výpisy neumí načítat sám, chodí i v detailu. */
+    public function test_the_five_listings_still_travel_inside_the_detail(): void
+    {
+        app(Settings::class)->set('membership_interrupt_enabled', true);
+        $member = Member::factory()->createOne();
+
+        $this->detail($member)
+            ->assertJsonPath('data.users_grid._instance', 'Grid')
+            ->assertJsonPath('data.contacts_grid._instance', 'Grid')
+            ->assertJsonPath('data.membership_interrupts_grid._instance', 'Grid')
+            ->assertJsonPath('data.redir_grid._instance', 'Grid')
+            ->assertJsonPath('data.ticket_grid', '');
+    }
+
+    public function test_the_page_has_the_shape_the_frontend_has_frozen(): void
+    {
+        $member = Member::factory()->createOne();
+
+        ContractSchema::assertMatches('page', (string) $this->detail($member)->getContent());
+    }
+
+    private function memberOfType(string $value, string $name): Member
+    {
+        $type = EnumType::factory()->createOne(['value' => $value]);
+
+        return Member::factory()->createOne(['type' => $type->id, 'name' => $name]);
+    }
+
+    /** @return TestResponse<JsonResponse> */
+    private function detail(Member $member): TestResponse
+    {
+        return $this->actingAs($this->userWith('members.view'))
+            ->getJson('/app/v1/members/show/'.$member->id);
+    }
+}

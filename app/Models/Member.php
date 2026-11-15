@@ -29,6 +29,15 @@ class Member extends Model
 
     public const int FORMER = 15;
 
+    /**
+     * Člen číslo 1 je spolek sám (`Member_Model::ASSOCIATION`).
+     *
+     * Není to člověk ani domácnost, takže se mu nepočítá zůstatek, nenabízí
+     * se mu převod členství ani export přihlášky — detail i výpis se na to
+     * ptají.
+     */
+    public const int ASSOCIATION = 1;
+
     protected $table = 'members';
 
     /** @var list<string> */

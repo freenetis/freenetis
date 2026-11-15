@@ -9,6 +9,7 @@ use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
 use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberController;
+use App\Http\Controllers\Members\MemberSectionController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
@@ -72,6 +73,29 @@ Route::middleware('auth')->group(function (): void {
     Route::get('members/show_all', [MemberController::class, 'showAll'])
         ->name('app.members.show_all')
         ->can('viewAny', Member::class);
+
+    Route::get('members/show/{member}', [MemberController::class, 'show'])
+        ->name('app.members.show')
+        ->whereNumber('member')
+        ->can('view', 'member');
+
+    /*
+     * Pět výpisů detailu člena, každý sám. Právo je stejné jako na detail:
+     * jsou to jeho části, ne cizí agenda — co v nich čtenář uvidí, rozhoduje
+     * deklarace sloupců a akcí (`MemberSections`).
+     */
+    foreach ([
+        'tickets' => 'tickets',
+        'users' => 'users',
+        'contacts' => 'contacts',
+        'membership_interrupts' => 'interrupts',
+        'redirections' => 'redirections',
+    ] as $segment => $action) {
+        Route::get('members/show/{member}/'.$segment, [MemberSectionController::class, $action])
+            ->name('app.members.show.'.$segment)
+            ->whereNumber('member')
+            ->can('view', 'member');
+    }
 
     Route::get('users/show_all', [UserController::class, 'showAll'])
         ->name('app.users.show_all')

@@ -38,6 +38,78 @@ return [
     'show_transfers' => 'Show transfers',
     'delete_confirm' => 'Do you really want to delete this record?',
 
+    'flag_interrupted' => 'I',
+    'flag_ending' => 'E',
+
+    'tickets' => [
+        'show_all' => 'Show all tickets',
+        'add' => 'Add new ticket',
+        'state' => 'Status',
+        'type' => 'Type',
+        'subject' => 'Subject/comment',
+        'created' => 'Created',
+        'priority' => 'Priority',
+        'show' => 'Show ticket',
+        'edit' => 'Edit ticket',
+        'add_comment' => 'Add comment',
+        'change_state' => 'Change ticket state',
+        'refused' => 'This installation does not keep tickets.',
+    ],
+
+    'users' => [
+        'add' => 'Add new user',
+        'edit' => 'Edit user',
+        'delete' => 'Delete user',
+    ],
+
+    'contacts' => [
+        'type' => 'Type',
+        'value' => 'Value',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'write_email' => 'Write e-mail',
+        'send_sms' => 'Send SMS',
+    ],
+
+    'interrupts' => [
+        'add' => 'Add new interrupt of membership',
+        'from' => 'Date from',
+        'to' => 'Date to',
+        'ends_membership' => 'End membership after end',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'refused' => 'This installation does not keep membership interrupts.',
+    ],
+
+    'redirections' => [
+        'ip_address' => 'IP address',
+        'activated' => 'Activated redirection',
+        'preview' => 'Preview',
+        'cancel' => 'Canceling of message for redirection',
+        'refused' => 'This installation does not keep redirections.',
+    ],
+
+    'links' => [
+        'show' => 'Show',
+        'edit' => 'Edit',
+        'tariffs' => 'Show tariffs',
+        'allowed_subnets' => 'Allowed subnets',
+        'whitelists' => 'Whitelists',
+        'registration_export' => 'Export of registration',
+        'settings' => 'Edit member settings',
+        'end_membership' => 'End membership',
+        'restore_membership' => 'Restore membership',
+        'add_transfer' => 'Add membership transfer',
+        'edit_transfer' => 'Edit membership transfer',
+        'delete_transfer' => 'Delete membership transfer',
+        'favourites' => 'Favourites',
+        'connection_requests' => 'Show connection requests',
+        'work_reports' => 'Show work reports',
+        'requests' => 'Show requests',
+        'change_password' => 'Change password',
+        'change_application_password' => 'Change application password',
+    ],
+
     'redirect' => [
         'interrupted_membership' => ['short' => 'IM', 'text' => 'Membership interrupt'],
         'debtor' => ['short' => 'DB', 'text' => 'Debtor'],

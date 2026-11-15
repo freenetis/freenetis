@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Members;
 
+use App\Domain\Members\Queries\MemberSectionRows;
 use App\Domain\Members\Queries\MembersOverview;
 use App\Http\Controllers\Controller;
+use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Modules\Module;
@@ -78,6 +80,61 @@ class MemberController extends Controller
             'breadcrumbs' => Breadcrumbs::start()->text(__('members.members')),
             'table' => $grid->wrapped(),
         ]);
+    }
+
+    /**
+     * Detail člena — `Members_Controller::show`, 986 řádků v jedné metodě.
+     *
+     * Pět výpisů, které na detailu visí, má každý **svou adresu**
+     * (`MemberSectionController`). Posílají se zatím i tady, protože
+     * frontendová stránka `members/show/[id]` čeká jeden payload se vším;
+     * DoD fáze je splněná, až si je začne načítat sama (plán, F4.3).
+     */
+    public function show(
+        Request $request,
+        Member $member,
+        MemberPage $page,
+        MemberSections $sections,
+        MemberSectionRows $rows,
+    ): UiView {
+        $viewer = $this->userOf($request);
+
+        return UiView::make('members/show', [
+            ...$page->of($viewer, $member, App::getLocale()),
+            ...$this->embeddedSections($viewer, $member, $sections, $rows),
+            'breadcrumbs' => Breadcrumbs::start()
+                ->link(__('members.members'), 'members/show_all', $viewer->can('viewAny', Member::class))
+                ->text((string) $member->name),
+        ]);
+    }
+
+    /**
+     * Výpisy vložené do detailu — totéž, co pošlou jejich vlastní adresy.
+     *
+     * @return array<string, mixed>
+     */
+    private function embeddedSections(
+        User $viewer,
+        Member $member,
+        MemberSections $sections,
+        MemberSectionRows $rows,
+    ): array {
+        $owner = $rows->users($member)->where('type', UserKind::MainUser)->first();
+
+        return [
+            'ticket_grid' => $sections->showsTickets($viewer)
+                ? $sections->tickets($viewer, $member)->rows($rows->tickets($member, App::getLocale())->get())->wrapped()
+                : '',
+            'users_grid' => $sections->users($viewer, $member)->rows($rows->users($member)->get())->wrapped(),
+            'contacts_grid' => $sections->contacts($viewer, $member, $owner)
+                ->rows($rows->contacts($owner, App::getLocale())->get())->wrapped(),
+            'membership_interrupts_grid' => $sections->showsInterrupts()
+                ? $sections->interrupts($viewer, $member)->rows($rows->interrupts($member)->get())->wrapped()
+                : '',
+            'redir_grid' => $sections->showsRedirections()
+                ? $sections->redirections($viewer, $member)->rows($rows->redirections($member)->get())->wrapped()
+                : '',
+        ];
     }
 
     /** Spojení na cloudy stojí šest tabulek — přidá se, jen když se podle nich filtruje. */

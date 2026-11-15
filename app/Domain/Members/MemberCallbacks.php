@@ -31,5 +31,18 @@ final class MemberCallbacks
              */
             static fn (mixed $value, array $row): mixed => $row['type_name'] ?? $value,
         );
+
+        $callbacks->register(
+            CallbackName::TicketTypeField,
+            /**
+             * Typ tiketu je taky jen odkaz do `enum_types` a stará verze
+             * se na jeho jméno ptá zvlášť pro každý řádek
+             * (`helpers/callback.php:3971`). Výpis ho má v `type_name`
+             * připravené spojením.
+             *
+             * @param  array<string, mixed>  $row
+             */
+            static fn (mixed $value, array $row): mixed => $row['type_name'] ?? $value,
+        );
     }
 }

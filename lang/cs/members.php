@@ -38,6 +38,78 @@ return [
     'show_transfers' => 'Zobrazit převody',
     'delete_confirm' => 'Chcete opravdu smazat tento záznam?',
 
+    'flag_interrupted' => 'P',
+    'flag_ending' => 'U',
+
+    'tickets' => [
+        'show_all' => 'Zobrazit všechny tikety',
+        'add' => 'Přidat nový tiket',
+        'state' => 'Stav',
+        'type' => 'Typ',
+        'subject' => 'Předmět/komentář',
+        'created' => 'Vytvořeno',
+        'priority' => 'Priorita',
+        'show' => 'Zobrazit tiket',
+        'edit' => 'Upravit tiket',
+        'add_comment' => 'Přidat komentář',
+        'change_state' => 'Změnit stav tiketu',
+        'refused' => 'Tikety tahle instalace nevede.',
+    ],
+
+    'users' => [
+        'add' => 'Přidat nového uživatele',
+        'edit' => 'Upravit uživatele',
+        'delete' => 'Smazat uživatele',
+    ],
+
+    'contacts' => [
+        'type' => 'Typ',
+        'value' => 'Hodnota',
+        'edit' => 'Upravit',
+        'delete' => 'Smazat',
+        'write_email' => 'Napsat e-mail',
+        'send_sms' => 'Pošli SMS',
+    ],
+
+    'interrupts' => [
+        'add' => 'Přidat nové přerušení členství',
+        'from' => 'Datum od',
+        'to' => 'Datum do',
+        'ends_membership' => 'Ukončit členství po skončení',
+        'edit' => 'Upravit',
+        'delete' => 'Smazat',
+        'refused' => 'Přerušení členství tahle instalace nevede.',
+    ],
+
+    'redirections' => [
+        'ip_address' => 'IP adresa',
+        'activated' => 'Aktivované přesměrování',
+        'preview' => 'Náhled',
+        'cancel' => 'Rušení zprávy pro přesměrování',
+        'refused' => 'Přesměrování tahle instalace nevede.',
+    ],
+
+    'links' => [
+        'show' => 'Zobrazit',
+        'edit' => 'Upravit',
+        'tariffs' => 'Zobrazit tarify',
+        'allowed_subnets' => 'Povolené podsítě',
+        'whitelists' => 'Bílé listiny',
+        'registration_export' => 'Export přihlášky',
+        'settings' => 'Upravit nastavení člena',
+        'end_membership' => 'Ukončit členství',
+        'restore_membership' => 'Obnovit členství',
+        'add_transfer' => 'Přidat převod členství',
+        'edit_transfer' => 'Upravit převod členství',
+        'delete_transfer' => 'Smazat převod členství',
+        'favourites' => 'Oblíbené',
+        'connection_requests' => 'Zobrazit požadavky o připojení',
+        'work_reports' => 'Zobrazit pracovní výkazy',
+        'requests' => 'Zobrazit požadavky',
+        'change_password' => 'Změnit heslo',
+        'change_application_password' => 'Změnit aplikační heslo',
+    ],
+
     'redirect' => [
         'interrupted_membership' => ['short' => 'PČ', 'text' => 'Přerušení členství'],
         'debtor' => ['short' => 'DŽ', 'text' => 'Dlužník'],

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature\Members;
+namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Models\Account;
 use App\Models\AccountAttribute;
@@ -30,7 +30,7 @@ use Tests\TestCase;
  * A field the reader may not see is **absent**, not present and empty, so
  * the assertions are about the key, not about its value.
  */
-class MemberShowTest extends TestCase
+class MemberControllerTest extends TestCase
 {
     use RefreshDatabase;
     use UserWithPermissions;

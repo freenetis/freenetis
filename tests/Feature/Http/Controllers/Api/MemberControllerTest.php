@@ -274,6 +274,10 @@ class MemberControllerTest extends TestCase
     /**
      * The right is the one the action asks, which accepts `own`: a member
      * who may edit their own record may restore their own membership.
+     *
+     * This pins a deliberate widening rather than a fix — the old page
+     * makes such a reader find the address themselves — so it holds for
+     * the commit before this one too.
      */
     public function test_a_member_may_be_offered_the_restore_of_their_own_membership(): void
     {

@@ -20,9 +20,12 @@ use App\Support\Settings\Settings;
  * answer half the questions has to guess the rest.
  *
  * Permissions cost nothing: the reader's are loaded once per request and
- * every answer is a lookup in that set. The one thing that can reach the
- * database is the balance a membership transfer waits on, and only when
- * the controller did not already load the account.
+ * every answer is a lookup in that set. Settings and modules are read
+ * through a singleton that loads the table once, so by the time a page
+ * gets here somebody has already paid for it. The one thing that can
+ * reach the database on its own is the balance a membership transfer
+ * waits on, and only when the controller did not already load the
+ * account.
  */
 final readonly class MemberAbilities
 {

@@ -20,7 +20,7 @@ use Spatie\Permission\PermissionRegistrar;
  */
 trait UserWithPermissions
 {
-    private function userWith(string ...$permissions): User
+    protected function userWith(string ...$permissions): User
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\MemberController as ApiMemberController;
+use App\Http\Controllers\Api\MemberUserController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
@@ -100,6 +101,15 @@ Route::middleware('auth')->group(function (): void {
     Route::apiResource('members', ApiMemberController::class)
         ->only(['show'])
         ->names(['show' => 'app.members.show'])
+        ->whereNumber('member');
+
+    /*
+     * A listing that belongs to a member is a resource of its own, so it
+     * gets its own controller and its own address. The right is the
+     * member's: these users are a part of that page.
+     */
+    Route::get('members/{member}/users', [MemberUserController::class, 'index'])
+        ->name('app.members.users.index')
         ->whereNumber('member');
 
     /*

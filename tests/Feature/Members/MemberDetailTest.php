@@ -204,6 +204,17 @@ class MemberDetailTest extends TestCase
         $this->detail($member)->assertJsonPath('data.domicile_address_point_data', null);
     }
 
+    /** Bod bez souřadnic pošle obě prázdné, aby mapa věděla, že nemá kam. */
+    public function test_an_address_without_coordinates_sends_no_place_for_the_map(): void
+    {
+        $point = AddressPoint::factory()->createOne();
+        $member = Member::factory()->createOne(['address_point_id' => $point->id]);
+
+        $this->detail($member)
+            ->assertJsonPath('data.address_point_data.gpsx', null)
+            ->assertJsonPath('data.address_point_data.gpsy', null);
+    }
+
     /**
      * Co si stránka vyzvedává pod `data`, musí přijít zabalené.
      *
@@ -361,6 +372,30 @@ class MemberDetailTest extends TestCase
             'membership_transfers/add/'.$withoutAccount->id,
             $this->linkUrls($admin, $withoutAccount),
         );
+    }
+
+    /**
+     * S vypnutým modulem financí se účet neukáže, ale dluh se pozná dál.
+     *
+     * `Member_Model::get_balance()` čte kreditní účet přímo a na modul se
+     * neptá, takže dlužníkovi stará verze převod členství nenabídne ani
+     * tehdy. Kdyby detail jednu hodnotu používal na obojí, vypadal by
+     * dlužník s vypnutým modulem jako člen bez účtu — tedy bez dluhu.
+     */
+    public function test_with_finance_off_the_debt_still_refuses_the_transfer(): void
+    {
+        app(Settings::class)->set('finance_enabled', false);
+        $admin = $this->userWith('members.view', 'members.edit', 'membership_transfers.membership_transfer.new');
+        $indebted = Member::factory()->createOne(['type' => Member::FORMER]);
+        Account::factory()->createOne([
+            'member_id' => $indebted->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]),
+            'balance' => '-250.00',
+        ]);
+
+        $this->actingAs($admin)->getJson('/app/v1/members/show/'.$indebted->id)
+            ->assertJsonPath('data.account', null);
+        $this->assertNotContains('membership_transfers/add/'.$indebted->id, $this->linkUrls($admin, $indebted));
     }
 
     /** Modul `ulogd` i samoregistrace se zahazují (kapitola 8, O5). */

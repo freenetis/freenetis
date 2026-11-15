@@ -37,7 +37,7 @@ final readonly class MemberPageLinks
     public function forMember(
         User $viewer,
         Member $member,
-        ?Account $account,
+        ?Account $credit,
         array $flags,
         ?array $transferFrom,
     ): array {
@@ -48,26 +48,27 @@ final readonly class MemberPageLinks
             $links->link(__('members.links.edit'), 'members/edit/'.$member->id, $viewer->can('update', $member));
         }
 
-        $this->financeLinks($links, $viewer, $member, $account);
+        $this->financeLinks($links, $viewer, $member, $credit);
 
         if ($member->id !== Member::ASSOCIATION) {
             $this->memberOnlyLinks($links, $viewer, $member, $former);
-            $this->membershipLinks($links, $viewer, $member, $account, $flags, $transferFrom);
+            $this->membershipLinks($links, $viewer, $member, $credit, $flags, $transferFrom);
         }
 
         return $links->toList();
     }
 
-    private function financeLinks(PageLinks $links, User $viewer, Member $member, ?Account $account): void
+    /** Účet se tu ukazuje, takže s vypnutým modulem financí se neukáže nic. */
+    private function financeLinks(PageLinks $links, User $viewer, Member $member, ?Account $credit): void
     {
         if (! $this->modules->enabled(Module::Finance)) {
             return;
         }
 
-        if ($account instanceof Account && $member->id !== Member::ASSOCIATION) {
+        if ($credit instanceof Account && $member->id !== Member::ASSOCIATION) {
             $links->link(
                 __('members.show_transfers'),
-                'transfers/show_by_account/'.$account->id,
+                'transfers/show_by_account/'.$credit->id,
                 $this->rights->may($viewer, $member, 'accounts.transfers.view', 'accounts.transfers.view.own'),
             );
         }
@@ -141,7 +142,7 @@ final readonly class MemberPageLinks
         PageLinks $links,
         User $viewer,
         Member $member,
-        ?Account $account,
+        ?Account $credit,
         array $flags,
         ?array $transferFrom,
     ): void {
@@ -165,7 +166,7 @@ final readonly class MemberPageLinks
             $viewer->can('members.edit'),
         );
 
-        if ($this->withoutDebt($account)) {
+        if ($this->withoutDebt($credit)) {
             $this->transferLinks($links, $viewer, $member, $transferFrom);
         }
     }
@@ -176,10 +177,15 @@ final readonly class MemberPageLinks
      * `Member_Model::get_balance()` vrátí zůstatek kreditního účtu, a
      * když žádný není, **nulu** (`models/member.php:1546`); `0 >= 0`
      * projde, takže bývalý člen bez účtu převod členství nabídnout smí.
+     *
+     * Účet sem proto chodí dohledaný bez ohledu na modul financí: kdyby
+     * ho vypnutý modul schoval, vypadal by dlužník jako člen bez účtu
+     * a převod by se mu nabídl. Stará verze se na modul u téhle otázky
+     * neptá.
      */
-    private function withoutDebt(?Account $account): bool
+    private function withoutDebt(?Account $credit): bool
     {
-        return ! $account instanceof Account || (float) $account->balance >= 0.0;
+        return ! $credit instanceof Account || (float) $credit->balance >= 0.0;
     }
 
     /**

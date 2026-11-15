@@ -492,13 +492,20 @@ class MemberSectionTest extends TestCase
             ->assertJsonPath('data.table.data.buttons.0.uri', 'redirect/activate_to_member/'.$member->id);
 
         $rows = [];
-        foreach (range(2, 1001) as $last) {
+        foreach (range(2, 999) as $last) {
             $rows[] = [
                 'member_id' => $member->id,
                 'ip_address' => '10.'.intdiv($last, 256).'.'.($last % 256).'.1',
             ];
         }
         DB::table('ip_addresses')->insert($rows);
+
+        // Mez je ostrá: devětset devadesát devět adres tlačítko ještě má,
+        // tisíc už ne (`$total_ips < 1000`).
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id.'/redirections')
+            ->assertJsonPath('data.table.data.buttons.0.uri', 'redirect/activate_to_member/'.$member->id);
+
+        IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.9.9.9']);
 
         $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id.'/redirections')
             ->assertJsonCount(0, 'data.table.data.buttons');
@@ -514,16 +521,36 @@ class MemberSectionTest extends TestCase
         $member = Member::factory()->createOne();
         $owner = User::factory()->createOne(['member_id' => $member->id, 'type' => UserKind::MainUser]);
 
-        foreach ([[Contact::PHONE, '777222111'], [Contact::EMAIL, 'b@example.com'], [Contact::PHONE, '777111222'], [Contact::EMAIL, 'a@example.com']] as [$type, $value]) {
+        $numbers = [
+            [Contact::PHONE, '777222111', '+1'],
+            [Contact::EMAIL, 'b@example.com', null],
+            [Contact::PHONE, '777111222', '+420'],
+            [Contact::EMAIL, 'a@example.com', null],
+        ];
+
+        foreach ($numbers as [$type, $value, $code]) {
+            $contact = Contact::factory()->createOne(['type' => $type, 'value' => $value]);
             DB::table('users_contacts')->insert([
                 'user_id' => $owner->id,
-                'contact_id' => Contact::factory()->createOne(['type' => $type, 'value' => $value])->id,
+                'contact_id' => $contact->id,
                 'mail_redirection' => false,
+            ]);
+
+            if ($code === null) {
+                continue;
+            }
+
+            DB::table('contacts_countries')->insert([
+                'contact_id' => $contact->id,
+                'country_id' => Country::factory()->createOne(['country_code' => $code])->id,
             ]);
         }
 
+        // Předvolby jsou schválně takové, že obě pořadí nesouhlasí: podle
+        // uložené hodnoty je `777111222` první, podle vypsané s předvolbou
+        // by první bylo `+1777222111`.
         $this->assertSame(
-            ['a@example.com', 'b@example.com', '777111222', '777222111'],
+            ['a@example.com', 'b@example.com', '+420777111222', '+1777222111'],
             array_map(
                 static fn (mixed $row): mixed => is_array($row) ? $row['value'] : null,
                 (array) $this->section($member, 'contacts')->json('data.table.data.datasource'),

@@ -48,9 +48,14 @@ final readonly class MemberPage
     /** @return array<string, mixed> */
     public function of(User $viewer, Member $member, string $locale, ?User $owner): array
     {
-        $account = $this->modules->enabled(Module::Finance) && $member->id !== Member::ASSOCIATION
-            ? $this->finance->creditAccount($member)
-            : null;
+        // Kreditní účet se dohledá bez ohledu na modul financí: visí na něm
+        // dvě různé otázky. Blok financí ho ukazuje, a ten se s vypnutým
+        // modulem neptá vůbec — ale dluh bývalého člena, podle kterého se
+        // nabízí převod členství, čte stará verze přímo z účtu
+        // (`Member_Model::get_balance()`), na modul se neohlíží. Jedna
+        // hodnota pro obojí by s vypnutým modulem nabídla převod i dlužníkovi.
+        $credit = $member->id === Member::ASSOCIATION ? null : $this->finance->creditAccount($member);
+        $account = $this->modules->enabled(Module::Finance) ? $credit : null;
         $flags = $this->detail->interrupts($member);
         $transferFrom = $this->detail->transferFrom($member);
 
@@ -62,7 +67,7 @@ final readonly class MemberPage
             ...$this->places($member),
             'membership_transfer_from_member' => $this->wrapped($transferFrom),
             'membership_transfer_to_member' => $this->wrapped($this->detail->transferTo($member)),
-            'member_links' => $this->links->forMember($viewer, $member, $account, $flags, $transferFrom),
+            'member_links' => $this->links->forMember($viewer, $member, $credit, $flags, $transferFrom),
             'user_links' => $this->links->forUser($viewer, $member, $owner),
             'acl' => new ModelInstance('stdClass', $this->acl($viewer, $member)),
             'settings' => new ModelInstance('stdClass', ['self_registration_enabled' => false]),

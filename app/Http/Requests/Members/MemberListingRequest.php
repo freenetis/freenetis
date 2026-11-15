@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace App\Http\Requests\Members;
 
 use App\Models\Member;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * A listing that belongs to one member.
  *
  * All of them are read with the right to the member: they are parts of
- * that page, not agendas of their own. A listing that also waits for a
- * module or a setting says so by overriding `available()`, which answers
- * 403 the way the old version does when the module is off.
+ * that page, not agendas of their own.
+ *
+ * A listing that waits for a module or a setting says so by overriding
+ * `unavailable()`, and the sentence it returns is what the reader is told.
+ * The old version answers that case with a line of its own rather than a
+ * bare refusal, and "this installation does not keep tickets" is a
+ * different thing from "you may not see this".
  */
 abstract class MemberListingRequest extends FormRequest
 {
@@ -21,9 +26,17 @@ abstract class MemberListingRequest extends FormRequest
     {
         $member = $this->route('member');
 
-        return $member instanceof Member
-            && $this->available()
-            && $this->user()?->can('view', $member) === true;
+        if (! $member instanceof Member) {
+            return false;
+        }
+
+        $unavailable = $this->unavailable();
+
+        if ($unavailable !== null) {
+            throw new AuthorizationException($unavailable);
+        }
+
+        return $this->user()?->can('view', $member) === true;
     }
 
     /** @return array<string, list<string>> */
@@ -35,8 +48,9 @@ abstract class MemberListingRequest extends FormRequest
         ];
     }
 
-    protected function available(): bool
+    /** Why this listing is not here at all, or null when it is. */
+    protected function unavailable(): ?string
     {
-        return true;
+        return null;
     }
 }

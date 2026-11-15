@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AssertsTableFields;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class MemberContactControllerTest extends TestCase
 {
+    use AssertsTableFields;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -65,6 +67,15 @@ class MemberContactControllerTest extends TestCase
             ['a@example.com', 'b@example.com', '777111222', '777222111'],
             array_map(static fn (mixed $row): mixed => is_array($row) ? $row['value'] : null, $rows),
         );
+    }
+
+    public function test_every_field_a_row_carries_is_one_the_page_may_offer(): void
+    {
+        $member = Member::factory()->createOne();
+        $owner = User::factory()->createOne(['member_id' => $member->id, 'type' => UserKind::MainUser]);
+        $this->contactOf($owner, Contact::PHONE, '777111222', '+420', 'volat večer');
+
+        $this->assertFieldsDescribeTheRows($this->listing($member));
     }
 
     public function test_the_country_code_travels_beside_the_number(): void
@@ -138,6 +149,13 @@ class MemberContactControllerTest extends TestCase
             'contact_id' => $contact->id,
             'country_id' => Country::factory()->createOne(['country_code' => $countryCode])->id,
         ]);
+    }
+
+    public function test_it_answers_404_for_a_member_that_is_not_there(): void
+    {
+        $this->actingAs($this->userWith('members.view', 'ticket_system.ticket.view'))
+            ->getJson('/app/v1/members/9999/contacts')
+            ->assertNotFound();
     }
 
     /** @return TestResponse<JsonResponse> */

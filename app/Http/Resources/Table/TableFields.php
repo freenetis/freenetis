@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Table;
 
-use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Builder;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
 
@@ -16,6 +16,10 @@ use Spatie\QueryBuilder\AllowedSort;
  * That list is also the only thing the page cannot work out for itself:
  * which columns **this** reader may order by, search in, or show at all.
  * So it is declared once, and read from both sides.
+ *
+ * Every field the listing sends is declared, including the ones no `ORDER
+ * BY` could name, so that `meta.fields` describes the whole row and a
+ * column menu built from it is complete.
  */
 final readonly class TableFields
 {
@@ -25,16 +29,6 @@ final readonly class TableFields
     public static function of(TableField ...$fields): self
     {
         return new self(array_values($fields));
-    }
-
-    /**
-     * The fields a reader may ask to be sent.
-     *
-     * @return list<string>
-     */
-    public function names(): array
-    {
-        return array_map(static fn (TableField $field): string => $field->name, $this->fields);
     }
 
     /** @return list<AllowedSort> */
@@ -60,7 +54,10 @@ final readonly class TableFields
         ));
 
         $filters = array_map(
-            static fn (TableField $field): AllowedFilter => AllowedFilter::partial($field->name),
+            fn (TableField $field): AllowedFilter => AllowedFilter::callback(
+                $field->name,
+                fn (Builder $query, mixed $value): Builder => $this->matching($query, [$field->name], $value),
+            ),
             $searchable,
         );
 
@@ -70,17 +67,52 @@ final readonly class TableFields
 
         $names = array_map(static fn (TableField $field): string => $field->name, $searchable);
 
-        $filters[] = AllowedFilter::callback('search', function (Builder $query, mixed $value) use ($names): void {
-            $term = is_scalar($value) ? (string) $value : '';
-
-            $query->where(function (Builder $any) use ($names, $term): void {
-                foreach ($names as $name) {
-                    $any->orWhere($name, 'ilike', '%'.$term.'%');
-                }
-            });
-        });
+        $filters[] = AllowedFilter::callback(
+            'search',
+            fn (Builder $query, mixed $value): Builder => $this->matching($query, $names, $value),
+        );
 
         return $filters;
+    }
+
+    /**
+     * A case-insensitive partial match over the given columns.
+     *
+     * `ilike` rather than the package's own partial filter, which writes
+     * `LOWER(column) LIKE ?` as raw SQL: Postgres has no `lower(inet)`, so
+     * searching a listing of addresses answered 500. Laravel's own grammar
+     * casts the column to text for a `like` operator, which every type
+     * survives.
+     *
+     * The column is qualified because a listing may be joined — the
+     * contacts one is — and an unqualified name shared with the other side
+     * is ambiguous SQL.
+     *
+     * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $query
+     * @param  list<string>  $columns
+     * @return Builder<covariant \Illuminate\Database\Eloquent\Model>
+     */
+    private function matching(Builder $query, array $columns, mixed $value): Builder
+    {
+        $terms = array_values(array_filter(
+            array_map(
+                static fn (mixed $term): string => is_scalar($term) ? (string) $term : '',
+                is_array($value) ? $value : [$value],
+            ),
+            static fn (string $term): bool => $term !== '',
+        ));
+
+        if ($terms === []) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $any) use ($columns, $terms): void {
+            foreach ($columns as $column) {
+                foreach ($terms as $term) {
+                    $any->orWhere($any->qualifyColumn($column), 'ilike', '%'.$term.'%');
+                }
+            }
+        });
     }
 
     /**
@@ -96,10 +128,5 @@ final readonly class TableFields
             'sortable' => $field->sortable,
             'searchable' => $field->searchable,
         ], $this->fields);
-    }
-
-    public function has(string $name): bool
-    {
-        return in_array($name, $this->names(), true);
     }
 }

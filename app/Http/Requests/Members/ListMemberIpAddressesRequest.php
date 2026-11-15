@@ -9,8 +9,12 @@ use App\Support\Settings\Settings;
 /** Redirections wait for the setting that allows them. */
 final class ListMemberIpAddressesRequest extends MemberListingRequest
 {
-    protected function available(): bool
+    protected function unavailable(): ?string
     {
-        return app(Settings::class)->bool('redirection_enabled');
+        if (app(Settings::class)->bool('redirection_enabled')) {
+            return null;
+        }
+
+        return __('members.redirections.refused');
     }
 }

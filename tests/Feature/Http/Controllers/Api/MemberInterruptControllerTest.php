@@ -12,6 +12,7 @@ use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AssertsTableFields;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ use Tests\TestCase;
  */
 class MemberInterruptControllerTest extends TestCase
 {
+    use AssertsTableFields;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -36,7 +38,9 @@ class MemberInterruptControllerTest extends TestCase
 
         app(Settings::class)->set('membership_interrupt_enabled', false);
 
-        $this->listing($member)->assertForbidden();
+        $this->listing($member, '?lang=cs')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Přerušení členství tahle instalace nevede.');
     }
 
     /**
@@ -67,6 +71,20 @@ class MemberInterruptControllerTest extends TestCase
             ->assertJsonPath('data.0.end_after_interrupt_end', true);
     }
 
+    public function test_every_field_a_row_carries_is_one_the_page_may_offer(): void
+    {
+        $member = Member::factory()->createOne();
+        MembershipInterrupt::factory()->createOne([
+            'member_id' => $member->id,
+            'members_fee_id' => MembersFee::factory()->createOne([
+                'member_id' => $member->id,
+                'fee_id' => Fee::factory()->createOne()->id,
+            ])->id,
+        ]);
+
+        $this->assertFieldsDescribeTheRows($this->listing($member));
+    }
+
     public function test_it_lists_the_interruptions_of_that_member_only(): void
     {
         $member = Member::factory()->createOne();
@@ -83,6 +101,13 @@ class MemberInterruptControllerTest extends TestCase
         }
 
         $this->listing($member)->assertJsonCount(1, 'data');
+    }
+
+    public function test_it_answers_404_for_a_member_that_is_not_there(): void
+    {
+        $this->actingAs($this->userWith('members.view', 'ticket_system.ticket.view'))
+            ->getJson('/app/v1/members/9999/membership-interrupts')
+            ->assertNotFound();
     }
 
     /** @return TestResponse<JsonResponse> */

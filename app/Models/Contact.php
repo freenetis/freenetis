@@ -58,7 +58,6 @@ class Contact extends Model
         return $this->belongsToMany(Country::class, 'contacts_countries');
     }
 
-    /** @return BelongsToMany<User, $this> */
     /**
      * The kind of contact — a row an administrator may add to.
      *

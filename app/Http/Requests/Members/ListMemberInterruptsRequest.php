@@ -9,8 +9,12 @@ use App\Support\Settings\Settings;
 /** Interruptions of a membership wait for the setting that allows them. */
 final class ListMemberInterruptsRequest extends MemberListingRequest
 {
-    protected function available(): bool
+    protected function unavailable(): ?string
     {
-        return app(Settings::class)->bool('membership_interrupt_enabled');
+        if (app(Settings::class)->bool('membership_interrupt_enabled')) {
+            return null;
+        }
+
+        return __('members.interrupts.refused');
     }
 }

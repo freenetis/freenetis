@@ -100,8 +100,7 @@ class AddressPoint extends Model
      * longitude — that is what SRID 4326 means by it, and the import swaps
      * the axes of the old version's `POINT(latitude, longitude)` on the way
      * in — so the latitude is Y. Without this scope both are absent.
-     */
-    /**
+     *
      * @param  Builder<$this>  $query
      * @return Builder<$this>
      */

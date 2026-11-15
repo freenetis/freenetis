@@ -8,19 +8,24 @@ use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\AddressPoint;
 use App\Models\Country;
+use App\Models\Enums\TransferKind;
 use App\Models\Enums\UserKind;
 use App\Models\EnumType;
 use App\Models\Member;
 use App\Models\MembersDomicile;
+use App\Models\MembershipTransfer;
 use App\Models\Street;
 use App\Models\Town;
+use App\Models\Transfer;
 use App\Models\Translation;
 use App\Models\User;
 use App\Models\VariableSymbol;
+use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -99,6 +104,174 @@ class MemberControllerTest extends TestCase
 
         $this->actingAs($reader)->getJson('/app/v1/members/'.$other->id)
             ->assertJsonMissingPath('data.entrance_date');
+    }
+
+    /**
+     * Every field with a right of its own, in both directions at once.
+     *
+     * The resource wires each key to a policy ability by name, and a wrong
+     * name there would read as "nobody may" — which looks like working
+     * authorization. The reader below holds each right, so a key that stays
+     * missing is a key wired to the wrong ability.
+     *
+     * @param  list<string>  $permissions
+     */
+    #[DataProvider('gatedFields')]
+    public function test_a_field_with_a_right_of_its_own_waits_for_it(
+        string $path,
+        array $permissions,
+        mixed $value,
+    ): void {
+        $member = Member::factory()->createOne([
+            'leaving_date' => '2020-06-30',
+            'comment' => 'Poznámka k členovi',
+            'organization_identifier' => '12345678',
+            'vat_organization_identifier' => 'CZ12345678',
+        ]);
+
+        $this->detail($member)->assertJsonMissingPath($path);
+
+        $reader = $this->userWith('members.view', ...$permissions);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath($path, $value);
+    }
+
+    /** @return array<string, array{string, list<string>, mixed}> */
+    public static function gatedFields(): array
+    {
+        return [
+            'leaving date' => ['data.leaving_date', ['members.leaving_date.view'], '2020-06-30'],
+            'member comment' => ['data.comment', ['members.comment.view'], 'Poznámka k členovi'],
+            'organization identifier' => [
+                'data.organization_identifier',
+                ['members.organization_id.view'],
+                '12345678',
+            ],
+            'vat organization identifier' => [
+                'data.vat_organization_identifier',
+                ['members.vat_organization_identifier.view'],
+                'CZ12345678',
+            ],
+        ];
+    }
+
+    /**
+     * The comment on a user is asked with the **member** whose page it is,
+     * the way the old version asks it — not with that user's own member.
+     */
+    public function test_the_comment_on_a_user_waits_for_its_own_right(): void
+    {
+        $member = Member::factory()->createOne();
+        User::factory()->createOne([
+            'member_id' => $member->id,
+            'type' => UserKind::MainUser,
+            'comment' => 'Poznámka k uživateli',
+        ]);
+
+        $this->detail($member)->assertJsonMissingPath('data.main_user.comment');
+
+        $reader = $this->userWith('members.view', 'users.comment.view');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.main_user.comment', 'Poznámka k uživateli');
+    }
+
+    public function test_the_membership_transfers_wait_for_their_own_right(): void
+    {
+        $member = Member::factory()->createOne();
+        $other = Member::factory()->createOne(['name' => 'Dvořákovi']);
+        MembershipTransfer::factory()->createOne([
+            'from_member_id' => $other->id,
+            'to_member_id' => $member->id,
+        ]);
+
+        $this->detail($member)->assertJsonMissingPath('data.membership_transfer_in');
+
+        $reader = $this->userWith('members.view', 'membership_transfers.membership_transfer.view');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.membership_transfer_in.0.from_member.name', 'Dvořákovi');
+    }
+
+    /** @param  list<string>  $permissions */
+    #[DataProvider('gatedAbilities')]
+    public function test_an_ability_follows_its_own_right(string $ability, array $permissions): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->detail($member)->assertJsonPath('data.abilities.'.$ability, false);
+
+        $reader = $this->userWith('members.view', ...$permissions);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.abilities.'.$ability, true);
+    }
+
+    /** @return array<string, array{string, list<string>}> */
+    public static function gatedAbilities(): array
+    {
+        return [
+            'edit the member' => ['update', ['members.edit']],
+            'administrate the variable symbols' => ['manage_variable_symbols', ['variable_symbols.view']],
+            'see the application password' => ['view_application_password', ['users.application_password.view']],
+        ];
+    }
+
+    public function test_what_was_paid_towards_the_entrance_fee_is_a_sum(): void
+    {
+        $member = Member::factory()->createOne();
+        $account = Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT])->id,
+        ]);
+        foreach (['100.00', '250.50'] as $amount) {
+            Transfer::factory()->createOne([
+                'origin_id' => $account->id,
+                'type' => TransferKind::EntranceFee,
+                'amount' => $amount,
+            ]);
+        }
+
+        $this->detail($member)->assertJsonPath('data.credit_account.entrance_fee_paid', '350.50');
+    }
+
+    /** Nothing paid is zero, not a key that quietly disappears. */
+    public function test_nothing_paid_towards_the_entrance_fee_is_zero(): void
+    {
+        $member = Member::factory()->createOne();
+        Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT])->id,
+        ]);
+
+        $this->detail($member)->assertJsonPath('data.credit_account.entrance_fee_paid', '0.00');
+    }
+
+    /**
+     * One member in the production copy has two credit accounts, and the
+     * old version takes the first by id. An eager-loaded `hasOne` keeps the
+     * **last** row of the set, which is the other one.
+     */
+    public function test_a_member_with_two_credit_accounts_gets_the_first(): void
+    {
+        $member = Member::factory()->createOne();
+        $credit = AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]);
+
+        $first = Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => $credit->id,
+            'balance' => '100.00',
+        ]);
+        Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => $credit->id,
+            'balance' => '900.00',
+        ]);
+
+        $this->detail($member)
+            ->assertJsonPath('data.credit_account.id', $first->id)
+            ->assertJsonPath('data.credit_account.balance', '100.00');
     }
 
     /**
@@ -220,13 +393,65 @@ class MemberControllerTest extends TestCase
             ->assertJsonPath('data.credit_account.variable_symbols.0.variable_symbol', '9001');
     }
 
+    /** The old version looks up no account with the finance module off. */
+    public function test_the_credit_account_waits_for_the_finance_module(): void
+    {
+        app(Settings::class)->set('finance_enabled', false);
+        $member = Member::factory()->createOne();
+        Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT])->id,
+        ]);
+
+        $this->detail($member)->assertJsonMissingPath('data.credit_account');
+    }
+
+    /** Nor for the association, which is not a member who pays. */
+    public function test_the_association_has_no_finance_block(): void
+    {
+        $reader = $this->userWith('members.view');
+        $association = Member::query()->find(Member::ASSOCIATION)
+            ?? Member::factory()->createOne(['id' => Member::ASSOCIATION]);
+        Account::factory()->createOne([
+            'member_id' => $association->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT])->id,
+        ]);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$association->id)
+            ->assertJsonMissingPath('data.credit_account');
+    }
+
+    /**
+     * Deleting a member is not offered at all: the old version asks a
+     * condition that can never be true, so the link it guards is one the
+     * old page never draws.
+     */
+    public function test_it_offers_no_way_to_delete_a_member(): void
+    {
+        $member = Member::factory()->createOne();
+        $admin = $this->userWith('members.view', 'members.delete');
+
+        $abilities = (array) $this->actingAs($admin)
+            ->getJson('/app/v1/members/'.$member->id)->json('data.abilities');
+
+        $this->assertArrayNotHasKey('delete', $abilities);
+    }
+
+    public function test_a_former_member_is_not_offered_the_form(): void
+    {
+        $former = Member::factory()->createOne(['type' => Member::FORMER]);
+        $editor = $this->userWith('members.view', 'members.edit');
+
+        $this->actingAs($editor)->getJson('/app/v1/members/'.$former->id)
+            ->assertJsonPath('data.is_former', true)
+            ->assertJsonPath('data.abilities.update', false);
+    }
+
     public function test_the_abilities_say_what_the_reader_may_do(): void
     {
         $member = Member::factory()->createOne();
 
-        $this->detail($member)
-            ->assertJsonPath('data.abilities.update', false)
-            ->assertJsonPath('data.abilities.delete', false);
+        $this->detail($member)->assertJsonPath('data.abilities.update', false);
 
         $editor = $this->userWith('members.view', 'members.edit');
 

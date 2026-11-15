@@ -55,7 +55,6 @@ class Ticket extends Model
         return $this->belongsTo(EmailQueue::class);
     }
 
-    /** @return BelongsTo<Member, $this> */
     /**
      * The kind of ticket — a row an administrator may add to.
      *

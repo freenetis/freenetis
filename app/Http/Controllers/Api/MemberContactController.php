@@ -32,7 +32,6 @@ final class MemberContactController extends Controller
         $fields = $this->fields();
 
         $contacts = QueryBuilder::for($this->of($member))
-            ->allowedFields(...$fields->names())
             ->allowedFilters(...$fields->filters())
             ->allowedSorts(...$fields->sorts())
             // The kind first, then the value as it is stored — the prefix
@@ -66,8 +65,11 @@ final class MemberContactController extends Controller
         return TableFields::of(
             TableField::make('id')->sortable(),
             TableField::make('type')->sortable(),
+            TableField::make('type_name'),
             TableField::make('value')->sortable()->searchable(),
+            TableField::make('country_code'),
             TableField::make('verify'),
+            TableField::make('comment'),
         );
     }
 }

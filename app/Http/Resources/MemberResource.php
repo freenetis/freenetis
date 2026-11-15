@@ -38,6 +38,11 @@ final class MemberResource extends JsonResource
             'type' => $this->type,
             'type_name' => $this->whenLoaded('memberType', fn (): ?string => $this->typeName()),
             'is_association' => $this->id === Member::ASSOCIATION,
+            // The page branches on these; `type` is a row id an
+            // administrator may add to, so the numbers behind them are not
+            // the page's to know.
+            'is_former' => $this->type === Member::FORMER,
+            'is_applicant' => $this->type === Member::APPLICANT,
             'registration' => $this->registration,
             'locked' => $this->locked,
             'sequence_number' => $this->sequence_number,
@@ -173,13 +178,23 @@ final class MemberResource extends JsonResource
      * What the reader may do with this member. The page decides from these
      * which buttons it draws; the addresses behind them are its own.
      *
+     * **Deleting is not here.** The old version offers it only to a former
+     * member who also passes `condition::is_former_for_more_than_limit_years`,
+     * and that condition can never be true — it calls
+     * `test::object_has_attributes($item, 'type', 'leaving_date')` with two
+     * strings where an array is expected (`helpers/test.php:43`), so it
+     * returns false for everyone, and `members/delete_former` refuses a
+     * direct visit on the same test. An ability here would hand the page a
+     * destructive button the old one cannot draw.
+     *
      * @return array<string, bool>
      */
     private function abilities(?User $reader): array
     {
         return [
-            'update' => $reader?->can('update', $this->resource) === true,
-            'delete' => $reader?->can('delete', $this->resource) === true,
+            // A former member is not edited; the old version drops the link
+            // rather than refusing the form (`members.php:2043`).
+            'update' => $this->type !== Member::FORMER && $reader?->can('update', $this->resource) === true,
             'manage_variable_symbols' => $reader?->can('manageVariableSymbols', $this->resource) === true,
             'view_application_password' => $reader?->can('viewApplicationPassword', $this->resource) === true,
         ];

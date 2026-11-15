@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ListMemberUsersRequest;
 use App\Http\Resources\Table\TableField;
 use App\Http\Resources\Table\TableFields;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\UserRowResource;
 use App\Models\Member;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -29,14 +29,13 @@ final class MemberUserController extends Controller
         $fields = $this->fields();
 
         $users = QueryBuilder::for($member->users())
-            ->allowedFields(...$fields->names())
             ->allowedFilters(...$fields->filters())
             ->allowedSorts(...$fields->sorts())
             ->defaultSort('surname', 'id')
             ->paginate($request->integer('per_page', self::PER_PAGE))
             ->appends($request->query());
 
-        return UserResource::collection($users)
+        return UserRowResource::collection($users)
             ->additional(['meta' => ['fields' => $fields->toMeta()]]);
     }
 

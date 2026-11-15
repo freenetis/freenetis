@@ -12,6 +12,7 @@ use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AssertsTableFields;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ use Tests\TestCase;
  */
 class MemberTicketControllerTest extends TestCase
 {
+    use AssertsTableFields;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -36,7 +38,9 @@ class MemberTicketControllerTest extends TestCase
 
         app(Settings::class)->set('ticket_system_enabled', false);
 
-        $this->listing($member)->assertForbidden();
+        $this->listing($member, '?lang=cs')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Tikety tahle instalace nevede.');
     }
 
     /** This listing asks for a right of its own, unlike the others on the page. */
@@ -103,6 +107,14 @@ class MemberTicketControllerTest extends TestCase
         $this->listing($member, '?lang=cs')->assertJsonPath('data.0.type_name', 'Porucha');
     }
 
+    public function test_every_field_a_row_carries_is_one_the_page_may_offer(): void
+    {
+        $member = Member::factory()->createOne();
+        Ticket::factory()->createOne(['member_id' => $member->id]);
+
+        $this->assertFieldsDescribeTheRows($this->listing($member));
+    }
+
     public function test_it_searches_the_title_and_the_comment(): void
     {
         $member = Member::factory()->createOne();
@@ -112,6 +124,13 @@ class MemberTicketControllerTest extends TestCase
         $this->listing($member, '?filter[search]=router')
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Výměna routeru');
+    }
+
+    public function test_it_answers_404_for_a_member_that_is_not_there(): void
+    {
+        $this->actingAs($this->userWith('members.view', 'ticket_system.ticket.view'))
+            ->getJson('/app/v1/members/9999/tickets')
+            ->assertNotFound();
     }
 
     /** @return TestResponse<JsonResponse> */

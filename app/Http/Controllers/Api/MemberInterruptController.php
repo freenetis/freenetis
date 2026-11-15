@@ -23,7 +23,6 @@ final class MemberInterruptController extends Controller
         $fields = $this->fields();
 
         $interrupts = QueryBuilder::for($member->membershipInterrupts())
-            ->allowedFields(...$fields->names())
             ->allowedFilters(...$fields->filters())
             ->allowedSorts(...$fields->sorts())
             ->defaultSort('id')
@@ -39,6 +38,8 @@ final class MemberInterruptController extends Controller
     {
         return TableFields::of(
             TableField::make('id')->sortable(),
+            TableField::make('from'),
+            TableField::make('to'),
             TableField::make('comment')->searchable(),
             TableField::make('end_after_interrupt_end')->sortable(),
         );

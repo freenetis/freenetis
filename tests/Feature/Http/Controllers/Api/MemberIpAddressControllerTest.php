@@ -12,10 +12,12 @@ use App\Models\MembersWhitelist;
 use App\Models\Message;
 use App\Models\User;
 use App\Support\Settings\Settings;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AssertsTableFields;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -25,6 +27,7 @@ use Tests\TestCase;
  */
 class MemberIpAddressControllerTest extends TestCase
 {
+    use AssertsTableFields;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -41,7 +44,11 @@ class MemberIpAddressControllerTest extends TestCase
 
         app(Settings::class)->set('redirection_enabled', false);
 
-        $this->listing($member)->assertForbidden();
+        // A setting that is off is not the same answer as "you may not see
+        // this", so the reader is told which one it is.
+        $this->listing($member, '?lang=cs')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Přesměrování tahle instalace nevede.');
     }
 
     /**
@@ -112,6 +119,55 @@ class MemberIpAddressControllerTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $activatedAt);
     }
 
+    public function test_every_field_a_row_carries_is_one_the_page_may_offer(): void
+    {
+        $member = Member::factory()->createOne();
+        IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+
+        $this->assertFieldsDescribeTheRows($this->listing($member));
+    }
+
+    /** Of two messages that both cancel themselves, the older one stands. */
+    public function test_the_older_of_two_self_cancelling_messages_wins(): void
+    {
+        $member = Member::factory()->createOne();
+        $address = IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+
+        $this->messageOn($address, 'Novější', selfCancel: 1, at: now());
+        $this->messageOn($address, 'Starší', selfCancel: 1, at: now()->subYear());
+
+        $this->listing($member)->assertJsonPath('data.0.redirection.name', 'Starší');
+    }
+
+    /**
+     * The kind of message is what says there is a redirection at all — the
+     * page decides on `type` and shows nothing without it.
+     */
+    public function test_the_redirection_names_the_kind_of_message(): void
+    {
+        $member = Member::factory()->createOne();
+        $address = IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+
+        $this->messageOn($address, 'Upomínka', selfCancel: 1, type: 2);
+
+        $this->listing($member)->assertJsonPath('data.0.redirection.type', 2);
+    }
+
+    /** A whitelist that has run out is not a whitelist. */
+    public function test_a_whitelist_that_has_expired_does_not_count(): void
+    {
+        $member = Member::factory()->createOne();
+        IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+        MembersWhitelist::factory()->createOne([
+            'member_id' => $member->id,
+            'permanent' => true,
+            'since' => now()->subYear(),
+            'until' => now()->subDay(),
+        ]);
+
+        $this->listing($member)->assertJsonPath('meta.whitelisted', 0);
+    }
+
     public function test_an_address_with_no_message_carries_no_redirection(): void
     {
         $member = Member::factory()->createOne();
@@ -172,6 +228,23 @@ class MemberIpAddressControllerTest extends TestCase
             ->assertJsonPath('meta.abilities.activate_redirection', false);
     }
 
+    /**
+     * `meta.fields` offers the address for searching, so asking for it must
+     * answer rather than fail. The column is `inet`, which a filter written
+     * as `LOWER(column) LIKE …` cannot touch at all.
+     */
+    public function test_it_filters_by_the_address_itself(): void
+    {
+        $member = Member::factory()->createOne();
+        IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+        IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '192.168.1.1']);
+
+        $this->listing($member, '?filter[ip_address]=192.168')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.ip_address', '192.168.1.1');
+    }
+
     public function test_the_abilities_follow_the_readers_rights(): void
     {
         $member = Member::factory()->createOne();
@@ -201,14 +274,23 @@ class MemberIpAddressControllerTest extends TestCase
         $this->assertSame(['10.0.0.1', '10.0.0.2'], $this->addresses($answer));
     }
 
-    private function messageOn(IpAddress $address, string $name, int $selfCancel): void
-    {
-        $message = Message::factory()->createOne(['name' => $name, 'self_cancel' => $selfCancel]);
+    private function messageOn(
+        IpAddress $address,
+        string $name,
+        int $selfCancel,
+        ?CarbonInterface $at = null,
+        int $type = 1,
+    ): void {
+        $message = Message::factory()->createOne([
+            'name' => $name,
+            'self_cancel' => $selfCancel,
+            'type' => $type,
+        ]);
 
         DB::table('messages_ip_addresses')->insert([
             'message_id' => $message->id,
             'ip_address_id' => $address->id,
-            'datetime' => now(),
+            'datetime' => $at ?? now(),
         ]);
     }
 
@@ -222,6 +304,13 @@ class MemberIpAddressControllerTest extends TestCase
             static fn (mixed $row): mixed => is_array($row) ? $row['ip_address'] : null,
             (array) $answer->json('data'),
         ));
+    }
+
+    public function test_it_answers_404_for_a_member_that_is_not_there(): void
+    {
+        $this->actingAs($this->userWith('members.view', 'ticket_system.ticket.view'))
+            ->getJson('/app/v1/members/9999/ip-addresses')
+            ->assertNotFound();
     }
 
     /** @return TestResponse<JsonResponse> */

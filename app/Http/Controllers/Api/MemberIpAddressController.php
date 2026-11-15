@@ -34,7 +34,6 @@ final class MemberIpAddressController extends Controller
         $query = $this->of($member);
 
         $addresses = QueryBuilder::for($query->clone())
-            ->allowedFields(...$fields->names())
             ->allowedFilters(...$fields->filters())
             ->allowedSorts(...$fields->sorts())
             ->defaultSort('ip_address')
@@ -47,6 +46,10 @@ final class MemberIpAddressController extends Controller
             ->paginate($request->integer('per_page', self::PER_PAGE))
             ->appends($request->query());
 
+        // A second count, and deliberately so: the button asks how many
+        // addresses the member **has**, not how many are on screen after a
+        // filter — the old version's threshold is a statement about the
+        // member (`members.php:1984`).
         $total = $query->clone()->toBase()->getCountForPagination();
 
         // The whitelist is asked per address by the old version, with the
@@ -88,6 +91,7 @@ final class MemberIpAddressController extends Controller
         return TableFields::of(
             TableField::make('id')->sortable(),
             TableField::make('ip_address')->sortable()->searchable(),
+            TableField::make('redirection'),
         );
     }
 }

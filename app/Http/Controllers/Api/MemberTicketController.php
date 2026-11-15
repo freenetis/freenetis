@@ -29,7 +29,6 @@ final class MemberTicketController extends Controller
         $fields = $this->fields();
 
         $tickets = QueryBuilder::for($member->tickets())
-            ->allowedFields(...$fields->names())
             ->allowedFilters(...$fields->filters())
             ->allowedSorts(...$fields->sorts())
             ->defaultSort('-create_date', '-id')
@@ -47,6 +46,7 @@ final class MemberTicketController extends Controller
             TableField::make('id')->sortable(),
             TableField::make('state')->sortable(),
             TableField::make('type')->sortable(),
+            TableField::make('type_name'),
             TableField::make('title')->sortable()->searchable(),
             TableField::make('comment')->searchable(),
             TableField::make('create_date')->sortable(),

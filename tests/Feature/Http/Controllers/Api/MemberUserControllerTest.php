@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AssertsTableFields;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  */
 class MemberUserControllerTest extends TestCase
 {
+    use AssertsTableFields;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -112,9 +114,10 @@ class MemberUserControllerTest extends TestCase
     public function test_it_names_the_columns_the_page_may_offer(): void
     {
         $member = $this->memberWithUsers(1);
+        $answer = $this->listing($member);
+        $fields = (array) $answer->json('meta.fields');
 
-        $fields = (array) $this->listing($member)->json('meta.fields');
-
+        $this->assertFieldsDescribeTheRows($answer);
         $this->assertSame(
             ['id', 'name', 'middle_name', 'surname', 'login', 'type'],
             array_map(static fn (mixed $field): mixed => is_array($field) ? $field['name'] : null, $fields),

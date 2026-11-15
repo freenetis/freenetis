@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ShowMemberRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\Member;
+use App\Support\Modules\Module;
+use App\Support\Modules\Modules;
 
 /**
  * Members.
@@ -25,20 +27,29 @@ final class MemberController extends Controller
      * loaded once, in one place, which is what keeps the resource from
      * reaching for a query of its own.
      */
-    public function show(ShowMemberRequest $request, Member $member): MemberResource
+    public function show(ShowMemberRequest $request, Member $member, Modules $modules): MemberResource
     {
-        return MemberResource::make($member->load([
+        $member->load([
             'memberType.translations',
             'mainUser',
             'user',
             'addressPoint' => fn ($query) => $query->withCoordinates()->with(['street', 'town', 'country']),
             'domicile' => fn ($query) => $query->withCoordinates()->with(['street', 'town', 'country']),
             'runningInterrupts',
-            'creditAccount' => fn ($query) => $query
-                ->with('variableSymbols')
-                ->withSum('entranceFeeTransfers as entrance_fee_paid', 'amount'),
             'incomingMembershipTransfers.fromMember',
             'outgoingMembershipTransfers.toMember',
-        ]));
+        ]);
+
+        // The association is not a member who pays, and with the finance
+        // module off nobody has an account to show — the old version looks
+        // one up in neither case (`members.php:1680`). Not loaded means
+        // absent from the answer, which is the page's cue.
+        if ($modules->enabled(Module::Finance) && $member->id !== Member::ASSOCIATION) {
+            $member->load(['creditAccount' => fn ($query) => $query
+                ->with('variableSymbols')
+                ->withSum('entranceFeeTransfers as entrance_fee_paid', 'amount')]);
+        }
+
+        return MemberResource::make($member);
     }
 }

@@ -194,6 +194,97 @@ class MemberControllerTest extends TestCase
             ->assertJsonPath('data.membership_transfer_in.0.from_member.name', 'Dvořákovi');
     }
 
+    /**
+     * The tab bar is drawn before any listing is asked for, so the detail
+     * says which of them are there.
+     */
+    public function test_it_says_which_listings_the_page_has(): void
+    {
+        app(Settings::class)->set('membership_interrupt_enabled', true);
+        app(Settings::class)->set('redirection_enabled', false);
+        $member = Member::factory()->createOne();
+
+        $this->detail($member)
+            ->assertJsonPath('data.sections.users', true)
+            ->assertJsonPath('data.sections.contacts', true)
+            ->assertJsonPath('data.sections.membership_interrupts', true)
+            ->assertJsonPath('data.sections.ip_addresses', false)
+            // The tickets listing asks for a right of its own as well.
+            ->assertJsonPath('data.sections.tickets', false);
+    }
+
+    public function test_a_module_that_is_off_closes_the_links_that_need_it(): void
+    {
+        app(Settings::class)->set('notification_enabled', false);
+        app(Settings::class)->set('finance_enabled', false);
+        $member = Member::factory()->createOne();
+        $admin = $this->userWith(
+            'members.view',
+            'notifications.member.new',
+            'members_whitelists.whitelist.view',
+            'members.fees.view',
+        );
+
+        $this->actingAs($admin)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.abilities.new_notification', false)
+            ->assertJsonPath('data.abilities.view_whitelists', false)
+            ->assertJsonPath('data.abilities.view_fees', false);
+    }
+
+    /** A former member is restored, not ended; a current one the other way. */
+    public function test_ending_and_restoring_a_membership_swap_with_the_state(): void
+    {
+        $editor = $this->userWith('members.view', 'members.edit');
+        $current = Member::factory()->createOne();
+        $former = Member::factory()->createOne(['type' => Member::FORMER]);
+
+        $this->actingAs($editor)->getJson('/app/v1/members/'.$current->id)
+            ->assertJsonPath('data.abilities.end_membership', true)
+            ->assertJsonPath('data.abilities.restore_membership', false);
+
+        $this->actingAs($editor)->getJson('/app/v1/members/'.$former->id)
+            ->assertJsonPath('data.abilities.end_membership', false)
+            ->assertJsonPath('data.abilities.restore_membership', true);
+    }
+
+    /**
+     * A membership transfer is offered to a former member without debt —
+     * and a member with no account has no debt either.
+     */
+    public function test_a_former_member_in_debt_is_offered_no_membership_transfer(): void
+    {
+        $admin = $this->userWith('members.view', 'membership_transfers.membership_transfer.new');
+        $credit = AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]);
+
+        $indebted = Member::factory()->createOne(['type' => Member::FORMER]);
+        Account::factory()->createOne([
+            'member_id' => $indebted->id,
+            'account_attribute_id' => $credit->id,
+            'balance' => '-250.00',
+        ]);
+        $withoutAccount = Member::factory()->createOne(['type' => Member::FORMER]);
+
+        $this->actingAs($admin)->getJson('/app/v1/members/'.$indebted->id)
+            ->assertJsonPath('data.abilities.new_membership_transfer', false);
+
+        $this->actingAs($admin)->getJson('/app/v1/members/'.$withoutAccount->id)
+            ->assertJsonPath('data.abilities.new_membership_transfer', true);
+    }
+
+    /** The abilities about the member's own user travel with that user. */
+    public function test_the_user_carries_what_may_be_done_with_them(): void
+    {
+        app(Settings::class)->set('networks_enabled', true);
+        $member = Member::factory()->createOne();
+        User::factory()->createOne(['member_id' => $member->id, 'type' => UserKind::MainUser]);
+        $reader = $this->userWith('members.view', 'devices.view');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.main_user.abilities.view_devices', true)
+            ->assertJsonPath('data.main_user.abilities.change_password', false)
+            ->assertJsonPath('data.main_user.abilities.view_favourite_pages', false);
+    }
+
     /** @param  list<string>  $permissions */
     #[DataProvider('gatedAbilities')]
     public function test_an_ability_follows_its_own_right(string $ability, array $permissions): void
@@ -467,6 +558,39 @@ class MemberControllerTest extends TestCase
 
         $this->actingAs($reader)->getJson('/app/v1/members/'.$association->id)
             ->assertJsonPath('data.is_association', true);
+    }
+
+    /**
+     * The detail is one request, and it stays one request.
+     *
+     * Everything it needs is eager-loaded in the controller, so the number
+     * of queries does not grow with the member: no relation is reached for
+     * while the resource is building the answer. It stands at twelve, of
+     * which the thirty-five `abilities` cost exactly one — the reader's
+     * permissions are loaded once per request and every decision after
+     * that is a lookup in that set.
+     *
+     * The number below is a ceiling, not a target: it is here so that a
+     * relation added without a `load()` shows up as a failing test rather
+     * than as a slow page.
+     */
+    public function test_the_detail_asks_the_database_a_bounded_number_of_times(): void
+    {
+        $member = Member::factory()->createOne();
+        $reader = $this->userWith('members.view');
+
+        foreach (range(1, 5) as $index) {
+            User::factory()->createOne(['member_id' => $member->id, 'surname' => 'Uživatel'.$index]);
+        }
+
+        $queries = 0;
+        DB::listen(static function () use (&$queries): void {
+            $queries++;
+        });
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)->assertOk();
+
+        $this->assertLessThanOrEqual(15, $queries, "Detail položil {$queries} dotazů.");
     }
 
     /** @return TestResponse<JsonResponse> */

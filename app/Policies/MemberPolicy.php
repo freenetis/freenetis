@@ -46,6 +46,118 @@ class MemberPolicy
     }
 
     /**
+     * Actions of the member's page that carry a right of their own.
+     *
+     * Each is the pair the old version asks with the member's id, so the
+     * `own` variant answers for a reader looking at their own member. Both
+     * names are spelled out so the catalogue test can see them.
+     */
+    public function viewTransfers(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'accounts.transfers.view', 'accounts.transfers.view.own', $member);
+    }
+
+    public function viewFees(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'members.fees.view', 'members.fees.view.own', $member);
+    }
+
+    public function viewAllowedSubnets(User $user, Member $member): bool
+    {
+        return $this->allows(
+            $user,
+            'allowed_subnets.allowed_subnet.view',
+            'allowed_subnets.allowed_subnet.view.own',
+            $member,
+        );
+    }
+
+    public function viewRegistrationExport(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'members.registration_export.view', 'members.registration_export.view.own', $member);
+    }
+
+    public function viewConnectionRequests(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'connection_requests.request.view', 'connection_requests.request.view.own', $member);
+    }
+
+    public function viewWorks(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'works.work.view', 'works.work.view.own', $member);
+    }
+
+    public function viewRequests(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'requests.request.view', 'requests.request.view.own', $member);
+    }
+
+    public function viewDevices(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'devices.view', 'devices.view.own', $member);
+    }
+
+    public function viewUsers(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.view', 'users.view.own', $member);
+    }
+
+    public function editUsers(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.edit', 'users.edit.own', $member);
+    }
+
+    public function deleteUsers(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.delete', 'users.delete.own', $member);
+    }
+
+    public function editWorks(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'works.work.edit', 'works.work.edit.own', $member);
+    }
+
+    public function editPassword(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.password.edit', 'users.password.edit.own', $member);
+    }
+
+    public function editApplicationPassword(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.application_password.edit', 'users.application_password.edit.own', $member);
+    }
+
+    public function newMembershipTransfer(User $user, Member $member): bool
+    {
+        return $this->allows(
+            $user,
+            'membership_transfers.membership_transfer.new',
+            'membership_transfers.membership_transfer.new.own',
+            $member,
+        );
+    }
+
+    public function editMembershipTransfer(User $user, Member $member): bool
+    {
+        return $this->allows(
+            $user,
+            'membership_transfers.membership_transfer.edit',
+            'membership_transfers.membership_transfer.edit.own',
+            $member,
+        );
+    }
+
+    public function deleteMembershipTransfer(User $user, Member $member): bool
+    {
+        return $this->allows(
+            $user,
+            'membership_transfers.membership_transfer.delete',
+            'membership_transfers.membership_transfer.delete.own',
+            $member,
+        );
+    }
+
+    /**
      * Fields the detail only sends to a reader who may see them.
      *
      * The old version asks a separate right per field and blanks the value

@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Members\ShowMemberRequest;
+use App\Http\Resources\MemberAbilities;
 use App\Http\Resources\MemberResource;
 use App\Models\Member;
+use App\Models\User;
 use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
 
@@ -27,8 +29,12 @@ final class MemberController extends Controller
      * loaded once, in one place, which is what keeps the resource from
      * reaching for a query of its own.
      */
-    public function show(ShowMemberRequest $request, Member $member, Modules $modules): MemberResource
-    {
+    public function show(
+        ShowMemberRequest $request,
+        Member $member,
+        Modules $modules,
+        MemberAbilities $abilities,
+    ): MemberResource {
         $member->load([
             'memberType.translations',
             'mainUser',
@@ -50,6 +56,14 @@ final class MemberController extends Controller
                 ->withSum('entranceFeeTransfers as entrance_fee_paid', 'amount')]);
         }
 
-        return MemberResource::make($member);
+        $reader = $this->userOf($request);
+
+        $owner = $member->mainUser;
+
+        return MemberResource::make($member)->withAbilities(
+            $abilities->of($reader, $member),
+            $abilities->sectionsFor($reader),
+            $owner instanceof User ? $abilities->forUser($reader, $member, $owner) : [],
+        );
     }
 }

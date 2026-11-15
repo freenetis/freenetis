@@ -30,9 +30,16 @@ final class UserResource extends JsonResource
 {
     private ?Member $forMember = null;
 
-    public function forMember(Member $member): self
+    /** @var array<string, bool> */
+    private array $abilities = [];
+
+    /**
+     * @param  array<string, bool>  $abilities
+     */
+    public function forMember(Member $member, array $abilities = []): self
     {
         $this->forMember = $member;
+        $this->abilities = $abilities;
 
         return $this;
     }
@@ -57,6 +64,7 @@ final class UserResource extends JsonResource
                 fn (): mixed => $this->application_password,
             ),
             'comment' => $this->whenAllowed($request, 'viewUserComment', fn (): mixed => $this->comment),
+            'abilities' => $this->when($this->abilities !== [], $this->abilities),
         ];
     }
 

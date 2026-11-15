@@ -27,6 +27,36 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class MemberResource extends JsonResource
 {
+    /** @var array<string, bool> */
+    private array $abilities = [];
+
+    /** @var array<string, bool> */
+    private array $sections = [];
+
+    /** @var array<string, bool> */
+    private array $userAbilities = [];
+
+    /**
+     * What the reader may do on this page, and which of its listings are
+     * there at all.
+     *
+     * The controller works both out and hands them over, rather than the
+     * resource reaching into the container for the settings and modules it
+     * would need.
+     *
+     * @param  array<string, bool>  $abilities
+     * @param  array<string, bool>  $sections
+     * @param  array<string, bool>  $userAbilities
+     */
+    public function withAbilities(array $abilities, array $sections, array $userAbilities = []): self
+    {
+        $this->abilities = $abilities;
+        $this->sections = $sections;
+        $this->userAbilities = $userAbilities;
+
+        return $this;
+    }
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
@@ -54,7 +84,8 @@ final class MemberResource extends JsonResource
             ...$this->people($request),
             ...$this->places(),
             'credit_account' => AccountResource::make($this->whenLoaded('creditAccount')),
-            'abilities' => $this->abilities($reader),
+            'abilities' => $this->abilities,
+            'sections' => $this->sections,
         ];
     }
 
@@ -133,7 +164,7 @@ final class MemberResource extends JsonResource
             'main_user' => $this->whenLoaded(
                 'mainUser',
                 fn (): mixed => $this->mainUser instanceof User
-                    ? UserResource::make($this->mainUser)->forMember($this->resource)
+                    ? UserResource::make($this->mainUser)->forMember($this->resource, $this->userAbilities)
                     : null,
             ),
             'added_by' => $this->whenLoaded(
@@ -171,32 +202,6 @@ final class MemberResource extends JsonResource
         return [
             'address_point' => AddressPointResource::make($this->whenLoaded('addressPoint')),
             'domicile' => AddressPointResource::make($this->whenLoaded('domicile')),
-        ];
-    }
-
-    /**
-     * What the reader may do with this member. The page decides from these
-     * which buttons it draws; the addresses behind them are its own.
-     *
-     * **Deleting is not here.** The old version offers it only to a former
-     * member who also passes `condition::is_former_for_more_than_limit_years`,
-     * and that condition can never be true — it calls
-     * `test::object_has_attributes($item, 'type', 'leaving_date')` with two
-     * strings where an array is expected (`helpers/test.php:43`), so it
-     * returns false for everyone, and `members/delete_former` refuses a
-     * direct visit on the same test. An ability here would hand the page a
-     * destructive button the old one cannot draw.
-     *
-     * @return array<string, bool>
-     */
-    private function abilities(?User $reader): array
-    {
-        return [
-            // A former member is not edited; the old version drops the link
-            // rather than refusing the form (`members.php:2043`).
-            'update' => $this->type !== Member::FORMER && $reader?->can('update', $this->resource) === true,
-            'manage_variable_symbols' => $reader?->can('manageVariableSymbols', $this->resource) === true,
-            'view_application_password' => $reader?->can('viewApplicationPassword', $this->resource) === true,
         ];
     }
 

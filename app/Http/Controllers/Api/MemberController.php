@@ -35,6 +35,21 @@ final class MemberController extends Controller
         Modules $modules,
         MemberAbilities $abilities,
     ): MemberResource {
+        $this->loadPage($member, $modules);
+
+        $reader = $this->userOf($request);
+        $owner = $member->mainUser;
+
+        return MemberResource::make($member)->withAbilities(
+            $abilities->of($reader, $member),
+            $abilities->sectionsFor($reader),
+            $owner instanceof User ? $abilities->forUser($reader, $member, $owner) : [],
+        );
+    }
+
+    /** Everything the page shows, asked for in one place and in one go. */
+    private function loadPage(Member $member, Modules $modules): void
+    {
         $member->load([
             'memberType.translations',
             'mainUser',
@@ -50,20 +65,18 @@ final class MemberController extends Controller
         // module off nobody has an account to show — the old version looks
         // one up in neither case (`members.php:1680`). Not loaded means
         // absent from the answer, which is the page's cue.
-        if ($modules->enabled(Module::Finance) && $member->id !== Member::ASSOCIATION) {
-            $member->load(['creditAccount' => fn ($query) => $query
-                ->with('variableSymbols')
-                ->withSum('entranceFeeTransfers as entrance_fee_paid', 'amount')]);
+        if (! $modules->enabled(Module::Finance) || $member->id === Member::ASSOCIATION) {
+            return;
         }
 
-        $reader = $this->userOf($request);
-
-        $owner = $member->mainUser;
-
-        return MemberResource::make($member)->withAbilities(
-            $abilities->of($reader, $member),
-            $abilities->sectionsFor($reader),
-            $owner instanceof User ? $abilities->forUser($reader, $member, $owner) : [],
-        );
+        $member->load(['creditAccount' => fn ($query) => $query
+            ->with([
+                'variableSymbols',
+                'commentsThread.comments' => fn ($comments) => $comments
+                    ->with('user')
+                    ->latest('datetime')
+                    ->latest('id'),
+            ])
+            ->withSum('entranceFeeTransfers as entrance_fee_paid', 'amount')]);
     }
 }

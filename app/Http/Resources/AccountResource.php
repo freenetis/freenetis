@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Account;
+use App\Models\CommentsThread;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\MissingValue;
@@ -18,6 +19,31 @@ use Illuminate\Http\Resources\MissingValue;
  */
 final class AccountResource extends JsonResource
 {
+    /**
+     * The notes left on this account, newest first.
+     *
+     * An account without a thread has none rather than nothing: the page
+     * draws an empty list either way.
+     */
+    private function notes(): mixed
+    {
+        // No thread is not the same as "not asked": an account that hangs
+        // on none provably has no notes, and the page draws an empty list.
+        if ($this->comments_thread_id === null) {
+            return CommentResource::collection(collect());
+        }
+
+        if (! $this->resource->relationLoaded('commentsThread')) {
+            return new MissingValue;
+        }
+
+        $thread = $this->commentsThread;
+
+        return CommentResource::collection(
+            $thread instanceof CommentsThread ? $thread->comments : collect(),
+        );
+    }
+
     /**
      * What was paid towards the entrance fee, as a sum the page can show.
      *
@@ -48,6 +74,7 @@ final class AccountResource extends JsonResource
             'comments_thread_id' => $this->comments_thread_id,
             'entrance_fee_paid' => $this->entranceFeePaid(),
             'variable_symbols' => VariableSymbolResource::collection($this->whenLoaded('variableSymbols')),
+            'comments' => $this->notes(),
         ];
     }
 }

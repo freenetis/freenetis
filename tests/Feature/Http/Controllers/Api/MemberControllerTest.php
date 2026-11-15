@@ -7,6 +7,8 @@ namespace Tests\Feature\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\AddressPoint;
+use App\Models\Comment;
+use App\Models\CommentsThread;
 use App\Models\Country;
 use App\Models\Enums\TransferKind;
 use App\Models\Enums\UserKind;
@@ -536,6 +538,57 @@ class MemberControllerTest extends TestCase
         $this->actingAs($editor)->getJson('/app/v1/members/'.$former->id)
             ->assertJsonPath('data.is_former', true)
             ->assertJsonPath('data.abilities.update', false);
+    }
+
+    /**
+     * The notes left on the account travel with it.
+     *
+     * The old version sent the thread twice — glued into one string for a
+     * tooltip and again as rows — and the page only ever drew the rows.
+     */
+    public function test_the_account_carries_the_notes_left_on_it(): void
+    {
+        // The reader is made first on purpose: the member made first in a
+        // test gets id 1, which is the association, and the association has
+        // no finance block to carry anything.
+        $reader = $this->userWith('members.view');
+        $member = Member::factory()->createOne();
+        $thread = CommentsThread::factory()->createOne();
+        $account = Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT])->id,
+            'comments_thread_id' => $thread->id,
+        ]);
+        $author = User::factory()->createOne(['name' => 'Jan', 'surname' => 'Novák']);
+
+        foreach (['2025-01-01 10:00:00' => 'Starší', '2026-01-01 10:00:00' => 'Novější'] as $when => $text) {
+            Comment::factory()->createOne([
+                'comments_thread_id' => $thread->id,
+                'user_id' => $author->id,
+                'text' => $text,
+                'datetime' => $when,
+            ]);
+        }
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.credit_account.id', $account->id)
+            ->assertJsonPath('data.credit_account.comments.0.text', 'Novější')
+            ->assertJsonPath('data.credit_account.comments.1.text', 'Starší')
+            ->assertJsonPath('data.credit_account.comments.0.user.name', 'Jan Novák');
+    }
+
+    public function test_an_account_with_no_thread_has_no_notes(): void
+    {
+        $reader = $this->userWith('members.view');
+        $member = Member::factory()->createOne();
+        Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT])->id,
+            'comments_thread_id' => null,
+        ]);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.credit_account.comments', []);
     }
 
     public function test_the_abilities_say_what_the_reader_may_do(): void

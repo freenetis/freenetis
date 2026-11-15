@@ -12,6 +12,7 @@ use App\Models\Member;
 use App\Models\User;
 use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
+use App\Support\Settings\Settings;
 
 /**
  * Members.
@@ -34,6 +35,7 @@ final class MemberController extends Controller
         Member $member,
         Modules $modules,
         MemberAbilities $abilities,
+        Settings $settings,
     ): MemberResource {
         $this->loadPage($member, $modules);
 
@@ -44,6 +46,7 @@ final class MemberController extends Controller
             $abilities->of($reader, $member),
             $abilities->sectionsFor($reader),
             $owner instanceof User ? $abilities->forUser($reader, $member, $owner) : [],
+            $settings->bool('member_sequence_numbers_enabled'),
         );
     }
 

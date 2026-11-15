@@ -113,6 +113,34 @@ na akci hodí konkrétní řádek, se tam neptá** — stará verze se na to pt�
 řádku samotného (kontakt je telefon, na adrese stojí přesměrování), takže
 se na to může zeptat i stránka.
 
+## Než něco zahodíš
+
+Pole, které stránka nečte, **není** pole, které nikdo nepoužívá. Kromě
+`develop-frontend`, ze které se portuje, žije v legacy repozitáři větev
+`enterprise` — velmi odlišná část, která se jednou bude slučovat do
+Laravelu. Takže než se pole vyhodí z resource nebo z modelu:
+
+```bash
+git grep -n '<jméno>' origin/enterprise -- application
+git grep -n '<jméno>' origin/develop -- application
+```
+
+Dvě věci se tím chytily zrovna tady. `sequence_number` stará verze
+nekreslí na detailu jako řádek, ale skládá z něj jméno člena všude, kde se
+jméno skládá (`models/member.php:133`), a nový výpis členů na něj má
+sloupec. `applicant_connected_from` bylo na staré stránce za modulem
+samoregistrace, který se ruší — jenže v `enterprise` ho zapisuje
+`controllers/devices.php:1610`, když se zájemci zřizuje zařízení, takže to
+pole modul přežívá. Obojí se vrátilo. `external_type` je naproti tomu
+`@property` v docblocku a nic víc, v žádné větvi — to padlo právem.
+
+**Co `enterprise` má na členské stránce navíc** a co nová vrstva zatím
+neumí vůbec: `import_id`, kód OKU, číselná řada a pořadové číslo, smlouvy,
+rodné číslo, specifické symboly, fakturační část (řada pro faktury, bankovní
+účet) a VoIP. Až se větve budou slučovat, všechno tohle potřebuje svoje
+`abilities` a svoje pole — tvar na to stačí, ale počítá se s tím, že těch
+klíčů přibude.
+
 ## Čeho se to netýká
 
 `App\Ui\ContractVersion` a zmrazená schémata v `tests/Contract/schema/`

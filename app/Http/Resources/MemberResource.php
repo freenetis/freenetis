@@ -36,6 +36,8 @@ final class MemberResource extends JsonResource
     /** @var array<string, bool> */
     private array $userAbilities = [];
 
+    private bool $numbersMembers = false;
+
     /**
      * What the reader may do on this page, and which of its listings are
      * there at all.
@@ -47,12 +49,18 @@ final class MemberResource extends JsonResource
      * @param  array<string, bool>  $abilities
      * @param  array<string, bool>  $sections
      * @param  array<string, bool>  $userAbilities
+     * @param  bool  $numbersMembers  whether this installation numbers its members at all
      */
-    public function withAbilities(array $abilities, array $sections, array $userAbilities = []): self
-    {
+    public function withAbilities(
+        array $abilities,
+        array $sections,
+        array $userAbilities = [],
+        bool $numbersMembers = false,
+    ): self {
         $this->abilities = $abilities;
         $this->sections = $sections;
         $this->userAbilities = $userAbilities;
+        $this->numbersMembers = $numbersMembers;
 
         return $this;
     }
@@ -75,6 +83,7 @@ final class MemberResource extends JsonResource
             'is_applicant' => $this->type === Member::APPLICANT,
             'registration' => $this->registration,
             'locked' => $this->locked,
+            ...$this->kept(),
             'entrance_fee' => $this->entrance_fee,
             'debt_payment_rate' => $this->debt_payment_rate,
             ...$this->restricted($reader),
@@ -84,6 +93,34 @@ final class MemberResource extends JsonResource
             'credit_account' => AccountResource::make($this->whenLoaded('creditAccount')),
             'abilities' => $this->abilities,
             'sections' => $this->sections,
+        ];
+    }
+
+    /**
+     * Fields an installation may or may not keep.
+     *
+     * Neither is behind a right; both are behind whether there is
+     * anything to say. A sequence number exists only where the
+     * installation numbers its members, and the old version puts it in
+     * front of the member's name wherever a name is composed
+     * (`models/member.php:133`). The date an applicant was connected is
+     * written by the enterprise branch when a device of theirs is set up
+     * (`controllers/devices.php:1610`), so it outlives the
+     * self-registration module it used to be shown behind.
+     *
+     * @return array<string, mixed>
+     */
+    private function kept(): array
+    {
+        return [
+            'sequence_number' => $this->when(
+                $this->numbersMembers && $this->sequence_number !== null,
+                fn (): mixed => $this->sequence_number,
+            ),
+            'applicant_connected_from' => $this->when(
+                $this->applicant_connected_from !== null,
+                fn (): ?string => $this->applicant_connected_from?->toDateString(),
+            ),
         ];
     }
 

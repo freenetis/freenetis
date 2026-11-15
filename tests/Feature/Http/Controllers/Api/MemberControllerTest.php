@@ -763,14 +763,56 @@ class MemberControllerTest extends TestCase
     }
 
     /**
-     * Two fields the page never read, and nobody maintains a key nobody
-     * reads: the old version's detail shows neither.
+     * `external_type` is a property in a docblock and nothing else — not
+     * in this branch, not in `develop`, not in `enterprise` — so nobody
+     * maintains a key nobody reads.
      */
-    public function test_the_detail_sends_no_field_the_page_does_not_show(): void
+    public function test_the_detail_sends_no_field_nothing_in_the_old_version_writes(): void
     {
         $this->detail(Member::factory()->createOne())
-            ->assertJsonMissingPath('data.sequence_number')
             ->assertJsonMissingPath('data.external_type');
+    }
+
+    /**
+     * An installation that numbers its members says so; one that does not
+     * sends no key, and the page has no row to draw.
+     */
+    public function test_a_sequence_number_travels_where_the_installation_keeps_one(): void
+    {
+        $member = Member::factory()->createOne(['sequence_number' => '42']);
+
+        $this->detail($member)->assertJsonMissingPath('data.sequence_number');
+
+        app(Settings::class)->set('member_sequence_numbers_enabled', true);
+
+        $this->detail($member)->assertJsonPath('data.sequence_number', '42');
+    }
+
+    public function test_a_member_with_no_number_sends_none_either(): void
+    {
+        app(Settings::class)->set('member_sequence_numbers_enabled', true);
+
+        $this->detail(Member::factory()->createOne(['sequence_number' => null]))
+            ->assertJsonMissingPath('data.sequence_number');
+    }
+
+    /**
+     * The date an applicant was connected outlives the self-registration
+     * module it used to be shown behind: the enterprise branch writes it
+     * when a device of theirs is set up (`controllers/devices.php:1610`).
+     */
+    public function test_the_date_an_applicant_was_connected_travels(): void
+    {
+        $connected = Member::factory()->createOne([
+            'type' => Member::APPLICANT,
+            'applicant_connected_from' => '2025-03-01',
+        ]);
+
+        $this->detail($connected)
+            ->assertJsonPath('data.applicant_connected_from', '2025-03-01');
+
+        $this->detail(Member::factory()->createOne())
+            ->assertJsonMissingPath('data.applicant_connected_from');
     }
 
     /** @return TestResponse<JsonResponse> */

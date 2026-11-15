@@ -161,16 +161,27 @@ final readonly class MemberPageLinks
             $viewer->can('members.edit'),
         );
 
-        if ($account instanceof Account && (float) $account->balance >= 0.0) {
+        if ($this->withoutDebt($account)) {
             $this->transferLinks($links, $viewer, $member, $transferFrom);
         }
     }
 
     /**
+     * Člen bez dluhu — a člen bez účtu je taky bez dluhu.
+     *
+     * `Member_Model::get_balance()` vrátí zůstatek kreditního účtu, a
+     * když žádný není, **nulu** (`models/member.php:1546`); `0 >= 0`
+     * projde, takže bývalý člen bez účtu převod členství nabídnout smí.
+     */
+    private function withoutDebt(?Account $account): bool
+    {
+        return ! $account instanceof Account || (float) $account->balance >= 0.0;
+    }
+
+    /**
      * Převod členství nabídne jen bývalý člen **bez dluhu** — stará verze
      * se ptá na zůstatek jeho kreditního účtu
-     * (`$member->get_balance() >= 0`, `members.php:2200`). Člen bez účtu
-     * ho nenabídne vůbec.
+     * (`$member->get_balance() >= 0`, `members.php:2200`).
      *
      * @param  array{id: int, member_id: int, member_name: string}|null  $transferFrom
      */

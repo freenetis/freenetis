@@ -332,6 +332,36 @@ class MemberDetailTest extends TestCase
             ->assertJsonPath('data.member.data.entrance_date', false);
     }
 
+    /**
+     * Převod členství nabídne bývalý člen bez dluhu — a bez účtu taky.
+     *
+     * `Member_Model::get_balance()` vrací u člena bez kreditního účtu
+     * nulu a `0 >= 0` projde (`models/member.php:1546`), takže podmínka
+     * „má účet" by ho vyřadila proti staré verzi.
+     */
+    public function test_a_former_member_in_debt_is_offered_no_membership_transfer(): void
+    {
+        $credit = AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]);
+        $admin = $this->userWith('members.view', 'members.edit', 'membership_transfers.membership_transfer.new');
+
+        $indebted = Member::factory()->createOne(['type' => Member::FORMER]);
+        Account::factory()->createOne([
+            'member_id' => $indebted->id,
+            'account_attribute_id' => $credit->id,
+            'balance' => '-250.00',
+        ]);
+        $withoutAccount = Member::factory()->createOne(['type' => Member::FORMER]);
+
+        $this->assertNotContains(
+            'membership_transfers/add/'.$indebted->id,
+            $this->linkUrls($admin, $indebted),
+        );
+        $this->assertContains(
+            'membership_transfers/add/'.$withoutAccount->id,
+            $this->linkUrls($admin, $withoutAccount),
+        );
+    }
+
     /** Modul `ulogd` i samoregistrace se zahazují (kapitola 8, O5). */
     public function test_the_traffic_and_the_self_registration_are_off_for_good(): void
     {
@@ -421,6 +451,15 @@ class MemberDetailTest extends TestCase
         $member = Member::factory()->createOne();
 
         ContractSchema::assertMatches('page', (string) $this->detail($member)->getContent());
+    }
+
+    /** @return list<mixed> */
+    private function linkUrls(User $viewer, Member $member): array
+    {
+        return array_values(array_map(
+            static fn (mixed $link): mixed => is_array($link) ? $link['url'] : null,
+            (array) $this->actingAs($viewer)->getJson('/app/v1/members/show/'.$member->id)->json('data.member_links'),
+        ));
     }
 
     private function memberOfType(string $value, string $name): Member

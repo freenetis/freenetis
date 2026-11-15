@@ -134,6 +134,23 @@ class MemberTicketControllerTest extends TestCase
     }
 
     /**
+     * The right to the listing comes before the module, so a reader who
+     * may not see tickets at all is not told which modules this
+     * installation runs.
+     */
+    public function test_a_reader_without_the_ticket_right_is_not_told_about_the_module(): void
+    {
+        $member = Member::factory()->createOne();
+
+        app(Settings::class)->set('ticket_system_enabled', false);
+
+        $this->actingAs($this->userWith('members.view'))
+            ->getJson('/app/v1/members/'.$member->id.'/tickets?lang=cs')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This action is unauthorized.');
+    }
+
+    /**
      * One right stands behind editing a ticket, commenting on it and
      * changing its state, because that is the one the old version asks
      * (`members.php:1650`).

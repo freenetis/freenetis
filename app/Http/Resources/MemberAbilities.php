@@ -19,8 +19,10 @@ use App\Support\Settings\Settings;
  * travels is the decision — and all of it, because a page that can only
  * answer half the questions has to guess the rest.
  *
- * Nothing here costs a query: the permissions of the reader are loaded once
- * per request and every answer is a lookup in that set.
+ * Permissions cost nothing: the reader's are loaded once per request and
+ * every answer is a lookup in that set. The one thing that can reach the
+ * database is the balance a membership transfer waits on, and only when
+ * the controller did not already load the account.
  */
 final readonly class MemberAbilities
 {
@@ -121,6 +123,13 @@ final readonly class MemberAbilities
             // (`views/members/show.php:63`), where it asks for no right at
             // all and the action then refuses. One right for one action,
             // and the page puts it where it belongs by `is_former`.
+            //
+            // The right is the one the **action** asks
+            // (`members.php:3895`), which accepts `members.edit.own` on
+            // one's own member — so a reader who can in fact restore their
+            // own membership is offered it. The old link asks for the
+            // global right and the old icon asks for nothing, so neither
+            // of them matches what happens on the click.
             'restore_membership' => $membership && $member->leaving_date !== null
                 && $reader->can('update', $member),
             'new_membership_transfer' => $mayTransfer && ! $transferred
@@ -129,12 +138,23 @@ final readonly class MemberAbilities
                 && $reader->can('editMembershipTransfer', $member),
             'delete_membership_transfer' => $mayTransfer && $transferred
                 && $reader->can('deleteMembershipTransfer', $member),
-            // Approving is for an applicant who filed the application. The
-            // old version also lets a setting of the self-registration
-            // module stand in for the application; that module is dropped
-            // (chapter 8, O5) and the setting with it, so what is left is
-            // the application itself — the same half the applicants'
-            // listing keeps.
+            ...$this->applying($reader, $member, $applicant, $association),
+        ];
+    }
+
+    /**
+     * Approving an applicant who filed the application.
+     *
+     * The old version also lets a setting of the self-registration module
+     * stand in for the application; that module is dropped (chapter 8,
+     * O5) and the setting with it, so what is left is the application
+     * itself — the same half the applicants' listing keeps.
+     *
+     * @return array<string, bool>
+     */
+    private function applying(User $reader, Member $member, bool $applicant, bool $association): array
+    {
+        return [
             'approve_applicant' => $applicant && ! $association
                 && (bool) $member->registration
                 && $reader->can('update', $member),
@@ -143,7 +163,12 @@ final readonly class MemberAbilities
 
     private function withoutDebt(Member $member): bool
     {
-        $balance = $member->creditAccount()->value('balance');
+        // Asked without the finance module, the way the old version asks
+        // it, so the account may not be among what the controller loaded
+        // — then, and only then, this goes to the database.
+        $balance = $member->relationLoaded('creditAccount')
+            ? $member->creditAccount?->balance
+            : $member->creditAccount()->value('balance');
 
         return ! is_numeric($balance) || (float) $balance >= 0.0;
     }

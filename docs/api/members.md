@@ -92,11 +92,16 @@ na člena nemá právo, se neříká, které moduly instalace provozuje; věta
 
 `meta.fields` je **jedna deklarace čtená dvakrát**: staví allow-list, na
 který je dotaz omezený (`TableFields`), a říká stránce, které sloupce smí
-nabídnout v menu, v šipkách řazení a ve vyhledávání. Sloupec, na který
-čtenář nemá právo, se do `fields` nedostane, takže ho stránka nenakreslí a
-nemusí vědět proč. Pole, které není sloupec tabulky — přeložené jméno,
-předvolba z jiné tabulky — se deklaruje taky, jen není `sortable` ani
-`searchable`.
+nabídnout v menu, v šipkách řazení a ve vyhledávání. Pole, které není
+sloupec tabulky — přeložené jméno, předvolba z jiné tabulky — se deklaruje
+taky, jen není `sortable` ani `searchable`.
+
+Protože stránka kreslí jen to, co v `fields` dorazilo, dá se tudy sloupec
+schovat za právo: `fields()` se sestaví podle čtenáře a sloupec, na který
+nemá, se nedeklaruje — pak ho nejde ani zobrazit, ani podle něj řadit nebo
+hledat. **Žádný z pěti výpisů členské stránky to zatím nedělá**, protože
+žádný jejich sloupec za právem není; až takový bude, patří to sem a ne na
+stránku.
 
 Filtrování a řazení jde přes `spatie/laravel-query-builder`:
 `?filter[search]=…`, `?sort=-create_date`, stránkování `?page=`,
@@ -114,5 +119,12 @@ se na to může zeptat i stránka.
 popisují **obálku `UiView`**, kterou mluví stará frontendová větev
 v `Freenetis/frontend`. Nové endpointy obálku nemají — to bylo rozhodnutí —
 takže do té verze nepatří a bumpnout ji by znamenalo rozejít se
-s produkční větví, která se nemění. Tenhle soubor je jejich protějšek pro
-novou vrstvu.
+s produkční větví, která se nemění (hlídá `ContractVersionTest`).
+
+To číslo je ale přetížené: `/version` ho publikuje jako
+`app_api.contract` vedle `app_api.current = 'v1'`, a `/app/v1` je právě
+ten povrch, na kterém tyhle endpointy žijí (`ServerDescription.php:44`).
+**Nová vrstva tedy zatím nemá verzi, podle které by si frontend ověřil, že
+s backendem funguje** — dokud obě větve běží vedle sebe, nejde to číslo
+použít na obojí. Rozhodnout se to musí, až stará větev skončí; do té doby
+je závazný tenhle soubor.

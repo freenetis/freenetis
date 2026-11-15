@@ -271,6 +271,35 @@ class MemberControllerTest extends TestCase
             ->assertJsonPath('data.abilities.restore_membership', true);
     }
 
+    /**
+     * The right is the one the action asks, which accepts `own`: a member
+     * who may edit their own record may restore their own membership.
+     */
+    public function test_a_member_may_be_offered_the_restore_of_their_own_membership(): void
+    {
+        $member = Member::factory()->createOne([
+            'type' => Member::FORMER,
+            'leaving_date' => '2025-06-30',
+        ]);
+        $owner = User::factory()->createOne(['member_id' => $member->id]);
+        $this->grant($owner, 'members.view.own', 'members.edit.own');
+
+        $this->actingAs($owner)->getJson('/app/v1/members/'.$member->id)
+            ->assertJsonPath('data.abilities.restore_membership', true);
+    }
+
+    public function test_the_same_reader_is_offered_nothing_on_somebody_elses_page(): void
+    {
+        $other = Member::factory()->createOne([
+            'type' => Member::FORMER,
+            'leaving_date' => '2025-06-30',
+        ]);
+        $reader = $this->userWith('members.view', 'members.edit.own');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/'.$other->id)
+            ->assertJsonPath('data.abilities.restore_membership', false);
+    }
+
     public function test_a_reader_who_may_not_edit_is_not_offered_the_restore(): void
     {
         $leaving = Member::factory()->createOne(['leaving_date' => '2025-06-30']);

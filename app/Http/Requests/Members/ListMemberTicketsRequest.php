@@ -25,8 +25,8 @@ final class ListMemberTicketsRequest extends MemberListingRequest
         return __('members.tickets.refused');
     }
 
-    public function authorize(): bool
+    protected function permitted(): bool
     {
-        return parent::authorize() && $this->user()?->can('ticket_system.ticket.view') === true;
+        return $this->user()?->can('ticket_system.ticket.view') === true;
     }
 }

@@ -30,11 +30,13 @@ abstract class MemberListingRequest extends FormRequest
             return false;
         }
 
-        // The right comes first and the module second: the sentence about
+        // Every right comes first and the module second: the sentence about
         // the installation is told to a reader who would have been allowed
         // to see the listing, otherwise a bare refusal would be the answer
-        // to one question and this sentence the answer to another.
-        if ($this->user()?->can('view', $member) !== true) {
+        // to one question and this sentence the answer to another. A
+        // listing that asks for a right of its own asks it here, for the
+        // same reason.
+        if ($this->user()?->can('view', $member) !== true || ! $this->permitted()) {
             return false;
         }
 
@@ -60,5 +62,16 @@ abstract class MemberListingRequest extends FormRequest
     protected function unavailable(): ?string
     {
         return null;
+    }
+
+    /**
+     * A right this listing asks for beyond the right to the member.
+     *
+     * Asked before `unavailable()`, so a reader who may not see the
+     * listing at all is not told which modules the installation runs.
+     */
+    protected function permitted(): bool
+    {
+        return true;
     }
 }

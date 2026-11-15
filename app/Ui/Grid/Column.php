@@ -27,6 +27,11 @@ class Column implements UiPayload
 
     private ?string $dataName = null;
 
+    private ?string $modal = null;
+
+    /** @var list<string> */
+    private array $modalArgs = [];
+
     private ?CallbackName $callback = null;
 
     /** @var list<mixed> */
@@ -142,6 +147,21 @@ class Column implements UiPayload
         return $this;
     }
 
+    /**
+     * Buňka, která otevře okno nad stránkou — stav tiketu se mění tam.
+     *
+     * Stará verze to umí jako `->modal(cíl, sloupec, titulek)`; frontend
+     * čte `modal` a `args.modal` (`grid/columns.ts`) a hodnotu toho
+     * sloupce připojí na konec cíle.
+     */
+    public function modal(string $target, string $field, string $title): static
+    {
+        $this->modal = $target;
+        $this->modalArgs = [$field, $title];
+
+        return $this;
+    }
+
     /** Sloupec, který se při prvním zobrazení neukáže; uživatel si ho zapne. */
     public function hiddenByDefault(): static
     {
@@ -237,6 +257,29 @@ class Column implements UiPayload
     }
 
     /**
+     * Argumenty, které si frontend vyzvedne pod jménem toho, komu patří.
+     *
+     * `null` zůstává, když není ani jeden: stará verze tam `null` posílá
+     * a kontrakt je zmrazený.
+     *
+     * @return array<string, list<mixed>>|null
+     */
+    private function arguments(): ?array
+    {
+        $arguments = [];
+
+        if ($this->callbackArgs !== []) {
+            $arguments['callback'] = $this->callbackArgs;
+        }
+
+        if ($this->modalArgs !== []) {
+            $arguments['modal'] = $this->modalArgs;
+        }
+
+        return $arguments === [] ? null : $arguments;
+    }
+
+    /**
      * Pole tak, jak ho čte frontend.
      *
      * Klíče jsou převzaté ze staré verze včetně těch, které nová verze
@@ -254,7 +297,8 @@ class Column implements UiPayload
             'order' => $this->orderable,
             'callback' => $this->callback?->value,
             'applied_callback' => $this->callback?->rendersOnBackend() ?? false,
-            'args' => $this->callbackArgs === [] ? null : ['callback' => $this->callbackArgs],
+            'args' => $this->arguments(),
+            'modal' => $this->modal,
             'help' => $this->help,
             'class' => $this->class,
             'style' => $this->style,

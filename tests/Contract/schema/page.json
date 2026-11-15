@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.7.0/page.json",
+  "$id": "https://freenetis.org/contract/0.8.0/page.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -188,13 +188,40 @@
           }
         },
         "acl": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "type": "boolean"
-          }
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "boolean"
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "_instance": {
+                  "type": "string",
+                  "const": "stdClass"
+                },
+                "data": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "required": [
+                "_instance",
+                "data"
+              ],
+              "additionalProperties": {}
+            }
+          ]
         },
         "action_logs": {},
         "form": {
@@ -404,6 +431,16 @@
                             ]
                           },
                           "data_name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "modal": {
                             "anyOf": [
                               {
                                 "type": "string"
@@ -1311,6 +1348,16 @@
                       ]
                     },
                     "data_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "modal": {
                       "anyOf": [
                         {
                           "type": "string"

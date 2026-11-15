@@ -74,6 +74,11 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.members.show_all')
         ->can('viewAny', Member::class);
 
+    Route::get('members/show_address_summary/{member}', [MemberController::class, 'addressSummary'])
+        ->name('app.members.address_summary')
+        ->whereNumber('member')
+        ->can('view', 'member');
+
     Route::get('members/show/{member}', [MemberController::class, 'show'])
         ->name('app.members.show')
         ->whereNumber('member')

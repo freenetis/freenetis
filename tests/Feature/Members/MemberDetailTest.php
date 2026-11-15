@@ -7,6 +7,7 @@ namespace Tests\Feature\Members;
 use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\AddressPoint;
+use App\Models\Country;
 use App\Models\Enums\UserKind;
 use App\Models\EnumType;
 use App\Models\Fee;
@@ -62,7 +63,7 @@ class MemberDetailTest extends TestCase
         $this->assertIsArray($data);
         $this->assertSame([
             'title', 'type', 'member_state_flags', 'can_approve_applicant',
-            'member', 'user', 'user_name', 'member_user',
+            'member', 'user', 'member_user', 'contacts',
             'account', 'variable_symbols', 'comments', 'account_comments',
             'entrance_fee_paid', 'entrance_fee_left', 'fee', 'expiration_info',
             'address_point_data', 'domicile_address_point_data',
@@ -176,23 +177,6 @@ class MemberDetailTest extends TestCase
             ->assertJsonPath('data.user.data.application_password', 'otevrene-aplikacni-heslo');
     }
 
-    /** Jméno hlavního uživatele se skládá i s tituly (`members.php:1515`). */
-    public function test_the_main_user_is_named_with_their_titles(): void
-    {
-        $member = Member::factory()->createOne();
-        User::factory()->createOne([
-            'member_id' => $member->id,
-            'type' => UserKind::MainUser,
-            'pre_title' => 'Ing.',
-            'name' => 'Jan',
-            'middle_name' => 'Karel',
-            'surname' => 'Novák',
-            'post_title' => 'Ph.D.',
-        ]);
-
-        $this->detail($member)->assertJsonPath('data.user_name', 'Ing. Jan Karel Novák Ph.D.');
-    }
-
     public function test_the_addresses_arrive_as_the_page_reads_them(): void
     {
         $town = Town::factory()->createOne(['town' => 'Slavičín', 'quarter' => 'Hrádek', 'zip_code' => '763 21']);
@@ -219,6 +203,29 @@ class MemberDetailTest extends TestCase
         $this->detail($member)->assertJsonPath('data.domicile_address_point_data', null);
     }
 
+    /**
+     * Co si stránka vyzvedává pod `data`, musí přijít zabalené.
+     *
+     * `interface.ts` čte `variable_symbols?.data`, `acl?.data`
+     * i `membership_transfer_*?.data` — holé pole se na stránce ztratí
+     * beze slova, jen se nevykreslí.
+     */
+    public function test_the_values_the_page_unwraps_arrive_wrapped(): void
+    {
+        $member = Member::factory()->createOne();
+        $account = Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]),
+        ]);
+        VariableSymbol::factory()->createOne(['account_id' => $account->id, 'variable_symbol' => '9001']);
+
+        $this->detail($member)
+            ->assertJsonPath('data.variable_symbols._instance', 'Variable_Symbol_Model_Iterator')
+            ->assertJsonPath('data.acl._instance', 'stdClass')
+            ->assertJsonPath('data.contacts._instance', 'Contact_Model_Iterator')
+            ->assertJsonPath('data.settings._instance', 'stdClass');
+    }
+
     public function test_the_credit_account_brings_its_symbols_and_comments(): void
     {
         $member = Member::factory()->createOne(['entrance_fee' => '500.00']);
@@ -232,7 +239,7 @@ class MemberDetailTest extends TestCase
         $this->detail($member)
             ->assertJsonPath('data.account._instance', 'Account_Model')
             ->assertJsonPath('data.account.data.balance', '125.50')
-            ->assertJsonPath('data.variable_symbols.0.variable_symbol', '9001')
+            ->assertJsonPath('data.variable_symbols.data.0.variable_symbol', '9001')
             ->assertJsonPath('data.entrance_fee_paid', '0.00')
             ->assertJsonPath('data.entrance_fee_left', '500.00');
     }
@@ -258,8 +265,8 @@ class MemberDetailTest extends TestCase
         MembershipTransfer::factory()->createOne(['from_member_id' => $member->id, 'to_member_id' => $other->id]);
 
         $this->detail($member)
-            ->assertJsonPath('data.membership_transfer_from_member.member_id', $other->id)
-            ->assertJsonPath('data.membership_transfer_from_member.member_name', 'Svobodovi')
+            ->assertJsonPath('data.membership_transfer_from_member.data.member_id', $other->id)
+            ->assertJsonPath('data.membership_transfer_from_member.data.member_name', 'Svobodovi')
             ->assertJsonPath('data.membership_transfer_to_member', null);
     }
 
@@ -331,6 +338,35 @@ class MemberDetailTest extends TestCase
             ->assertJsonPath('data.membership_interrupts_grid._instance', 'Grid')
             ->assertJsonPath('data.redir_grid._instance', 'Grid')
             ->assertJsonPath('data.ticket_grid', '');
+    }
+
+    /**
+     * Karta adresy na detailu si o obě adresy řekne sama
+     * (`memberAddressCard.tsx`), takže má svou akci — ve staré verzi
+     * `members/show_address_summary`.
+     */
+    public function test_the_two_addresses_of_a_member_have_an_address_of_their_own(): void
+    {
+        $town = Town::factory()->createOne(['town' => 'Slavičín', 'quarter' => null, 'zip_code' => '763 21']);
+        $street = Street::factory()->createOne(['town_id' => $town->id, 'street' => 'Osvobození']);
+        $point = AddressPoint::factory()->createOne([
+            'town_id' => $town->id,
+            'street_id' => $street->id,
+            'street_number' => '123',
+            'country_id' => Country::factory()->createOne(['country_name' => 'Česko']),
+        ]);
+        $member = Member::factory()->createOne(['address_point_id' => $point->id]);
+
+        $answer = $this->actingAs($this->userWith('members.view'))
+            ->getJson('/app/v1/members/show_address_summary/'.$member->id);
+
+        $answer->assertOk()
+            ->assertJsonPath('data.connecting.address', 'Osvobození 123')
+            ->assertJsonPath('data.connecting.address_point_id', $point->id)
+            ->assertJsonPath('data.domicile', null)
+            ->assertJsonPath('data.detail.sections.0.rows.0.value', 'Osvobození 123 Slavičín, 763 21 Česko');
+
+        ContractSchema::assertMatches('page', (string) $answer->getContent());
     }
 
     public function test_the_page_has_the_shape_the_frontend_has_frozen(): void

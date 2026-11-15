@@ -41,6 +41,11 @@ return [
     'flag_interrupted' => 'P',
     'flag_ending' => 'U',
 
+    'address' => [
+        'connecting' => 'Adresa přípojného místa',
+        'domicile' => 'Adresa bydliště',
+    ],
+
     'tickets' => [
         'show_all' => 'Zobrazit všechny tikety',
         'add' => 'Přidat nový tiket',

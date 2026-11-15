@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Members;
 use App\Domain\Members\AddressDescription;
 use App\Domain\Members\Queries\MemberDetail;
 use App\Domain\Members\Queries\MemberFinance;
+use App\Domain\Members\Queries\MemberSectionRows;
 use App\Models\Account;
 use App\Models\Member;
 use App\Models\User;
@@ -14,6 +15,7 @@ use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
 use App\Support\StringKeys;
 use App\Ui\Page\ModelInstance;
+use App\Ui\Page\ModelList;
 use Illuminate\Support\Arr;
 
 /**
@@ -36,6 +38,7 @@ final readonly class MemberPage
     public function __construct(
         private MemberDetail $detail,
         private MemberFinance $finance,
+        private MemberSectionRows $rows,
         private AddressDescription $addresses,
         private MemberPageLinks $links,
         private Modules $modules,
@@ -52,10 +55,11 @@ final readonly class MemberPage
         return [
             ...$this->heading($member, $flags, $locale, $viewer),
             ...$this->people($viewer, $member, $owner),
+            'contacts' => new ModelList('Contact_Model_Iterator', $this->contactsOf($owner, $locale)),
             ...$this->money($member, $account),
             ...$this->places($member),
-            'membership_transfer_from_member' => $transferFrom,
-            'membership_transfer_to_member' => $this->detail->transferTo($member),
+            'membership_transfer_from_member' => $this->wrapped($transferFrom),
+            'membership_transfer_to_member' => $this->wrapped($this->detail->transferTo($member)),
             'member_links' => $this->links->forMember($viewer, $member, $account, $flags, $transferFrom),
             'user_links' => $this->links->forUser($viewer, $member, $owner),
             'acl' => new ModelInstance('stdClass', $this->acl($viewer, $member)),
@@ -112,29 +116,10 @@ final readonly class MemberPage
         return [
             'member' => new ModelInstance('Member_Model', $this->memberFields($viewer, $member)),
             'user' => $owner instanceof User ? new ModelInstance('User_Model', $this->userFields($viewer, $owner)) : null,
-            'user_name' => $this->nameOf($owner),
             'member_user' => $addedBy instanceof User && $viewer->can('users.view')
                 ? new ModelInstance('User_Model', $this->userFields($viewer, $addedBy))
                 : null,
         ];
-    }
-
-    /**
-     * Jméno uživatele i s tituly, jak ho stará verze skládá do nadpisu
-     * (`members.php:1515`).
-     */
-    private function nameOf(?User $owner): string
-    {
-        if (! $owner instanceof User) {
-            return '';
-        }
-
-        $parts = [$owner->pre_title, $owner->name, $owner->middle_name, $owner->surname, $owner->post_title];
-
-        return implode(' ', array_filter(
-            array_map(static fn (mixed $part): string => is_string($part) ? trim($part) : '', $parts),
-            static fn (string $part): bool => $part !== '',
-        ));
     }
 
     /**
@@ -199,6 +184,21 @@ final readonly class MemberPage
         return $fields;
     }
 
+    /**
+     * Kontakty hlavního uživatele jako seznam — stránka je deklaruje
+     * vedle jejich výpisu (`interface.ts`), i když je dnes kreslí jen
+     * z gridu.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function contactsOf(?User $owner, string $locale): array
+    {
+        return array_values(array_map(
+            static fn (object $row): array => StringKeys::of((array) $row),
+            $this->rows->contacts($owner, $locale)->get()->all(),
+        ));
+    }
+
     /** @return array<string, mixed> */
     private function money(Member $member, ?Account $account): array
     {
@@ -218,7 +218,7 @@ final readonly class MemberPage
             ]))),
             'variable_symbols' => $member->id === Member::ASSOCIATION
                 ? null
-                : $this->finance->variableSymbols($account),
+                : new ModelList('Variable_Symbol_Model_Iterator', $this->finance->variableSymbols($account)),
             'comments' => $this->finance->comments($account),
             'account_comments' => $this->finance->commentList($account),
             'entrance_fee_paid' => $paid,
@@ -237,6 +237,20 @@ final readonly class MemberPage
             'address_point_data' => $this->addresses->of($member->addressPoint),
             'domicile_address_point_data' => $this->addresses->of($domicile?->addressPoint),
         ];
+    }
+
+    /**
+     * Hodnota, kterou si stránka vyzvedává pod `data`.
+     *
+     * Stará verze posílá objekt zabalený do `_instance` a ručně psaná
+     * stránka ho tak i čte (`members/show/[id]/interface.ts`); holé pole
+     * by se na ní ztratilo beze slova.
+     *
+     * @param  array<string, mixed>|null  $value
+     */
+    private function wrapped(?array $value): ?ModelInstance
+    {
+        return $value === null ? null : new ModelInstance('stdClass', $value);
     }
 
     /** @return array<string, bool> */

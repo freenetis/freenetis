@@ -41,6 +41,11 @@ return [
     'flag_interrupted' => 'I',
     'flag_ending' => 'E',
 
+    'address' => [
+        'connecting' => 'Address of connecting place',
+        'domicile' => 'Address of domicile',
+    ],
+
     'tickets' => [
         'show_all' => 'Show all tickets',
         'add' => 'Add new ticket',

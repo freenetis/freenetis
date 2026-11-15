@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Members;
 
 use App\Models\Contact;
+use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Modules\Module;
@@ -25,6 +26,13 @@ use App\Ui\Grid\RowAction;
  */
 final readonly class MemberSections
 {
+    /**
+     * Nad tolika adresami stará verze aktivaci přesměrování nenabízí
+     * (`members.php:1984`) — hromadná akce nad tisícem adres je tam
+     * rovnou zakázaná.
+     */
+    private const int TOO_MANY_TO_REDIRECT = 1000;
+
     public function __construct(
         private Settings $settings,
         private Modules $modules,
@@ -65,7 +73,9 @@ final readonly class MemberSections
         $grid->column('type', __('members.tickets.type'))
             ->callback(CallbackName::TicketTypeField)
             ->reads('type_name');
-        $grid->column('comment', __('members.tickets.subject'))->callback(CallbackName::TicketCommentTitle);
+        $grid->column('comment', __('members.tickets.subject'))
+            ->callback(CallbackName::TicketCommentTitle)
+            ->reads('title');
         $grid->column('create_date', __('members.tickets.created'))
             ->callback(CallbackName::Datetime, 'user_friendly');
         $grid->column('priority', __('members.tickets.priority'))->callback(CallbackName::TicketPriorityField);
@@ -130,7 +140,8 @@ final readonly class MemberSections
             $actions->add((new RowAction('id', __('users.show_devices'), 'devices/show_by_user'))->icon('devices'));
         }
 
-        if ($this->modules->enabled(Module::Works) && $viewer->can('works.work.edit')) {
+        if ($this->modules->enabled(Module::Works)
+            && ($viewer->can('works.work.edit') || ($own && $viewer->can('works.work.edit.own')))) {
             $actions->add((new RowAction('id', __('users.show_works'), 'works/show_by_user'))->icon('work'));
         }
     }
@@ -185,6 +196,9 @@ final readonly class MemberSections
         $target = 'members/show/'.$member->id.'/membership_interrupts';
         $grid = GridDefinition::for('members-show-interrupts-grid', $target)->unpaged();
 
+        // `own` větev, kterou stará verze u přerušení členství má, je
+        // mrtvá: v produkci je udělené jen `view_own`, `new_own` ani
+        // `edit_own` nemá nikdo.
         if ($viewer->can('members.membership_interrupts.new')) {
             $grid->button('membership_interrupts/add/'.$member->id, __('members.interrupts.add'))
                 ->options(['title' => __('members.interrupts.add'), 'class' => 'popup_link']);
@@ -213,26 +227,45 @@ final readonly class MemberSections
         return $grid;
     }
 
-    public function redirections(User $viewer, Member $member): GridDefinition
+    public function redirections(User $viewer, Member $member, int $addresses = 0): GridDefinition
     {
         $target = 'members/show/'.$member->id.'/redirections';
         $grid = GridDefinition::for('members-show-redirections-grid', $target)->defaultSort('ip_address');
 
+        if ($viewer->can('redirect.new') && $addresses < self::TOO_MANY_TO_REDIRECT) {
+            $grid->button('redirect/activate_to_member/'.$member->id, __('members.redirections.activate'))
+                ->help(__('members.redirections.activate_help'));
+        }
+
+        // `ip_address_field` z řádku skládá odkaz na adresu, takže
+        // potřebuje její `id`; bez `reads()` by se do řádku dostalo jen
+        // díky sloupci s náhledem, který je za jiným právem.
         $grid->column('ip_address', __('members.redirections.ip_address'))
             ->orderable()
             ->type(ColumnType::NetworkAddress)
-            ->callback(CallbackName::IpAddressField);
+            ->callback(CallbackName::IpAddressField)
+            ->reads('ip_address_id');
         $grid->column('whitelisted', __('members.whitelist'))
             ->orderable()
             ->type(ColumnType::SelectNumber)
+            ->help(__('members.redirections.whitelist_help'))
             ->callback(CallbackName::WhitelistedField);
         $grid->column('message', __('members.redirections.activated'))
             ->orderable()
+            ->help(__('members.redirections.activated_help'))
             ->callback(CallbackName::MessageField)
-            ->reads('message_id', 'message_type', 'active_redir_datetime');
+            ->reads('type', 'message_id', 'active_redir_datetime');
 
+        $this->redirectionColumns($grid, $viewer);
+
+        return $grid;
+    }
+
+    private function redirectionColumns(GridDefinition $grid, User $viewer): void
+    {
         if ($viewer->can('messages.member.view')) {
             $grid->column('ip_address_id', __('members.redirections.preview'))
+                ->help(__('members.redirections.preview_help'))
                 ->callback(CallbackName::RedirectionPreviewField);
         }
 
@@ -241,13 +274,19 @@ final readonly class MemberSections
                 ->callback(CallbackName::CancelRedirectionOfMember)
                 ->reads('message_id', 'ip_address_id');
         }
-
-        return $grid;
     }
 
-    /** Hlavní uživatel člena smí u svého člena víc než cizí čtenář (`own`). */
+    /**
+     * Hlavní uživatel člena smí u svého člena víc než cizí čtenář.
+     *
+     * Stará verze u přidání a úpravy uživatele chce obojí: právo `own`
+     * **a** aby ten, kdo se dívá, byl hlavní uživatel
+     * (`session('user_type') == MAIN_USER`, `members.php:1763` a `:1852`).
+     * Vedlejší uživatel člena tedy tlačítko nedostane, i když je to jeho
+     * člen.
+     */
     private function isMainUserOf(User $viewer, Member $member): bool
     {
-        return $viewer->member_id === $member->id;
+        return $viewer->member_id === $member->id && $viewer->type === UserKind::MainUser;
     }
 }

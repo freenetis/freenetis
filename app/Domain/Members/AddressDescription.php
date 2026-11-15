@@ -8,6 +8,7 @@ use App\Models\AddressPoint;
 use App\Models\Country;
 use App\Models\Street;
 use App\Models\Town;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Přípojné místo tak, jak ho čte detail —
@@ -17,11 +18,6 @@ use App\Models\Town;
  * ulice smí chybět a `whereKey(…)->first()` to řekne typem, zatímco vazba
  * tvrdí, že záznam je vždycky — přetypování na `integer` v modelu o tom,
  * že klíč smí být prázdný, nic neříká.
- *
- * Souřadnice se tu nepřevádějí na stupně a minuty jako ve staré verzi:
- * `gps` je v Postgresu `geometry(Point, 4326)` a tvar pro člověka je věc
- * frontendu. `map_query` zůstává, protože je to jediné, co stránka pošle
- * do mapy.
  */
 final readonly class AddressDescription
 {
@@ -39,6 +35,8 @@ final readonly class AddressDescription
         $address = trim(($street->street ?? '').' '.($point->street_number ?? ''));
         $where = $this->town($town);
 
+        $gps = $this->coordinates($point);
+
         return [
             'name' => $point->name,
             'address' => $address,
@@ -47,7 +45,40 @@ final readonly class AddressDescription
             'zip_code' => $town?->zip_code,
             'country' => $country?->country_name,
             'gps' => '',
-            'map_query' => trim($address.', '.$where, ', '),
+            'gpsx' => $gps['gpsx'],
+            'gpsy' => $gps['gpsy'],
+            'map_query' => $gps['gpsx'] === null
+                ? trim($address.', '.$where, ', ')
+                : $gps['gpsx'].', '.$gps['gpsy'],
+        ];
+    }
+
+    /**
+     * Souřadnice bodu, na který se dá ukázat na mapě.
+     *
+     * Karta adresy je čte jako `gpsx`/`gpsy`
+     * (`shared/content/detail/memberAddressCard.tsx`) a bez nich mapu
+     * nevystředí — v kopii produkce má souřadnice 4135 ze 4554
+     * přípojných míst. Na stupně a minuty se nepřevádějí jako ve staré
+     * verzi: `gps` je v Postgresu `geometry(Point, 4326)` a tvar pro
+     * člověka je věc frontendu.
+     *
+     * @return array{gpsx: float|null, gpsy: float|null}
+     */
+    private function coordinates(AddressPoint $point): array
+    {
+        $row = DB::table('address_points')
+            ->where('id', $point->id)
+            ->whereNotNull('gps')
+            ->selectRaw('ST_X(gps::geometry) AS gpsx, ST_Y(gps::geometry) AS gpsy')
+            ->first();
+
+        $x = $row->gpsx ?? null;
+        $y = $row->gpsy ?? null;
+
+        return [
+            'gpsx' => is_numeric($x) ? (float) $x : null,
+            'gpsy' => is_numeric($y) ? (float) $y : null,
         ];
     }
 

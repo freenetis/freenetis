@@ -26,6 +26,10 @@ final readonly class MemberSectionRows
     /**
      * Posledních pět tiketů člena, nejnovější první (`Ticket_Model:908`).
      *
+     * Kolik jich je celkem, výpis neříká: stará verze to číslo posílá
+     * jako `total_items` stránkovače, který u nestránkovaného výpisu
+     * nová verze nemá. Kdo chce všechny, jde na ně tlačítkem.
+     *
      * Jméno typu se bere spojením; stará verze se na ně ptá zvlášť pro
      * každý řádek v callbacku (`callback::ticket_type_field`).
      */
@@ -42,15 +46,10 @@ final readonly class MemberSectionRows
             ->orderByDesc('tickets.create_date')
             ->limit($limit)
             ->select([
-                'tickets.id', 'tickets.state', 'tickets.type',
+                'tickets.id', 'tickets.state', 'tickets.type', 'tickets.title',
                 'tickets.comment', 'tickets.create_date', 'tickets.priority',
             ])
             ->selectRaw('COALESCE(translations.translated_term, enum_types.value) AS type_name');
-    }
-
-    public function ticketCount(Member $member): int
-    {
-        return DB::table('tickets')->where('member_id', $member->id)->count();
     }
 
     /** @return Builder<User> */
@@ -64,11 +63,18 @@ final readonly class MemberSectionRows
      *
      * Stará verze dohledává jméno typu zvlášť pro každý řádek
      * (`Enum_type_Model::get_value` v cyklu); spojením je to jeden dotaz.
+     *
+     * K hodnotě patří předvolba státu, má-li ji kontakt přiřazenou —
+     * víc než polovina telefonních čísel v kopii produkce ji má a bez ní
+     * míří i akce „Pošli SMS" na číslo bez předvolby
+     * (`Contact_Model::find_all_users_contacts`).
      */
     public function contacts(?User $user, string $locale): QueryBuilder
     {
         return DB::table('contacts')
             ->join('users_contacts', 'users_contacts.contact_id', '=', 'contacts.id')
+            ->leftJoin('contacts_countries', 'contacts_countries.contact_id', '=', 'contacts.id')
+            ->leftJoin('countries', 'countries.id', '=', 'contacts_countries.country_id')
             ->leftJoin('enum_types', 'enum_types.id', '=', 'contacts.type')
             ->leftJoin('translations', static function (object $join) use ($locale): void {
                 /** @var JoinClause $join */
@@ -76,8 +82,10 @@ final readonly class MemberSectionRows
                     ->where('translations.lang', $locale);
             })
             ->where('users_contacts.user_id', $user->id ?? 0)
-            ->orderBy('contacts.id')
-            ->select(['contacts.id', 'contacts.type', 'contacts.value', 'contacts.verify'])
+            ->orderBy('contacts.type')
+            ->orderBy('contacts.value')
+            ->select(['contacts.id', 'contacts.type', 'contacts.verify'])
+            ->selectRaw("COALESCE(countries.country_code, '') || contacts.value AS value")
             ->selectRaw('users_contacts.comment AS comment')
             ->selectRaw('users_contacts.user_id AS user_id')
             ->selectRaw('COALESCE(translations.translated_term, enum_types.value) AS type_name');
@@ -93,11 +101,22 @@ final readonly class MemberSectionRows
      * ní tu nejstarší. Řadit podle adresy je tady `inet`, ne počítání
      * s `inet_aton`.
      *
+     * Typ zprávy jde pod jménem `type`, protože podle něj frontend pozná,
+     * jestli na adrese vůbec nějaké přesměrování je
+     * (`callbacks/mail.tsx`); pod jiným jménem by každý řádek hlásil, že
+     * žádné není.
+     *
      * @return Builder<IpAddress>
      */
     public function redirections(Member $member): Builder
     {
         return IpAddress::query()->fromSub($this->addressesOf($member), 'ip_addresses');
+    }
+
+    /** Kolik adres člen má — podle toho stará verze nabízí hromadnou aktivaci. */
+    public function redirectionCount(Member $member): int
+    {
+        return $this->redirections($member)->toBase()->getCountForPagination();
     }
 
     private function addressesOf(Member $member): QueryBuilder
@@ -112,11 +131,17 @@ final readonly class MemberSectionRows
                 $one->where('users.member_id', $member->id)->orWhere('ip_addresses.member_id', $member->id);
             })
             ->selectRaw('DISTINCT ON (ip_addresses.id) ip_addresses.id')
-            ->addSelect(['ip_addresses.ip_address', 'ip_addresses.member_id'])
+            ->addSelect(['ip_addresses.ip_address'])
+            // Člen, jehož stránka to je — ne vlastník adresy. Stará verze
+            // ho sem dosazuje jako hodnotu (`? AS member_id`), protože
+            // k adrese se často vede přes zařízení uživatele a `member_id`
+            // na ní je prázdné: v kopii produkce u 6606 z 11336 adres.
+            // Bez něj zmizí odkaz na zrušení přesměrování.
+            ->selectRaw('? AS member_id', [$member->id])
             ->selectRaw('ip_addresses.id AS ip_address_id')
             ->selectRaw('messages.id AS message_id')
             ->selectRaw('messages.name AS message')
-            ->selectRaw('messages.type AS message_type')
+            ->selectRaw('messages.type AS type')
             ->selectRaw('messages_ip_addresses.datetime AS active_redir_datetime')
             ->selectRaw($this->whitelisted())
             ->orderBy('ip_addresses.id')

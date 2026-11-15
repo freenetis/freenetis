@@ -91,6 +91,11 @@ return [
         'activated' => 'Activated redirection',
         'preview' => 'Preview',
         'cancel' => 'Canceling of message for redirection',
+        'activate' => 'Activate redirection to member',
+        'activate_help' => 'Allows you to manually activate the selected redirection for all of the member\'s IP addresses. Whether the member may cancel the redirection themselves is determined by the property of the selected message. Redirections can be cancelled manually in the table.',
+        'whitelist_help' => 'Members placed on the whitelist can have a redirection (notification) activated, but it will not be sent to the central router (the messages will not be sent). Thus they will not be redirected (notified) until they are removed from the whitelist. The temporary whitelist differs from the permanent one in that it is set only for a specific time interval.',
+        'activated_help' => 'Shows the redirections activated for IP addresses. One IP address may have multiple redirections activated; the user is shown the one that is placed highest in the table for that IP address. The order is determined by whether the message is self-cancellable, and then by the activation date and time.',
+        'preview_help' => 'The preview shows the page exactly as it will be shown to the given IP address. If multiple redirections are activated at once for one IP address, only the one that will be shown to the member first is displayed.',
         'refused' => 'This installation does not keep redirections.',
     ],
 

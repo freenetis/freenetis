@@ -285,6 +285,53 @@ class MemberDetailTest extends TestCase
             ->assertJsonPath('data.acl.data.can_view_users', true);
     }
 
+    /**
+     * Kdo má právo jen „na vlastní", vidí na své stránce totéž.
+     *
+     * Stará verze předává do skoro každé kontroly na detailu id člena,
+     * takže přijme i `*_own`, když se čtenář dívá na svého vlastního
+     * člena (`AclService::can()`). V produkci jsou tak udělená práva na
+     * práce dvanácti skupinám, na zařízení čtyřem, na datum vstupu dvěma
+     * — bez téhle větve by o půlku stránky přišli.
+     */
+    public function test_someone_with_only_the_own_right_sees_their_own_member(): void
+    {
+        $viewer = $this->userWith(
+            'members.view',
+            'members.entrance_date.view.own',
+            'users.application_password.view.own',
+            'devices.view.own',
+        );
+        $member = Member::query()->findOrFail($viewer->member_id);
+        $member->update(['entrance_date' => '2019-04-01']);
+        $viewer->update(['type' => UserKind::MainUser, 'application_password' => 'otevrene-aplikacni-heslo']);
+
+        $answer = $this->actingAs($viewer)->getJson('/app/v1/members/show/'.$member->id);
+
+        $answer->assertJsonPath('data.acl.data.can_view_entrance_date', true)
+            ->assertJsonPath('data.member.data.entrance_date', '2019-04-01')
+            ->assertJsonPath('data.user.data.application_password', 'otevrene-aplikacni-heslo');
+
+        $this->assertContains(
+            'devices/show_by_user/'.$viewer->id,
+            array_map(
+                static fn (mixed $link): mixed => is_array($link) ? $link['url'] : null,
+                (array) $answer->json('data.user_links'),
+            ),
+        );
+    }
+
+    /** A u cizího člena mu totéž právo nestačí. */
+    public function test_the_own_right_does_not_reach_somebody_elses_member(): void
+    {
+        $viewer = $this->userWith('members.view', 'members.entrance_date.view.own');
+        $other = Member::factory()->createOne(['entrance_date' => '2019-04-01']);
+
+        $this->actingAs($viewer)->getJson('/app/v1/members/show/'.$other->id)
+            ->assertJsonPath('data.acl.data.can_view_entrance_date', false)
+            ->assertJsonPath('data.member.data.entrance_date', false);
+    }
+
     /** Modul `ulogd` i samoregistrace se zahazují (kapitola 8, O5). */
     public function test_the_traffic_and_the_self_registration_are_off_for_good(): void
     {

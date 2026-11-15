@@ -26,6 +26,7 @@ final readonly class MemberPageLinks
     public function __construct(
         private Settings $settings,
         private Modules $modules,
+        private MemberRights $rights,
     ) {}
 
     /**
@@ -51,7 +52,7 @@ final readonly class MemberPageLinks
 
         if ($member->id !== Member::ASSOCIATION) {
             $this->memberOnlyLinks($links, $viewer, $member, $former);
-            $this->membershipLinks($links, $viewer, $member, $flags, $transferFrom);
+            $this->membershipLinks($links, $viewer, $member, $account, $flags, $transferFrom);
         }
 
         return $links->toList();
@@ -67,14 +68,14 @@ final readonly class MemberPageLinks
             $links->link(
                 __('members.show_transfers'),
                 'transfers/show_by_account/'.$account->id,
-                $viewer->can('accounts.transfers.view'),
+                $this->rights->may($viewer, $member, 'accounts.transfers.view', 'accounts.transfers.view.own'),
             );
         }
 
         $links->link(
             __('members.links.tariffs'),
             'members_fees/show_by_member/'.$member->id,
-            $viewer->can('members.fees.view'),
+            $this->rights->may($viewer, $member, 'members.fees.view', 'members.fees.view.own'),
         );
     }
 
@@ -84,7 +85,9 @@ final readonly class MemberPageLinks
             $links->link(
                 __('members.links.allowed_subnets'),
                 'allowed_subnets/show_by_member/'.$member->id,
-                $this->modules->enabled(Module::AllowedSubnets) && $viewer->can('allowed_subnets.allowed_subnet.view'),
+                $this->modules->enabled(Module::AllowedSubnets) && $this->rights->may(
+                    $viewer, $member, 'allowed_subnets.allowed_subnet.view', 'allowed_subnets.allowed_subnet.view.own'
+                ),
             );
         }
 
@@ -92,21 +95,33 @@ final readonly class MemberPageLinks
             $links->link(
                 __('members.notifications'),
                 'notifications/member/'.$member->id,
-                $viewer->can('notifications.member.new'),
+                $this->rights->may($viewer, $member, 'notifications.member.new', 'notifications.member.new.own'),
             );
             $links->link(
                 __('members.links.whitelists'),
                 'members_whitelists/show_by_member/'.$member->id,
-                $viewer->can('members_whitelists.whitelist.view'),
+                $this->rights->may(
+                    $viewer, $member, 'members_whitelists.whitelist.view', 'members_whitelists.whitelist.view.own'
+                ),
             );
         }
 
+        $this->exportLinks($links, $viewer, $member);
+    }
+
+    private function exportLinks(PageLinks $links, User $viewer, Member $member): void
+    {
         $links->link(__('members.export_contacts'), 'export/vcard/'.$member->id, $viewer->can('members.view'));
         $links->link(
             __('members.links.registration_export'),
             'members/registration_export/'.$member->id,
-            $viewer->can('members.registration_export.view'),
+            $this->rights->may(
+                $viewer, $member, 'members.registration_export.view', 'members.registration_export.view.own'
+            ),
         );
+
+        // `members.notification_settings.edit.own` v katalogu není, takže
+        // se tu `own` větev nepíše — nemá ji komu dát.
         $links->link(
             __('members.links.settings'),
             'members/settings/'.$member->id,
@@ -122,6 +137,7 @@ final readonly class MemberPageLinks
         PageLinks $links,
         User $viewer,
         Member $member,
+        ?Account $account,
         array $flags,
         ?array $transferFrom,
     ): void {
@@ -145,12 +161,16 @@ final readonly class MemberPageLinks
             $viewer->can('members.edit'),
         );
 
-        $this->transferLinks($links, $viewer, $member, $transferFrom);
+        if ($account instanceof Account && (float) $account->balance >= 0.0) {
+            $this->transferLinks($links, $viewer, $member, $transferFrom);
+        }
     }
 
     /**
-     * Převod členství nabídne jen bývalý člen bez dluhu — stará verze se
-     * ptá na jeho zůstatek (`$member->get_balance() >= 0`).
+     * Převod členství nabídne jen bývalý člen **bez dluhu** — stará verze
+     * se ptá na zůstatek jeho kreditního účtu
+     * (`$member->get_balance() >= 0`, `members.php:2200`). Člen bez účtu
+     * ho nenabídne vůbec.
      *
      * @param  array{id: int, member_id: int, member_name: string}|null  $transferFrom
      */
@@ -160,7 +180,11 @@ final readonly class MemberPageLinks
             $links->link(
                 __('members.links.add_transfer'),
                 'membership_transfers/add/'.$member->id,
-                $viewer->can('membership_transfers.membership_transfer.new'),
+                $this->rights->may(
+                    $viewer, $member,
+                    'membership_transfers.membership_transfer.new',
+                    'membership_transfers.membership_transfer.new.own',
+                ),
             );
 
             return;
@@ -169,12 +193,20 @@ final readonly class MemberPageLinks
         $links->link(
             __('members.links.edit_transfer'),
             'membership_transfers/edit/'.$transferFrom['id'],
-            $viewer->can('membership_transfers.membership_transfer.edit'),
+            $this->rights->may(
+                $viewer, $member,
+                'membership_transfers.membership_transfer.edit',
+                'membership_transfers.membership_transfer.edit.own',
+            ),
         );
         $links->deleteLink(
             __('members.links.delete_transfer'),
             'membership_transfers/delete/'.$transferFrom['id'],
-            $viewer->can('membership_transfers.membership_transfer.delete'),
+            $this->rights->may(
+                $viewer, $member,
+                'membership_transfers.membership_transfer.delete',
+                'membership_transfers.membership_transfer.delete.own',
+            ),
         );
     }
 
@@ -188,28 +220,43 @@ final readonly class MemberPageLinks
         $links = PageLinks::start();
         $former = $member->type === Member::FORMER;
 
-        $links->link(__('members.links.show'), 'users/show/'.$owner->id, $viewer->can('view', $owner));
-        $links->link(__('members.links.edit'), 'users/edit/'.$owner->id, ! $former && $viewer->can('update', $owner));
+        $links->link(
+            __('members.links.show'),
+            'users/show/'.$owner->id,
+            $this->rights->may($viewer, $member, 'users.view', 'users.view.own'),
+        );
+        $links->link(
+            __('members.links.edit'),
+            'users/edit/'.$owner->id,
+            ! $former && $this->rights->may($viewer, $member, 'users.edit', 'users.edit.own'),
+        );
 
         if ($viewer->id === $owner->id) {
             $links->link(__('members.links.favourites'), 'user_favourite_pages/show_all');
         }
 
+        $this->networkLinks($links, $viewer, $member, $owner);
+        $this->workLinks($links, $viewer, $member, $owner);
+        $this->passwordLinks($links, $viewer, $member, $owner, $former);
+
+        return $links->toList();
+    }
+
+    private function networkLinks(PageLinks $links, User $viewer, Member $member, User $owner): void
+    {
         $links->link(
             __('users.show_devices'),
             'devices/show_by_user/'.$owner->id,
-            $this->settings->bool('networks_enabled') && $viewer->can('devices.view'),
+            $this->settings->bool('networks_enabled')
+                && $this->rights->may($viewer, $member, 'devices.view', 'devices.view.own'),
         );
         $links->link(
             __('members.links.connection_requests'),
             'connection_requests/show_by_member/'.$member->id,
-            $this->modules->enabled(Module::ConnectionRequest) && $viewer->can('connection_requests.request.view'),
+            $this->modules->enabled(Module::ConnectionRequest) && $this->rights->may(
+                $viewer, $member, 'connection_requests.request.view', 'connection_requests.request.view.own'
+            ),
         );
-
-        $this->workLinks($links, $viewer, $member, $owner);
-        $this->passwordLinks($links, $viewer, $owner, $former);
-
-        return $links->toList();
     }
 
     private function workLinks(PageLinks $links, User $viewer, Member $member, User $owner): void
@@ -218,18 +265,28 @@ final readonly class MemberPageLinks
             return;
         }
 
-        $works = $this->modules->enabled(Module::Works) && $viewer->can('works.work.view');
+        $works = $this->modules->enabled(Module::Works)
+            && $this->rights->may($viewer, $member, 'works.work.view', 'works.work.view.own');
 
         $links->link(__('users.show_works'), 'works/show_by_user/'.$owner->id, $works);
         $links->link(__('members.links.work_reports'), 'work_reports/show_by_user/'.$owner->id, $works);
         $links->link(
             __('members.links.requests'),
             'requests/show_by_user/'.$owner->id,
-            $viewer->can('requests.request.view'),
+            $this->rights->may($viewer, $member, 'requests.request.view', 'requests.request.view.own'),
         );
     }
 
-    private function passwordLinks(PageLinks $links, User $viewer, User $owner, bool $former): void
+    /**
+     * Změna hesla cizího správce tu zatím pojistku nemá.
+     *
+     * Stará verze odkaz skryje, když je cílový uživatel ve skupině
+     * ADMINS a není to ten, kdo se dívá (`members.php:2322`); skupiny
+     * ARO se převádějí na role spatie a `users/change_password` se
+     * portuje v F4.6, takže se ta podmínka napíše tam, kde ji bude mít
+     * i sama akce. Do té doby je to odkaz na nic.
+     */
+    private function passwordLinks(PageLinks $links, User $viewer, Member $member, User $owner, bool $former): void
     {
         if ($former) {
             return;
@@ -238,12 +295,14 @@ final readonly class MemberPageLinks
         $links->link(
             __('members.links.change_password'),
             'users/change_password/'.$owner->id,
-            $viewer->can('users.password.edit'),
+            $this->rights->may($viewer, $member, 'users.password.edit', 'users.password.edit.own'),
         );
         $links->link(
             __('members.links.change_application_password'),
             'users/change_application_password/'.$owner->id,
-            $viewer->can('users.application_password.edit'),
+            $this->rights->may(
+                $viewer, $member, 'users.application_password.edit', 'users.application_password.edit.own'
+            ),
         );
     }
 }

@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Members;
 
-use App\Domain\Members\AddressDescription;
 use App\Domain\Members\Queries\MemberDetail;
 use App\Domain\Members\Queries\MemberSectionRows;
 use App\Domain\Members\Queries\MembersOverview;
 use App\Http\Controllers\Controller;
-use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
-use App\Support\Scalars;
 use App\Support\Settings\Settings;
 use App\Support\StringKeys;
 use App\Ui\Callbacks\CallbackName;
@@ -99,69 +96,18 @@ class MemberController extends Controller
         MemberPage $page,
         MemberSections $sections,
         MemberSectionRows $rows,
+        MemberDetail $detail,
     ): UiView {
         $viewer = $this->userOf($request);
+        $owner = $detail->mainUser($member);
 
         return UiView::make('members/show', [
-            ...$page->of($viewer, $member, App::getLocale()),
-            ...$this->embeddedSections($viewer, $member, $sections, $rows),
+            ...$page->of($viewer, $member, App::getLocale(), $owner),
+            ...$this->embeddedSections($request, $viewer, $member, $owner, $sections, $rows),
             'breadcrumbs' => Breadcrumbs::start()
                 ->link(__('members.members'), 'members/show_all', $viewer->can('viewAny', Member::class))
                 ->text((string) $member->name),
         ]);
-    }
-
-    /**
-     * Dvě adresy člena vedle sebe — `Members_Controller::show_address_summary`.
-     *
-     * Karta adresy na detailu si o ně řekne sama a čte `connecting`
-     * a `domicile` (`shared/content/detail/memberAddressCard.tsx`); vedle
-     * toho jde i `detail`, aby stránka dávala smysl i otevřená napřímo.
-     */
-    public function addressSummary(
-        Request $request,
-        Member $member,
-        MemberDetail $detail,
-        AddressDescription $addresses,
-    ): UiView {
-        $connecting = $this->addressWithPoint($addresses->of($member->addressPoint), $member->address_point_id);
-        $domicile = $detail->domicile($member)?->addressPoint;
-
-        return UiView::make('members/show_address_summary', [
-            'title' => (string) $member->name,
-            'headline' => (string) $member->name,
-            'connecting' => $connecting,
-            'domicile' => $this->addressWithPoint($addresses->of($domicile), $domicile?->id),
-            'detail' => ['sections' => [['rows' => [
-                ['label' => __('members.address.connecting'), 'value' => $this->addressLine($connecting)],
-                ['label' => __('members.address.domicile'), 'value' => $this->addressLine(
-                    $this->addressWithPoint($addresses->of($domicile), $domicile?->id)
-                )],
-            ]]]],
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $address
-     * @return array<string, mixed>|null
-     */
-    private function addressWithPoint(?array $address, ?int $point): ?array
-    {
-        return $address === null ? null : [...$address, 'address_point_id' => $point];
-    }
-
-    /** @param array<string, mixed>|null $address */
-    private function addressLine(?array $address): string
-    {
-        if ($address === null) {
-            return '';
-        }
-
-        return trim(implode(' ', array_filter([
-            Scalars::string($address['address'] ?? null),
-            Scalars::string($address['town'] ?? null),
-            Scalars::string($address['country'] ?? null),
-        ])));
     }
 
     /**
@@ -170,13 +116,13 @@ class MemberController extends Controller
      * @return array<string, mixed>
      */
     private function embeddedSections(
+        Request $request,
         User $viewer,
         Member $member,
+        ?User $owner,
         MemberSections $sections,
         MemberSectionRows $rows,
     ): array {
-        $owner = $rows->users($member)->where('type', UserKind::MainUser)->first();
-
         return [
             'ticket_grid' => $sections->showsTickets($viewer)
                 ? $sections->tickets($viewer, $member)->rows($rows->tickets($member, App::getLocale())->get())->wrapped()
@@ -188,9 +134,34 @@ class MemberController extends Controller
                 ? $sections->interrupts($viewer, $member)->rows($rows->interrupts($member)->get())->wrapped()
                 : '',
             'redir_grid' => $sections->showsRedirections()
-                ? $sections->redirections($viewer, $member)->rows($rows->redirections($member)->get())->wrapped()
+                ? $this->redirections($request, $viewer, $member, $sections, $rows)->wrapped()
                 : '',
         ];
+    }
+
+    /**
+     * Výpis přesměrování je ten jediný z pěti, který stránkuje.
+     *
+     * Bez načtení stavu by nesl všechny adresy člena najednou — u spolku
+     * samotného jich je v kopii produkce 1962 — v pořadí, v jakém je
+     * vrátila databáze, a stránkovač by k tomu tvrdil, že nejsou žádné.
+     */
+    private function redirections(
+        Request $request,
+        User $viewer,
+        Member $member,
+        MemberSections $sections,
+        MemberSectionRows $rows,
+    ): GridDefinition {
+        $grid = $sections->redirections($viewer, $member, $rows->redirectionCount($member));
+
+        GridQuery::load(
+            $grid,
+            $rows->redirections($member),
+            GridRequest::stateFor($grid, StringKeys::of($request->query())),
+        );
+
+        return $grid;
     }
 
     /** Spojení na cloudy stojí šest tabulek — přidá se, jen když se podle nich filtruje. */

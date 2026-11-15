@@ -41,14 +41,16 @@ final readonly class MemberPage
         private MemberSectionRows $rows,
         private AddressDescription $addresses,
         private MemberPageLinks $links,
+        private MemberRights $rights,
         private Modules $modules,
     ) {}
 
     /** @return array<string, mixed> */
-    public function of(User $viewer, Member $member, string $locale): array
+    public function of(User $viewer, Member $member, string $locale, ?User $owner): array
     {
-        $owner = $this->detail->mainUser($member);
-        $account = $this->modules->enabled(Module::Finance) ? $this->finance->creditAccount($member) : null;
+        $account = $this->modules->enabled(Module::Finance) && $member->id !== Member::ASSOCIATION
+            ? $this->finance->creditAccount($member)
+            : null;
         $flags = $this->detail->interrupts($member);
         $transferFrom = $this->detail->transferFrom($member);
 
@@ -96,6 +98,12 @@ final readonly class MemberPage
             ? $type.' '.$member->name
             : $type.' '.$member->name.' ('.implode(' + ', $marks).')';
 
+        // Stará verze se ptá `condition::is_applicant_registration`, což je
+        // „přihláška přišla, **nebo** to nastavení samoregistrace
+        // nevyžaduje" (`helpers/condition.php:194`). To nastavení je
+        // v produkci zapnuté, ale modul samoregistrace se zahazuje
+        // (kapitola 8, O5) a s ním i ono, takže zbývá první polovina —
+        // stejně jako ve výpisu žadatelů (F4.1).
         $approve = $member->type === Member::APPLICANT
             && (bool) $member->registration
             && $viewer->can('update', $member);
@@ -115,9 +123,10 @@ final readonly class MemberPage
 
         return [
             'member' => new ModelInstance('Member_Model', $this->memberFields($viewer, $member)),
-            'user' => $owner instanceof User ? new ModelInstance('User_Model', $this->userFields($viewer, $owner)) : null,
-            'member_user' => $addedBy instanceof User && $viewer->can('users.view')
-                ? new ModelInstance('User_Model', $this->userFields($viewer, $addedBy))
+            'user' => $owner instanceof User ? new ModelInstance('User_Model', $this->userFields($viewer, $member, $owner)) : null,
+            'member_user' => $addedBy instanceof User
+                && $this->rights->may($viewer, $member, 'users.view', 'users.view.own')
+                ? new ModelInstance('User_Model', $this->userFields($viewer, $member, $addedBy))
                 : null,
         ];
     }
@@ -146,12 +155,12 @@ final readonly class MemberPage
             'notification_by_redirection', 'notification_by_email', 'notification_by_sms',
         ]));
 
-        $fields['entrance_date'] = $viewer->can('members.entrance_date.view')
-            ? ($serialized['entrance_date'] ?? null)
-            : false;
-        $fields['leaving_date'] = $viewer->can('members.leaving_date.view')
-            ? ($serialized['leaving_date'] ?? null)
-            : false;
+        $fields['entrance_date'] = $this->rights->may(
+            $viewer, $member, 'members.entrance_date.view', 'members.entrance_date.view.own'
+        ) ? ($serialized['entrance_date'] ?? null) : false;
+        $fields['leaving_date'] = $this->rights->may(
+            $viewer, $member, 'members.leaving_date.view', 'members.leaving_date.view.own'
+        ) ? ($serialized['leaving_date'] ?? null) : false;
 
         return $fields;
     }
@@ -165,7 +174,7 @@ final readonly class MemberPage
      *
      * @return array<string, mixed>
      */
-    private function userFields(User $viewer, User $user): array
+    private function userFields(User $viewer, Member $member, User $user): array
     {
         $serialized = StringKeys::of($user->toArray());
         $fields = StringKeys::of(Arr::only($serialized, [
@@ -173,11 +182,11 @@ final readonly class MemberPage
             'post_title', 'birthday', 'login', 'type',
         ]));
 
-        if ($viewer->can('users.application_password.view')) {
+        if ($this->rights->may($viewer, $member, 'users.application_password.view', 'users.application_password.view.own')) {
             $fields['application_password'] = $user->application_password;
         }
 
-        if ($viewer->can('users.comment.view')) {
+        if ($this->rights->may($viewer, $member, 'users.comment.view', 'users.comment.view.own')) {
             $fields['comment'] = $serialized['comment'] ?? null;
         }
 
@@ -253,24 +262,48 @@ final readonly class MemberPage
         return $value === null ? null : new ModelInstance('stdClass', $value);
     }
 
-    /** @return array<string, bool> */
+    /**
+     * Co čtenář na stránce smí.
+     *
+     * `can_manage_variable_symbols` je jediné místo, kde se nová verze
+     * chová **jinak** než stará: ta porovnává `$member->id` se
+     * `session('user_id')`, tedy id člena s id uživatele, takže jí větev
+     * „na vlastního" vyjde jen náhodou shodou čísel
+     * (`members.php:2383`). Tady se porovnává člen s členem, což je to,
+     * co tam zjevně mělo stát.
+     *
+     * @return array<string, bool>
+     */
     private function acl(User $viewer, Member $member): array
     {
-        $own = $viewer->member_id === $member->id;
-
         return [
-            'can_manage_variable_symbols' => $viewer->can('variable_symbols.view')
-                || ($own && $viewer->can('variable_symbols.view.own')),
-            'can_view_entrance_date' => $viewer->can('members.entrance_date.view'),
-            'can_view_leaving_date' => $viewer->can('members.leaving_date.view'),
-            'can_view_membership_transfers' => $viewer->can('membership_transfers.membership_transfer.view'),
+            'can_manage_variable_symbols' => $this->rights->may(
+                $viewer, $member, 'variable_symbols.view', 'variable_symbols.view.own'
+            ),
+            'can_view_entrance_date' => $this->rights->may(
+                $viewer, $member, 'members.entrance_date.view', 'members.entrance_date.view.own'
+            ),
+            'can_view_leaving_date' => $this->rights->may(
+                $viewer, $member, 'members.leaving_date.view', 'members.leaving_date.view.own'
+            ),
+            'can_view_membership_transfers' => $this->rights->may(
+                $viewer, $member,
+                'membership_transfers.membership_transfer.view',
+                'membership_transfers.membership_transfer.view.own',
+            ),
             'can_view_organization_identifier' => $viewer->can('members.organization_id.view'),
             'can_view_vat_organization_identifier' => $viewer->can('members.vat_organization_identifier.view'),
             'can_add_transfers' => $viewer->can('accounts.transfers.new'),
-            'can_add_comment' => $viewer->can('members.comment.view'),
+            'can_add_comment' => $this->rights->may(
+                $viewer, $member, 'members.comment.view', 'members.comment.view.own'
+            ),
             'can_view_users' => $viewer->can('users.view'),
-            'can_view_application_password' => $viewer->can('users.application_password.view'),
-            'can_view_user_comment' => $viewer->can('users.comment.view'),
+            'can_view_application_password' => $this->rights->may(
+                $viewer, $member, 'users.application_password.view', 'users.application_password.view.own'
+            ),
+            'can_view_user_comment' => $this->rights->may(
+                $viewer, $member, 'users.comment.view', 'users.comment.view.own'
+            ),
         ];
     }
 }

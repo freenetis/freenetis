@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
+use App\Http\Controllers\Members\MemberAddressController;
 use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberController;
 use App\Http\Controllers\Members\MemberSectionController;
@@ -74,7 +75,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.members.show_all')
         ->can('viewAny', Member::class);
 
-    Route::get('members/show_address_summary/{member}', [MemberController::class, 'addressSummary'])
+    Route::get('members/show_address_summary/{member}', [MemberAddressController::class, 'show'])
         ->name('app.members.address_summary')
         ->whereNumber('member')
         ->can('view', 'member');

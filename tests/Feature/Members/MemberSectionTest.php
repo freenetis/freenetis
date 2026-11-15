@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Members;
 
 use App\Models\Contact;
+use App\Models\Country;
 use App\Models\Device;
 use App\Models\Enums\UserKind;
 use App\Models\EnumType;
@@ -255,6 +256,74 @@ class MemberSectionTest extends TestCase
             ->assertJsonPath('data.table.data.datasource.0.message', 'Zrušení');
     }
 
+    /**
+     * Zprávu na adrese pozná frontend podle `type`, ne podle `message`.
+     *
+     * `message_field` se ptá nejdřív na `type`, a když ho nenajde,
+     * napíše „žádné přesměrování" a na `message` se už nepodívá
+     * (`callbacks/mail.tsx:194`) — pod jiným jménem by tedy celá záložka
+     * tvrdila, že člen přesměrování nemá.
+     */
+    public function test_the_kind_of_the_message_travels_under_the_name_the_page_reads(): void
+    {
+        $member = Member::factory()->createOne();
+        $address = IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+        $message = Message::factory()->createOne(['name' => 'Upomínka', 'type' => Message::DEBTOR]);
+        DB::table('messages_ip_addresses')->insert([
+            'message_id' => $message->id,
+            'ip_address_id' => $address->id,
+        ]);
+
+        $this->section($member, 'redirections')
+            ->assertJsonPath('data.table.data.datasource.0.type', Message::DEBTOR)
+            ->assertJsonPath('data.table.data.datasource.0.message', 'Upomínka');
+    }
+
+    /**
+     * Zrušit přesměrování jde i u adresy, ke které se vede přes zařízení.
+     *
+     * `cancel_redirection_of_member` chce v řádku `member_id`
+     * (`callbacks/member.tsx:267`), a na adrese, která patří členovi přes
+     * uživatele jeho zařízení, je prázdné — v kopii produkce u 6606
+     * z 11336 adres. Stará verze proto dosazuje člena, jehož stránka to
+     * je, ne vlastníka adresy.
+     */
+    public function test_an_address_reached_through_a_device_still_names_the_member(): void
+    {
+        $member = Member::factory()->createOne();
+        $user = User::factory()->createOne(['member_id' => $member->id]);
+        $iface = Iface::factory()->createOne([
+            'device_id' => Device::factory()->createOne(['user_id' => $user->id])->id,
+        ]);
+        $address = IpAddress::factory()->createOne(['iface_id' => $iface->id, 'ip_address' => '10.0.0.2']);
+
+        $this->assertNull($address->member_id);
+
+        $reader = $this->userWith('members.view', 'redirect.delete', 'messages.member.view');
+
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id.'/redirections')
+            ->assertJsonPath('data.table.data.datasource.0.member_id', $member->id)
+            ->assertJsonPath('data.table.data.datasource.0.ip_address_id', $address->id);
+    }
+
+    /**
+     * Odkaz na adresu nesmí záviset na právu na náhled přesměrování.
+     *
+     * `ip_address_field` skládá odkaz z `ip_address_id`, a to se do
+     * řádku dostávalo jen díky sloupci s náhledem, který je za
+     * `messages.member.view`.
+     */
+    public function test_the_address_links_even_without_the_right_to_the_preview(): void
+    {
+        $member = Member::factory()->createOne();
+        IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+
+        $row = $this->section($member, 'redirections')->json('data.table.data.datasource.0');
+
+        $this->assertIsArray($row);
+        $this->assertArrayHasKey('ip_address_id', $row);
+    }
+
     public function test_a_permanent_whitelist_wins_over_a_temporary_one(): void
     {
         $member = Member::factory()->createOne();
@@ -271,6 +340,71 @@ class MemberSectionTest extends TestCase
 
         $this->section($member, 'redirections')
             ->assertJsonPath('data.table.data.datasource.0.whitelisted', 1);
+    }
+
+    /** Výpis přesměrování stránkuje — i ten vložený v detailu. */
+    public function test_the_embedded_redirections_are_paged_like_the_section(): void
+    {
+        $member = Member::factory()->createOne();
+
+        foreach (range(1, 3) as $last) {
+            IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.'.$last]);
+        }
+
+        $detail = $this->actingAs($this->userWith('members.view'))
+            ->getJson('/app/v1/members/show/'.$member->id)
+            ->json('data.redir_grid.data');
+
+        $this->assertIsArray($detail);
+        $paginator = StringKeys::of((array) ($detail['paginator'] ?? []));
+        $this->assertSame(3, $paginator['total_items'] ?? null);
+        $this->assertSame(
+            ['10.0.0.1', '10.0.0.2', '10.0.0.3'],
+            array_map(
+                static fn (mixed $row): mixed => is_array($row) ? $row['ip_address'] : null,
+                (array) $detail['datasource'],
+            ),
+        );
+    }
+
+    /** Titulek tiketu je to první, co buňka „Předmět/komentář" ukáže. */
+    public function test_a_ticket_brings_its_title(): void
+    {
+        app(Settings::class)->set('ticket_system_enabled', true);
+        $member = Member::factory()->createOne();
+        Ticket::factory()->createOne([
+            'member_id' => $member->id,
+            'title' => 'Nejde internet',
+            'comment' => 'Od včerejška',
+        ]);
+        $reader = $this->userWith('members.view', 'ticket_system.ticket.view');
+
+        $row = $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id.'/tickets')
+            ->json('data.table.data.datasource.0');
+
+        $this->assertIsArray($row);
+        $this->assertSame('Nejde internet', $row['title'] ?? null);
+    }
+
+    /** K číslu patří předvolba státu, jinak na ni nemíří ani „Pošli SMS". */
+    public function test_a_contact_carries_the_country_code_of_its_number(): void
+    {
+        $member = Member::factory()->createOne();
+        $owner = User::factory()->createOne(['member_id' => $member->id, 'type' => UserKind::MainUser]);
+        $contact = Contact::factory()->createOne(['type' => Contact::PHONE, 'value' => '777111222']);
+        $country = Country::factory()->createOne(['country_code' => '+420']);
+        DB::table('users_contacts')->insert([
+            'user_id' => $owner->id,
+            'contact_id' => $contact->id,
+            'mail_redirection' => false,
+        ]);
+        DB::table('contacts_countries')->insert([
+            'contact_id' => $contact->id,
+            'country_id' => $country->id,
+        ]);
+
+        $this->section($member, 'contacts')
+            ->assertJsonPath('data.table.data.datasource.0.value', '+420777111222');
     }
 
     public function test_a_section_has_the_shape_the_frontend_has_frozen(): void

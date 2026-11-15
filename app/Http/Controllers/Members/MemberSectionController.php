@@ -89,7 +89,7 @@ class MemberSectionController extends Controller
             return UiView::refused(__('members.redirections.refused'), 403);
         }
 
-        $grid = $this->sections->redirections($viewer, $member);
+        $grid = $this->sections->redirections($viewer, $member, $this->rows->redirectionCount($member));
 
         GridQuery::load($grid, $this->rows->redirections($member), $this->stateOf($request, $grid));
 

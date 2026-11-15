@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\UserKind;
 use Database\Factories\MemberFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Member extends Model
@@ -85,6 +88,85 @@ class Member extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The interrupts of this membership that are running today.
+     *
+     * An interrupt lasts as long as the fee period it hangs on, so the
+     * dates come from `members_fees`, not from the interrupt itself
+     * (`members.php:1646`).
+     *
+     * @return HasMany<MembershipInterrupt, $this>
+     */
+    public function runningInterrupts(): HasMany
+    {
+        return $this->membershipInterrupts()->whereHas(
+            'membersFee',
+            fn (Builder $fee): Builder => $fee
+                ->whereDate('activation_date', '<=', now())
+                ->whereDate('deactivation_date', '>=', now()),
+        );
+    }
+
+    /**
+     * The kind of member, as a row an administrator may add to
+     * (`enum_types`). It stays a foreign key rather than an enum: the
+     * data hold values no constant names.
+     *
+     * @return BelongsTo<EnumType, $this>
+     */
+    public function memberType(): BelongsTo
+    {
+        return $this->belongsTo(EnumType::class, 'type');
+    }
+
+    /**
+     * The member's main user — the one whose record the detail shows beside
+     * the member itself. A member has at most one (`User_Model::MAIN_USER`).
+     *
+     * @return HasOne<User, $this>
+     */
+    public function mainUser(): HasOne
+    {
+        return $this->hasOne(User::class)->where('type', UserKind::MainUser);
+    }
+
+    /**
+     * The credit account the balance and the variable symbols belong to.
+     *
+     * One member in the production copy has two of them, so which one is
+     * not a detail: the old version takes the first by id
+     * (`->orderBy('id')->first()`). A plain `hasOne()` would keep the
+     * **last** row of the eager-loaded set instead, which is the other one,
+     * so the choice is made in the relation.
+     *
+     * @return HasOne<Account, $this>
+     */
+    public function creditAccount(): HasOne
+    {
+        return $this->hasOne(Account::class)->ofMany(
+            ['id' => 'min'],
+            fn (Builder $account): Builder => $account->where('account_attribute_id', AccountAttribute::CREDIT),
+        );
+    }
+
+    /**
+     * The address the member lives at, when it differs from the connection
+     * point. The row in between carries nothing else.
+     *
+     * @return HasOneThrough<AddressPoint, MembersDomicile, $this>
+     */
+    public function domicile(): HasOneThrough
+    {
+        return $this->hasOneThrough(
+            AddressPoint::class,
+            MembersDomicile::class,
+            'member_id',
+            'id',
+            'id',
+            'address_point_id',
+        );
     }
 
     /**

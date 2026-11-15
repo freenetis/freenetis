@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\TransferKind;
 use Database\Factories\AccountFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -67,6 +68,19 @@ class Account extends Model
     public function bankAccounts(): BelongsToMany
     {
         return $this->belongsToMany(BankAccount::class, 'accounts_bank_accounts');
+    }
+
+    /**
+     * What was paid into this account as the entrance fee.
+     *
+     * The old version sums the transfers of that kind leaving the member's
+     * own account (`members.php:2247`), so the account is the origin.
+     *
+     * @return HasMany<Transfer, $this>
+     */
+    public function entranceFeeTransfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class, 'origin_id')->where('type', TransferKind::EntranceFee);
     }
 
     /** @return array<string, string> */

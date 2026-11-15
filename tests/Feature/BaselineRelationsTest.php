@@ -289,6 +289,11 @@ it('joins both sides of every pivot table with belongsToMany', function (string 
  *   založil (`models/comments_thread.php:28`);
  * - `Member::allowedSubnetsCount` — spočítaná kvóta je řádek na člena
  *   (`models/member.php:98`);
+ * - `Member::mainUser` — hlavního uživatele má člen nejvýš jednoho:
+ *   v kopii produkce nemá dva ani jeden člen;
+ * - `Member::creditAccount` — dva kreditní účty má jeden člen v kopii
+ *   produkce, proto relace vybírá `ofMany(['id' => 'min'])`, tedy ten,
+ *   který bere i stará verze;
  * - `Member::membersDomicile` — jedna adresa bydliště na člena, 967 řádků
  *   na 967 členů (`controllers/members.php:3399`);
  * - `Subnet::subnetsOwner` — podsíť má jednoho vlastníka
@@ -316,6 +321,8 @@ it('promises a single record only where the old version does', function (): void
         'CommentsThread::request',
         'File::thumbnail',
         'Member::allowedSubnetsCount',
+        'Member::creditAccount',
+        'Member::mainUser',
         'Member::membersDomicile',
         'Subnet::subnetsOwner',
         'User::dashboard',

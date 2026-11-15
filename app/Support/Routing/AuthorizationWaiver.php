@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Routing;
 
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
+use ReflectionMethod;
+use ReflectionNamedType;
+use ReflectionType;
 
 /**
  * `->withoutAuthorization('proč')` — routa, která vědomě nic neautorizuje.
@@ -34,6 +38,52 @@ final class AuthorizationWaiver
         $reason = $route->getAction(self::ATTRIBUTE);
 
         return is_string($reason) && $reason !== '' ? $reason : null;
+    }
+
+    /**
+     * Whether the route's controller action takes a form request that
+     * authorizes for it.
+     *
+     * A route may state its decision in three ways: `->can()`, an explicit
+     * waiver, or a form request whose `authorize()` runs before the action.
+     * The guard over the route table has to know all three, or a route that
+     * authorizes properly would read as one that forgot to.
+     */
+    public static function authorizesInRequest(Route $route): bool
+    {
+        $uses = $route->getAction('uses');
+
+        if (! is_string($uses) || ! str_contains($uses, '@')) {
+            return false;
+        }
+
+        [$controller, $method] = explode('@', $uses, 2);
+
+        if (! class_exists($controller) || ! method_exists($controller, $method)) {
+            return false;
+        }
+
+        foreach ((new ReflectionMethod($controller, $method))->getParameters() as $parameter) {
+            if (self::authorizingRequest($parameter->getType())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function authorizingRequest(?ReflectionType $type): bool
+    {
+        if (! $type instanceof ReflectionNamedType || $type->isBuiltin()) {
+            return false;
+        }
+
+        $name = $type->getName();
+
+        // `FormRequest` declares no `authorize()` of its own; Laravel calls
+        // it only when the request defines one, so its presence is the
+        // decision.
+        return is_subclass_of($name, FormRequest::class) && method_exists($name, 'authorize');
     }
 
     /**

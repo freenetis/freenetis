@@ -91,8 +91,9 @@ class RouteAuthorizationTest extends TestCase
         foreach ($this->applicationRoutes() as $route) {
             $abilities = AuthorizationWaiver::abilitiesOf($route);
             $waiver = AuthorizationWaiver::reasonFor($route);
+            $inRequest = AuthorizationWaiver::authorizesInRequest($route);
 
-            if ($abilities === [] && $waiver === null) {
+            if ($abilities === [] && $waiver === null && ! $inRequest) {
                 $undecided[] = $route->methods()[0].' /'.$route->uri();
             }
         }

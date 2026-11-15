@@ -23,6 +23,22 @@ class EnumType extends Model
         'read_only',
     ];
 
+    /**
+     * The translations of this value.
+     *
+     * The old version keeps its translations in a table rather than in
+     * files, because enum values are rows an administrator adds and no
+     * language file could know them (`translations.original_term`). As a
+     * relation it eager-loads with the value instead of costing a query
+     * per row.
+     *
+     * @return HasMany<Translation, $this>
+     */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(Translation::class, 'original_term', 'value');
+    }
+
     /** @return BelongsTo<EnumTypeName, $this> */
     public function typeName(): BelongsTo
     {

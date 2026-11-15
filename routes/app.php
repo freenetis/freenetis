@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\MemberController as ApiMemberController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
@@ -80,10 +81,26 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('member')
         ->can('view', 'member');
 
+    /*
+     * The old shape of the detail, still here so the two can be compared on
+     * the same member. It goes, with the classes behind it, once the new one
+     * is approved.
+     */
     Route::get('members/show/{member}', [MemberController::class, 'show'])
-        ->name('app.members.show')
+        ->name('app.members.show_legacy')
         ->whereNumber('member')
         ->can('view', 'member');
+
+    /*
+     * The member detail in the shape the rewrite settles on: a REST URI, a
+     * form request that authorizes, and a resource for the answer. The
+     * listings that belong to a member get endpoints of their own; none of
+     * them travels inside this one.
+     */
+    Route::apiResource('members', ApiMemberController::class)
+        ->only(['show'])
+        ->names(['show' => 'app.members.show'])
+        ->whereNumber('member');
 
     /*
      * Pět výpisů detailu člena, každý sám. Právo je stejné jako na detail:

@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Database\Factories\AddressPointFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class AddressPoint extends Model
 {
@@ -87,6 +90,29 @@ class AddressPoint extends Model
     public function files(): BelongsToMany
     {
         return $this->belongsToMany(File::class, 'address_points_files');
+    }
+
+    /**
+     * Reads the point's coordinates as two numbers beside the row.
+     *
+     * `gps` is a PostGIS `geometry(Point, 4326)`; no cast turns that into a
+     * pair of floats, so they are selected with the row instead. X is the
+     * longitude — that is what SRID 4326 means by it, and the import swaps
+     * the axes of the old version's `POINT(latitude, longitude)` on the way
+     * in — so the latitude is Y. Without this scope both are absent.
+     */
+    /**
+     * @param  Builder<$this>  $query
+     * @return Builder<$this>
+     */
+    #[Scope]
+    protected function withCoordinates(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'address_points.*',
+            DB::raw('ST_Y(gps::geometry) AS latitude'),
+            DB::raw('ST_X(gps::geometry) AS longitude'),
+        ]);
     }
 
     /** @return array<string, string> */

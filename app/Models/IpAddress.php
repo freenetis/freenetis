@@ -73,10 +73,11 @@ class IpAddress extends Model
         return $this->belongsToMany(DnsZone::class, 'dns_zones_map');
     }
 
-    /** @return BelongsToMany<Message, $this> */
+    /** @return BelongsToMany<Message, $this, MessageIpAddress> */
     public function messages(): BelongsToMany
     {
         return $this->belongsToMany(Message::class, 'messages_ip_addresses')
+            ->using(MessageIpAddress::class)
             ->withPivot('user_id', 'comment', 'datetime');
     }
 

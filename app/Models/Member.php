@@ -91,6 +91,29 @@ class Member extends Model
     }
 
     /**
+     * Whether the member is on the whitelist right now: permanent 1,
+     * temporary 2, off it 0 — the numbers the old version sends.
+     *
+     * A permanent entry wins over a temporary one because it is the
+     * stronger state; the old version leaves the choice to `GROUP BY` and
+     * takes whichever row comes back.
+     */
+    public function whitelistState(): int
+    {
+        $permanent = $this->membersWhitelists()
+            ->whereDate('since', '<=', now())
+            ->whereDate('until', '>=', now())
+            ->orderByDesc('permanent')
+            ->value('permanent');
+
+        if ($permanent === null) {
+            return 0;
+        }
+
+        return $permanent ? 1 : 2;
+    }
+
+    /**
      * The interrupts of this membership that are running today.
      *
      * An interrupt lasts as long as the fee period it hangs on, so the

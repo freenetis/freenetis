@@ -50,11 +50,19 @@ class ConventionsCheckTest extends TestCase
         $this->assertStringContainsString('Illuminate\Support\Facades\Session::', $this->check());
     }
 
-    public function test_it_sees_a_query_a_controller_asks_a_model_for(): void
+    /** Do databáze se z controlleru chodí přes modely a vazby — ale ne přes `DB`. */
+    public function test_a_controller_may_ask_a_model_for_a_query(): void
     {
         $this->file('Http/Controllers/Probe.php', "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\User;\n\nclass Probe\n{\n    public function show(): void\n    {\n        User::query()->first();\n    }\n}\n");
 
-        $this->assertStringContainsString('App\Models\User::', $this->check());
+        $this->assertStringContainsString('0 chyb', $this->check());
+    }
+
+    public function test_it_sees_raw_sql_a_controller_writes_itself(): void
+    {
+        $this->file('Http/Controllers/Raw.php', "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse Illuminate\\Support\\Facades\\DB;\n\nclass Raw\n{\n    public function show(): void\n    {\n        DB::table('users')->first();\n    }\n}\n");
+
+        $this->assertStringContainsString('Facades\DB', $this->check());
     }
 
     public function test_a_controller_may_still_name_a_model_for_its_type_and_its_class(): void

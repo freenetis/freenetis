@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Controllers\Api;
+
+use App\Models\EnumType;
+use App\Models\Member;
+use App\Models\Ticket;
+use App\Models\Translation;
+use App\Support\Settings\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\UserWithPermissions;
+use Tests\TestCase;
+
+/**
+ * `GET /app/v1/members/{member}/tickets` — the tickets of a member.
+ */
+class MemberTicketControllerTest extends TestCase
+{
+    use RefreshDatabase;
+    use UserWithPermissions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app(Settings::class)->set('ticket_system_enabled', true);
+    }
+
+    public function test_it_waits_for_the_ticket_module(): void
+    {
+        $member = Member::factory()->createOne();
+
+        app(Settings::class)->set('ticket_system_enabled', false);
+
+        $this->listing($member)->assertForbidden();
+    }
+
+    /** This listing asks for a right of its own, unlike the others on the page. */
+    public function test_the_right_to_the_member_is_not_enough(): void
+    {
+        $member = Member::factory()->createOne();
+
+        $this->actingAs($this->userWith('members.view'))
+            ->getJson('/app/v1/members/'.$member->id.'/tickets')
+            ->assertForbidden();
+    }
+
+    public function test_it_lists_the_tickets_of_that_member_newest_first(): void
+    {
+        $member = Member::factory()->createOne();
+
+        foreach (['2024-01-01', '2026-01-01', '2025-01-01'] as $day) {
+            Ticket::factory()->createOne([
+                'member_id' => $member->id,
+                'title' => 'Tiket '.$day,
+                'create_date' => $day.' 10:00:00',
+            ]);
+        }
+        Ticket::factory()->createOne(['title' => 'Cizí']);
+
+        $answer = $this->listing($member);
+
+        $answer->assertOk()->assertJsonCount(3, 'data');
+        $this->assertSame(
+            ['Tiket 2026-01-01', 'Tiket 2025-01-01', 'Tiket 2024-01-01'],
+            array_map(
+                static fn (mixed $row): mixed => is_array($row) ? $row['title'] : null,
+                (array) $answer->json('data'),
+            ),
+        );
+    }
+
+    /** The title is the first thing the subject cell shows. */
+    public function test_a_ticket_brings_its_title_and_its_comment(): void
+    {
+        $member = Member::factory()->createOne();
+        Ticket::factory()->createOne([
+            'member_id' => $member->id,
+            'title' => 'Nejde internet',
+            'comment' => 'Od včerejška',
+        ]);
+
+        $this->listing($member)
+            ->assertJsonPath('data.0.title', 'Nejde internet')
+            ->assertJsonPath('data.0.comment', 'Od včerejška');
+    }
+
+    public function test_it_names_the_kind_of_ticket_in_the_readers_language(): void
+    {
+        $member = Member::factory()->createOne();
+        $type = EnumType::factory()->createOne(['value' => 'Fault']);
+        Translation::factory()->createOne([
+            'original_term' => 'Fault',
+            'translated_term' => 'Porucha',
+            'lang' => 'cs',
+        ]);
+        Ticket::factory()->createOne(['member_id' => $member->id, 'type' => $type->id]);
+
+        $this->listing($member, '?lang=cs')->assertJsonPath('data.0.type_name', 'Porucha');
+    }
+
+    public function test_it_searches_the_title_and_the_comment(): void
+    {
+        $member = Member::factory()->createOne();
+        Ticket::factory()->createOne(['member_id' => $member->id, 'title' => 'Nejde internet']);
+        Ticket::factory()->createOne(['member_id' => $member->id, 'title' => 'Výměna routeru']);
+
+        $this->listing($member, '?filter[search]=router')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Výměna routeru');
+    }
+
+    /** @return TestResponse<JsonResponse> */
+    private function listing(Member $member, string $query = ''): TestResponse
+    {
+        return $this->actingAs($this->userWith('members.view', 'ticket_system.ticket.view'))
+            ->getJson('/app/v1/members/'.$member->id.'/tickets'.$query);
+    }
+}

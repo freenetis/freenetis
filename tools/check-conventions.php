@@ -72,9 +72,9 @@ const LAYERS = [
     ],
     'Http' => [
         'imports' => ['Illuminate\\Support\\Facades\\DB'],
-        'classes' => ['Illuminate\\Support\\Facades\\DB', 'App\\Models\\'],
+        'classes' => ['Illuminate\\Support\\Facades\\DB'],
         'functions' => [],
-        'why' => 'controller nedělá SQL — čtení patří do query objektu, zápis do doménové akce',
+        'why' => 'controller nedělá SQL — do databáze se chodí přes modely, jejich metody a vazby',
     ],
     'Ui' => [
         'imports' => ['App\\Domain\\'],

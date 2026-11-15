@@ -39,6 +39,18 @@ class EnumType extends Model
         return $this->hasMany(Translation::class, 'original_term', 'value');
     }
 
+    /**
+     * The value in the reader's language, or the value itself when nobody
+     * translated it. Reads the loaded relation, so it costs no query — the
+     * caller eager-loads `translations`.
+     */
+    public function translatedIn(string $locale): string
+    {
+        $translated = $this->translations->firstWhere('lang', $locale)?->translated_term;
+
+        return is_string($translated) && $translated !== '' ? $translated : (string) $this->value;
+    }
+
     /** @return BelongsTo<EnumTypeName, $this> */
     public function typeName(): BelongsTo
     {

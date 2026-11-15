@@ -56,6 +56,17 @@ class Ticket extends Model
     }
 
     /** @return BelongsTo<Member, $this> */
+    /**
+     * The kind of ticket — a row an administrator may add to.
+     *
+     * @return BelongsTo<EnumType, $this>
+     */
+    public function ticketType(): BelongsTo
+    {
+        return $this->belongsTo(EnumType::class, 'type');
+    }
+
+    /** @return BelongsTo<Member, $this> */
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);

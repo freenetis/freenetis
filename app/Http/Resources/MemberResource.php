@@ -185,24 +185,9 @@ final class MemberResource extends JsonResource
         ];
     }
 
-    /**
-     * The kind of member in the reader's language.
-     *
-     * The old version keeps these translations in a table, because the
-     * values are rows an administrator adds (`translations`). Untranslated,
-     * the value stands for itself.
-     */
+    /** The kind of member in the reader's language. */
     private function typeName(): ?string
     {
-        $type = $this->memberType;
-
-        if ($type === null) {
-            return null;
-        }
-
-        $translated = $type->translations
-            ->firstWhere('lang', app()->getLocale())?->translated_term;
-
-        return is_string($translated) && $translated !== '' ? $translated : $type->value;
+        return $this->memberType?->translatedIn(app()->getLocale());
     }
 }

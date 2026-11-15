@@ -233,7 +233,10 @@ it('answers every foreign key with a relation on the table it points at', functi
  *
  * Seznam spojovacích tabulek je sám tvrzení, které se dá zneužít: tabulka,
  * která se do něj dostane, přestane kontrolu pokrytí zajímat. Proto se
- * kontroluje i on — spojovací tabulka nemá model ani vlastní `id`.
+ * kontroluje i on — spojovací tabulka nemá vlastní `id` ani model, kromě
+ * potomka `Pivot`, kterého si vazba vyžádá přes `using()`. Ten modelem
+ * tabulky není: drží jen přetypování, které prostý pivot neumí, a tabulku
+ * dál nese `belongsToMany` z obou stran.
  */
 it('joins both sides of every pivot table with belongsToMany', function (string $pivot): void {
     $foreign = array_values(array_map(
@@ -244,7 +247,9 @@ it('joins both sides of every pivot table with belongsToMany', function (string 
         ),
     ));
 
-    expect(ModelRelations::forTable($pivot))->toBeNull()
+    $model = ModelRelations::forTable($pivot);
+
+    expect($model === null || is_subclass_of($model, Pivot::class))->toBeTrue()
         ->and(Schema::hasColumn($pivot, 'id'))->toBeFalse()
         ->and(count($foreign))->toBeGreaterThanOrEqual(2);
 

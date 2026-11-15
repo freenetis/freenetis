@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\MemberContactController;
 use App\Http\Controllers\Api\MemberController as ApiMemberController;
+use App\Http\Controllers\Api\MemberInterruptController;
+use App\Http\Controllers\Api\MemberIpAddressController;
+use App\Http\Controllers\Api\MemberTicketController;
 use App\Http\Controllers\Api\MemberUserController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
@@ -110,6 +114,22 @@ Route::middleware('auth')->group(function (): void {
      */
     Route::get('members/{member}/users', [MemberUserController::class, 'index'])
         ->name('app.members.users.index')
+        ->whereNumber('member');
+
+    Route::get('members/{member}/contacts', [MemberContactController::class, 'index'])
+        ->name('app.members.contacts.index')
+        ->whereNumber('member');
+
+    Route::get('members/{member}/tickets', [MemberTicketController::class, 'index'])
+        ->name('app.members.tickets.index')
+        ->whereNumber('member');
+
+    Route::get('members/{member}/membership-interrupts', [MemberInterruptController::class, 'index'])
+        ->name('app.members.interrupts.index')
+        ->whereNumber('member');
+
+    Route::get('members/{member}/ip-addresses', [MemberIpAddressController::class, 'index'])
+        ->name('app.members.ip_addresses.index')
         ->whereNumber('member');
 
     /*

@@ -63,6 +63,17 @@ final readonly class AddressDescription
      * verzi: `gps` je v Postgresu `geometry(Point, 4326)` a tvar pro
      * člověka je věc frontendu.
      *
+     * **Osy jsou prohozené, a to je ta správná strana.** Stará verze má
+     * v MySQL `POINT(gpsx, gpsy)`, kde `gpsx` je **zeměpisná šířka** —
+     * `gps::degrees($x, $y)` vykresluje `$x` jako „N" a `$y` jako „E"
+     * (`helpers/gps.php:43-47`) a frontend to čte stejně, `new Gps(lat,
+     * lon)` a `getMapCoordinates()` vrací `[gpsx, gpsy]` v leafletovém
+     * pořadí (`helpers/gps.ts:6-14, 33`). PostGIS v SRID 4326 ale čeká
+     * X = délka, a import proto souřadnice při převodu prohazuje
+     * (`Legacy\Import\ValueConverter::swapped()`). Uloženo je tedy
+     * X = délka, Y = šířka, a stránka chce `gpsx = ST_Y`. Kdo ten import
+     * změní, mění i tohle.
+     *
      * @return array{gpsx: float|null, gpsy: float|null}
      */
     private function coordinates(AddressPoint $point): array
@@ -70,7 +81,7 @@ final readonly class AddressDescription
         $row = DB::table('address_points')
             ->where('id', $point->id)
             ->whereNotNull('gps')
-            ->selectRaw('ST_X(gps::geometry) AS gpsx, ST_Y(gps::geometry) AS gpsy')
+            ->selectRaw('ST_Y(gps::geometry) AS gpsx, ST_X(gps::geometry) AS gpsy')
             ->first();
 
         $x = $row->gpsx ?? null;

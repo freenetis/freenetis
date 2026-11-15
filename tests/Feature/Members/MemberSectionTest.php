@@ -415,6 +415,122 @@ class MemberSectionTest extends TestCase
         ContractSchema::assertMatches('page', (string) $this->section($member, 'users')->getContent());
     }
 
+    /**
+     * Vedlejší uživatel s právem `own` o čtyři akce přijít nesmí.
+     *
+     * Hlavního uživatele chce stará verze jen u „přidat uživatele"
+     * (`members.php:1762`) a u „upravit" (`:1851`); u zobrazení, smazání,
+     * zařízení a prací se ptá jen právem s id člena. V produkci je
+     * `view_own` na uživatele uděleno dvěma skupinám, na zařízení čtyřem
+     * a `works×edit_own` jedenácti.
+     */
+    public function test_a_side_user_keeps_the_actions_the_old_version_does_not_gate_on_the_main_user(): void
+    {
+        app(Settings::class)->set('approval_enabled', true);
+        app(Settings::class)->set('works_enabled', true);
+        $viewer = $this->userWith(
+            'members.view',
+            'users.view.own',
+            'users.edit.own',
+            'users.delete.own',
+            'devices.view.own',
+            'works.work.edit.own',
+            'users.new.own',
+        );
+        $viewer->update(['type' => UserKind::Other]);
+        $member = Member::query()->findOrFail($viewer->member_id);
+
+        $answer = $this->actingAs($viewer)->getJson('/app/v1/members/show/'.$member->id.'/users');
+        $actions = (array) $answer->json('data.table.data.datasource.0.actions');
+
+        $this->assertSame(
+            ['users/show', 'users/delete', 'devices/show_by_user', 'works/show_by_user'],
+            array_map(
+                static fn (mixed $action): string => is_array($action) && is_string($action['url'] ?? null)
+                    ? dirname($action['url'])
+                    : '',
+                array_values($actions),
+            ),
+        );
+        $answer->assertJsonCount(0, 'data.table.data.buttons');
+    }
+
+    /** Hlavní uživatel téhož člena dostane navíc „upravit" i tlačítko. */
+    public function test_the_main_user_of_the_member_may_also_add_and_edit(): void
+    {
+        $viewer = $this->userWith('members.view', 'users.view.own', 'users.edit.own', 'users.new.own');
+        $viewer->update(['type' => UserKind::MainUser]);
+        $member = Member::query()->findOrFail($viewer->member_id);
+
+        $answer = $this->actingAs($viewer)->getJson('/app/v1/members/show/'.$member->id.'/users');
+
+        $this->assertSame(
+            ['users/show', 'users/edit'],
+            array_map(
+                static fn (mixed $action): string => is_array($action) && is_string($action['url'] ?? null)
+                    ? dirname($action['url'])
+                    : '',
+                (array) $answer->json('data.table.data.datasource.0.actions'),
+            ),
+        );
+        $answer->assertJsonPath('data.table.data.buttons.0.uri', 'users/add/'.$member->id);
+    }
+
+    /**
+     * Nad tisícem adres stará verze aktivaci přesměrování nenabízí
+     * (`members.php:1984`) — hromadná akce nad takovým počtem je tam
+     * rovnou zakázaná.
+     */
+    public function test_the_activation_of_a_redirection_stops_at_a_thousand_addresses(): void
+    {
+        $member = Member::factory()->createOne();
+        $reader = $this->userWith('members.view', 'redirect.new');
+
+        IpAddress::factory()->createOne(['member_id' => $member->id, 'ip_address' => '10.0.0.1']);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id.'/redirections')
+            ->assertJsonPath('data.table.data.buttons.0.uri', 'redirect/activate_to_member/'.$member->id);
+
+        $rows = [];
+        foreach (range(2, 1001) as $last) {
+            $rows[] = [
+                'member_id' => $member->id,
+                'ip_address' => '10.'.intdiv($last, 256).'.'.($last % 256).'.1',
+            ];
+        }
+        DB::table('ip_addresses')->insert($rows);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$member->id.'/redirections')
+            ->assertJsonCount(0, 'data.table.data.buttons');
+    }
+
+    /**
+     * Kontakty jdou po druhu a v něm po hodnotě, jak je stará verze řadí
+     * (`ORDER BY c.type, c.value`, `models/contact.php`) — a hodnotou se
+     * myslí ta uložená, ne ta s předvolbou.
+     */
+    public function test_the_contacts_are_ordered_by_their_kind_and_value(): void
+    {
+        $member = Member::factory()->createOne();
+        $owner = User::factory()->createOne(['member_id' => $member->id, 'type' => UserKind::MainUser]);
+
+        foreach ([[Contact::PHONE, '777222111'], [Contact::EMAIL, 'b@example.com'], [Contact::PHONE, '777111222'], [Contact::EMAIL, 'a@example.com']] as [$type, $value]) {
+            DB::table('users_contacts')->insert([
+                'user_id' => $owner->id,
+                'contact_id' => Contact::factory()->createOne(['type' => $type, 'value' => $value])->id,
+                'mail_redirection' => false,
+            ]);
+        }
+
+        $this->assertSame(
+            ['a@example.com', 'b@example.com', '777111222', '777222111'],
+            array_map(
+                static fn (mixed $row): mixed => is_array($row) ? $row['value'] : null,
+                (array) $this->section($member, 'contacts')->json('data.table.data.datasource'),
+            ),
+        );
+    }
+
     /** @return TestResponse<JsonResponse> */
     private function section(Member $member, string $name): TestResponse
     {

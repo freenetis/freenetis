@@ -36,6 +36,7 @@ final readonly class MemberSections
     public function __construct(
         private Settings $settings,
         private Modules $modules,
+        private MemberRights $rights,
     ) {}
 
     public function showsTickets(User $viewer): bool
@@ -122,13 +123,13 @@ final readonly class MemberSections
     private function userActions(GridDefinition $grid, User $viewer, Member $member): void
     {
         $actions = $grid->actions(__('members.actions'));
-        $own = $this->isMainUserOf($viewer, $member);
+        $own = $this->rights->isOwn($viewer, $member);
 
         if ($viewer->can('users.view') || ($own && $viewer->can('users.view.own'))) {
             $actions->add((new RowAction('id', __('users.show'), 'users/show'))->icon('show'));
         }
 
-        if ($viewer->can('users.edit') || ($own && $viewer->can('users.edit.own'))) {
+        if ($viewer->can('users.edit') || ($this->isMainUserOf($viewer, $member) && $viewer->can('users.edit.own'))) {
             $actions->add((new RowAction('id', __('members.users.edit'), 'users/edit'))->icon('edit'));
         }
 
@@ -279,11 +280,13 @@ final readonly class MemberSections
     /**
      * Hlavní uživatel člena smí u svého člena víc než cizí čtenář.
      *
-     * Stará verze u přidání a úpravy uživatele chce obojí: právo `own`
-     * **a** aby ten, kdo se dívá, byl hlavní uživatel
-     * (`session('user_type') == MAIN_USER`, `members.php:1763` a `:1852`).
-     * Vedlejší uživatel člena tedy tlačítko nedostane, i když je to jeho
-     * člen.
+     * Stará verze chce obojí — právo `own` **a** aby ten, kdo se dívá, byl
+     * hlavní uživatel (`session('user_type') == MAIN_USER`) — jen na
+     * **dvou** místech: u tlačítka „přidat uživatele" (`members.php:1762`)
+     * a u akce „upravit" (`:1851`). U zobrazení, smazání, zařízení a prací
+     * se ptá jen právem s id člena (`:1838`, `:1857`, `:1864`, `:1877`),
+     * takže tam stačí `MemberRights::isOwn()` — vedlejší uživatel
+     * s právem `own` o ně přijít nesmí.
      */
     private function isMainUserOf(User $viewer, Member $member): bool
     {

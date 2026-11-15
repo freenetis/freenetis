@@ -23,6 +23,7 @@ use App\Models\VariableSymbol;
 use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\ContractSchema;
 use Tests\Support\UserWithPermissions;
@@ -451,6 +452,108 @@ class MemberDetailTest extends TestCase
         $member = Member::factory()->createOne();
 
         ContractSchema::assertMatches('page', (string) $this->detail($member)->getContent());
+    }
+
+    /**
+     * Souřadnice chodí v pořadí, ve kterém je mapa čte.
+     *
+     * Stará verze má v MySQL `POINT(gpsx, gpsy)`, kde `gpsx` je **šířka**
+     * (`gps::degrees` ji vykresluje jako „N"), zatímco PostGIS v 4326 čeká
+     * X = délka a import souřadnice prohazuje. Uloženo je tedy X = délka,
+     * Y = šířka, a stránka chce `gpsx = ST_Y` — prohozené osy by každý
+     * český bod poslaly z 49°N 17°E do Arabského moře.
+     */
+    public function test_the_coordinates_of_an_address_keep_the_order_the_map_reads(): void
+    {
+        $point = AddressPoint::factory()->createOne();
+        DB::table('address_points')->where('id', $point->id)->update([
+            'gps' => DB::raw('ST_SetSRID(ST_MakePoint(17.8733, 49.2619), 4326)'),
+        ]);
+        $member = Member::factory()->createOne(['address_point_id' => $point->id]);
+
+        $answer = $this->detail($member);
+
+        $this->assertSame(49.2619, $answer->json('data.address_point_data.gpsx'));
+        $this->assertSame(17.8733, $answer->json('data.address_point_data.gpsy'));
+        $answer->assertJsonPath('data.address_point_data.map_query', '49.2619, 17.8733');
+    }
+
+    /**
+     * Uživatel, který člena zavedl, patří **svému** členovi.
+     *
+     * Stará verze se na něj ptá právem s id člena toho uživatele
+     * (`members.php:2396`), a protože členy zavádí správce, čtenář
+     * s pouhým `users.view.own` o něm neví. Kdyby se ptalo prohlíženým
+     * členem, dostal by na vlastní stránce záznam správce — a s právem na
+     * aplikační heslo i to heslo v čitelné podobě.
+     */
+    public function test_the_user_who_entered_the_member_is_not_reached_by_the_own_right(): void
+    {
+        $viewer = $this->userWith('members.view', 'users.view.own', 'users.application_password.view.own');
+        $member = Member::query()->findOrFail($viewer->member_id);
+        $staff = User::factory()->createOne(['application_password' => 'heslo-spravce']);
+        $member->update(['user_id' => $staff->id]);
+
+        $this->actingAs($viewer)->getJson('/app/v1/members/show/'.$member->id)
+            ->assertJsonPath('data.member_user', null);
+    }
+
+    /** A kolegu od vlastního člena mu totéž právo ukáže. */
+    public function test_the_own_right_reaches_the_user_of_the_same_member(): void
+    {
+        $viewer = $this->userWith('members.view', 'users.view.own');
+        $member = Member::query()->findOrFail($viewer->member_id);
+        $colleague = User::factory()->createOne(['member_id' => $member->id]);
+        $member->update(['user_id' => $colleague->id]);
+
+        $this->actingAs($viewer)->getJson('/app/v1/members/show/'.$member->id)
+            ->assertJsonPath('data.member_user.data.id', $colleague->id);
+    }
+
+    /**
+     * Na upozornění a bílou listinu stará verze id člena nepředává
+     * (`members.php:2109` a `:2117`), takže `own` právo je neodemkne ani
+     * na vlastní stránce — jedné produkční skupině udělené je.
+     */
+    public function test_the_notification_links_do_not_know_the_own_right(): void
+    {
+        app(Settings::class)->set('notification_enabled', true);
+        $viewer = $this->userWith(
+            'members.view',
+            'notifications.member.new.own',
+            'members_whitelists.whitelist.view.own',
+        );
+        $member = Member::query()->findOrFail($viewer->member_id);
+
+        $own = $this->linkUrls($viewer, $member);
+        $this->assertNotContains('notifications/member/'.$member->id, $own);
+        $this->assertNotContains('members_whitelists/show_by_member/'.$member->id, $own);
+
+        $plain = $this->userWith('members.view', 'notifications.member.new', 'members_whitelists.whitelist.view');
+        $all = $this->linkUrls($plain, $member);
+        $this->assertContains('notifications/member/'.$member->id, $all);
+        $this->assertContains('members_whitelists/show_by_member/'.$member->id, $all);
+    }
+
+    /** Sdružení svůj kreditní účet na detailu nemá — ani když existuje. */
+    public function test_the_association_is_left_out_of_the_finance_block(): void
+    {
+        $reader = $this->userWith('members.view');
+        // Sdružení je člen s id 1, a ten už podle stavu sekvence může být
+        // členem toho, kdo se dívá — vyrobit ho znovu by porušilo klíč.
+        $association = Member::query()->find(Member::ASSOCIATION)
+            ?? Member::factory()->createOne(['id' => Member::ASSOCIATION]);
+        Account::factory()->createOne([
+            'member_id' => $association->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]),
+            'balance' => '1000.00',
+        ]);
+
+        $this->actingAs($reader)->getJson('/app/v1/members/show/'.$association->id)
+            ->assertJsonPath('data.is_association', true)
+            ->assertJsonPath('data.account', null)
+            ->assertJsonPath('data.variable_symbols', null)
+            ->assertJsonPath('data.entrance_fee_paid', null);
     }
 
     /** @return list<mixed> */

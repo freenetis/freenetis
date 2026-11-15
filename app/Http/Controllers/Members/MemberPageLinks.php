@@ -91,18 +91,22 @@ final readonly class MemberPageLinks
             );
         }
 
+        // Tyhle dva odkazy se na `own` neptají: stará verze u nich id člena
+        // nepředává (`acl_check_new('Notifications_Controller', 'member')`
+        // a `acl_check_view('Members_whitelists_Controller', 'whitelist')`,
+        // `members.php:2109` a `:2117`), takže `own` právo je neodemkne ani
+        // na vlastní stránce. Jedna produkční skupina `whitelist_view_own`
+        // udělené má, a odkaz přesto nevidí.
         if ($this->modules->enabled(Module::Notification)) {
             $links->link(
                 __('members.notifications'),
                 'notifications/member/'.$member->id,
-                $this->rights->may($viewer, $member, 'notifications.member.new', 'notifications.member.new.own'),
+                $viewer->can('notifications.member.new'),
             );
             $links->link(
                 __('members.links.whitelists'),
                 'members_whitelists/show_by_member/'.$member->id,
-                $this->rights->may(
-                    $viewer, $member, 'members_whitelists.whitelist.view', 'members_whitelists.whitelist.view.own'
-                ),
+                $viewer->can('members_whitelists.whitelist.view'),
             );
         }
 

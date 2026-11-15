@@ -124,11 +124,32 @@ final readonly class MemberPage
         return [
             'member' => new ModelInstance('Member_Model', $this->memberFields($viewer, $member)),
             'user' => $owner instanceof User ? new ModelInstance('User_Model', $this->userFields($viewer, $member, $owner)) : null,
-            'member_user' => $addedBy instanceof User
-                && $this->rights->may($viewer, $member, 'users.view', 'users.view.own')
+            'member_user' => $addedBy instanceof User && $this->mayReach($viewer, $addedBy)
                 ? new ModelInstance('User_Model', $this->userFields($viewer, $member, $addedBy))
                 : null,
         ];
+    }
+
+    /**
+     * Na uživatele, který člena zavedl, se právo `own` váže **jeho**
+     * členem, ne tím prohlíženým.
+     *
+     * Stará verze se ptá `acl_check_view('Users_Controller', 'users',
+     * $member->user->member_id)` (`members.php:2396`) — tedy na člena toho,
+     * kdo záznam zavedl, což je obvykle správce. V kopii produkce zavedl
+     * 4544 z 4588 členů někdo od jiného člena, takže čtenář s pouhým
+     * `users.view.own` tu podle staré verze nedostane nic; kdyby se ptalo
+     * prohlíženým členem, dostal by na své vlastní stránce záznam správce
+     * — a s právem `users.application_password.view.own` i jeho **aplikační
+     * heslo v čitelné podobě**.
+     */
+    private function mayReach(User $viewer, User $addedBy): bool
+    {
+        if ($viewer->can('users.view')) {
+            return true;
+        }
+
+        return $viewer->member_id === $addedBy->member_id && $viewer->can('users.view.own');
     }
 
     /**

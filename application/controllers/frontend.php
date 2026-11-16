@@ -76,7 +76,7 @@ class Frontend_Controller extends Controller
     private static function max_upload_size()
     {
         $sizes = array_filter(array_map(
-                'self::ini_bytes',
+                array(__CLASS__, 'ini_bytes'),
                 array(ini_get('upload_max_filesize'), ini_get('post_max_size'))
         ));
 

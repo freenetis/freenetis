@@ -938,11 +938,25 @@ class Address_points_Controller extends Controller
 
 		$view->content->headline = $full_address;
 		$view->title = $view->content->headline;
-		$view->content->links = $map_query
-				? array(html::anchor(
-						'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
-				))
-				: array();
+		$links = array();
+
+		if ($map_query)
+		{
+			$links[] = html::anchor(
+					'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
+			);
+		}
+
+		// The edit action, for the new frontend's quick preview (PAGE-11).
+		if ($this->acl_check_edit(get_class($this), 'address_point'))
+		{
+			$links[] = html::anchor(
+					'address_points/edit/' . $ap->id, __('Edit'),
+					array('title' => __('Edit'), 'class' => 'popup_link')
+			);
+		}
+
+		$view->content->links = $links;
 		$view->content->detail = array
 		(
 			'sections' => array
@@ -1241,6 +1255,11 @@ class Address_points_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form;
+		// The new frontend draws this one itself: it takes several photos at
+		// once and sends them here one after another, each under its own name,
+		// which is all this action accepts at a time. The legacy view reads
+		// none of this and prints the form as before.
+		$view->content->form_renderer = 'address_point_photos';
 		$view->render(TRUE);
 	}
 	

@@ -1172,7 +1172,8 @@ class Invoices_Controller extends Controller
 
 		$group_basic->dropdown('invoice_type')
 				->label('Invoice type')
-				->options(Invoice_Model::types());
+				->options(Invoice_Model::types())
+				->class('dropdown no_bool_switch');
 
 		$sequences = array
 		(
@@ -1432,7 +1433,8 @@ class Invoices_Controller extends Controller
 		$group_basic->dropdown('invoice_type')
 				->label('Invoice type')
 				->options(Invoice_Model::types())
-				->selected($invoice->invoice_type);
+				->selected($invoice->invoice_type)
+				->class('dropdown no_bool_switch');
 
 		$sequences = array
 		(

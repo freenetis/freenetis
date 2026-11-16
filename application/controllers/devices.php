@@ -1100,11 +1100,19 @@ class Devices_Controller extends Controller
 		{
 			if ($monitor_host == NULL)
 			{
-				$links[] = html::anchor('monitoring/enable_monitoring/' . $device->id, __('Enable monitoring'));
+				$links[] = html::anchor(
+						'monitoring/enable_monitoring/' . $device->id,
+						__('Enable monitoring'),
+						array('class' => 'async_link')
+				);
 			}
 			else
 			{
-				$links[] = html::anchor('monitoring/disable_monitoring/' . $device->id, __('Disable monitoring'));
+				$links[] = html::anchor(
+						'monitoring/disable_monitoring/' . $device->id,
+						__('Disable monitoring'),
+						array('class' => 'async_link')
+				);
 			}
 		}
 
@@ -1748,6 +1756,10 @@ class Devices_Controller extends Controller
 				}
 			}
 
+			$group->row($index, $row_title
+					? $row_title
+					: __('Interface') . ' ' . ($row + 1));
+
 			// Rows beyond the required ones are optional, and the checkbox is
 			// what says whether they are wanted. The required ones say so
 			// without asking.
@@ -1775,7 +1787,7 @@ class Devices_Controller extends Controller
 				}
 
 				$use = $group->checkbox('use[' . $index . ']')
-						->label($row_title ? $row_title : __('Use') . '?')
+						->label(__('Use') . '?')
 						->value('1')
 						->callback(array($this, 'valid_used_iface_row'));
 
@@ -1795,7 +1807,7 @@ class Devices_Controller extends Controller
 			$reveal = array('field' => $detail, 'equals' => 1);
 
 			$group->checkbox($detail)
-					->label(($row_title ? $row_title . ' - ' : '') . __('Details'))
+					->label(__('Details'))
 					->value('1');
 
 			$group->input('name[' . $index . ']')
@@ -1860,7 +1872,7 @@ class Devices_Controller extends Controller
 			if (!empty($spec['has_mac']))
 			{
 				$mac = $group->input('mac[' . $index . ']')
-						->label($row_title ? $row_title . ' - MAC' : 'MAC')
+						->label('MAC')
 						->value($is_default_row ? $request->mac_address : '')
 						->rules('valid_mac_address')
 						->callback(array($this, 'valid_iface_row_mac'))
@@ -1902,7 +1914,7 @@ class Devices_Controller extends Controller
 			if (!empty($spec['has_ip']))
 			{
 				$group->input('ip[' . $index . ']')
-						->label($row_title ? $row_title . ' - IP' : __('IP address'))
+						->label(__('IP address'))
 						->value($is_default_row ? $request->ip_address : '')
 						->rules('valid_ip_address')
 						->rules_if('required', array
@@ -1990,13 +2002,6 @@ class Devices_Controller extends Controller
 
 			if (!empty($spec['has_link']))
 			{
-				// A row that shows neither a MAC nor an IP has said nothing
-				// about which interface it is yet, so the name goes here.
-				$connected_label = (empty($spec['has_mac']) &&
-						empty($spec['has_ip']) && $row_title)
-						? $row_title . ' - ' . __('Connected to device')
-						: __('Connected to device');
-
 				// The suggestion goes on the first row of the kind, and the
 				// two records go in as the field's only option - a searching
 				// dropdown has no way to look up a label for a key it never
@@ -2045,7 +2050,7 @@ class Devices_Controller extends Controller
 				);
 
 				$connected = $group->dropdown('connected[' . $index . ']')
-						->label($connected_label)
+						->label(__('Connected to device'))
 						->options($has_suggestion ? array
 						(
 							$suggested_device->id => $suggested_device->name
@@ -2223,6 +2228,8 @@ class Devices_Controller extends Controller
 				}
 			}
 		}
+
+		$group->row(NULL);
 
 		return $index;
 	}
@@ -2466,9 +2473,12 @@ class Devices_Controller extends Controller
 		$port_mediums = Iface_Model::get_types_has_link_with_medium(Iface_Model::TYPE_PORT);
 
 		// list of engineers
+		$engineers_searchable = FALSE;
+
 		if ($this->acl_check_edit('Devices_Controller', 'engineer', $member_id))
 		{
 			$arr_engineers = $um->select_list_grouped();
+			$engineers_searchable = TRUE;
 		}
 		else
 		{
@@ -2630,12 +2640,22 @@ class Devices_Controller extends Controller
 				));
 		}
 		
-		$group_device_details->dropdown('first_engineer_id')
+		$engineer_dropdown = $group_device_details->dropdown('first_engineer_id')
 				->label(__('Engineer').help::hint('engineer'))
-				->options($arr_engineers)
+				->options($engineers_searchable
+						? whisper::from_list($arr_engineers, $selected_engineer)
+						: $arr_engineers)
 				->rules('required')
 				->selected($selected_engineer)
 				->style('width: 200px');
+
+		if ($engineers_searchable)
+		{
+			$engineer_dropdown->search_options(
+					'json/device_engineer_user_options', 2,
+					__('Search user by name or login')
+			);
+		}
 		
 		$group_device_details->html_textarea('device_comment')
 				->mode('simple')
@@ -3333,9 +3353,12 @@ class Devices_Controller extends Controller
 		asort($types);
 		
 		// list of engineers
+		$engineers_searchable = FALSE;
+
 		if ($this->acl_check_edit('Devices_Controller', 'engineer'))
 		{
 			$arr_engineers = $um->select_list_grouped();
+			$engineers_searchable = TRUE;
 		}
 		else
 		{
@@ -3396,12 +3419,22 @@ class Devices_Controller extends Controller
 					->autocomplete('json/device_password');
 		}
 		
-		$group_device_details->dropdown('first_engineer_id')
+		$engineer_dropdown = $group_device_details->dropdown('first_engineer_id')
 				->label('Engineer')
-				->options($arr_engineers)
+				->options($engineers_searchable
+						? whisper::from_list($arr_engineers, $selected_engineer)
+						: $arr_engineers)
 				->rules('required')
 				->selected($selected_engineer)
 				->style('width: 200px');
+
+		if ($engineers_searchable)
+		{
+			$engineer_dropdown->search_options(
+					'json/device_engineer_user_options', 2,
+					__('Search user by name or login')
+			);
+		}
 		
 		$group_device_details->html_textarea('device_comment')
 				->mode('simple')

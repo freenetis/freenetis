@@ -2329,6 +2329,7 @@ return $lang = array
 	'new device admin has been successfully saved' => 'Nový správce zařízení byl úspěšně uložen.',
 	'new device engineer has been successfully saved' => 'Nový technik zařízení byl úspěšně uložen.',
 	'new e-mail' => 'Nový e-mail',
+	'new interface' => 'Nové rozhraní',
 	'new key was successfully added' => 'Nový klíč byl přidán.',
 	'new member' => 'Nový člen',
 	'new password' => 'Nové heslo',

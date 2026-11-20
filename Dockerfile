@@ -48,7 +48,8 @@ WORKDIR /var/www/html
 COPY .htaccess-sample .htaccess
 
 COPY . .
-RUN mkdir -m ugo+w upload logs media/upload
+RUN mkdir -m ugo+w upload logs media/upload && \
+	chmod ugo+w application/vendors/vendor/mpdf/mpdf/tmp
 
 VOLUME /var/www/html/upload
 VOLUME /var/www/html/logs

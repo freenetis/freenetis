@@ -1766,7 +1766,8 @@ class Member_Model extends ORM
 	
 	/**
 	 * Adds today former members (members that have set leaving date that is less
-	 * or equal than today and their type is not former).
+	 * than today and their type is not former). Leaving date is the last day
+	 * of membership, so member becomes former the day after it.
 	 * 
 	 * @author Ondrej Fibich
 	 */
@@ -1774,7 +1775,7 @@ class Member_Model extends ORM
 	{
 		$this->db->query("
 			UPDATE members SET type = ? , locked = 1
-			WHERE type <> ? AND leaving_date <= ? AND leaving_date IS NOT NULL
+			WHERE type <> ? AND leaving_date < ? AND leaving_date IS NOT NULL
 				AND leaving_date <> '0000-00-00'
 		", self::TYPE_FORMER, self::TYPE_FORMER, date('Y-m-d'));
 	}
@@ -1800,7 +1801,8 @@ class Member_Model extends ORM
 	}
 	
 	/**
-	 * Returns today former members (for auto notification)
+	 * Returns today former members (for auto notification), i.e. members
+	 * whose leaving date (last day of membership) was yesterday.
 	 * 
 	 * @author Ondrej Fibich
 	 * @return Database_Result
@@ -1819,7 +1821,7 @@ class Member_Model extends ORM
 			) w ON w.member_id = m.id
 			WHERE m.leaving_date = ?
 			GROUP BY m.id
-		", date('Y-m-d'));
+		", date('Y-m-d', strtotime('-1 day')));
 	}
 	
 	/**

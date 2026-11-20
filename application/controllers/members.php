@@ -3789,8 +3789,8 @@ class Members_Controller extends Controller
 				
 				$member->leaving_date = date('Y-m-d', $form_data['leaving_date']);
 
-				// leaving date is in past or today
-				if ($member->leaving_date <= date('Y-m-d'))
+				// leaving date (last day of membership) is in past
+				if ($member->leaving_date < date('Y-m-d'))
 				{
 					$member->type = Member_Model::TYPE_FORMER;
 					$member->locked = 1; // lock account
@@ -3798,8 +3798,8 @@ class Members_Controller extends Controller
 				
 				$member->save_throwable();
 				
-				// leaving date is in past or today and deletion of devices is enabled
-				if ($member->leaving_date <= date('Y-m-d') &&
+				// leaving date (last day of membership) is in past and deletion of devices is enabled
+				if ($member->leaving_date < date('Y-m-d') &&
 					Settings::get('former_member_auto_device_remove'))
 				{
 					$member->delete_members_devices($member_id);
@@ -3813,9 +3813,9 @@ class Members_Controller extends Controller
 					$member->get_credit_account()->id
 				);
 
-				// leaving date is in past or today
+				// leaving date (last day of membership) is in past
 				if (module::e('notification') &&
-					$member->leaving_date <= date('Y-m-d'))
+					$member->leaving_date < date('Y-m-d'))
 				{
 					// get message
 					$message = ORM::factory('message')->get_message_by_type(

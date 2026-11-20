@@ -3798,9 +3798,12 @@ class Members_Controller extends Controller
 				
 				$member->save_throwable();
 				
-				// leaving date (last day of membership) is in past and deletion of devices is enabled
+				// deletion of devices is enabled and period for keeping devices
+				// after leaving date is over (otherwise scheduler deletes them
+				// when the period ends) (#1307)
 				if ($member->leaving_date < date('Y-m-d') &&
-					Settings::get('former_member_auto_device_remove'))
+					Settings::get('former_member_auto_device_remove') &&
+					$member->get_device_remove_deadline($member->leaving_date) < date('Y-m-d'))
 				{
 					$member->delete_members_devices($member_id);
 				}

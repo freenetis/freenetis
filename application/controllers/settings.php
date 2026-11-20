@@ -979,6 +979,18 @@ class Settings_Controller extends Controller
 				->label('Enable automatical deletion of devices of former members')
 				->checked(Settings::get('former_member_auto_device_remove'));
 
+		$group_members->input('former_member_auto_device_remove_delay')
+				->label('Delay of deletion of devices of former members (months)')
+				->rules('valid_digit')
+				->class('increase_decrease_buttons')
+				->style('width:35px')
+				->help(help::hint('former_member_auto_device_remove_delay'))
+				->visible_if(array(
+						'field' => 'former_member_auto_device_remove',
+						'equals' => 1
+				))
+				->value(Settings::get('former_member_auto_device_remove_delay'));
+
         $group_members->checkbox('user_phone_duplicities_enabled')
                 ->label('Enable multiple users to have assigned same phone contact')
 				->checked(Settings::get('user_phone_duplicities_enabled'));

@@ -985,6 +985,7 @@ return $lang = array
 	'default vote' => 'Výchozí hlas',
 	'default vote is required' => 'Výchozí hlas je povinný.',
 	'default `waiting ticket` duration' => 'Výchozí doba pro stav Čeká se',
+	'delay of deletion of devices of former members (months)' => 'Zpoždění mazání zařízení bývalých členů (měsíce)',
 	'delete this contact' => 'Smazat tento kontakt',
 	'delete_member' => 'Smazat tohoto člena',
 	'delete_work' => 'Smazat tuto práci',

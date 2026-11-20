@@ -1929,19 +1929,15 @@ class Scheduler_Controller extends Controller
 				$member_model->add_today_former_members();
 				// gets all former members
 				$former_members = $member_model->get_all_former_members();
-				// remove devices of todays members if enabled
+				// remove devices of former members whose period for keeping
+				// devices is over if enabled (#1307)
 				if (Settings::get('former_member_auto_device_remove'))
 				{
 					try
 					{
-						$mids = array();
-						// get member IDs
-						foreach ($today_former_members as $m)
-						{
-							$mids[] = $m->member_id;
-						}
-						// delete
-						$member_model->delete_members_devices($mids);
+						$member_model->delete_members_devices(
+								$member_model->get_former_members_to_remove_devices($this->t)
+						);
 					}
 					catch (Exception $e)
 					{

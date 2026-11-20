@@ -137,10 +137,6 @@ class Settings
 		// member are kept before they are removed (#1307)
 		'former_member_auto_device_remove_delay' => 0,
 		
-		// day of the last run of deletion of devices of former members,
-		// used to catch up runs missed by the scheduler (#1307)
-		'former_member_auto_device_remove_last_date' => '',
-		
 		// whether hide grid on its first load (for optimalization) (#442)
 		'grid_hide_on_first_load'			=> FALSE,
 		

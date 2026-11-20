@@ -1930,16 +1930,19 @@ class Scheduler_Controller extends Controller
 				// gets all former members
 				$former_members = $member_model->get_all_former_members();
 				// remove devices of former members whose period for keeping
-				// devices is over (if enabled) (#1307)
-				try
+				// devices is over if enabled (#1307)
+				if (Settings::get('former_member_auto_device_remove'))
 				{
-					$member_model->remove_devices_of_former_members(
-							date('Y-m-d', $this->t)
-					);
-				}
-				catch (Exception $e)
-				{
-					self::log_error('update_and_redirect_former_members: device delete', $e);
+					try
+					{
+						$member_model->delete_members_devices(
+								$member_model->get_former_members_to_remove_devices($this->t)
+						);
+					}
+					catch (Exception $e)
+					{
+						self::log_error('update_and_redirect_former_members: device delete', $e);
+					}
 				}
 				// only if notification enabled
 				if (module::e('notification'))

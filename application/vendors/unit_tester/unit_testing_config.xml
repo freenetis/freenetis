@@ -20449,27 +20449,12 @@
         </method>
         <method name="get_former_members_to_remove_devices" autogenerate="off">
             <attributes>
-                <attribute name="since" default_value=""/>
-                <attribute name="until" default_value=""/>
+                <attribute name="time" default_value="NULL"/>
             </attributes>
             <values>
+                <input/>
                 <input>
-                    <param value="2025-01-01"/>
-                    <param value="2025-01-02"/>
-                </input>
-                <input>
-                    <param value="2000-01-01"/>
-                    <param value="2025-01-01"/>
-                </input>
-            </values>
-        </method>
-        <method name="remove_devices_of_former_members" autogenerate="off">
-            <attributes>
-                <attribute name="today" default_value=""/>
-            </attributes>
-            <values>
-                <input>
-                    <param value="2025-01-01"/>
+                    <param value="1735689600"/>
                 </input>
             </values>
         </method>

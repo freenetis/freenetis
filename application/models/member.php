@@ -1843,40 +1843,25 @@ class Member_Model extends ORM
 	/**
 	 * Returns IDs of former members whose devices should be deleted, i.e.
 	 * members whose period for keeping devices (leaving date + delay in months
-	 * set in settings) is over and they still have some devices, IP addresses
-	 * or owned subnets. Members missed by a previous run (e.g. scheduler
-	 * did not run) are therefore returned again (#1307).
+	 * set in settings) ended in the given interval of days. The scheduler
+	 * passes the day of its last run as $since, so members missed by
+	 * a skipped run are caught up, but devices of members whose period
+	 * ended before are never touched again (#1307).
 	 *
-	 * @param integer $time Timestamp of the current day [optional]
+	 * @param string $since First day (Y-m-d) of interval, inclusive
+	 * @param string $until Last day (Y-m-d) of interval, exclusive
 	 * @return array Member IDs
 	 */
-	public function get_former_members_to_remove_devices($time = NULL)
+	public function get_former_members_to_remove_devices($since, $until)
 	{
-		if ($time === NULL)
-		{
-			$time = time();
-		}
-
 		$result = $this->db->query("
-			SELECT m.id FROM members m
-			WHERE m.type = ? AND m.leaving_date IS NOT NULL
-				AND m.leaving_date <> '0000-00-00'
-				AND DATE_ADD(m.leaving_date, INTERVAL ? MONTH) < ?
-				AND (
-					EXISTS (
-						SELECT 1 FROM devices d
-						JOIN users u ON u.id = d.user_id
-						WHERE u.member_id = m.id
-					)
-					OR EXISTS (
-						SELECT 1 FROM ip_addresses ip WHERE ip.member_id = m.id
-					)
-					OR EXISTS (
-						SELECT 1 FROM subnets_owners so WHERE so.member_id = m.id
-					)
-				)
-		", self::TYPE_FORMER, self::get_device_remove_delay(),
-				date('Y-m-d', $time));
+			SELECT id FROM members
+			WHERE type = ? AND leaving_date IS NOT NULL
+				AND leaving_date <> '0000-00-00'
+				AND DATE_ADD(leaving_date, INTERVAL ? MONTH) >= ?
+				AND DATE_ADD(leaving_date, INTERVAL ? MONTH) < ?
+		", self::TYPE_FORMER, self::get_device_remove_delay(), $since,
+				self::get_device_remove_delay(), $until);
 
 		$ids = array();
 
@@ -1886,6 +1871,40 @@ class Member_Model extends ORM
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * Deletes devices of former members whose period for keeping devices
+	 * ended since the last run (if deletion is enabled) and stores today as
+	 * the day of the last run. The day is stored also when deletion is
+	 * disabled, so enabling it later does not delete devices of members whose
+	 * period ended meanwhile. The first run handles only period that ended
+	 * yesterday (#1307).
+	 *
+	 * @param string $today Current day in format Y-m-d
+	 * @return array IDs of members whose devices have been deleted
+	 */
+	public function remove_devices_of_former_members($today)
+	{
+		$mids = array();
+
+		if (Settings::get('former_member_auto_device_remove'))
+		{
+			$since = Settings::get('former_member_auto_device_remove_last_date');
+
+			if (empty($since))
+			{
+				$since = date('Y-m-d', strtotime('-1 day', strtotime($today)));
+			}
+
+			$mids = $this->get_former_members_to_remove_devices($since, $today);
+
+			$this->delete_members_devices($mids);
+		}
+
+		Settings::set('former_member_auto_device_remove_last_date', $today);
+
+		return $mids;
 	}
 
 	/**

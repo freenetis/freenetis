@@ -213,8 +213,17 @@ class Devices_Controller extends Controller
 				->label('ID')
 				->class('center');
 		
-		$grid->order_field('device_name')
-				->link('devices/show', 'device_name');
+		if (Request::$accept_type == 'application/json')
+		{
+			$grid->order_callback_field('device_name')
+					->label('Device name')
+					->callback('callback::device_field');
+		}
+		else
+		{
+			$grid->order_field('device_name')
+					->link('devices/show', 'device_name');
+		}
 		
 		$grid->order_field('type_name')
 				->label('Type');
@@ -395,8 +404,17 @@ class Devices_Controller extends Controller
 				->label('ID')
 				->class('center');
 		
-		$grid->order_field('device_name')
-				->link('devices/show', 'device_name');
+		if (Request::$accept_type == 'application/json')
+		{
+			$grid->order_callback_field('device_name')
+					->label('Device name')
+					->callback('callback::device_field');
+		}
+		else
+		{
+			$grid->order_field('device_name')
+					->link('devices/show', 'device_name');
+		}
 		
 		$grid->order_field('type_name')
 				->label('Type');

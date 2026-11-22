@@ -5097,7 +5097,7 @@ class Devices_Controller extends Controller
 
 				$grids['ports']->mobile_layout(array
 				(
-					'meta' => array('number', 'mode', 'connected_to_device')
+					'meta' => array('medium', 'number', 'connected_to_device')
 				));
 
 				$grids['ports']->datasource($ports);

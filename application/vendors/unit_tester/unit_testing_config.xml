@@ -2304,6 +2304,26 @@
                 </input>
             </values>
         </method>
+        <method name="get_quick_actions" autogenerate="off">
+            <attributes>
+                <attribute name="device_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
         <method name="send_to_device" autogenerate="off">
             <attributes>
                 <attribute name="device_id" default_value=""/>

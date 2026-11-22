@@ -463,7 +463,57 @@ class Devices_Controller extends Controller
 		die;
 	}
 
-	
+	/**
+	 * Returns what is needed to reach the device without opening its detail:
+	 * its service IP address and its active links with the URL filled in.
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $device_id ID of the device
+	 * @return string JSON encoded device ID, name, service IP address and active links
+	 */
+	public function get_quick_actions($device_id = NULL)
+	{
+		$device = new Device_Model($device_id);
+
+		if (!$device->id || Request::$accept_type !== 'application/json')
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!$this->acl_check_view('Devices_Controller', 'devices', $device->user->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$active_links = array();
+
+		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		{
+			$active_links_model = new Device_active_link_Model();
+
+			foreach ($active_links_model->get_device_active_links($device->id) as $a_link)
+			{
+				$active_links[] = array
+				(
+					'title' => $a_link->title,
+					'name' => $a_link->name,
+					'url' => callback::device_active_link_url_prepare(htmlspecialchars_decode($a_link->url_pattern), $device->id),
+					'as_form' => (bool) $a_link->as_form
+				);
+			}
+		}
+
+		echo json_encode(array
+		(
+			'id' => (int) $device->id,
+			'name' => $device->name,
+			'service_ip_address' => $device->get_service_ip_address() ?: NULL,
+			'active_links' => $active_links
+		));
+		die;
+	}
+
+
 	/**
 	 * Function shows all devices of user.
 	 */
@@ -1058,7 +1108,8 @@ class Devices_Controller extends Controller
 			(
 				'title' => $a_link->title,
 				'name' => $a_link->name,
-				'url' => callback::device_active_link_url_prepare(htmlspecialchars_decode($a_link->url_pattern), $device->id)
+				'url' => callback::device_active_link_url_prepare(htmlspecialchars_decode($a_link->url_pattern), $device->id),
+				'as_form' => (bool) $a_link->as_form
 			);
 		}
 

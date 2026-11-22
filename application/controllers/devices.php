@@ -4897,6 +4897,11 @@ class Devices_Controller extends Controller
 							->class('delete_link');
 				}
 
+				$grids['wireless_ifaces']->mobile_layout(array
+				(
+					'meta' => array('wireless_mode', 'wireless_ssid', 'connected_to_device')
+				));
+
 				$grids['wireless_ifaces']->datasource($wireless_ifaces);
 			}
 		}
@@ -5089,6 +5094,11 @@ class Devices_Controller extends Controller
 							->url('ifaces/delete')
 							->class('delete_link');
 				}
+
+				$grids['ports']->mobile_layout(array
+				(
+					'meta' => array('number', 'mode', 'connected_to_device')
+				));
 
 				$grids['ports']->datasource($ports);
 			}

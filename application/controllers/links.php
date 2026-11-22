@@ -296,6 +296,13 @@ class Links_Controller extends Controller
 					->label('Remove interface from link');
 		}
 		
+		$grid->mobile_layout(array
+		(
+			'meta' => ($link->medium == Link_Model::MEDIUM_AIR) ?
+					array('device_id', 'wireless_mode', 'mac') :
+					array('device_id', 'mac')
+		));
+
 		$grid->datasource($link->get_items());
         
         $subnet_header = __('Subnets on link');

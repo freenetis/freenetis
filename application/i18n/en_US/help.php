@@ -84,6 +84,7 @@ return $lang = array
 	'entrance_fee_instalment' => 'Instalment initial contribution is for the case when a member wants to repay the initial contribution gradually. Here he set amount each month will be deducted from his credit account. If you do not use the installment, let the installment amount equal to the amount of initial contribution.',
 	'entrance_fee_left' => 'Shows remaining amount to pay from entrance fee.',
 	'entrance_fee_paid' => 'Shows sum of already deducted amounts of instalments of entrance fee.',
+	'former_member_auto_device_remove_delay' => 'Count of months after the leaving date during which devices of a former member are kept. The former member is redirected during the whole period. When the period is over, devices are deleted by the next nightly scheduler run if the member is still a former member. With value 0 devices are deleted the day after the leaving date. Note: after enabling the deletion or shortening the period, devices of earlier former members whose period is already over are deleted too.',
 	'gateway' => 'Determines whether an IP address in your subnet gateway. Typically this is set each IP address ending in the number one network prefix 24th',
 	'gps_coordinates' => 'GPS can be in shape of real number, or: hours°minutes\'seconds&quot.',
 	'grid_hide_on_first_load' => 'It determines whether hide grid and its items on its first load. It is used as optimalization of memory usage.',

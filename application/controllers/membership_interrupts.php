@@ -457,7 +457,7 @@ class Membership_interrupts_Controller extends Controller
 				{
 					$membership_interrupt->end_after_interrupt_end = 1;
 
-					if ($member->leaving_date > date('Y-m-d') ||
+					if ($member->leaving_date >= date('Y-m-d') ||
 						!$member->leaving_date || 
 						$member->leaving_date == '0000-00-00')
 					{
@@ -471,7 +471,7 @@ class Membership_interrupts_Controller extends Controller
 				{
 					$membership_interrupt->end_after_interrupt_end = 0;
 					
-					if ($member->leaving_date > date('Y-m-d'))
+					if ($member->leaving_date >= date('Y-m-d'))
 					{
 						$member->leaving_date = NULL;
 					
@@ -577,7 +577,7 @@ class Membership_interrupts_Controller extends Controller
 			$membership_interrupt->transaction_start();
 			
 			if ($membership_interrupt->end_after_interrupt_end &&
-				$member->leaving_date > date('Y-m-d'))
+				$member->leaving_date >= date('Y-m-d'))
 			{
 				$member->leaving_date = NULL;
 				

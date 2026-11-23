@@ -20454,6 +20454,30 @@
                 <input/>
             </values>
         </method>
+        <method name="get_device_remove_deadline" autogenerate="off">
+            <attributes>
+                <attribute name="leaving_date" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value="2025-01-01"/>
+                </input>
+                <input>
+                    <param value="2025-08-31"/>
+                </input>
+            </values>
+        </method>
+        <method name="get_former_members_to_remove_devices" autogenerate="off">
+            <attributes>
+                <attribute name="time" default_value="NULL"/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value="1735689600"/>
+                </input>
+            </values>
+        </method>
         <method name="get_all_former_members" autogenerate="off">
             <attributes/>
             <values>

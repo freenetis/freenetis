@@ -1497,9 +1497,36 @@ class Ticket_system_Controller extends Controller
 			'type_id' => (int) $ticket->type,
 			'type' => Ticket_Model::get_ticket_type($ticket->type),
 			'member_id' => $ticket->member_id ? (int) $ticket->member_id : NULL,
+			'comment' => self::calendar_comment($ticket->comment),
 			'assigned_users' => $assigned,
 			'can_edit' => (bool) $can_edit
 		);
+	}
+
+	/**
+	 * How much of a comment the calendar's card shows.
+	 */
+	const CALENDAR_COMMENT_LENGTH = 200;
+
+	/**
+	 * The beginning of a ticket's comment as plain text, for the card the
+	 * calendar shows over a ticket: the markup and the entities the forms
+	 * store it with taken out, and what is past the length cut off with an
+	 * ellipsis.
+	 *
+	 * @param string $comment
+	 * @return string
+	 */
+	private static function calendar_comment($comment)
+	{
+		$text = html_entity_decode(strip_tags(
+				preg_replace('/<br\s*\/?>|<\/p>/i', ' ', (string) $comment)
+		), ENT_QUOTES, 'UTF-8');
+		$text = trim(preg_replace('/\s+/u', ' ', $text));
+
+		return mb_strlen($text) > self::CALENDAR_COMMENT_LENGTH
+				? rtrim(mb_substr($text, 0, self::CALENDAR_COMMENT_LENGTH)) . '…'
+				: $text;
 	}
 
 	/**

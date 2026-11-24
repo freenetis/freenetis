@@ -1107,9 +1107,9 @@ class Ticket_Model extends ORM
 	 *
 	 * Every word has to be found somewhere - in the ticket's title, contact
 	 * name or comment, or in the name of its member, as typed or as the forms
-	 * store it escaped - and a number is also
-	 * the ticket's id, which is answered with first. Open work comes before
-	 * finished, the newest before the old.
+	 * store it escaped - and a number is also the ticket's id, which is
+	 * answered with first. Open work comes before finished, the newest before
+	 * the old.
 	 *
 	 * @param string $term
 	 * @param integer $limit

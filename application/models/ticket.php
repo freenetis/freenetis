@@ -1092,8 +1092,6 @@ class Ticket_Model extends ORM
 			$where .= ' AND t.state IN (' . $states . ')';
 		}
 
-		// A ticket nobody has been given yet is everybody's to plan, so it
-		// stays in the reader's own list.
 		if ($user_id)
 		{
 			$where .= ' AND (
@@ -1102,7 +1100,7 @@ class Ticket_Model extends ORM
 						WHERE tu.ticket_id = t.id AND tu.user_id = ?)
 					OR NOT EXISTS (
 						SELECT 1 FROM tickets_users tu
-						WHERE tu.ticket_id = t.id))';
+						WHERE tu.ticket_id = t.id AND tu.user_id IS NOT NULL))';
 			$params[] = (int) $user_id;
 		}
 

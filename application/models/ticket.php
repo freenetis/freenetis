@@ -1035,7 +1035,8 @@ class Ticket_Model extends ORM
 	 *
 	 * @param integer $limit
 	 * @param string $states comma separated state ids, or NULL for all
-	 * @param integer $user_id only the tickets this user is assigned to
+	 * @param integer $user_id only the tickets this user is assigned to, and
+	 *                         the ones nobody is
 	 * @return Mysql_Result
 	 */
 	public function get_unplanned_tickets($limit = 100, $states = NULL, $user_id = NULL)
@@ -1054,7 +1055,8 @@ class Ticket_Model extends ORM
 	 * How many tickets get_unplanned_tickets() would answer with uncapped.
 	 *
 	 * @param string $states comma separated state ids, or NULL for all
-	 * @param integer $user_id only the tickets this user is assigned to
+	 * @param integer $user_id only the tickets this user is assigned to, and
+	 *                         the ones nobody is
 	 * @return integer
 	 */
 	public function count_unplanned_tickets($states = NULL, $user_id = NULL)
@@ -1090,11 +1092,17 @@ class Ticket_Model extends ORM
 			$where .= ' AND t.state IN (' . $states . ')';
 		}
 
+		// A ticket nobody has been given yet is everybody's to plan, so it
+		// stays in the reader's own list.
 		if ($user_id)
 		{
-			$where .= ' AND EXISTS (
-					SELECT 1 FROM tickets_users tu
-					WHERE tu.ticket_id = t.id AND tu.user_id = ?)';
+			$where .= ' AND (
+					EXISTS (
+						SELECT 1 FROM tickets_users tu
+						WHERE tu.ticket_id = t.id AND tu.user_id = ?)
+					OR NOT EXISTS (
+						SELECT 1 FROM tickets_users tu
+						WHERE tu.ticket_id = t.id))';
 			$params[] = (int) $user_id;
 		}
 

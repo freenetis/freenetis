@@ -1525,8 +1525,9 @@ class Ticket_system_Controller extends Controller
 	}
 
 	/**
-	 * Whose tickets the panel lists: the reader's own when the calendar is
-	 * narrowed to them (plan_mine=1), everybody's otherwise.
+	 * Whose tickets the panel lists: the reader's own and the unassigned ones
+	 * when the calendar is narrowed to them (plan_mine=1), everybody's
+	 * otherwise.
 	 *
 	 * @return integer|NULL
 	 */

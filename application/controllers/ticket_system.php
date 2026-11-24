@@ -1520,9 +1520,11 @@ class Ticket_system_Controller extends Controller
 	private static function calendar_comment($comment)
 	{
 		$text = mb_scrub((string) $comment, 'UTF-8');
-		$text = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $text);
-		$text = preg_replace('/<\/?[a-z][^>]*>/i', ' ', (string) $text);
-		$text = html_entity_decode((string) $text, ENT_QUOTES, 'UTF-8');
+		$text = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>|<!--.*?-->/is', ' ', $text);
+		$text = preg_replace(
+				'/<[!?][^>]*>|<\/?[a-z](?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', ' ', (string) $text
+		);
+		$text = html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 		$text = trim((string) preg_replace('/\s+/u', ' ', $text));
 
 		return mb_strlen($text) > self::CALENDAR_COMMENT_LENGTH

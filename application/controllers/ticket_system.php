@@ -1229,6 +1229,10 @@ class Ticket_system_Controller extends Controller
 		{
 			$view->content->calendar_events = $this->calendar_events($ticket_model, $can_edit);
 			$view->content->calendar_unplanned = $this->calendar_unplanned($ticket_model, $can_edit);
+			$view->content->calendar_unplanned_total = $ticket_model->count_unplanned_tickets(
+					self::calendar_id_list($this->input->get('plan_states')),
+					$this->calendar_unplanned_user()
+			);
 			$view->content->calendar_technicians = $technicians;
 			$view->content->calendar_user_id = $this->user_id ? (int) $this->user_id : NULL;
 			$view->content->calendar_can_edit = $can_edit;
@@ -1513,9 +1517,36 @@ class Ticket_system_Controller extends Controller
 	{
 		$tickets = $ticket_model->get_unplanned_tickets(
 				self::CALENDAR_UNPLANNED_LIMIT,
-				self::calendar_id_list($this->input->get('plan_states'))
+				self::calendar_id_list($this->input->get('plan_states')),
+				$this->calendar_unplanned_user()
 		)->as_array();
 
+		return self::calendar_tickets($ticket_model, $tickets, $can_edit);
+	}
+
+	/**
+	 * Whose tickets the panel lists: the reader's own when the calendar is
+	 * narrowed to them (plan_mine=1), everybody's otherwise.
+	 *
+	 * @return integer|NULL
+	 */
+	private function calendar_unplanned_user()
+	{
+		return self::calendar_text($this->input->get('plan_mine')) === '1' && $this->user_id
+				? (int) $this->user_id
+				: NULL;
+	}
+
+	/**
+	 * Tickets as the calendar reads them, with who is assigned to each.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param array $tickets
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private static function calendar_tickets($ticket_model, $tickets, $can_edit)
+	{
 		$ticket_ids = array();
 
 		foreach ($tickets as $ticket)
@@ -1524,18 +1555,51 @@ class Ticket_system_Controller extends Controller
 		}
 
 		$assigned = $ticket_model->get_assigned_users_of($ticket_ids);
-		$waiting = array();
+		$answer = array();
 
 		foreach ($tickets as $ticket)
 		{
-			$waiting[] = self::calendar_ticket(
+			$answer[] = self::calendar_ticket(
 					$ticket,
 					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
 					$can_edit
 			);
 		}
 
-		return $waiting;
+		return $answer;
+	}
+
+	/**
+	 * How many tickets a search from the calendar answers with.
+	 */
+	const CALENDAR_SEARCH_LIMIT = 20;
+
+	/**
+	 * Finds tickets of any state for the new frontend's calendar, by id or by
+	 * the words of their title, contact, comment or member (q). The calendar
+	 * offers what it finds to be opened or given a time.
+	 */
+	public function calendar_search()
+	{
+		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$can_edit = $this->acl_check_edit('Ticket_system_Controller', 'ticket');
+		$term = mb_substr(self::calendar_text($this->input->get('q')), 0, 100);
+
+		$ticket_model = new Ticket_Model();
+		$found = $ticket_model->search_tickets($term, self::CALENDAR_SEARCH_LIMIT);
+
+		self::calendar_answer(array
+		(
+			'tickets' => self::calendar_tickets(
+					$ticket_model,
+					is_array($found) ? $found : $found->as_array(),
+					$can_edit
+			)
+		));
 	}
 
 	/**

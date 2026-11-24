@@ -1034,31 +1034,139 @@ class Ticket_Model extends ORM
 	 * finished or gone to invoicing is not waiting for anything.
 	 *
 	 * @param integer $limit
+	 * @param string $states comma separated state ids, or NULL for all
+	 * @param integer $user_id only the tickets this user is assigned to
 	 * @return Mysql_Result
 	 */
-	public function get_unplanned_tickets($limit = 100, $states = NULL)
+	public function get_unplanned_tickets($limit = 100, $states = NULL, $user_id = NULL)
 	{
-		$params = array(self::STATE_DONE, self::STATE_FOR_INVOICING);
-		$wanted = '';
-
-		// Narrowed here rather than after the fact: the list is capped, and a
-		// state picked out of a capped list would come back empty whenever its
-		// tickets all sat below the cap.
-		// Checked here as well as by the caller: this is a public method that
-		// puts its argument into the statement, and the next caller will not
-		// know that from the signature.
-		if ($states AND preg_match('/^\d+(,\d+)*$/', $states))
-		{
-			$wanted = ' AND t.state IN (' . $states . ')';
-		}
+		list($where, $params) = $this->unplanned_where($states, $user_id);
 
 		return $this->db->query('
 				SELECT t.*
 				FROM tickets t
-				WHERE t.agreed_date IS NULL
-					AND t.state NOT IN (?, ?)' . $wanted . '
+				WHERE ' . $where . '
 				ORDER BY t.priority DESC, t.create_date ASC
 				LIMIT ' . (int) $limit, $params);
+	}
+
+	/**
+	 * How many tickets get_unplanned_tickets() would answer with uncapped.
+	 *
+	 * @param string $states comma separated state ids, or NULL for all
+	 * @param integer $user_id only the tickets this user is assigned to
+	 * @return integer
+	 */
+	public function count_unplanned_tickets($states = NULL, $user_id = NULL)
+	{
+		list($where, $params) = $this->unplanned_where($states, $user_id);
+
+		return (int) $this->db->query('
+				SELECT COUNT(*) AS total
+				FROM tickets t
+				WHERE ' . $where, $params)->current()->total;
+	}
+
+	/**
+	 * The condition of a ticket waiting for a time, with its bound values.
+	 *
+	 * The states are narrowed in the query rather than after the fact: the list
+	 * is capped, and a state picked out of a capped list would come back empty
+	 * whenever its tickets all sat below the cap. They are checked here as well
+	 * as by the caller, because they are put into the statement and the next
+	 * caller will not know that from the signature.
+	 *
+	 * @param string $states
+	 * @param integer $user_id
+	 * @return array (where, params)
+	 */
+	private function unplanned_where($states, $user_id)
+	{
+		$where = 't.agreed_date IS NULL AND t.state NOT IN (?, ?)';
+		$params = array(self::STATE_DONE, self::STATE_FOR_INVOICING);
+
+		if ($states AND preg_match('/^\d+(,\d+)*$/', $states))
+		{
+			$where .= ' AND t.state IN (' . $states . ')';
+		}
+
+		if ($user_id)
+		{
+			$where .= ' AND EXISTS (
+					SELECT 1 FROM tickets_users tu
+					WHERE tu.ticket_id = t.id AND tu.user_id = ?)';
+			$params[] = (int) $user_id;
+		}
+
+		return array($where, $params);
+	}
+
+	/**
+	 * Tickets of any state matching what the reader typed, for the new
+	 * frontend's calendar to find work by.
+	 *
+	 * Every word has to be found somewhere - in the ticket's title, contact
+	 * name or comment, or in the name of its member, as typed or as the forms
+	 * store it escaped - and a number is also
+	 * the ticket's id, which is answered with first. Open work comes before
+	 * finished, the newest before the old.
+	 *
+	 * @param string $term
+	 * @param integer $limit
+	 * @return Mysql_Result|array
+	 */
+	public function search_tickets($term, $limit = 20)
+	{
+		$words = array_slice(preg_split('/\s+/u', trim((string) $term), -1, PREG_SPLIT_NO_EMPTY), 0, 5);
+
+		if (!count($words))
+		{
+			return array();
+		}
+
+		$conditions = array();
+		$params = array();
+
+		foreach ($words as $word)
+		{
+			$matches = array();
+
+			// The forms save text escaped, so "->" is stored as "-&gt;".
+			foreach (array_unique(array($word, htmlspecialchars($word, ENT_QUOTES, 'UTF-8'))) as $variant)
+			{
+				$like = '%' . str_replace(
+						array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), $variant
+				) . '%';
+
+				$matches = array_merge($matches, array(
+					't.title LIKE ?', 't.name LIKE ?', 't.comment LIKE ?', 'm.name LIKE ?'
+				));
+				$params = array_merge($params, array($like, $like, $like, $like));
+			}
+
+			if (ctype_digit($word))
+			{
+				$matches[] = 't.id = ?';
+				$params[] = (int) $word;
+			}
+
+			$conditions[] = '(' . implode(' OR ', $matches) . ')';
+		}
+
+		$exact_id = (count($words) == 1 AND ctype_digit($words[0])) ? (int) $words[0] : 0;
+
+		return $this->db->query('
+				SELECT t.*
+				FROM tickets t
+				LEFT JOIN members m ON m.id = t.member_id
+				WHERE ' . implode(' AND ', $conditions) . '
+				ORDER BY t.id = ? DESC,
+					t.state IN (?, ?) ASC,
+					t.create_date DESC
+				LIMIT ' . (int) $limit,
+				array_merge($params, array(
+					$exact_id, self::STATE_DONE, self::STATE_FOR_INVOICING
+				)));
 	}
 
 	/**

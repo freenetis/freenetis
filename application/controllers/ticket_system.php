@@ -1510,19 +1510,20 @@ class Ticket_system_Controller extends Controller
 
 	/**
 	 * The beginning of a ticket's comment as plain text, for the card the
-	 * calendar shows over a ticket: the markup and the entities the forms
-	 * store it with taken out, and what is past the length cut off with an
-	 * ellipsis.
+	 * calendar shows over a ticket: its tags and the entities the forms store
+	 * it with taken out - a "<" that starts no tag, as in "<5 C", is text -
+	 * and what is past the length cut off with an ellipsis.
 	 *
 	 * @param string $comment
 	 * @return string
 	 */
 	private static function calendar_comment($comment)
 	{
-		$text = html_entity_decode(strip_tags(
-				preg_replace('/<br\s*\/?>|<\/p>/i', ' ', (string) $comment)
-		), ENT_QUOTES, 'UTF-8');
-		$text = trim(preg_replace('/\s+/u', ' ', $text));
+		$text = mb_scrub((string) $comment, 'UTF-8');
+		$text = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $text);
+		$text = preg_replace('/<\/?[a-z][^>]*>/i', ' ', (string) $text);
+		$text = html_entity_decode((string) $text, ENT_QUOTES, 'UTF-8');
+		$text = trim((string) preg_replace('/\s+/u', ' ', $text));
 
 		return mb_strlen($text) > self::CALENDAR_COMMENT_LENGTH
 				? rtrim(mb_substr($text, 0, self::CALENDAR_COMMENT_LENGTH)) . '…'

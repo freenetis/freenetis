@@ -4686,7 +4686,7 @@ class Ticket_system_Controller extends Controller
 		$view->content->author = $ticket->user;
 		$view->content->member = $ticket->member;
 		$view->content->type = $ticket->get_ticket_type($ticket->type);
-		$view->content->main_phone = count($member_phones) ? $member_phones[0]->value : null;
+		$view->content->main_phone = count($member_phones) ? $member_phones[0]->country_code . $member_phones[0]->value : null;
 		$view->content->main_email = count($member_emails) ? $member_emails[0]->value : null;
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;

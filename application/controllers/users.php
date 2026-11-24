@@ -821,8 +821,8 @@ class Users_Controller extends Controller
 		// Get phones/emails
 		$us_cont_model = new Users_contacts_Model();
 
-		$phones_db = $us_cont_model->get_contacts_by_member_and_type($user->member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE);
-		$emails_db = $us_cont_model->get_contacts_by_member_and_type($user->member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE);
+		$main_phone = $us_cont_model->get_main_contact_of_member($user->member->id, Contact_Model::TYPE_PHONE);
+		$main_email = $us_cont_model->get_main_contact_of_member($user->member->id, Contact_Model::TYPE_EMAIL);
 
 		$links = array();
 
@@ -890,8 +890,8 @@ class Users_Controller extends Controller
 		$view->content->contacts_grid = $contacts_grid;
 		$view->content->contacts = $contacts;
 		$view->content->links = $links;
-		$view->content->main_phone = count($phones_db) ? $phones_db[0]->value : null;
-		$view->content->main_email = count($emails_db) ? $emails_db[0]->value : null;
+		$view->content->main_phone = $main_phone;
+		$view->content->main_email = $main_email;
 		$view->content->contact_types = $arr_contact_types;
 		$view->content->aro_groups = $aro_groups;
 		$view->content->admin_devices_grid = @$admin_devices_grid;

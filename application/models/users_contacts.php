@@ -21,6 +21,33 @@ class Users_contacts_Model extends Model
 {
 	
 	/**
+	 * Returns the main contact of a member of the given type: the oldest one
+	 * of its main user, or else the oldest one of its other users, with its
+	 * country's prefix as the member's contacts are written.
+	 * 
+	 * @param integer $member_id
+	 * @param integer $type
+	 * @return string|null
+	 */
+	public function get_main_contact_of_member($member_id, $type)
+	{
+		$result = $this->db->query("
+			SELECT IF(cou.country_code IS NULL, c.value,
+				CONCAT(cou.country_code, c.value)) AS value
+			FROM users u
+			JOIN users_contacts uc ON uc.user_id = u.id
+			JOIN contacts c ON uc.contact_id = c.id AND c.type = ?
+			LEFT JOIN contacts_countries cc ON cc.contact_id = c.id
+			LEFT JOIN countries cou ON cou.id = cc.country_id
+			WHERE u.member_id = ?
+			ORDER BY u.type = ? DESC, c.id
+			LIMIT 1
+		", $type, $member_id, User_Model::MAIN_USER);
+		
+		return count($result) ? $result->current()->value : NULL;
+	}
+	
+	/**
 	 * Returns all contacts of members by type
 	 * 
 	 * @author Michal Kliment, Ondrej Fibich

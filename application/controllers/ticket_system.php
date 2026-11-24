@@ -4667,14 +4667,14 @@ class Ticket_system_Controller extends Controller
 		// Member's own contacts (phone/email) aren't columns on the member
 		// itself - resolve them the same way users_Controller::show() does.
 		$us_cont_model = new Users_contacts_Model();
-		$member_phones = $ticket->member->id
-			? $us_cont_model->get_contacts_by_member_and_type(
-				$ticket->member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE)
-			: array();
-		$member_emails = $ticket->member->id
-			? $us_cont_model->get_contacts_by_member_and_type(
-				$ticket->member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE)
-			: array();
+		$main_phone = $ticket->member->id
+			? $us_cont_model->get_main_contact_of_member(
+				$ticket->member->id, Contact_Model::TYPE_PHONE)
+			: NULL;
+		$main_email = $ticket->member->id
+			? $us_cont_model->get_main_contact_of_member(
+				$ticket->member->id, Contact_Model::TYPE_EMAIL)
+			: NULL;
 
 		$view = new View('main');
 		$view->title = __('Show ticket');
@@ -4686,8 +4686,8 @@ class Ticket_system_Controller extends Controller
 		$view->content->author = $ticket->user;
 		$view->content->member = $ticket->member;
 		$view->content->type = $ticket->get_ticket_type($ticket->type);
-		$view->content->main_phone = count($member_phones) ? $member_phones[0]->country_code . $member_phones[0]->value : null;
-		$view->content->main_email = count($member_emails) ? $member_emails[0]->value : null;
+		$view->content->main_phone = $main_phone;
+		$view->content->main_email = $main_email;
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;
 		$view->content->comments = $comments_grid;

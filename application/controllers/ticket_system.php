@@ -1220,7 +1220,665 @@ class Ticket_system_Controller extends Controller
 		$view->content->filter_form = $filter_form;
 		$view->content->events = json_encode($events);
 		$view->content->new_events = $new_events;
+
+		// The new frontend draws the calendar itself, so it needs the events with
+		// the page. The legacy view reads none of this - it loads
+		// json/calendar_tickets over AJAX - and behind the accept check its
+		// answer costs exactly what it cost before.
+		if (Request::accepts_json())
+		{
+			$view->content->calendar_events = $this->calendar_events($ticket_model, $can_edit);
+			$view->content->calendar_unplanned = $this->calendar_unplanned($ticket_model, $can_edit);
+			$view->content->calendar_unplanned_total = $ticket_model->count_unplanned_tickets(
+					self::calendar_id_list($this->input->get('plan_states')),
+					$this->calendar_unplanned_user()
+			);
+			$view->content->calendar_technicians = $technicians;
+			$view->content->calendar_user_id = $this->user_id ? (int) $this->user_id : NULL;
+			$view->content->calendar_can_edit = $can_edit;
+		}
+
 		$view->render(TRUE);
+	}
+
+	/**
+	 * How many tickets waiting for a time the calendar is handed. A list to
+	 * pick from, not the whole backlog - the grids are where that is read.
+	 */
+	const CALENDAR_UNPLANNED_LIMIT = 100;
+
+	/**
+	 * The window the calendar is asking about, as timestamps.
+	 *
+	 * The frontend sends the bounds of the grid it draws, which for a month
+	 * reaches into the neighbouring months; without them this answers for the
+	 * current month rather than for the whole table.
+	 *
+	 * @return array
+	 */
+	private function calendar_window()
+	{
+		$from = strtotime(self::calendar_text($this->input->get('from')));
+		$to = strtotime(self::calendar_text($this->input->get('to')));
+
+		if (!$from)
+		{
+			$from = strtotime('first day of this month 00:00:00');
+		}
+
+		if (!$to || $to < $from)
+		{
+			$to = strtotime('last day of ' . date('Y-m', $from) . ' 23:59:59');
+		}
+
+		return array($from, $to);
+	}
+
+	/**
+	 * One parameter of the query string as a string.
+	 *
+	 * Anything can be asked for as an array - `from[]=` arrives as one - and a
+	 * cast of that is a warning and a 500 rather than an answer.
+	 *
+	 * @param mixed $value
+	 * @return string
+	 */
+	private static function calendar_text($value)
+	{
+		return is_scalar($value) ? (string) $value : '';
+	}
+
+	/**
+	 * A comma separated list of ids, as numbers and nothing else.
+	 *
+	 * get_tickets_in_interval() puts these straight into an IN (...) instead of
+	 * binding them, so what reaches it must already be integers.
+	 *
+	 * @param string $value
+	 * @return string|null
+	 */
+	private static function calendar_id_list($value)
+	{
+		$ids = array();
+
+		foreach (explode(',', self::calendar_text($value)) as $id)
+		{
+			$id = trim($id);
+
+			if ($id !== '' && ctype_digit($id))
+			{
+				$ids[] = (int) $id;
+			}
+		}
+
+		return count($ids) ? implode(',', $ids) : NULL;
+	}
+
+	/**
+	 * The calendar's events in the window asked about, for the new frontend.
+	 *
+	 * An appointment is the only thing with a place in the calendar for now: a
+	 * ticket carries four different dates and no single deadline, and the
+	 * planned window is a span of whole days rather than a meeting. A ticket
+	 * with neither an agreed nor a done date has no hour to be drawn at.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private function calendar_events($ticket_model, $can_edit)
+	{
+		list($from, $to) = $this->calendar_window();
+
+		// Which states are worth a place in the calendar is the reader's own
+		// question - most of the time an arrangement and a plan, but a month
+		// read to see what was done wants the done ones too.
+		$wanted = self::calendar_id_list($this->input->get('states'));
+		$wanted = $wanted ? array_map('intval', explode(',', $wanted)) : NULL;
+
+		$tickets = $ticket_model->get_tickets_in_interval(
+				$from, $to, NULL,
+				self::calendar_id_list($this->input->get('technicians')),
+				self::calendar_id_list($this->input->get('types'))
+		)->as_array();
+
+		$ticket_ids = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$ticket_ids[] = $ticket->id;
+		}
+
+		$assigned = $ticket_model->get_assigned_users_of($ticket_ids);
+
+		$events = array();
+
+		foreach ($tickets as $ticket)
+		{
+			if ($wanted !== NULL AND !in_array((int) $ticket->state, $wanted))
+			{
+				continue;
+			}
+
+			$starts_at = $ticket->agreed_date ? $ticket->agreed_date : $ticket->done_date;
+			$at = $starts_at ? strtotime($starts_at) : FALSE;
+
+			// get_tickets_in_interval() also matches a ticket whose planned
+			// span merely covers the window, which says nothing about where the
+			// appointment itself falls - so the query is a coarse prefilter and
+			// the hour actually drawn has to be inside the window asked about.
+			if (!$at || $at < $from || $at > $to)
+			{
+				continue;
+			}
+
+			$events[] = array
+			(
+				'kind' => 'agreed',
+				'starts_at' => $starts_at,
+				'ends_at' => NULL
+			) + self::calendar_ticket(
+					$ticket,
+					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
+					$can_edit
+			);
+		}
+
+		if ($wanted !== NULL AND !in_array(Ticket_Model::STATE_PLANNED, $wanted))
+		{
+			return $events;
+		}
+
+		$drawn = array();
+
+		foreach ($events as $event)
+		{
+			$drawn[] = (int) $event['id'];
+		}
+
+		return array_merge($events, $this->calendar_planned($ticket_model, $can_edit, $from, $to, $drawn));
+	}
+
+	/**
+	 * The planned windows the period touches, as events of their own.
+	 *
+	 * A plan is a span of whole days rather than a meeting, so it carries the
+	 * day it ends on beside the one it starts on and the calendar draws it as a
+	 * band across them. Only a ticket that is actually planned is drawn this
+	 * way: a ticket keeps the window it once had after it has been agreed or
+	 * done, and drawing that as well would put the same work in the calendar
+	 * twice. A ticket already drawn as an appointment is left out here for the
+	 * same reason.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param boolean $can_edit
+	 * @param integer $from
+	 * @param integer $to
+	 * @param array $drawn ids already answered with as appointments
+	 * @return array
+	 */
+	private function calendar_planned($ticket_model, $can_edit, $from, $to, $drawn = array())
+	{
+		$tickets = $ticket_model->get_planned_tickets_in_interval(
+				$from, $to,
+				self::calendar_id_list($this->input->get('technicians')),
+				self::calendar_id_list($this->input->get('types'))
+		)->as_array();
+
+		$ticket_ids = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$ticket_ids[] = $ticket->id;
+		}
+
+		$assigned = $ticket_model->get_assigned_users_of($ticket_ids);
+
+		$events = array();
+
+		foreach ($tickets as $ticket)
+		{
+			if (in_array((int) $ticket->id, $drawn))
+			{
+				continue;
+			}
+
+			$starts = strtotime($ticket->planned_date_start);
+			$ends = strtotime($ticket->planned_date_end);
+
+			if (!$starts || !$ends || $ends < $starts)
+			{
+				continue;
+			}
+
+			$events[] = array
+			(
+				'kind' => 'planned',
+				'starts_at' => date('Y-m-d 00:00:00', $starts),
+				'ends_at' => date('Y-m-d 23:59:59', $ends)
+			) + self::calendar_ticket(
+					$ticket,
+					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
+					$can_edit
+			);
+		}
+
+		return $events;
+	}
+
+	/**
+	 * One ticket as the calendar reads it, with the enumerations already
+	 * resolved into words - the calendar draws a state without knowing the
+	 * state table, and keeps the ids beside them because a colour and a filter
+	 * are numbers.
+	 *
+	 * @param object $ticket
+	 * @param array $assigned
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private static function calendar_ticket($ticket, $assigned, $can_edit)
+	{
+		return array
+		(
+			'id' => (int) $ticket->id,
+			'title' => $ticket->title,
+			'contact_name' => $ticket->name,
+			'phone' => $ticket->phone,
+			'duration' => $ticket->duration,
+			'agreed_date' => $ticket->agreed_date,
+			'done_date' => $ticket->done_date,
+			'planned_date_start' => $ticket->planned_date_start,
+			'planned_date_end' => $ticket->planned_date_end,
+			'state_id' => (int) $ticket->state,
+			'state' => Ticket_Model::get_ticket_state($ticket->state),
+			'priority_id' => (int) $ticket->priority,
+			'priority' => Ticket_Model::get_ticket_priority($ticket->priority),
+			'type_id' => (int) $ticket->type,
+			'type' => Ticket_Model::get_ticket_type($ticket->type),
+			'member_id' => $ticket->member_id ? (int) $ticket->member_id : NULL,
+			'comment' => self::calendar_comment($ticket->comment),
+			'assigned_users' => $assigned,
+			'can_edit' => (bool) $can_edit
+		);
+	}
+
+	/**
+	 * How much of a comment the calendar's card shows.
+	 */
+	const CALENDAR_COMMENT_LENGTH = 200;
+
+	/**
+	 * The beginning of a ticket's comment as plain text, for the card the
+	 * calendar shows over a ticket: its tags and the entities the forms store
+	 * it with taken out - a "<" that starts no tag, as in "<5 C", is text -
+	 * and what is past the length cut off with an ellipsis.
+	 *
+	 * @param string $comment
+	 * @return string
+	 */
+	private static function calendar_comment($comment)
+	{
+		$text = mb_scrub((string) $comment, 'UTF-8');
+		$text = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>|<!--.*?-->/is', ' ', $text);
+		$text = preg_replace(
+				'/<[!?][^>]*>|<\/?[a-z](?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', ' ', (string) $text
+		);
+		$text = html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+		return mb_strlen($text) > self::CALENDAR_COMMENT_LENGTH
+				? rtrim(mb_substr($text, 0, self::CALENDAR_COMMENT_LENGTH)) . '…'
+				: $text;
+	}
+
+	/**
+	 * The tickets waiting to be given a time, for the reader to put into the
+	 * calendar.
+	 *
+	 * Not bounded by the window: a ticket with no appointment is not anywhere
+	 * in the calendar yet, so there is no period it would fall inside.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private function calendar_unplanned($ticket_model, $can_edit)
+	{
+		$tickets = $ticket_model->get_unplanned_tickets(
+				self::CALENDAR_UNPLANNED_LIMIT,
+				self::calendar_id_list($this->input->get('plan_states')),
+				$this->calendar_unplanned_user()
+		)->as_array();
+
+		return self::calendar_tickets($ticket_model, $tickets, $can_edit);
+	}
+
+	/**
+	 * Whose tickets the panel lists: the reader's own and the unassigned ones
+	 * when the calendar is narrowed to them (plan_mine=1), everybody's
+	 * otherwise.
+	 *
+	 * @return integer|NULL
+	 */
+	private function calendar_unplanned_user()
+	{
+		return self::calendar_text($this->input->get('plan_mine')) === '1' && $this->user_id
+				? (int) $this->user_id
+				: NULL;
+	}
+
+	/**
+	 * Tickets as the calendar reads them, with who is assigned to each.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param array $tickets
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private static function calendar_tickets($ticket_model, $tickets, $can_edit)
+	{
+		$ticket_ids = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$ticket_ids[] = $ticket->id;
+		}
+
+		$assigned = $ticket_model->get_assigned_users_of($ticket_ids);
+		$answer = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$answer[] = self::calendar_ticket(
+					$ticket,
+					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
+					$can_edit
+			);
+		}
+
+		return $answer;
+	}
+
+	/**
+	 * How many tickets a search from the calendar answers with.
+	 */
+	const CALENDAR_SEARCH_LIMIT = 20;
+
+	/**
+	 * Finds tickets of any state for the new frontend's calendar, by id or by
+	 * the words of their title, contact, comment or member (q). The calendar
+	 * offers what it finds to be opened or given a time.
+	 */
+	public function calendar_search()
+	{
+		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$can_edit = $this->acl_check_edit('Ticket_system_Controller', 'ticket');
+		$term = mb_substr(self::calendar_text($this->input->get('q')), 0, 100);
+
+		$ticket_model = new Ticket_Model();
+		$found = $ticket_model->search_tickets($term, self::CALENDAR_SEARCH_LIMIT);
+
+		self::calendar_answer(array
+		(
+			'tickets' => self::calendar_tickets(
+					$ticket_model,
+					is_array($found) ? $found : $found->as_array(),
+					$can_edit
+			)
+		));
+	}
+
+	/**
+	 * Answers the new frontend's calendar and stops.
+	 *
+	 * @param array $data
+	 * @param integer $status
+	 */
+	private static function calendar_answer($data, $status = 200)
+	{
+		if ($status != 200)
+		{
+			header('HTTP/1.1 ' . $status);
+		}
+
+		header('Content-type: application/json');
+
+		die(json_encode(array
+		(
+			// The new frontend's POST path reads a refusal's reason from here;
+			// left only in the envelope, it would show its own English sentence.
+			'message' => isset($data['error']) ? $data['error'] : NULL,
+			'_global' => array
+			(
+				'uri' => url_lang::base() . 'ticket_system/show_calendar',
+				'status_messages' => class_exists('status') ? status::consume_memory() : array()
+			),
+			'data' => $data
+		)));
+	}
+
+	/**
+	 * Moves a ticket to another time, for the new frontend's calendar.
+	 *
+	 * The legacy calendar posts json/change_ticket_state, which writes back every
+	 * field of the event it was handed and checks no right at all. This changes
+	 * the dates and nothing else, behind the same right as any other edit of a
+	 * ticket, and leaves that endpoint untouched for the legacy page.
+	 *
+	 * Which dates may move is the caller's business: an appointment moves
+	 * agreed_date, a planned span moves both of its days, and the state told
+	 * along with them decides which of the two the ticket is now in - only
+	 * those two, because they are the states a calendar can say anything about.
+	 * How long the work takes is not something a calendar knows. The
+	 * change is recorded the way every other edit of a ticket is, or it would be
+	 * the one change to a ticket that its history does not remember.
+	 *
+	 * @param integer $ticket_id
+	 */
+	public function calendar_move($ticket_id = NULL)
+	{
+		if (!$this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		if (!isset($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) != 'POST')
+		{
+			Controller::error(PAGE);
+		}
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if (!$ticket->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// An appointment that has been kept is no longer anybody's to move, and
+		// the original interface refuses the same three states. Giving a time to
+		// a ticket that has none is another thing, and stays allowed.
+		$settled = array
+		(
+			Ticket_Model::STATE_DONE,
+			Ticket_Model::STATE_FOR_INVOICING,
+			Ticket_Model::STATE_MAKE_CONTRACT
+		);
+
+		if (in_array((int) $ticket->state, array(Ticket_Model::STATE_DONE, Ticket_Model::STATE_FOR_INVOICING))
+				OR ($ticket->agreed_date AND in_array((int) $ticket->state, $settled)))
+		{
+			self::calendar_answer(array
+			(
+				'success' => FALSE,
+				'error' => __('Error - cannot update ticket time')
+			), 422);
+		}
+
+		$agreed = self::calendar_text($this->input->post('agreed_date'));
+		$planned_from = self::calendar_text($this->input->post('planned_date_start'));
+		$planned_to = self::calendar_text($this->input->post('planned_date_end'));
+		$wanted_state = self::calendar_text($this->input->post('state'));
+		$moved = FALSE;
+		$drop_reminders = FALSE;
+
+		// Only the two states that carry a date of their own may be asked for
+		// here. The rest are reached by saying what happened to the work, which
+		// is the ticket's own form and not a calendar's business: a done ticket
+		// needs the day it was done on, a waiting one the day it closes itself.
+		if ($wanted_state !== '')
+		{
+			$allowed = array(Ticket_Model::STATE_PLANNED, Ticket_Model::STATE_AGREED);
+
+			if (!ctype_digit($wanted_state) OR !in_array((int) $wanted_state, $allowed))
+			{
+				self::calendar_answer(array
+				(
+					'success' => FALSE,
+					'error' => __('Error - invalid ticket state')
+				), 422);
+			}
+
+			$wanted_state = (int) $wanted_state;
+
+			// Each state is told by its own date, the way the original interface
+			// tells them apart, so one without the other would leave a ticket
+			// saying it is arranged with nothing saying when.
+			if (($wanted_state == Ticket_Model::STATE_AGREED AND trim($agreed) === '')
+					OR ($wanted_state == Ticket_Model::STATE_PLANNED
+						AND (trim($planned_from) === '' OR trim($planned_to) === '')))
+			{
+				self::calendar_answer(array
+				(
+					'success' => FALSE,
+					'error' => __('Error - invalid ticket date')
+				), 422);
+			}
+		}
+
+		if (trim($agreed) !== '')
+		{
+			$at = strtotime($agreed);
+
+			if (!$at)
+			{
+				self::calendar_answer(array('success' => FALSE, 'error' => __('Error - invalid ticket date')), 422);
+			}
+
+			$ticket->agreed_date = date('Y-m-d H:i:s', $at);
+			$moved = TRUE;
+		}
+
+		if (trim($planned_from) !== '' || trim($planned_to) !== '')
+		{
+			$start = strtotime($planned_from);
+			$end = strtotime($planned_to);
+
+			if (!$start || !$end || $end < $start)
+			{
+				self::calendar_answer(array('success' => FALSE, 'error' => __('Error - invalid ticket date')), 422);
+			}
+
+			$ticket->planned_date_start = date('Y-m-d', $start);
+			$ticket->planned_date_end = date('Y-m-d', $end);
+			$moved = TRUE;
+		}
+
+		if (!$moved)
+		{
+			self::calendar_answer(array('success' => FALSE, 'error' => __('Error - invalid ticket date')), 422);
+		}
+
+		// Which dates a ticket carries is decided by its state, and json/change_ticket_state
+		// decides it the same way: an arranged ticket has an appointment and no
+		// done date, a planned one has a window and no appointment. Left as they
+		// were, the two would disagree - a ticket planned for next week while
+		// still saying it is arranged for yesterday.
+		if ($wanted_state === Ticket_Model::STATE_AGREED)
+		{
+			$ticket->done_date = NULL;
+			$ticket->state = Ticket_Model::STATE_AGREED;
+		}
+		else if ($wanted_state === Ticket_Model::STATE_PLANNED)
+		{
+			$ticket->agreed_date = NULL;
+			$ticket->done_date = NULL;
+			$ticket->state = Ticket_Model::STATE_PLANNED;
+
+			// A reminder is set against an appointment, and this has just taken
+			// the appointment away. Left standing it would wake up against
+			// whatever date the ticket is given next, which is every other
+			// path's reason for clearing them here too.
+			$drop_reminders = TRUE;
+		}
+
+		// Collected before the save, which is the only moment the old values are
+		// still there to be collected.
+		$changes = $ticket->get_ticket_changes();
+
+		// The reminders, the ticket and the line in its history are one change,
+		// as they are on every legacy path that makes it. Taken apart, a save
+		// that fails answers that nothing happened while the reminders are
+		// already gone.
+		try
+		{
+			$ticket->transaction_start();
+
+			if ($drop_reminders)
+			{
+				$reminders = new Tickets_reminder_Model();
+				$reminders->remove_all_reminders($ticket->id);
+			}
+
+			$ticket->save_throwable();
+
+			if (count($changes))
+			{
+				$change = new Tickets_change_Model();
+				$change->ticket_id = $ticket->id;
+				$change->user_id = $this->session->get('user_id');
+				$change->save_throwable();
+
+				foreach ($changes as $attribute => $values)
+				{
+					$detail = new Tickets_changes_detail_Model();
+					$detail->tickets_change_id = $change->id;
+					$detail->attribute = $attribute;
+					$detail->old_value = $values['old'];
+					$detail->new_value = $values['new'];
+					$detail->save_throwable();
+				}
+			}
+
+			$ticket->transaction_commit();
+		}
+		catch (Exception $e)
+		{
+			$ticket->transaction_rollback();
+
+			Log::add_exception($e);
+
+			self::calendar_answer(array
+			(
+				'success' => FALSE,
+				'error' => __('Error - cannot update ticket time')
+			), 500);
+		}
+
+		self::calendar_answer(array
+		(
+			'success' => TRUE,
+			'id' => (int) $ticket->id,
+			'agreed_date' => $ticket->agreed_date,
+			'planned_date_start' => $ticket->planned_date_start,
+			'planned_date_end' => $ticket->planned_date_end,
+			'state_id' => (int) $ticket->state,
+			'state' => Ticket_Model::get_ticket_state($ticket->state)
+		));
 	}
 	
 	
@@ -4040,14 +4698,14 @@ class Ticket_system_Controller extends Controller
 		// Member's own contacts (phone/email) aren't columns on the member
 		// itself - resolve them the same way users_Controller::show() does.
 		$us_cont_model = new Users_contacts_Model();
-		$member_phones = $ticket->member->id
-			? $us_cont_model->get_contacts_by_member_and_type(
-				$ticket->member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE)
-			: array();
-		$member_emails = $ticket->member->id
-			? $us_cont_model->get_contacts_by_member_and_type(
-				$ticket->member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE)
-			: array();
+		$main_phone = $ticket->member->id
+			? $us_cont_model->get_main_contact_of_member(
+				$ticket->member->id, Contact_Model::TYPE_PHONE)
+			: NULL;
+		$main_email = $ticket->member->id
+			? $us_cont_model->get_main_contact_of_member(
+				$ticket->member->id, Contact_Model::TYPE_EMAIL)
+			: NULL;
 
 		$view = new View('main');
 		$view->title = __('Show ticket');
@@ -4059,8 +4717,8 @@ class Ticket_system_Controller extends Controller
 		$view->content->author = $ticket->user;
 		$view->content->member = $ticket->member;
 		$view->content->type = $ticket->get_ticket_type($ticket->type);
-		$view->content->main_phone = count($member_phones) ? $member_phones[0]->value : null;
-		$view->content->main_email = count($member_emails) ? $member_emails[0]->value : null;
+		$view->content->main_phone = $main_phone;
+		$view->content->main_email = $main_email;
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;
 		$view->content->comments = $comments_grid;

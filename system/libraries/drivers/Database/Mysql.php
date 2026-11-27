@@ -321,6 +321,14 @@ class Database_Mysql_Driver extends Database_Driver {
 				// Set NULL status
 				$result[$row->Field]['null'] = TRUE;
 			}
+
+			if ($row->Null === 'YES' || $row->Default !== NULL ||
+				strpos($row->Extra, 'auto_increment') !== FALSE)
+			{
+				// Column may be omitted in INSERT (strict SQL mode rejects
+				// NOT NULL columns without default value)
+				$result[$row->Field]['has_default'] = TRUE;
+			}
 		}
 
 		if (!isset($result))

@@ -1,9 +1,9 @@
-<h2><?php echo $headline ?></h2>
+<h2><?php echo $headline . ' ' . $headline_hint ?></h2>
 <br />
 
 <?php if ($show_concepts): ?>
 <h3><?php echo __('Your concepts of work reports') ?></h3>
-<?php echo $grid_concepts ?>
+<?php echo $tables['concepts'] ?>
 <br />
 <?php echo __('Sum') ?>:
 <?php echo $stats_concepts['hours'] ?> <?php echo __('Hours') ?>,
@@ -13,7 +13,7 @@
 <?php endif; ?>
 
 <h3><?php echo __('Pending work reports') ?></h3>
-<?php echo $grid_pending ?>
+<?php echo $tables['pending'] ?>
 <br />
 <?php echo __('Sum') ?>:
 <?php echo $stats_pending['hours'] ?> <?php echo __('Hours') ?>,
@@ -22,7 +22,7 @@
 <br /><br /><br />
 
 <h3><?php echo __('Approved work reports') ?></h3>
-<?php echo $grid_approved ?>
+<?php echo $tables['approved'] ?>
 <br />
 <?php echo __('Sum') ?>:
 <?php echo $stats_approved['hours'] ?> <?php echo __('Hours') ?>,
@@ -31,7 +31,7 @@
 <br /><br /><br />
 
 <h3><?php echo __('Rejected work reports') ?></h3>
-<?php echo $grid_rejected ?>
+<?php echo $tables['rejected'] ?>
 <br />
 <?php echo __('Sum') ?>:
 <?php echo $stats_rejected['hours'] ?> <?php echo __('Hours') ?>,

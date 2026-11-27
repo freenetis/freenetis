@@ -1,6 +1,5 @@
 <h2><?php echo $headline ?></h2>
-<?php echo html::anchor('sequences/edit/' . $sequence->id, __('Edit')) ?> | 
-<?php echo html::anchor('sequences/delete/' . $sequence->id, __('Delete'), array('class' => 'delete_link')) ?>
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 
 <table class="extended" cellspacing="0" style="float:left; width:360px;">

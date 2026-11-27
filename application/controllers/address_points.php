@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\Address;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -149,8 +153,6 @@ class Address_points_Controller extends Controller
 			'variables'					=> $member_id.'/',
 			'url_array_ofset'			=> 1,
 		));
-
-		$grid->add_new_button('address_points/add', __('Add address point'));
 		
 		$grid->add_new_button(
 				'address_points/autocomplete_gps',
@@ -223,14 +225,19 @@ class Address_points_Controller extends Controller
 		$form = new Forge(url::base(TRUE).url::current(TRUE));
 		
 		$form->dropdown('member_id')
-				->options($members)
-				->selected($member_id);
+				->options(whisper::from_list($members, $member_id))
+				->search_options(
+						'json/address_point_member_options', 2,
+						__('Search member by name or id')
+				)
+				->selected($member_id)
+				->submit_on_change();
 		
 		$form->submit('submit');
 		
 		if ($form->validate() && !isset($_POST['record_per_page']))
 		{
-			url::redirect('address_points/show_all/'.$form->member_id->value);
+			$this->redirect_json_aware('address_points/show_all/'.$form->member_id->value);
 		}
 		
 		// view
@@ -238,7 +245,7 @@ class Address_points_Controller extends Controller
 		$view->breadcrumbs = __('Address points');
 		$view->title = __('List of all address points');
 		$view->content = new View('show_all');
-		$view->content->submenu = implode(' | ',$links);
+		$view->content->submenu = $links;
 		$view->content->headline = __('List of all address points');
 		$view->content->form = $form;
 		$view->content->table = $grid;
@@ -331,74 +338,6 @@ class Address_points_Controller extends Controller
 	
 		// Get photos
 		$photos = $ap->get_photos_by_address_point($ap->id);
-		
-		$contact_model = new Contact_Model();
-
-		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
-
-		$contacts_grid = new Grid('contacts', null, array
-		(
-			'separator'		   		=> '<br />',
-			'use_paginator'	   		=> false,
-			'use_selector'	   		=> false,
-			'total_items'			=> count($contacts)
-		));
-
-		$contacts_grid->field('id');
-
-		$contacts_grid->field('type_name');
-
-		$contacts_grid->field('value');
-
-		$contacts_grid->field('comment');
-
-		$actions = $contacts_grid->grouped_action_field();
-
-		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
-		{
-			$actions->add_action('id')
-					->icon_action('comment_add')
-					->label('Edit comment')
-					->class('popup_link')
-					->url('address_points_contacts/edit_comment/'. $address_point_id);
-		}
-
-		if ($this->acl_check_edit('Email_queues_Controller', 'email_queue'))
-		{
-			$actions->add_conditional_action('id')
-					->condition('is_contact_email')
-					->icon_action('write_email')
-					->class('popup_link')
-					->url('email/send');
-		}
-
-		if ($this->acl_check_edit('Sms_Controller', 'sms'))
-		{
-			$actions->add_conditional_action('value')
-					->condition('is_contact_phone')
-					->icon_action('send_sms')
-					->class('popup_link')
-					->url('sms/send');
-		}
-
-		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
-		{
-			$actions->add_action('id')
-					->icon_action('edit')
-					->class('popup_link')
-					->url('address_points_contacts/edit/'. $address_point_id);
-		}
-
-
-		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
-		{
-			$actions->add_action('id')
-					->icon_action('delete')
-					->class('delete_link')
-					->url('address_points_contacts/delete/' . $address_point_id);
-		}
-
-		$contacts_grid->datasource($contacts);
 
 		// Tickets
 		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
@@ -426,8 +365,7 @@ class Address_points_Controller extends Controller
 						__('Show all tickets'),
 						array
 						(
-							'title' => __('Show all tickets'),
-							'class' => 'popup_link'
+							'title' => __('Show all tickets')
 						)
 				);
 
@@ -446,30 +384,31 @@ class Address_points_Controller extends Controller
 
 			$tickets_grid->order_field('id')
 					->label('ID');
+					
+			$tickets_grid->order_callback_field('state')
+					->label('Status')
+					->callback('callback::ticket_state_field')
+					->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
 
+			$tickets_grid->order_callback_field('type')
+					->label('Type')
+					->callback('callback::ticket_type_field');
+	
+			$tickets_grid->order_callback_field('comment')
+					->label('Subject/comment')
+					->callback('callback::ticket_comment_title');
+					
+			$tickets_grid->order_callback_field('member_id')
+					->label('Member')
+					->callback('callback::member_field');
+					
+			$tickets_grid->order_callback_field('user_id')
+					->label('Added by')
+					->callback('callback::user_field');
+					
 			$tickets_grid->order_callback_field('create_date')
 				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
-			
-			$tickets_grid->order_callback_field('state')
-				->label('Status')
-				->callback('callback::ticket_state_field');
-
-			$tickets_grid->order_callback_field('member_id')
-				->label('Member')
-				->callback('callback::member_field');
-
-			$tickets_grid->order_callback_field('user_id')
-				->label('Added by')
-				->callback('callback::user_field');
+				->callback('callback::datetime', 'user_friendly');
 			
 			// action fields
 			$actions = $tickets_grid->grouped_action_field();
@@ -611,20 +550,72 @@ class Address_points_Controller extends Controller
 		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
 		
 		// Get photos
-		$photos = $ap->get_photos_by_address_point($ap->id);
+		$photos_array = self::visible_photos_of($ap);
 
-		// check access rights
-		$photos_array = array();
-		if (!$this->acl_check_view('Files_Controller', 'files'))
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
 		{
-			foreach ($photos as $photo)
-			{
-				if (Files_Controller::file_acl_check_view($photo->id))
-				{
-					$photos_array[] = $photo;
-				}
-			}
+			$actions->add_action('id')
+					->icon_action('edit')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('address_points_contacts/edit_comment/'. $address_point_id);
 		}
+
+		if ($this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if ($this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('address_points_contacts/edit/'. $address_point_id);
+		}
+
+
+		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('address_points_contacts/delete/' . $address_point_id);
+		}
+
+		$contacts_grid->datasource($contacts);
+
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
 				->link('address_points/show_all', 'Address points',
@@ -653,7 +644,410 @@ class Address_points_Controller extends Controller
         $view->content->lang = Config::get('lang');
 		$view->content->contacts = $contacts;
 		$view->content->contacts_grid = $contacts_grid;
+
+		// What the new frontend draws this page from (PAGE-11). The view
+		// above reads none of it, so the legacy page is left as it was: it
+		// prints its own heading, its own links and each grid by name.
+		$ap_links = array();
+
+		if ($this->acl_check_edit(get_class($this), 'address_point'))
+		{
+			$ap_links[] = $gps == ''
+					? html::anchor(
+							'address_points/edit/' . $ap->id, __('Fill in GPS')
+					)
+					: html::anchor(
+							'address_points/edit/' . $ap->id, __('Edit'),
+							array('title' => __('Edit'), 'class' => 'popup_link')
+					);
+		}
+
+		if ($this->acl_check_delete(get_class($this), 'address_point'))
+		{
+			$ap_links[] = html::anchor(
+					'address_points/delete/' . $ap->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$may_change_photos = File_categories_Controller::file_cat_acl_check_edit(
+				File_category_Model::T_DEVICE_PHOTOS
+		);
+
+		$gallery = array();
+
+		foreach ($photos_array as $photo)
+		{
+			$photo = (object) $photo;
+			$caption = trim((string) $photo->comment);
+			$photo_links = array();
+
+			if ($may_change_photos || Files_Controller::file_acl_check_edit($photo->id))
+			{
+				$photo_links[] = html::anchor(
+						'address_points/edit_photo/' . $photo->id . '/' .
+						$photo->thumbnail_id . '/' . $ap->id,
+						__('Edit'), array('class' => 'popup_link')
+				);
+
+				$photo_links[] = html::anchor(
+						'address_points/delete_photo/' . $photo->id . '/' .
+						$photo->thumbnail_id,
+						__('Delete'), array('class' => 'delete_link')
+				);
+			}
+
+			$gallery[] = array
+			(
+				'id'			=> $photo->id,
+				'thumbnail_id'	=> $photo->thumbnail_id,
+				'caption'		=> $caption === '' ? $photo->name : $caption,
+				'links'			=> $photo_links
+			);
+		}
+
+		$ap_data = self::get_address_point_data($ap);
+
+		$view->content->headline = trim(__('Address point detail') . ' ' . $ap->name);
+		$view->content->links = $ap_links;
+
+		$ap_street = trim(
+				(empty($ap->street->id) ? '' : $ap->street->street) . ' ' .
+				$ap->street_number
+		);
+
+		$view->content->detail = array
+		(
+			'subtitle' => implode(', ', array_filter(array(
+				$ap_street,
+				$ap->town->town . ($ap->town->quarter ? ' - ' . $ap->town->quarter : ''),
+				$ap->town->zip_code
+			))),
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $ap->id),
+						array(
+							'label' => __('Country'),
+							'value' => $ap->country->country_name
+						),
+						array(
+							'label' => __('Town'),
+							'value' => html::anchor(
+									'towns/show/' . $ap->town->id, $ap->town->town
+							)
+						),
+						array(
+							'label'		=> __('Quarter'),
+							'value'		=> html::anchor(
+									'towns/show/' . $ap->town->id, $ap->town->quarter
+							),
+							'condition'	=> $ap->town->quarter != ''
+						),
+						array(
+							'label' => __('ZIP code'),
+							'value' => html::anchor(
+									'towns/show/' . $ap->town->id, $ap->town->zip_code
+							)
+						),
+						array(
+							'label'		=> __('Street'),
+							'value'		=> empty($ap->street->id) ? '' : html::anchor(
+									'streets/show/' . $ap->street->id,
+									$ap->street->street
+							),
+							'condition'	=> !empty($ap->street->id)
+						),
+						array(
+							'label'		=> __('Street number'),
+							'value'		=> $ap->street_number,
+							'condition'	=> !empty($ap->street_number)
+						),
+						array(
+							// gps::degrees() writes the degree and minute
+							// marks as html entities.
+							'label'		=> __('GPS'),
+							'value'		=> $gps,
+							'html'		=> TRUE,
+							'condition'	=> !empty($gps)
+						)
+					)
+				),
+				array
+				(
+					'title'	=> __('Map'),
+					'map'	=> array
+					(
+						'gpsx'		=> !empty($gps) ? $gps_result->gpsx : NULL,
+						'gpsy'		=> !empty($gps) ? $gps_result->gpsy : NULL,
+						'address'	=> trim(
+								(isset($ap_data['address']) ? $ap_data['address'] : '') . ' ' .
+								(isset($ap_data['town']) ? $ap_data['town'] : '') . ' ' .
+								(isset($ap_data['country']) ? $ap_data['country'] : '')
+						)
+					)
+				),
+				// The legacy view prints the gallery under its grids, so this
+				// one is drawn there too.
+				array
+				(
+					'title'			=> __('Device photos on this address'),
+					'below_tables'	=> TRUE,
+					'links'			=> $may_change_photos ? array(html::anchor(
+							'address_points/add_photo/' . $ap->id, __('Add photo'),
+							array('title' => __('Add photo'), 'class' => 'popup_link')
+					)) : array(),
+					'gallery'		=> array('photos' => $gallery)
+				)
+			)
+		);
+
+		$tables = array('members' => $members_grid);
+		$table_labels = array('members' => __('Members on this address'));
+
+		if ($show_keys_grid)
+		{
+			$tables['keys'] = $keys_grid;
+			$table_labels['keys'] = __('Keys for this address point');
+		}
+
+		$tables['contacts'] = $contacts_grid;
+		$table_labels['contacts'] = __('Contacts');
+		$tables['devices'] = $devices_grid;
+		$table_labels['devices'] = __('Devices on this address');
+
+		if ($show_tickets_grid)
+		{
+			$tables['tickets'] = $tickets_grid;
+			$table_labels['tickets'] = __('Recent tickets on that address point');
+		}
+
+		$view->content->tables = $tables;
+		$view->content->labels = $table_labels;
+		// The legacy view prints "Add contact" above the contacts table; the
+		// grid itself carries no such button, and giving it one would add it
+		// to the legacy page as well, next to the anchor already there.
+		$view->content->table_links = $this->acl_check_new(
+				'Address_points_Controller', 'contact'
+		) ? array('contacts' => array(html::anchor(
+				'address_points_contacts/add/' . $ap->id, __('Add contact'),
+				array('title' => __('Add contact'), 'class' => 'popup_link')
+		))) : array();
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Returns compact address point data (address, town, country, GPS
+	 * coordinates and map query) for the given address point id, without
+	 * the member/device/ticket listings that show() also loads.
+	 *
+	 * Used by frontend components that only need to render an address
+	 * summary and a map (e.g. a universal address point card).
+	 *
+	 * @param integer $address_point_id
+	 */
+	/**
+	 * The photos of an address point this user may see.
+	 *
+	 * The check used to read `if (!acl_check_view(...))`, which let the
+	 * photos through only for a user who may *not* see files - so anyone with
+	 * the blanket permission saw none at all, on a page whose whole lower
+	 * half is the gallery. Blanket permission now means all of them, and
+	 * without it the ones this user is allowed one by one (JS-09).
+	 *
+	 * @param Address_point_Model $ap
+	 * @return array
+	 */
+	private static function visible_photos_of($ap)
+	{
+		$photos = $ap->get_photos_by_address_point($ap->id);
+
+		if (Controller::instance()->acl_check_view('Files_Controller', 'files'))
+		{
+			return $photos->result_array(TRUE);
+		}
+
+		$visible = array();
+
+		foreach ($photos as $photo)
+		{
+			if (Files_Controller::file_acl_check_view($photo->id))
+			{
+				$visible[] = $photo;
+			}
+		}
+
+		return $visible;
+	}
+
+	public function show_summary($address_point_id = NULL)
+	{
+		// bad parameter
+		if (!$address_point_id)
+			Controller::warning(PARAMETER);
+
+		$ap = new Address_point_Model($address_point_id);
+
+		// address point doesn't exist
+		if (!$ap->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_view(get_class($this), 'address_point'))
+			Controller::error(ACCESS);
+
+		$data = self::get_address_point_data($ap);
+
+		$view = new View('main');
+		$view->content = new View('address_points/show_summary');
+		$view->content->address_point_id = $ap->id;
+		$view->content->name = isset($data['name']) ? $data['name'] : '';
+		$view->content->address = isset($data['address']) ? $data['address'] : '';
+		$view->content->town = isset($data['town']) ? $data['town'] : '';
+		$view->content->town_name = isset($data['town_name']) ? $data['town_name'] : '';
+		$view->content->zip_code = isset($data['zip_code']) ? $data['zip_code'] : '';
+		$view->content->country = isset($data['country']) ? $data['country'] : '';
+		$view->content->gps = isset($data['gps']) ? $data['gps'] : '';
+		$view->content->gpsx = isset($data['gpsx']) ? $data['gpsx'] : '';
+		$view->content->gpsy = isset($data['gpsy']) ? $data['gpsy'] : '';
+		$view->content->map_query = isset($data['map_query']) ? $data['map_query'] : '';
+		// The gallery the legacy page shows below the details; the new
+		// frontend reads this page for its own (JS-09).
+		$view->content->photos = array_map(function ($photo)
+		{
+			$photo = (object) $photo;
+			$caption = trim((string) $photo->comment);
+
+			return array
+			(
+				'id'			=> $photo->id,
+				'thumbnail_id'	=> $photo->thumbnail_id,
+				'caption'		=> $caption === '' ? $photo->name : $caption
+			);
+		}, self::visible_photos_of($ap));
+
+		$map_query = $view->content->map_query;
+		$full_address = trim(
+				$view->content->address . ' ' . $view->content->town . ' ' .
+				$view->content->country
+		);
+
+		$view->content->headline = $full_address;
+		$view->title = $view->content->headline;
+		$links = array();
+
+		if ($map_query)
+		{
+			$links[] = html::anchor(
+					'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
+			);
+		}
+
+		// The edit action, for the new frontend's quick preview (PAGE-11).
+		if ($this->acl_check_edit(get_class($this), 'address_point'))
+		{
+			$links[] = html::anchor(
+					'address_points/edit/' . $ap->id, __('Edit'),
+					array('title' => __('Edit'), 'class' => 'popup_link')
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Address'),
+					'rows'	=> array
+					(
+						array('label' => __('Address'), 'value' => $full_address),
+					)
+				)
+			)
+		);
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Merge all duplicity address points
+	 *
+	 * @author Jakub Juracka
+	 */
+	public function merge_duplicities()
+	{
+		// access control
+		if (!$this->acl_check_edit('Address_points_Controller', 'address_point'))
+			Controller::error(ACCESS);
+
+		$ap_model = new Address_point_Model();
+
+		$duplicities = $ap_model->get_duplicities();
+
+		$total_groups = 0;
+		$total_aps = 0;
+
+		if(!count($duplicities))
+		{
+			status::success('No duplicities found.');
+			$this->redirect('show_all');
+		}
+
+		try
+		{
+			$ap_model->transaction_start();
+
+			foreach($duplicities as $ids)
+			{
+				$ids = explode(',',$ids->ids);
+
+				if(!count($ids))
+				{
+					continue;
+				}
+
+				$final_id = array_shift($ids);
+				$final_ap = new Address_point_Model($final_id);
+				
+				if(!$final_ap->id)
+				{
+					continue;
+				}
+				
+				$names = [$final_ap->name];
+				// Proccess all APs
+				foreach($ids as $id)
+				{
+					$names[] = ORM::factory('address_point', $id)->name;
+					$ap_model->join_address_points($final_id, $id);
+					$total_aps++;
+				}
+
+				// At least one name should be persist
+				$names = array_unique($names);
+				$final_ap->name = count($names) && strlen($names[0]) ? $names[0] : NULL;
+				$final_ap->save_throwable();
+
+				$total_aps++;
+				$total_groups++;
+			}
+
+			status::success('Total %s address points merged to %s groups.', true, [$total_aps, $total_groups]);
+
+			$ap_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			$ap_model->transaction_rollback();
+			status::error('Cannot merge duplicities.', $e);
+		}
+
+		$this->redirect('show_all');
 	}
 	
 	/**
@@ -681,6 +1075,7 @@ class Address_points_Controller extends Controller
 
 		if (File_Model::check_path($address_point_id, 'address_points_photos'))
 		{
+
 			$directory = 'address_points_photos/' . $address_point_id . '/';
 		}
 		else
@@ -698,15 +1093,15 @@ class Address_points_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[0,200]');
 
-		$form->input('comment')
+		$group_basic->input('comment')
 				->rules('length[0,200]');
 
-		$form->upload('file')
+		$group_basic->upload('file')
 				->rules('required')
 				->directory(Config::get('files_basepath') . $directory)
 				->rules('allow[png,jpg,bmp,gif]');
@@ -839,7 +1234,7 @@ class Address_points_Controller extends Controller
 				$ap->transaction_rollback();
 				status::error($e->getMessage());
 			}
-			url::redirect('address_points/show/' . $ap->id);
+			$this->redirect_json_aware('address_points/show/' . $ap->id);
 
 		}
 
@@ -860,9 +1255,14 @@ class Address_points_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form;
+		// The new frontend draws this one itself: it takes several photos at
+		// once and sends them here one after another, each under its own name,
+		// which is all this action accepts at a time. The legacy view reads
+		// none of this and prints the form as before.
+		$view->content->form_renderer = 'address_point_photos';
 		$view->render(TRUE);
 	}
-
+	
 	/**
 	 * Function for edit comment and name of photo
 	 * 
@@ -899,20 +1299,20 @@ class Address_points_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
-		$file_name = substr($file->name, 0, -4);
-		$file_suffix = substr($file->name, -4);
+		$file_name = pathinfo($file->name, PATHINFO_FILENAME);
+		$file_suffix = '.' . pathinfo($file->name, PATHINFO_EXTENSION);
 
 		$form = new Forge();
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[0,200]')
 				->value($file_name);
 
-		$form->input('comment')
+		$group_basic->input('comment')
 				->rules('length[0,200]')
 				->value($file->comment);
 
@@ -938,7 +1338,8 @@ class Address_points_Controller extends Controller
 				$file_append = '';
 				do
 				{
-					$exists = $file->file_path_exists($temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix);
+					$new_path = $temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix;
+					$exists = $new_path != $file->path && $file->file_path_exists($new_path);
 					if($exists)
 					{
 						$file_append = '('. $iterator . ')';
@@ -954,9 +1355,6 @@ class Address_points_Controller extends Controller
 				$file->comment = $form_data['comment'];
 				$file->path = $temp_path . '/' . $file_name . $file_suffix;
 
-				echo Config::get('files_basepath') . $old_path . '<br>';
-				echo Config::get('files_basepath') . $file->path;
-				
 				if (!(file_exists(Config::get('files_basepath') . $old_path) && rename(Config::get('files_basepath') . $old_path, Config::get('files_basepath') . $file->path)))
 				{
 					throw new Exception('Error with saving file.');
@@ -979,11 +1377,11 @@ class Address_points_Controller extends Controller
 			}
 			catch (Exception $ex)
 			{
+				$file->transaction_rollback();
 				status::error('Error ocurred during editing photo detail.');
-				$this->redirect('address_points/show' . $ap->id);
 			}
 
-			url::redirect('address_points/show/' . $ap->id);
+			$this->redirect_json_aware('address_points/show/' . $ap->id);
 		}
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -1082,9 +1480,9 @@ class Address_points_Controller extends Controller
 		// creates new form
 		$form = new Forge('address_points/add/');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		Address_points_Controller::create_address_point_form($form);
+		Address_points_Controller::create_address_point_form($group_basic);
 
 		$form->submit('Add');
 
@@ -1156,10 +1554,10 @@ class Address_points_Controller extends Controller
 		// creates new form
 		$form = new Forge('address_points/edit/'.$address_point_id);
 		
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		Address_points_Controller::create_address_point_form($form, $address_point);
-		
+		Address_points_Controller::create_address_point_form($group_basic, $address_point);
+
 		$form->submit('Edit');
 
 		// validation
@@ -1242,22 +1640,27 @@ class Address_points_Controller extends Controller
 		}
 
 		// redirect
-		url::redirect('address_points/show_all');
+		$this->redirect_plain_for_legacy('address_points/show_all');
 	}
 
 	/**
 	 * Sends a request to Nominatim and returns response
-	 * 
+	 * - Geocoding is a best-effort convenience feature, so any failure to
+	 *   reach Nominatim (offline, blocked, rate-limited, timed out, ...) must
+	 *   not break the caller - an empty result is returned instead.
+	 *
 	 * @author Michal Kliment
 	 * @param string $data
-	 * @return stdClass
+	 * @return array
 	 */
 	private static function send_nomanatim_request($data)
 	{
 		$opts = array(
 			"http" => array(
 				"method" => "GET",
-				"header" => "Referer: " . url_lang::current() . "\r\n"
+				"header" => "Referer: " . url_lang::current() . "\r\n" .
+							"User-Agent: FreenetIS / ". FREENETIS_VERSION,
+				"timeout" => 5
 			)
 		);
 
@@ -1266,9 +1669,18 @@ class Address_points_Controller extends Controller
 		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($data ?? "")
 				."&format=json";
 
-		$json = file_get_contents($URL, FALSE, $context);
-		
-		return json_decode($json);
+		// Suppressed on purpose - a failed/unreachable request must not throw
+		// (this framework's error handler turns PHP warnings into exceptions).
+		$json = @file_get_contents($URL, FALSE, $context);
+
+		if ($json === FALSE)
+		{
+			return array();
+		}
+
+		$data = json_decode($json);
+
+		return is_array($data) ? $data : array();
 	}
 	
 	
@@ -1319,7 +1731,7 @@ class Address_points_Controller extends Controller
 		{
 			$parts = explode(', ', $item->display_name);
 
-			if ($parts[1] == $town)
+			if ($parts[1] == $town && in_array($item->addresstype, array('village', 'suburb')))
 				return $street;
 		}
 
@@ -1341,7 +1753,7 @@ class Address_points_Controller extends Controller
 		$form->dropdown('method')
 				->options(array
 				(
-					self::METHOD_OSM_NOMINATIM => __('OSM Nominatim')
+					self::METHOD_OSM_NOMINATIM => __('OSM Nominatim'),
 				));
 		
 		$form->submit('Update');
@@ -1401,7 +1813,7 @@ class Address_points_Controller extends Controller
 					}
 					
 					status::success(__('It has been autocompleted %s GPS coords.', $updated), FALSE);
-					url::redirect('address_points/show_all');
+					$this->redirect_json_aware('address_points/show_all');
 					
 					break;
 			}
@@ -1443,7 +1855,12 @@ class Address_points_Controller extends Controller
 		$named_address_points = array
 		(
 			NULL => '--- ' . __('Select named address point') . ' ---'
-		) + ORM::factory('address_point')->where('name IS NOT NULL')->where('NAME NOT LIKE ""')->select_list('id', 'name');
+		) + whisper::options(
+				ORM::factory('address_point')
+						->where('name IS NOT NULL')->where('NAME NOT LIKE ""'),
+				'id', 'name',
+				$address_point && $address_point->id ? $address_point->id : NULL
+		);
 		
 		// streets
 		// loads all streets if GET parametr with name 'street_id' exists.
@@ -1505,13 +1922,17 @@ class Address_points_Controller extends Controller
 					->label('Named address point')
 					->style('width:300px')
 					->options($named_address_points)
+					->search_options(
+							'json/address_point_options', 2,
+							__('Search address point by name, street or town')
+					)
 					->selected($address_point && $address_point->id ? $address_point->id : NULL);
 
 		if (Controller::instance()->member_id !== 0 && Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point'))
 		{
 			$form->checkbox($prefix.'allow_invalid')
 				->label('Allow invalid address point')
-				->checked($address_point && $address_point->id && !preg_match(self::STREET_NUMBER_MATCH_REGEX, $address_point->street_number));
+				->checked($address_point && $address_point->id && !preg_match(self::STREET_NUMBER_MATCH_REGEX, $address_point->street_number ?? ""));
 		}
 
 		$form->input($prefix.'address_point_name')
@@ -1675,7 +2096,8 @@ class Address_points_Controller extends Controller
 		// finds address of member
 		if (!$address_point->id)
 			return $data;
-		
+
+		$data['name'] = $address_point->name;
 		$data['address'] = '';
 		
 		if ($address_point->street_id &&
@@ -1693,13 +2115,22 @@ class Address_points_Controller extends Controller
 			$address_point->town->id)
 		{
 			$data['town'] = $address_point->town->town;
-			
+
 			if ($address_point->town->quarter)
 			{
 				$data['town'] .= '-'.$address_point->town->quarter;
 			}
-			
+
 			$data['town'] .= ', '.$address_point->town->zip_code;
+
+			$data['town_name'] = $address_point->town->town;
+
+			if ($address_point->town->quarter)
+			{
+				$data['town_name'] .= '-'.$address_point->town->quarter;
+			}
+
+			$data['zip_code'] = $address_point->town->zip_code;
 		}
 
 		if ($address_point->country_id &&

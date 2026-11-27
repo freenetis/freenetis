@@ -139,7 +139,7 @@ class Vlans_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Vlans list');
-		$view->breadcrumbs = __('Vlans');
+		$view->breadcrumbs = breadcrumbs::add()->text(__('Vlans'));
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('Vlans list');
@@ -223,11 +223,22 @@ class Vlans_Controller extends Controller
 				->disable_translation()
 				->text($vlan->name);
 
+		$links = [];
+
+		if ($this->acl_check_edit('Vlans_Controller', 'vlan'))
+			$links[] = html::anchor('vlans/edit/' . $vlan->id, __('Edit'));
+		if ($this->acl_check_delete('Vlans_Controller', 'vlan'))
+			$links[] = html::anchor(
+					'vlans/delete/' . $vlan->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+
 		$view = new View('main');
 		$view->title = __('Vlan detail') . ' - ' . $vlan->name;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('vlans/show');
 		$view->content->vlan = $vlan;
+		$view->content->links = $links;
 		$view->content->grid = $grid;
 		$view->content->headline = __('Vlan detail') . ' - ' . $vlan->name;
 		$view->render(TRUE);
@@ -245,17 +256,17 @@ class Vlans_Controller extends Controller
 
 		$form = new Forge();
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,250]');
-		
-		$form->input('tag_802_1q')
+
+		$group_basic->input('tag_802_1q')
 				->rules('required|valid_digit')
 				->class('increase_decrease_buttons')
 				->callback(array($this, 'valid_tag_802_1q'));
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,254]')
 				->cols('20')
 				->rows('5');
@@ -330,7 +341,7 @@ class Vlans_Controller extends Controller
 
 		if (!$vlan->id)
 		{
-			Controller::warning(RECORD);
+			Controller::error(RECORD);
 		}
 
 		if (!$this->acl_check_edit('Vlans_Controller', 'vlan'))
@@ -342,19 +353,19 @@ class Vlans_Controller extends Controller
 
 		$form = new Forge();
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,250]')
 				->value($vlan->name);
-		
-		$form->input('tag_802_1q')
+
+		$group_basic->input('tag_802_1q')
 				->rules('valid_digit')
 				->value($vlan->tag_802_1q)
 				->class('increase_decrease_buttons')
 				->callback(array($this, 'valid_tag_802_1q'));
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,254]')
 				->value($vlan->comment)
 				->cols('20')
@@ -443,9 +454,9 @@ class Vlans_Controller extends Controller
 		else
 			status::error ('Vlan hasn\'t been deleted');
 			
-		url::redirect('vlans/show_all');
+		$this->redirect_plain_for_legacy('vlans/show_all');
 	}
-	
+
 	/**
 	 * Function removes vlan from port
 	 * 

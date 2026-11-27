@@ -17,7 +17,7 @@
  */
 class Form_Datetime extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'name'  => '',
 		'class' => 'datetime',
@@ -40,7 +40,7 @@ class Form_Datetime extends Form_Input {
 	public function __construct($name)
 	{
 		// Set name
-		$this->data['name'] = rtrim($name, "[]") . "[]";
+		$this->data['name'] = text::rtrim($name, "[]") . "[]";
 
 		// Default to the current time
 		$this->data['value'] = time();
@@ -61,6 +61,26 @@ class Form_Datetime extends Form_Input {
 		}
 
 		return parent::__call($method, $args);
+	}
+
+	/**
+	 * Gives the new frontend the bounds the legacy datepicker keeps to.
+	 *
+	 * @return mixed
+	 */
+	public function jsonSerialize(): mixed
+	{
+		$json = parent::jsonSerialize();
+
+		foreach (Form_Date::relative_bounds($this->parts) as $key => $date)
+		{
+			if ($date !== NULL && !isset($json['data'][$key]))
+			{
+				$json['data'][$key] = $date;
+			}
+		}
+
+		return $json;
 	}
 
 	public function html_element()
@@ -143,22 +163,22 @@ class Form_Datetime extends Form_Input {
 
 		// convert timestamp to readable format
 		$date_input_data = $data;
+		$date_input_data['id'] = rtrim($data['name'], "[]").'_date';
 		$date_input_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('Y-m-d', $data['value']) : date('Y-m-d', strtotime($data['value']))) : '');
-		$date_input_data['class'] = 'date';
-		$date_input_data['id'] = rtrim($data['name'], "[]") . '_date';
-		$date_input_data['minDate'] = trim($minDate);
-		$date_input_data['maxDate'] = trim($maxDate);
+		$date_input_data['class'] = 'date ' . rtrim($data['name'], "[]");;
+		$date_input_data['minDate'] = text::trim($minDate);
+		$date_input_data['maxDate'] = text::trim($maxDate);
                 
 		$time_input_data = $data;
-		$time_input_data['name'] = trim($data['name']);
+		$time_input_data['id'] = rtrim($data['name'], "[]").'_time';
+		$time_input_data['name'] = text::trim($data['name']);
 		$time_input_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('H:i', $data['value']) : date('H:i', strtotime($data['value']))) : '');
-		$time_input_data['class'] = 'time';
-		$time_input_data['id'] = rtrim($data['name'], "[]") . '_time';
+		$time_input_data['class'] = 'time ' . rtrim($data['name'], "[]");
 		$time_input_data['type'] = 'time';
 		$time_input_data['step'] = '900';
-		$time_input_data['minTime'] = trim($minTime);
-		$time_input_data['maxTime'] = trim($maxTime);
-		
+		$time_input_data['minTime'] = text::trim($minTime);
+		$time_input_data['maxTime'] = text::trim($maxTime);
+
 		$input_date = form::input($date_input_data);
 		$input_time = form::input($time_input_data);
                 
@@ -311,10 +331,15 @@ class Form_Datetime extends Form_Input {
 		if (is_bool($this->valid))
 			return;
 
-		$date = $this->input_value($this->name)[0];
-		$time = $this->input_value($this->name)[1];
-		
-		$this->data['value'] = strtotime($date . ' ' . $time);
+		// Posted value is absent entirely (not just empty) when this field
+		// was hidden by the frontend's own visible_if-driven logic and
+		// therefore left out of the request - the legacy HTML form always
+		// submits both parts (only CSS-hidden), so this never came up before.
+		$input = $this->input_value($this->name);
+		$date = is_array($input) ? ($input[0] ?? '') : '';
+		$time = is_array($input) ? ($input[1] ?? '') : '';
+
+		$this->data['value'] = ($date !== '' || $time !== '') ? strtotime(trim($date . ' ' . $time)) : 0;
 	}
 
 } // End Form Datetime

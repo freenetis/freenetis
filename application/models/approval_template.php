@@ -71,7 +71,19 @@ class Approval_template_Model extends ORM
 	 */
 	public static function update_state($approval_template_id)
 	{
+	    if ($approval_template_id == NULL)
+	    {
+	        return;
+	    }
+	
 		$approval_template = new Approval_template_Model($approval_template_id);
+
+		// do not create a new empty template for an unknown ID
+		if (!$approval_template->id)
+		{
+			return;
+		}
+
 		$approval_template->state = $approval_template->get_state();
 		$approval_template->save_throwable();
 	}

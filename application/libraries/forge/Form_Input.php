@@ -15,13 +15,13 @@
  * @method Form_Input class(string $class)
  * @method Form_Input value(string $value)
  */
-class Form_Input
+class Form_Input implements JsonSerializable
 {
 
 	// Input method
 	public $method;
 	// Element data
-	protected $data = array
+	public $data = array
 	(
 		'type' => 'text',
 		'class' => 'textbox',
@@ -101,6 +101,451 @@ class Form_Input
 		{
 			return $this->data[$key];
 		}
+	}
+
+	/**
+	 * Sends the user to another address when this field changes.
+	 *
+	 * An interface's edit form is built for one interface type - each type
+	 * has its own fields - so changing the type has to fetch the form for the
+	 * new one rather than leave the old fields on screen over a changed type.
+	 * views/js/ifaces_add.php rewrites window.location by hand for it
+	 * (JS-04).
+	 *
+	 * The address is a template: `:name` segments are filled in from the
+	 * form's own fields, the same way add_button() takes one. Nothing happens
+	 * while any of them is still empty.
+	 *
+	 * @chainable
+	 * @param   string  url template, e.g. 'ifaces/edit/:iface_id/:itype'
+	 * @return  Form_Input
+	 */
+	public function navigate_on_change($url)
+	{
+		$this->data['navigate_on_change'] = $url;
+
+		return $this;
+	}
+
+	/**
+	 * Marks this field as the one that submits the form when it changes.
+	 *
+	 * A handful of forms are a single filter with a button next to it -
+	 * traffic groups by whatever the dropdown says, address_points/show_all
+	 * filters by member, devices/ports_vlans_settings picks the VLAN to edit.
+	 * The legacy views hide the button and submit on change (JS-13); this is
+	 * the same thing said once, so both frontends do it.
+	 *
+	 * The new frontend hides the form's submit button when any field carries
+	 * this. The old one ignores it - its own script keeps doing the work.
+	 *
+	 * @chainable
+	 * @return Form_Input
+	 */
+	public function submit_on_change()
+	{
+		$this->data['submit_on_change'] = TRUE;
+
+		return $this;
+	}
+
+	/**
+	 * Marks this field as the one the form is rebuilt around when it changes.
+	 *
+	 * Unlike submit_on_change() above, this is not a save and not a filter:
+	 * devices/add builds its four interface groups out of the chosen device
+	 * template, so picking one has to come back here for the new rows. The
+	 * new frontend posts the form with `rebuild_on_change` naming the field,
+	 * keeps the submit button, and skips its own validation - nothing is
+	 * being saved, so a required field that is still empty is not an error
+	 * yet. The old frontend ignores it and keeps generating the rows in the
+	 * browser (JS-05).
+	 *
+	 * @chainable
+	 * @return Form_Input
+	 */
+	public function rebuild_on_change()
+	{
+		$this->data['rebuild_on_change'] = TRUE;
+
+		return $this;
+	}
+
+	/**
+	 * Gives this field a button that asks the backend for its value.
+	 *
+	 * devices/add has two: the MAC of a device that is already on the network
+	 * read over SNMP from its IP (json/obtain_mac_address), and the device and
+	 * interface a MAC is connected to, walked from the subnet's gateway
+	 * (json/get_connected_to_device_and_iface). views/js/devices_add.php draws
+	 * a reload icon for each and shows it once the fields the lookup needs are
+	 * filled in (JS-05).
+	 *
+	 * The spec says where to ask and what to do with the answer:
+	 *   'url'     - the endpoint
+	 *   'params'  - request parameter => the form field it is read from
+	 *   'targets' - a list of array('field', 'value', 'label'): which answer
+	 *               key goes into which field, and which key carries its
+	 *               label when the target is a searching dropdown
+	 *   'title'   - the button's tooltip
+	 *   'failure' - what to say when the endpoint says no
+	 *
+	 * Both endpoints answer with a `state` and, when it is not good, a
+	 * `message`; the new frontend reports that instead of writing anything.
+	 * The old frontend ignores this - its own script keeps doing the work.
+	 *
+	 * @chainable
+	 * @param array $spec
+	 * @return Form_Input
+	 */
+	public function fill_from(array $spec)
+	{
+		$this->data['fill_from'] = $spec;
+
+		return $this;
+	}
+
+	/**
+	 * Tucks this field behind a disclosure - shown only while another field
+	 * says so, but part of the form either way.
+	 *
+	 * Not the same as visible_if: a field that visible_if has switched off
+	 * does not apply, and is left out of the request as well. This one only
+	 * says the field is out of the way. devices/add needs the difference -
+	 * the legacy view keeps each interface row's name, comment, antenna,
+	 * speed group and link details in dialogs behind a settings icon, while
+	 * the save reads every one of those fields by row index whether anyone
+	 * opened the dialog or not (JS-05).
+	 *
+	 * Same condition shape as visible_if.
+	 *
+	 * @chainable
+	 * @param array $condition
+	 * @return Form_Input
+	 */
+	public function reveal_if(array $condition)
+	{
+		$this->data['reveal_if'] = $condition;
+
+		return $this;
+	}
+
+	/**
+	 * Adds a button beside this field that opens a form for making the thing
+	 * the field is about.
+	 *
+	 * It lived on Form_Dropdown, which is where it is nearly always used -
+	 * "no such town yet, make one". It belongs to any field though: the
+	 * payment calculator hangs "record this as paid in cash" off the amount,
+	 * with the amount typed in carried into the address (JS-08).
+	 *
+	 * The arguments may name `:field` segments, filled in from the form's own
+	 * fields; the button waits until each of them has a value.
+	 *
+	 * @chainable
+	 * @param string $controller
+	 * @param string $method     [optional]
+	 * @param string $args       [optional]
+	 * @return Form_Input
+	 */
+	public function add_button($controller = NULL, $method = 'add', $args = '')
+	{
+		if (empty($controller))
+		{
+			return $this;
+		}
+
+		$url = $controller . '/' . $method;
+
+		if (!empty($args))
+		{
+			$url .= '/' . $args;
+		}
+
+		$controller_name = inflector::singular(inflector::humanize($controller));
+
+		$this->data['add_button'] = $url;
+		$this->data['add_button_title'] = __('Add ' . $controller_name);
+
+		return $this;
+	}
+
+	/**
+	 * Adds a button beside this field that opens the record it names.
+	 *
+	 * A notification's message dropdown has one next to its "add a message"
+	 * button - "show me the one I just picked". The legacy view builds that
+	 * link by hand and rebuilds it on every change
+	 * (views/js/__pieces/notification_message.php, JS-09).
+	 *
+	 * The address is a template: `:name` segments are filled in from the
+	 * form's own fields, and nothing happens while any of them is empty. The
+	 * new frontend opens it in a tab of its own - a half-filled form is not
+	 * something to navigate away from, which is why the legacy link is a
+	 * popup window.
+	 *
+	 * @chainable
+	 * @param string $url    e.g. 'messages/show/:message_id'
+	 * @param string $title  [optional]
+	 * @return Form_Input
+	 */
+	/**
+	 * Puts a button beside this checkbox that trades this address section's
+	 * fields with another one's.
+	 *
+	 * members/add and members/edit hold two addresses - where the member is
+	 * connected, and where they live - and the one that was typed is
+	 * regularly the other one. views/js/__pieces/members.php appends the
+	 * button next to the domicile section's own checkbox and swaps every
+	 * field of both through toggle_addresses(); the sections are built by the
+	 * same create_address_point_form(), so naming the other prefix is enough
+	 * to say which fields those are.
+	 *
+	 * @param array $spec  `prefix` of the section to trade with (the empty
+	 *                     string for the unprefixed one), `label`, `title`
+	 * @return Form_Input
+	 */
+	public function swap_with(array $spec)
+	{
+		$this->data['swap_with'] = $spec;
+
+		return $this;
+	}
+
+	/**
+	 * The earliest, and the latest, this date field may be.
+	 *
+	 * A bound is either a date of its own ('2026-09-13') or another field of
+	 * the form (array('field' => 'from')), which is how a from/to pair keeps
+	 * itself in order - views/js/members_fees_edit.php re-points the two
+	 * datepickers at each other on every pick, so neither can cross the other
+	 * (JS-17).
+	 *
+	 * @param string|array $date
+	 * @return Form_Input
+	 */
+	public function min_date($date)
+	{
+		$this->data['min_date'] = $date;
+
+		return $this;
+	}
+
+	/**
+	 * @see Form_Input#min_date()
+	 * @param string|array $date
+	 * @return Form_Input
+	 */
+	public function max_date($date)
+	{
+		$this->data['max_date'] = $date;
+
+		return $this;
+	}
+
+	public function show_button($url, $title = NULL)
+	{
+		$this->data['show_button'] = $url;
+		$this->data['show_button_title'] = $title === NULL
+				? __('Show') : $title;
+
+		return $this;
+	}
+
+	/**
+	 * Makes this field a running count of another one's text.
+	 *
+	 * A text message is sent in parts, and the person writing it wants to
+	 * know how many. views/js/__pieces/sms_message_counter.php writes the
+	 * sentence into a disabled input on every keystroke; declaring it means
+	 * the sizes live in one place and the new frontend says the same thing
+	 * (JS-09).
+	 *
+	 * @chainable
+	 * @param string $field      the field whose text is counted
+	 * @param integer $part_size how many characters fit in one part
+	 * @param integer $max_parts how many parts a message may have
+	 * @return Form_Input
+	 */
+	public function character_counter($field, $part_size, $max_parts)
+	{
+		$this->data['character_counter'] = array
+		(
+			'field'		=> $field,
+			'part_size'	=> $part_size,
+			'max_parts'	=> $max_parts
+		);
+
+		return $this;
+	}
+
+	/**
+	 * Adds rules that apply only while another field has a given value.
+	 *
+	 * The declarative form of a pattern the legacy views hand-write in jQuery
+	 * (JS-12): a whitelist needs its dates only while it is not permanent, a
+	 * link needs its bitrate unless it is roaming, a password pair is required
+	 * only when it is not generated. Declaring it here means one statement is
+	 * enforced on both sides - validate() below applies the rules when the
+	 * condition holds, and the new frontend reads the same declaration to
+	 * decide what to check and where to draw the required marker.
+	 *
+	 * The condition has the same shape as visible_if(): a `field` plus one of
+	 * `equals` / `value` / `in` / `not_equals` / `not_in` / `empty`, or
+	 * `all` / `any` over a list of such conditions.
+	 *
+	 * Write a checkbox as `equals => 1` or `not_equals => 1`, never
+	 * `equals => 0`: an unticked box is not posted at all, so this side sees
+	 * an empty value where the frontend sees "0", and only comparing against
+	 * 1 makes both read the condition the same way.
+	 *
+	 * The old frontend ignores this - its jQuery keeps doing the same thing -
+	 * and html::attributes() skips array values, so nothing of it reaches the
+	 * rendered HTML.
+	 *
+	 * @chainable
+	 * @param   string  rules, separated by "|" the way rules() takes them
+	 * @param   array   condition under which they apply
+	 * @return  Form_Input
+	 */
+	public function rules_if($rules, array $condition)
+	{
+		if (!isset($this->data['rules_if']))
+		{
+			$this->data['rules_if'] = array();
+		}
+
+		$this->data['rules_if'][] = array_merge($condition, array
+		(
+			'rules' => explode('|', $rules)
+		));
+
+		return $this;
+	}
+
+	/**
+	 * The rules of rules_if() whose condition currently holds.
+	 *
+	 * @return array
+	 */
+	protected function conditional_rules()
+	{
+		$rules = array();
+
+		if (empty($this->data['rules_if']))
+		{
+			return $rules;
+		}
+
+		foreach ($this->data['rules_if'] as $entry)
+		{
+			if ($this->condition_holds($entry))
+			{
+				$rules = array_merge($rules, $entry['rules']);
+			}
+		}
+
+		return $rules;
+	}
+
+	/**
+	 * Evaluates one rules_if() condition against what was posted.
+	 *
+	 * Mirrors matchesFieldCondition() in the frontend's visibilityUtils.ts -
+	 * the two have to agree, or a form passes on one side and fails on the
+	 * other.
+	 *
+	 * @param   array  condition
+	 * @return  boolean
+	 */
+	protected function condition_holds($condition)
+	{
+		if (isset($condition['all']) && is_array($condition['all']))
+		{
+			foreach ($condition['all'] as $sub)
+			{
+				if (!$this->condition_holds($sub))
+				{
+					return FALSE;
+				}
+			}
+
+			return TRUE;
+		}
+
+		if (isset($condition['any']) && is_array($condition['any']))
+		{
+			foreach ($condition['any'] as $sub)
+			{
+				if ($this->condition_holds($sub))
+				{
+					return TRUE;
+				}
+			}
+
+			return FALSE;
+		}
+
+		if (empty($condition['field']))
+		{
+			return TRUE;
+		}
+
+		$actual = self::condition_values($this->input_value($condition['field']));
+
+		if (array_key_exists('empty', $condition))
+		{
+			$is_empty = count(array_diff($actual, array(''))) == 0;
+
+			return $condition['empty'] ? $is_empty : !$is_empty;
+		}
+
+		foreach (array('equals', 'value', 'in') as $key)
+		{
+			if (array_key_exists($key, $condition))
+			{
+				return count(array_intersect(
+						$actual, self::condition_values($condition[$key])
+				)) > 0;
+			}
+		}
+
+		foreach (array('not_equals', 'not_in') as $key)
+		{
+			if (array_key_exists($key, $condition))
+			{
+				return count(array_intersect(
+						$actual, self::condition_values($condition[$key])
+				)) == 0;
+			}
+		}
+
+		return TRUE;
+	}
+
+	/**
+	 * A condition's values as a flat array of strings, so that the two sides
+	 * of a comparison are the same type whatever the caller wrote.
+	 *
+	 * @param   mixed  $value
+	 * @return  array
+	 */
+	protected static function condition_values($value)
+	{
+		$values = is_array($value) ? $value : array($value);
+		$out = array();
+
+		foreach ($values as $item)
+		{
+			if ($item === NULL || $item === FALSE)
+			{
+				continue;
+			}
+
+			$out[] = (string) $item;
+		}
+
+		return $out;
 	}
 
 	/**
@@ -267,6 +712,42 @@ class Form_Input
 			$this->data['message'] = $val;
 			return $this;
 		}
+	}
+
+	/**
+	 * Prepares this input for the JSON API - mirrors the frontend's ForgeItem
+	 * TypeScript interface (frontend/components/_core/interfaces/forge.ts).
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize(): mixed
+	{
+		$data = Forge::extract_help_from_label($this->data);
+
+		if (!empty($data['help']))
+		{
+			$data['help_text'] = is_object($data['help']) ? $data['help'] : strip_tags($data['help']);
+		}
+
+		return array
+		(
+			'data' => $data,
+			'rules' => array_values($this->rules),
+			'matches' => array_map(function($input)
+			{
+				return is_object($input) ? $input->name : $input;
+			}, $this->matches),
+			// A callback named valid_* gave the legacy input a class of the
+			// same name, and jQuery Validate checked it in the browser by it.
+			'callbacks' => array_map(function($callback)
+			{
+				return is_array($callback) && isset($callback[1]) && is_string($callback[1])
+					? $callback[1] : TRUE;
+			}, $this->callbacks),
+			'is_valid' => $this->is_valid,
+			'errors' => array_keys($this->errors),
+			'error_messages' => empty($this->errors) ? array() : $this->error_messages()
+		);
 	}
 
 	/**
@@ -532,7 +1013,7 @@ class Form_Input
 		{
 			$name = func_get_arg(0);
 
-			if (preg_match("/^([^\[]+)(\[([0-9]?)\])+$/", $name, $matches))
+			if (preg_match("/^([^\[]+)(\[([0-9]*)\])+$/", $name, $matches))
 			{
 				$name = $matches[1];
 				
@@ -589,14 +1070,18 @@ class Form_Input
 
 		// Load the submitted value
 		$this->load_value();
-	
+
+		// Rules that apply only under a condition on another field
+		// (rules_if), evaluated against what was actually posted.
+		$rules = array_merge($this->rules, $this->conditional_rules());
+
 		// No rules to validate
-		if (count($this->rules) == 0 AND count($this->matches) == 0 AND count($this->callbacks) == 0)
+		if (count($rules) == 0 AND count($this->matches) == 0 AND count($this->callbacks) == 0)
 			return $this->is_valid = TRUE;
 
-		if (!empty($this->rules))
+		if (!empty($rules))
 		{
-			foreach ($this->rules as &$rule)
+			foreach ($rules as &$rule)
 			{
 				if (($offset = strpos($rule, '[')) !== FALSE)
 				{

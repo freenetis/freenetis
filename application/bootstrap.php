@@ -1,6 +1,25 @@
 <?php defined('SYSPATH') or die('No direct script access.');
 
+if (file_exists('config.php'))
+    require './config.php';
+else
+    $config = array();
+
 // -- Environment setup --------------------------------------------------------
+
+/// Required for handling frontend request
+header("Access-Control-Allow-Headers: *");
+
+if (array_key_exists('allowed_frontend_domain', $config))
+	header("Access-Control-Allow-Origin: " . $config['allowed_frontend_domain']);
+
+header("Access-Control-Allow-Credentials: true");
+
+// If OPTIONS request, just return empty response
+if($_SERVER['REQUEST_METHOD'] == 'OPTIONS')
+{
+	die();
+}
 
 // Load the core KO7 class
 require SYSPATH.'classes/KO7/Core'.EXT;
@@ -168,6 +187,15 @@ KO7::init(array(
 	'base_url'   => '/kohana/',
 ));
 
+// Expose the frontend's own domain (already set for the CORS header above)
+// through Config::get(), so url::frontend_base()/url_lang::frontend_site()
+// can build links that point at the new Next.js frontend instead of this
+// backend's own host.
+if (array_key_exists('allowed_frontend_domain', $config))
+{
+	Config::set('allowed_frontend_domain', $config['allowed_frontend_domain']);
+}
+
 /** Set language */
 $allowed_langs = array
 (
@@ -180,6 +208,8 @@ $url_lang = server::request_uri() ? explode('/',trim(server::request_uri(), '/')
 if(array_key_exists($url_lang, $allowed_langs))
 {
 	I18n::lang($allowed_langs[$url_lang]);
+	// Set also to config
+	Config::set('lang', $url_lang);
 }
 else /** Else, set default language */
 {

@@ -72,7 +72,7 @@ class Login_logs_Controller extends Controller
 		);
 
 		// create grid
-		$grid = new Grid('login_logs/show_all', __('Login logs'), array
+		$grid = new Grid('login_logs/show_all', NULL, array
 		(
 			'use_paginator'				=> true,
 			'use_selector'				=> true,
@@ -89,7 +89,7 @@ class Login_logs_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
-			'filter'					=> $filter_form->html()
+			'filter'					=> $filter_form
 		));
 
 		$grid->order_field('id');
@@ -116,7 +116,9 @@ class Login_logs_Controller extends Controller
 		$view = new View('main');
 		$view->title = __('Login logs');
 		$view->breadcrumbs = __('Login logs');
-		$view->content = $grid;
+		$view->content = new View('show_all');
+		$view->content->headline = __('Login logs');
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 
@@ -197,7 +199,7 @@ class Login_logs_Controller extends Controller
 			'limit_results'				=> $limit_results,
 			'variables'					=> $user->id . '/',
 			'url_array_ofset'			=> 1,
-			'filter'					=> $filter_form->html()
+			'filter'					=> $filter_form
 		));
 
 		$grid->order_field('id')
@@ -224,7 +226,7 @@ class Login_logs_Controller extends Controller
 				->text('Login logs');
 
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $headline;
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;

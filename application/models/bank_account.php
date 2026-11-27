@@ -74,6 +74,19 @@ class Bank_account_Model extends ORM
 	}
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'member' => $this->member,
+			'enum_type' => $this->get_type_name($this->type)
+		];
+	}
+
+	/**
 	 * Contruct of app, shutdown action logs by default
 	 * @param type $id
 	 */

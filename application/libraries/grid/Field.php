@@ -15,14 +15,17 @@
  * Grid field
  * 
  * @method Field name(string $name)
+ * @method Field help(string $text)
  * @method Field bool(bool $bool)
  * @method Field class(string $class)
  * @method Field order(bool $order)
  * @method Field style(string $style)
  * @method Field help(string $help)
  * @method Field args(string $array)
+ * @method Field modal(string $url, string $id_field, string $title)
  */
-class Field
+#[\AllowDynamicProperties]
+class Field extends KO7_ArrConverter
 {
 	/**
 	 * Label

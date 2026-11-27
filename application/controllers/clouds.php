@@ -106,8 +106,7 @@ class Clouds_Controller extends Controller
 		
 		// bread crumbs
 		$breadcrumbs = breadcrumbs::add()
-				->text('Clouds')
-				->html();
+				->text('Clouds');
 
 		// main view
 		$view = new View('main');
@@ -206,7 +205,8 @@ class Clouds_Controller extends Controller
 			$actions->add_action()
 					->icon_action('delete')
 					->url('clouds/remove_admin/' . $cloud_id)
-					->label('Remove');
+					->label('Remove')
+					->class('delete_link');
 		}
 		
 		if ($this->acl_check_delete('Clouds_Controller', 'clouds'))
@@ -218,6 +218,16 @@ class Clouds_Controller extends Controller
 				form::label('mark_all', __('Mark all'), 'class="mark_all_label"')
 			);
 			$grid_admins->form_submit_value = __('Delete');
+
+			// The new frontend ticks rows in the grid itself and its selection
+			// column carries the "mark all" the line above draws (JS-16); the
+			// checkbox column and the submit button stay for the old view.
+			$grid_admins->selectable();
+			$grid_admins->add_bulk_action(
+					'clouds/bulk_remove_admins/' . $cloud_id,
+					'Remove selected admins',
+					array('class' => 'delete_link')
+			);
 		}
 		
 		// load data
@@ -294,7 +304,8 @@ class Clouds_Controller extends Controller
 			$actions->add_action()
 					->icon_action('delete')
 					->url('clouds/remove_subnet/' . $cloud_id)
-					->label('Remove');
+					->label('Remove')
+					->class('delete_link');
 		}
 		
 		if ($this->acl_check_delete('Clouds_Controller', 'clouds'))
@@ -306,6 +317,14 @@ class Clouds_Controller extends Controller
 				form::label('mark_all', __('Mark all'), 'class="mark_all_label"')
 			);
 			$grid_subnets->form_submit_value = __('Delete');
+
+			// see the admins grid above (JS-16).
+			$grid_subnets->selectable();
+			$grid_subnets->add_bulk_action(
+					'clouds/bulk_remove_subnets/' . $cloud_id,
+					'Remove selected subnets',
+					array('class' => 'delete_link')
+			);
 		}
 
 		// load data
@@ -318,8 +337,18 @@ class Clouds_Controller extends Controller
 				->link('clouds/show_all', 'Clouds',
 						$this->acl_check_view('Clouds_Controller', 'clouds'))
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
+
+		$links = [];
+
+		if ($this->acl_check_edit('Clouds_Controller', 'clouds'))
+		{
+			$links[] = html::anchor('clouds/edit/' . $cloud_model->id, __('Edit cloud'));
+			
+			if (module::e('notification') &&
+				$this->acl_check_new('Notifications_Controller', 'cloud'))
+				$links[] = html::anchor('notifications/cloud/' . $cloud_model->id, __('Notifications'));
+		}
 
 		// view
 		$view = new View('main');
@@ -327,6 +356,7 @@ class Clouds_Controller extends Controller
 		$view->content = new View('clouds/show');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content->cloud = $cloud_model;
+		$view->content->links = $links;
 		$view->content->admins = $grid_admins;
 		$view->content->subnets = $grid_subnets;
 		$view->render(TRUE);
@@ -354,24 +384,32 @@ class Clouds_Controller extends Controller
 		// form
 		$form = new Forge('clouds/add');
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required')
 				->style('width:600px');
-		
-		$form->dropdown('subnets[]')
+
+		$group_basic->dropdown('subnets[]')
 				->label(__('Subnets') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($subnets)
+				->options(whisper::from_list($subnets))
+				->search_options(
+						'json/cloud_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->class('max');
-		
-		$form->dropdown('admins[]')
+
+		$group_basic->dropdown('admins[]')
 				->label(__('Admins') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($users)
+				->options(whisper::from_list($users))
+				->search_options(
+						'json/cloud_admin_options', 2,
+						__('Search user by name or login')
+				)
 				->class('max');
 		
 		$form->submit('Add');
@@ -427,7 +465,7 @@ class Clouds_Controller extends Controller
 				status::success('Cloud has been successfully added.');
 				
 				// redirection
-				url::redirect('clouds/show_all');	
+				$this->redirect_json_aware('clouds/show_all');	
 			}
 			catch (Exception $e)
 			{
@@ -504,7 +542,13 @@ class Clouds_Controller extends Controller
 				->label(__('Admins') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($arr_admin)
+				// As with the subnets above: the guard needs the whole list,
+				// the new frontend needs none of it.
+				->options(whisper::from_list($arr_admin))
+				->search_options(
+						'json/cloud_admin_options/' . $cloud_id, 2,
+						__('Search user by name or login')
+				)
 				->class('max');
 		
 		$form->submit('Assign');
@@ -541,7 +585,7 @@ class Clouds_Controller extends Controller
 				status::success('Admins have been successfully assigned to cloud');
 				
 				// redirection
-				url::redirect('clouds/show/' . $cloud_id);	
+				$this->redirect_json_aware('clouds/show/' . $cloud_id);	
 			}
 			catch (Exception $e)
 			{
@@ -621,7 +665,15 @@ class Clouds_Controller extends Controller
 				->label(__('Subnets') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($arr_subnet)
+				// Nothing is preselected on an add form, so the new frontend
+				// starts with no options at all and searches (WHISPER-01).
+				// The guard above still needs the whole list to know whether
+				// there is anything left to assign.
+				->options(whisper::from_list($arr_subnet))
+				->search_options(
+						'json/cloud_subnet_options/' . $cloud_id, 2,
+						__('Search subnet by name, address or id')
+				)
 				->class('max');
 		
 		$form->submit('Insert');
@@ -657,7 +709,7 @@ class Clouds_Controller extends Controller
 				status::success('Subnets have been successfully assigned to cloud.');
 				
 				// redirection
-				url::redirect('clouds/show/' . $cloud_id);
+				$this->redirect_json_aware('clouds/show/' . $cloud_id);
 			}
 			catch (Exception $e)
 			{
@@ -746,7 +798,7 @@ class Clouds_Controller extends Controller
 				status::error('Error - cloud cannot be updated.');
 			}
 			// redirect
-			url::redirect('clouds/show_all');
+			$this->redirect_json_aware('clouds/show_all');
 		}
 		
 		$headline = __('Edit cloud');
@@ -811,7 +863,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show all
-		url::redirect('clouds/show_all/');
+		$this->redirect_plain_for_legacy('clouds/show_all/');
 	}
 	
 	/**
@@ -820,6 +872,88 @@ class Clouds_Controller extends Controller
 	 * @param integer $cloud_id 
 	 * @param integer $user_id 
 	 */
+	/**
+	 * Removes every admin ticked in the new frontend's grid from the cloud.
+	 *
+	 * The same thing the checkbox column and the Delete button underneath do
+	 * in the old view; those stay.
+	 *
+	 * @param integer $cloud_id
+	 */
+	public function bulk_remove_admins($cloud_id = NULL)
+	{
+		$this->bulk_remove($cloud_id, 'user');
+	}
+
+	/**
+	 * Removes every subnet ticked in the new frontend's grid from the cloud.
+	 *
+	 * @param integer $cloud_id
+	 */
+	public function bulk_remove_subnets($cloud_id = NULL)
+	{
+		$this->bulk_remove($cloud_id, 'subnet');
+	}
+
+	/**
+	 * What the two above have in common - the cloud is the same, only the
+	 * kind of thing being taken out of it differs.
+	 *
+	 * @param integer $cloud_id
+	 * @param string $type  'user' or 'subnet'
+	 */
+	private function bulk_remove($cloud_id, $type)
+	{
+		if (!$cloud_id || !is_numeric($cloud_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		if (!$this->acl_check_delete('Clouds_Controller', 'clouds'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$cloud_model = new Cloud_Model($cloud_id);
+
+		if (!$cloud_model->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$ids = (isset($_GET['ids']) && is_array($_GET['ids']))
+				? $_GET['ids'] : array();
+		$removed = 0;
+
+		foreach ($ids as $id)
+		{
+			$item = ORM::factory($type, (int) $id);
+
+			if (!$item->id)
+			{
+				continue;
+			}
+
+			$cloud_model->remove($item);
+			$removed++;
+		}
+
+		if ($removed && !$cloud_model->save())
+		{
+			status::error($type == 'user'
+					? 'Error - cannot remove admin of cloud'
+					: 'Error - cannot remove subnet of cloud');
+		}
+		else if ($removed)
+		{
+			status::success($type == 'user'
+					? 'Admin of cloud has been successfully removed'
+					: 'Subnet has been successfully removed from cloud');
+		}
+
+		$this->redirect_json_aware('clouds/show/' . $cloud_id);
+	}
+
 	public function remove_admin($cloud_id = NULL, $user_id = NULL)
 	{
 		// check param
@@ -859,7 +993,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show
-		url::redirect('clouds/show/' . $cloud_id);
+		$this->redirect_plain_for_legacy('clouds/show/' . $cloud_id);
 	}
 	
 	/**
@@ -907,7 +1041,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show
-		url::redirect('clouds/show/' . $cloud_id);
+		$this->redirect_plain_for_legacy('clouds/show/' . $cloud_id);
 	}
 
 }

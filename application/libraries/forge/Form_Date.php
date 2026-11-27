@@ -19,7 +19,7 @@
  */
 class Form_Date extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'name'  => '',
 		'class' => 'date',
@@ -89,6 +89,63 @@ class Form_Date extends Form_Input {
 		$this->rules('=infinity'.$old_rules);
 
 		return $this;
+	}
+
+	/**
+	 * The earliest and latest day the legacy datepicker offers, worked out
+	 * the way html_element() writes its minDate and maxDate: each part is an
+	 * offset from today.
+	 *
+	 * @param array $parts
+	 * @return array  min_date and max_date as Y-m-d, or NULL
+	 */
+	public static function relative_bounds($parts)
+	{
+		$units = array('year' => 'years', 'month' => 'months', 'day' => 'days');
+		$current = array('year' => date('Y'), 'month' => date('m'), 'day' => date('d'));
+		$min = array();
+		$max = array();
+
+		foreach ($units as $type => $unit)
+		{
+			if (empty($parts[$type]))
+			{
+				continue;
+			}
+
+			$min[] = '-' . (intval($current[$type]) - intval($parts[$type][0])) . ' ' . $unit;
+
+			if (count($parts[$type]) > 1)
+			{
+				$max[] = '+' . (intval($parts[$type][1]) - intval($current[$type])) . ' ' . $unit;
+			}
+		}
+
+		return array
+		(
+			'min_date' => count($min) ? date('Y-m-d', strtotime(implode(' ', $min))) : NULL,
+			'max_date' => count($max) ? date('Y-m-d', strtotime(implode(' ', $max))) : NULL
+		);
+	}
+
+	/**
+	 * Gives the new frontend the bounds the legacy datepicker keeps to.
+	 *
+	 * @return mixed
+	 */
+	public function jsonSerialize(): mixed
+	{
+		$json = parent::jsonSerialize();
+
+		foreach (Form_Date::relative_bounds($this->parts) as $key => $date)
+		{
+			if ($date !== NULL && !isset($json['data'][$key]))
+			{
+				$json['data'][$key] = $date;
+			}
+		}
+
+		return $json;
 	}
 
 	public function html_element()
@@ -276,8 +333,14 @@ class Form_Date extends Form_Input {
 			return;
 
 		$time = $this->input_value($this->name);
-		
-		$this->data['value'] = strtotime($time);
+
+		// Posted value is absent (not just empty) when this field was hidden
+		// by the frontend's own visible_if logic and left out of the request
+		// - strtotime('') returns FALSE, which as_array()'s html::specialchars
+		// cleanup then turns into an empty string, and PHP 8's date() throws
+		// a TypeError on a non-numeric string timestamp. 0 survives cleanup
+		// as "0" instead, same convention as Form_Datetime/Form_Time use.
+		$this->data['value'] = ($time !== NULL && $time !== '') ? strtotime($time) : 0;
 	}
 
 	public function get_string_value_with_infinite()

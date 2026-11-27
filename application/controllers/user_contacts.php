@@ -81,7 +81,7 @@ class User_contacts_Controller extends Controller
 			$user_contact_model->set_comment_for_contact($user_id, $contact_id, $comment);
 			status::success('Comment for contact has been successfully edited');
 
-			url::redirect("members/show/" . $user->member->id);
+			$this->redirect_json_aware("members/show/" . $user->member->id);
 		}
 
 		$breadcrumbs = breadcrumbs::add()

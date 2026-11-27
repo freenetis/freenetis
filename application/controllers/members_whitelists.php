@@ -307,24 +307,38 @@ class Members_whitelists_Controller extends Controller
 
 		$form = new Forge('members_whitelists/add/'.$member->id);
 		
-		$form->group('Basic data');
-		
-		$form->checkbox('permanent')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->checkbox('permanent')
 				->label('Permanent whitelist')
 				->callback(array($this, 'valid_whitelist_interval'));
-		
-		$form->date('since')
+
+		$group_basic->date('since')
 				->label('Date from')
 				->years(date('Y'), date('Y')+10)
-				->rules('required');
-		
-		$form->date('until')
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				));
+
+		$group_basic->date('until')
 				->label('Date to')
 				->years(date('Y'), date('Y')+10)
 				->value(time() + 60*60*24*3) // three days
-				->rules('required');
-		
-		$form->textarea('comment')
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				));
+
+		$group_basic->textarea('comment')
 				->rules('length[0,250]')
 				->style('width: 350px');
 		
@@ -437,24 +451,38 @@ class Members_whitelists_Controller extends Controller
 
 		$form = new Forge('members_whitelists/edit/'.$mw->id);
 		
-		$form->group('Basic data');
-		
-		$form->checkbox('permanent')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->checkbox('permanent')
 				->label('Permanent whitelist')
 				->callback(array($this, 'valid_whitelist_interval'))
 				->checked($mw->permanent);
-		
-		$form->date('since')
+
+		$group_basic->date('since')
 				->label('Date from')
-				->rules('required')
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
 				->value(strtotime($mw->since));
-		
-		$form->date('until')
+
+		$group_basic->date('until')
 				->label('Date to')
-				->rules('required')
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
 				->value(strtotime($mw->until));
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,250]')
 				->style('width: 350px')
 				->value($mw->comment);
@@ -600,8 +628,13 @@ class Members_whitelists_Controller extends Controller
 		}
 		
 		$permanent = $this->input->post('permanent');
-		$since = date_parse($this->input->post('since'));
-		$until = date_parse($this->input->post('until'));
+		// A permanent whitelist posts no dates at all - the old frontend
+		// disables the two fields, the new one leaves them out (visible_if) -
+		// and date_parse(NULL) is fatal on PHP 8. The parsed values are unused
+		// in that case: the interval check is skipped and exists() ignores the
+		// dates when permanent is set.
+		$since = date_parse((string) $this->input->post('since'));
+		$until = date_parse((string) $this->input->post('until'));
 		
 		// prepare
 		$sd = date::create($since['day'], $since['month'], $since['year']);

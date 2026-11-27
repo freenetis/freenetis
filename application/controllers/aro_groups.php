@@ -24,7 +24,7 @@ class Aro_groups_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('aro_groups/show_all');
+		$this->redirect_plain_for_legacy('aro_groups/show_all');
 	}
 	
 	/**
@@ -89,12 +89,12 @@ class Aro_groups_Controller extends Controller
 					. $ret . $group->name
 					. '</td><td style="width:30px; text-align: center" >'
 					. $count . '</td><td>'
-					. html::anchor('aro_groups/show/'.$group->id, __('Show'))
+					. html::anchor_html('aro_groups/show/'.$group->id, __('Show'))
 					.'</td>';
 				
 				if ($this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
 				{
-					$rows[$i + 1] .= '<td>' . html::anchor(url_lang::base()
+					$rows[$i + 1] .= '<td>' . html::anchor_html(url_lang::base()
 					. 'aro_groups/edit/' . $group->id, __('Edit'))
 					. '</td>';
 				}
@@ -106,7 +106,7 @@ class Aro_groups_Controller extends Controller
 					if (!$aro_group_model->count_childrens($group->id) &&
 						$aro_group_model->is_deletable($group->id))
 					{
-						$rows[$i + 1] .= html::anchor(url_lang::base()
+						$rows[$i + 1] .= html::anchor_html(url_lang::base()
 							. 'aro_groups/delete/' . $group->id, __('Delete'),
 							array('class' => 'delete_link'));
 					}
@@ -124,8 +124,8 @@ class Aro_groups_Controller extends Controller
 		
 		$headline = __('Access control groups of users');
 
-		$links[] = html::anchor('aro_groups/show_all', __('Groups of users'));
-		$links[] = html::anchor('access_rights/show_acl', __('Access control list items'));
+		$links[] = html::anchor_html('aro_groups/show_all', __('Groups of users'));
+		$links[] = html::anchor_html('access_rights/show_acl', __('Access control list items'));
 		
 		$breadcrumbs = breadcrumbs::add()
 				->text('Access control groups of users');
@@ -177,24 +177,33 @@ class Aro_groups_Controller extends Controller
 			Controller::error(RECORD);
 		
 		/**			AROs			**/
-		$aros = $aro_group->get_aros();
-		
-		// grid
-		$aro_grid = new Grid(url_lang::base().'aro', null, array
-		(
-			'use_paginator'	   			=> false,
-			'use_selector'	   			=> false,
-			'total_items'				=> count($aros)
-		));
-		
-		$aro_grid->field('id')
-				->label(__('ID'));
-		
-		$aro_grid->link_field('id')
-				->link('users/show', 'user_name')
-				->label(__('User'));
-		
-		$aro_grid->datasource($aros);
+		// Built only for the old interface, which prints this list in one
+		// table and has nowhere else to get it. A group can hold a row per
+		// user of the whole system, and serializing that into every response
+		// is what made this page hang; the new interface asks show_aros()
+		// for a page of it instead, and only when that tab is opened.
+		$aro_grid = NULL;
+
+		if (!Request::accepts_json())
+		{
+			$aros = $aro_group->get_aros();
+
+			$aro_grid = new Grid(url_lang::base().'aro', null, array
+			(
+				'use_paginator'	   			=> false,
+				'use_selector'	   			=> false,
+				'total_items'				=> count($aros)
+			));
+
+			$aro_grid->field('id')
+					->label(__('ID'));
+
+			$aro_grid->link_field('user_id')
+					->link('users/show', 'user_name')
+					->label(__('User'));
+
+			$aro_grid->datasource($aros);
+		}
 		
 		/**			ACLs			**/
 		$acls = $aro_group->get_acls();
@@ -241,6 +250,14 @@ class Aro_groups_Controller extends Controller
 		$acl_grid->datasource($acls);
 		
 		$headline = __('Show access control group of users');
+
+		$links = array();
+
+		if ($this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
+			$links[] = html::anchor('aro_groups/edit/'.$aro_group->id, __('Edit'));
+
+		if ($this->acl_check_delete('Aro_groups_Controller', 'aro_group'))
+			$links[] = html::anchor('aro_groups/delete/'.$aro_group->id, __('Delete'), array('class' => 'delete_link'));
 		
 		$breadcrumbs = breadcrumbs::add()
 				->link('aro_groups/show_all', 'Access control groups of users',
@@ -249,16 +266,110 @@ class Aro_groups_Controller extends Controller
 				->text($aro_group->name.' ('.$aro_group->id.')');
 		
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $headline;
 		$view->content = new View('access_rights/aro_groups_show');
 		$view->content->aro_group = $aro_group;
+		$view->content->links = $links;
+		$view->content->headline = __('Detail of access control group of users');
 		$view->content->parent = $aro_group->get_parent();
 		$view->content->aro_grid = $aro_grid;
 		$view->content->acl_grid = $acl_grid;
 		$view->render(TRUE);
 	}
 	
+	/**
+	 * One page of the users in an access control group.
+	 *
+	 * show() above builds the same list without a paginator, and keeps doing
+	 * so - the old interface prints it in one table. A group can hold a row
+	 * per user of the whole system, though, which is more than a page can
+	 * carry; this answers with a page of it at a time, and the new interface
+	 * asks for it only when that tab is opened.
+	 *
+	 * @param integer $group_id
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param integer $page
+	 */
+	public function show_aros(
+			$group_id = NULL, $limit_results = 50, $order_by = 'user_name',
+			$order_by_direction = 'asc', $page_word = NULL, $page = 1)
+	{
+		// access check
+		if (!$this->acl_check_view('Aro_groups_Controller', 'aro_group'))
+			Controller::error(ACCESS);
+
+		// bad parameter
+		if (!$group_id || !is_numeric($group_id))
+			Controller::warning(PARAMETER);
+
+		$aro_group = new Aro_group_Model($group_id);
+
+		// record doesn't exist
+		if (!$aro_group->id)
+			Controller::error(RECORD);
+
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+
+		if (!in_array(strtolower($order_by), array('id', 'user_name', 'login')))
+			$order_by = 'user_name';
+
+		if (strtolower($order_by_direction) != 'desc')
+			$order_by_direction = 'asc';
+
+		$total_aros = $aro_group->count_aros($group_id);
+
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_aros)
+			$sql_offset = 0;
+
+		$aros = $aro_group->get_aros_limited(
+				$group_id, $sql_offset, (int) $limit_results,
+				$order_by, $order_by_direction
+		);
+
+		$grid = new Grid('aro_groups', null, array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 50,
+			'selector_min'				=> 50,
+			'selector_max_multiplier'	=> 10,
+			'base_url'					=> Config::get('lang') . '/aro_groups/show_aros/'
+										. $group_id . '/' . $limit_results . '/'
+										. $order_by . '/' . $order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> $total_aros,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+		));
+
+		$grid->order_field('id')
+				->label(__('ID'));
+
+		$grid->order_link_field('user_id')
+				->link('users/show', 'user_name')
+				->label(__('User'));
+
+		$grid->order_field('login')
+				->label(__('Login'));
+
+		$grid->datasource($aros);
+
+		$view = new View('main');
+		$view->title = __('Show access control group of users');
+		$view->content = new View('show_all');
+		$view->content->headline = $aro_group->name;
+		$view->content->table = $grid;
+		$view->render(TRUE);
+	}
+
 	/**
 	 * Adds new access control group
 	 * 
@@ -337,7 +448,7 @@ class Aro_groups_Controller extends Controller
 				}
 			}
 			
-			url::redirect('aro_groups/show_all');
+			$this->redirect_plain_for_legacy('aro_groups/show_all');
 		}
 		
 		$headline = __('Add new group');
@@ -394,9 +505,13 @@ class Aro_groups_Controller extends Controller
 		
 		$form->dropdown('aro[]')
 				->label('User')
-				->options($users)
+				->options(whisper::from_list($users, $sel_aros))
 				->selected($sel_aros)
 				->multiple('multiple')
+				->search_options(
+						'json/aro_group_user_options', 2,
+						__('Search user by name or login')
+				)
 				->size(20);
 		
 		$form->submit('submit')
@@ -432,7 +547,7 @@ class Aro_groups_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot update access control group.', $e);
 			}
-			url::redirect (url_lang::base().'aro_groups/show/'.$aro_group->id);
+			$this->redirect_json_aware(url_lang::base().'aro_groups/show/'.$aro_group->id);
 		}
 		
 		$headline = __('Edit access control group of users');
@@ -523,7 +638,7 @@ class Aro_groups_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot update access control groups.', $e);
 			}
-			url::redirect (url_lang::base().'users/show/'.$user_id);
+			$this->redirect_json_aware(url_lang::base().'users/show/'.$user_id);
 		}
 
 		$headline = __('Edit access control groups of user');
@@ -586,14 +701,14 @@ class Aro_groups_Controller extends Controller
 		if (!$group->is_deletable())
 		{
 			status::warning('Cannot delete group - this group is protected against deletion');
-			url::redirect('aro_groups/show_all');
+			$this->redirect_plain_for_legacy('aro_groups/show_all');
 		}
 		
 		// cannot delete group with some childrens
 		if ($group->count_childrens())
 		{
 			status::warning('Cannot delete group - it has at least one children group');
-			url::redirect('aro_groups/show_all');
+			$this->redirect_plain_for_legacy('aro_groups/show_all');
 		}
 		
 		$group->transaction_start();
@@ -614,6 +729,6 @@ class Aro_groups_Controller extends Controller
 			Log::add_exception($e);
 			status::error('Error - cannot delete group.', $e);
 		}
-		url::redirect('aro_groups/show_all');
+		$this->redirect_plain_for_legacy('aro_groups/show_all');
 	}
 }

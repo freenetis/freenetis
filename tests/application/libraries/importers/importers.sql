@@ -418,6 +418,7 @@ INSERT INTO `allowed_subnets_counts` (`id`, `member_id`, `count`) VALUES
 (2, 3, 1);
 
 TRUNCATE TABLE `api_accounts`;
+TRUNCATE TABLE `api_account_devices`;
 TRUNCATE TABLE `api_account_logs`;
 TRUNCATE TABLE `approval_templates`;
 INSERT INTO `approval_templates` (`id`, `name`, `comment`, `state`) VALUES
@@ -1572,6 +1573,9 @@ TRUNCATE TABLE `ip_addresses`;
 TRUNCATE TABLE `ip_addresses_traffics`;
 TRUNCATE TABLE `jobs`;
 TRUNCATE TABLE `job_reports`;
+TRUNCATE TABLE `job_report_materials`;
+TRUNCATE TABLE `keys`;
+TRUNCATE TABLE `key_borrowings`;
 TRUNCATE TABLE `links`;
 TRUNCATE TABLE `local_subnets`;
 TRUNCATE TABLE `login_logs`;
@@ -1584,6 +1588,7 @@ INSERT INTO `mail_messages` (`id`, `from_id`, `to_id`, `subject`, `body`, `time`
 (1, 1, 2, '#####welcome_subject', '#####welcome', '2015-01-15 19:57:48', 0, 1, 0),
 (2, 1, 3, '#####welcome_subject', '#####welcome', '2015-01-15 20:08:29', 0, 1, 0);
 
+TRUNCATE TABLE `materials`;
 TRUNCATE TABLE `members`;
 INSERT INTO `members` (`id`, `user_id`, `sequence_id`, `sequence_number`, `registration`, `name`, `address_point_id`, `type`, `external_type`, `organization_identifier`, `vat_organization_identifier`, `entrance_fee`, `debt_payment_rate`, `entrance_fee_left`, `entrance_fee_date`, `entrance_date`, `entrance_form_received`, `entrance_form_accepted`, `leaving_date`, `applicant_registration_datetime`, `applicant_connected_from`, `locked`, `comment`, `notification_by_redirection`, `notification_by_email`, `notification_by_sms`) VALUES
 (1, NULL, NULL, NULL, 0, 'Test data', 1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2004-01-15', NULL, NULL, '0000-00-00', NULL, NULL, 0, NULL, 1, 1, 1),
@@ -1625,8 +1630,8 @@ INSERT INTO `messages` (`id`, `name`, `text`, `email_text`, `sms_text`, `type`, 
 (11, 'Notice of adding connection request', NULL, 'Hello {{ member_name }},<br /><br />your request for connection has been stored.<br /><br />Details:<br /> <br /> {{ comment }}<br /><br />Your will be inform about approving/rejecting of your request by e-mail.<br /><br />Your association', NULL, 13, NULL, 1),
 (12, 'Request for connection approved', NULL, 'Hello {{ member_name }},<br/><br/>your request for connection has been approoved, details:<br/><br/>{{ comment }}<br/><br/>Your association', NULL, 11, NULL, 1),
 (13, 'Request for connection rejected', NULL, 'Hello {{ member_name }},<br/><br/>your request for connection has been rejected, details:<br/><br/>{{ comment }}<br/><br/>Your association', NULL, 12, NULL, 1),
-(14, 'Host {{ device_name }} is unreachable'')', NULL, '<p>Host {{ device_name }} is unreachable since {{ state_changed_date }}.</p>', NULL, 14, NULL, 0),
-(15, 'Host {{ device_name }} is again reachable', NULL, '<p>Host {{ device_name }} is again reachable since {{ state_changed_date }}.</p>', NULL, 15, NULL, 0),
+(14, 'Host is unreachable', NULL, '{% for host in hosts %}<p>Host {{ host.device_name }} is unreachable since {{ host.state_changed_date }}.</p>{% endfor %}', NULL, 14, NULL, 0),
+(15, 'Host is again reachable', NULL, '{% for host in hosts %}<p>Host {{ host.device_name }} is again reachable since {{ host.state_changed_date }}.</p>{% endfor %}', NULL, 15, NULL, 0),
 (16, 'Membership interrupt begins notification', NULL, NULL, NULL, 17, NULL, 1),
 (17, 'Membership interrupt ends notification', NULL, NULL, NULL, 18, NULL, 1),
 (18, 'Former member message', 'You are not a member of this association anymore.', NULL, NULL, 19, NULL, 1),
@@ -1673,6 +1678,7 @@ TRUNCATE TABLE `tickets_changes`;
 TRUNCATE TABLE `tickets_changes_details`;
 TRUNCATE TABLE `tickets_comments`;
 TRUNCATE TABLE `tickets_files`;
+TRUNCATE TABLE `tickets_reminders`;
 TRUNCATE TABLE `tickets_users`;
 TRUNCATE TABLE `towns`;
 INSERT INTO `towns` (`id`, `zip_code`, `town`, `quarter`, `gps`) VALUES

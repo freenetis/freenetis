@@ -67,6 +67,9 @@ abstract class AbstractEndPointTestCase extends AbstractItCase
 	public static function setUpBeforeClass(): void
 	{
 		parent::setUpBeforeClass();
+		// URL settings are set by parent only during DB upgrade, requests
+		// would go to wrong URL on already upgraded DB
+		self::reset_url_settings_to_current();
 		self::$old_api_enabled = module::e('api');
 		Settings::set('api_enabled', TRUE);
 	}

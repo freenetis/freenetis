@@ -109,7 +109,7 @@ class Input {
 		switch (strtolower($global))
 		{
 			case 'get':    $array =& $_GET;    break;
-			case 'post':   $array =& $_POST;   break;
+			case 'post':   $array = !empty($_POST) ? $_POST : KO7::$request->post();   break;
 			case 'cookie': $array =& $_COOKIE; break;
 			case 'server': $array =& $_SERVER; break;
 			default:

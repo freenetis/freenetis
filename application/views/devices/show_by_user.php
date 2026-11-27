@@ -14,7 +14,7 @@ if ($this->acl_check_new('Devices_Controller', 'devices', $member_id))
 	<br />
 	
 	<div id="user-devices-base-grid">
-		<?php echo $base_grid ?>
+		<?php echo $table ?>
 	</div>
 
 	<div id="user-devices-advanced-grid" class="clear">

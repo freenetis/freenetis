@@ -195,6 +195,8 @@ class Traffic_Controller extends Controller
 			'uri_segment'				=> 'page',
 			'style'						=> 'classic',
 			'items_per_page'			=> $limit_results,
+			'variables'					=> $type.'/',
+			'url_array_ofset'			=> 1,
 			'filter'					=> $filter_form
 		));
 		
@@ -266,13 +268,14 @@ class Traffic_Controller extends Controller
 		$form->dropdown('type')
 				->label('Group by')
 				->options($arr_types)
-				->selected($type_number);
+				->selected($type_number)
+				->submit_on_change();
 		
 		$form->submit('Submit');
 		
 		if ($form->validate())
 		{
-			url::redirect('traffic/show_all/'.$allowed_types[$form->type->value]);
+			$this->redirect_json_aware('traffic/show_all/'.$allowed_types[$form->type->value]);
 		}
 		
 		$view = new View('main');
@@ -343,7 +346,7 @@ class Traffic_Controller extends Controller
 		$view->content->title = $title;
 		$view->content->total_traffics = $total_traffics;
 		$view->content->current_unit_id = $current_unit_id;
-		$view->content->grid = $grid;
+		$view->content->table = $grid;
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}
@@ -508,7 +511,14 @@ class Traffic_Controller extends Controller
 		$view->title = $title;
 		$view->content = new View('traffic/show');
 		$view->content->headline = $title;
-		$view->content->grid = $grid;
+		if (Request::accepts_json())
+		{
+			$view->content->table = $grid;
+		}
+		else
+		{
+			$view->content->grid = $grid;
+		}
 		$view->content->current = 'actual_ip_addresses_traffic';
 		$view->content->text = __('Traffic for the period').': '.
 				date('Y/m/d H:i:s', $this->ulogd_update_prev) . ' - '.
@@ -730,13 +740,14 @@ class Traffic_Controller extends Controller
 		$form->dropdown('type')
 				->label(__('Group by').':')
 				->options($arr_types)
-				->selected($type_number);
+				->selected($type_number)
+				->submit_on_change();
 		
 		$form->submit('Submit');
 		
 		if ($form->validate())
 		{
-			url::redirect(
+			$this->redirect_json_aware(
 					"traffic/members/".
 					$allowed_types[$form->type->value]
 			);
@@ -749,7 +760,15 @@ class Traffic_Controller extends Controller
 		$view->title = $title;
 		$view->content = new View('traffic/show');
 		$view->content->headline = $title;
-		$view->content->grid = $form.'<br />'.$grid;
+		if (Request::accepts_json())
+		{
+			$view->content->form = $form;
+			$view->content->table = $grid;
+		}
+		else
+		{
+			$view->content->grid = $form.'<br />'.$grid;
+		}
 		$view->content->current = 'time_members_traffic';
 		$view->render(TRUE);
 	}
@@ -874,7 +893,7 @@ class Traffic_Controller extends Controller
 		$to_time = time();
 		$not_date = '0000-00-00';
 		
-		foreach ($filter_form->as_array() as $filter)
+		foreach ($filter_form->as_simple_array() as $filter)
 		{
 			if ($filter['key'] == 'day')
 			{
@@ -1022,13 +1041,14 @@ class Traffic_Controller extends Controller
 		$form->dropdown('type')
 				->label('Group by')
 				->options($arr_types)
-				->selected($type_number);
+				->selected($type_number)
+				->submit_on_change();
 		
 		$form->submit('Submit');
 		
 		if ($form->validate())
 		{
-			url::redirect(
+			$this->redirect_json_aware(
 					"traffic/show_by_member/$member_id/".
 					$allowed_types[$form->type->value]
 			);
@@ -1112,7 +1132,8 @@ class Traffic_Controller extends Controller
 		$view->content->title = __('Traffic of member').' '.$member->name;
 		$view->content->total_traffics = $total_traffics;
 		$view->content->current_unit_id = $current_unit_id;
-		$view->content->grid = $grid;
+		$view->content->headline = __('Traffic of member').' '.$member->name;
+		$view->content->table = $grid;
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}

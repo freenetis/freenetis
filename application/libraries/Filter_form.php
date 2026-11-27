@@ -17,7 +17,7 @@
  * @author Michal Kliment
  * @version 1.0
  */
-class Filter_form
+class Filter_form implements JsonSerializable
 {
 	/**
 	 * Template to show filter form
@@ -556,12 +556,11 @@ class Filter_form
 	}
 
 	/**
-	 *  Renders filter form as HTML
-	 *
-	 * @author Michal Kliment
-	 * @return string
+	 * Prepares filter form for rendering
+	 * 
+	 * @return array
 	 */
-	public function html()
+	private function prepare_for_render()
 	{
 		// load default filter's values
 		$this->load_default();
@@ -616,20 +615,49 @@ class Filter_form
 		$operations[]	= NULL;
 		$values[]		= [NULL];
 		$default[]		= NULL;
+
+		return array
+		(
+			'base_url' => $this->base_url,
+			'queries' => $this->queries,
+			'can_add' => $this->can_add,
+			'types' => $types,
+			'type_options' => $type_options,
+			'states' => $states,
+			'operations' => $operations,
+			'operation_options' => $operation_options,
+			'values' => $values,
+			'default' => $default,
+			'tables' => $tables,
+			'js_data' => $js_data,
+			'keys' => $keys,
+			'css_class' => $filter->css_class
+		);
+	}
+
+	/**
+	 *  Renders filter form as HTML
+	 *
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function html()
+	{
+		$data = $this->prepare_for_render();
 		
 		$this->template->base_url = $this->base_url;
-		$this->template->types = $types;
-		$this->template->type_options = $type_options;
-		$this->template->states = $states;
-		$this->template->operations = $operations;
-		$this->template->operation_options = $operation_options;
-		$this->template->values = $values;
-		$this->template->tables = $tables;
-		$this->template->default = $default;
-		$this->template->keys = $keys;
-		$this->template->classes = $filter->css_class;
+		$this->template->types = $data['types'];
+		$this->template->type_options = $data['type_options'];
+		$this->template->states = $data['states'];
+		$this->template->operations = $data['operations'];
+		$this->template->operation_options = $data['operation_options'];
+		$this->template->values = $data['values'];
+		$this->template->tables = $data['tables'];
+		$this->template->default = $data['default'];
+		$this->template->keys = $data['keys'];
+		$this->template->classes = $data['css_class'];
 		
-		$this->template->js_data = $js_data;
+		$this->template->js_data = $data['js_data'];
 		
 		$this->template->queries = $this->queries;
 		
@@ -742,10 +770,23 @@ class Filter_form
 	 */
 	public function as_array()
 	{
-		// loads default filter's values
-		$this->load_default();
+		return $this->prepare_for_render();
+	}
 
+	/**
+	 * Returns the currently applied filters as a flat list of
+	 * {key, value, op} triples - the shape as_array() used to return before
+	 * it switched to prepare_for_render()'s richer structure for the
+	 * frontend filter dialog. Consumers that only need to evaluate the
+	 * active filter conditions (not render the filter form itself) should
+	 * use this instead of as_array().
+	 *
+	 * @return array
+	 */
+	public function as_simple_array()
+	{
 		$data = array();
+
 		foreach ($this->types as $i => $type)
 		{
 			$filter = $this->filters[$type];
@@ -767,6 +808,16 @@ class Filter_form
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array();
 	}
 	
 	/**

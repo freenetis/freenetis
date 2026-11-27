@@ -57,6 +57,310 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * The text a search field was typed into, and how many rows it wants.
+	 *
+	 * Every search endpoint below reads its input the same way (WHISPER-01):
+	 * an empty query answers with nothing rather than with the first thirty
+	 * rows of the table, so opening a form asks for no data at all.
+	 *
+	 * @return array|NULL  array(query, limit), or NULL when there is nothing
+	 *                     to search for
+	 */
+	private function search_input()
+	{
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			return NULL;
+		}
+
+		return array($query, $limit);
+	}
+
+	/**
+	 * The id a search field is asking to have named, if it is asking for one.
+	 *
+	 * @return integer|NULL
+	 */
+	private function search_id()
+	{
+		$id = trim((string) $this->input->get('id'));
+
+		return ($id !== '' && ctype_digit($id)) ? intval($id) : NULL;
+	}
+
+	/**
+	 * Answers a search field with the options it asked for.
+	 *
+	 * @param array $rows  rows carrying `id` and `label`
+	 */
+	private function search_answer($rows)
+	{
+		$result = array();
+
+		foreach ($rows as $row)
+		{
+			$result[] = array(
+				'id' => (string) $row->id,
+				'label' => $row->label
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
+	 * Users matching what was typed - by login, by name, by surname, and by
+	 * the two ways a full name gets written.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @param string $login_prefix  what stands between the name and the login
+	 * @param string $login_suffix  what closes the login off, if anything -
+	 *                              each form labels a user its own way
+	 * @return Database_Result
+	 */
+	private static function search_users($query, $limit, $login_prefix = ' - ',
+			$login_suffix = '', $extra_where = '')
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+		$prefix = Database::instance()->escape($login_prefix);
+		$suffix = Database::instance()->escape($login_suffix);
+
+		return Database::instance()->query("
+			SELECT u.id, CONCAT(
+					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
+					" . $prefix . ", COALESCE(u.login, ''), " . $suffix . "
+				) AS label
+			FROM users u
+			WHERE (u.login LIKE " . $like . "
+				OR u.name LIKE " . $like . "
+				OR u.surname LIKE " . $like . "
+				OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
+				OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . ")
+				" . $extra_where . "
+			ORDER BY u.surname, u.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * Members matching what was typed - by name or by id, since the id is
+	 * what appears on payments and in most of the printed paperwork.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_members($query, $limit)
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		return Database::instance()->query("
+			SELECT m.id, CONCAT(COALESCE(m.name, ''), ' (#', m.id, ')') AS label
+			FROM members m
+			WHERE m.name LIKE " . $like . "
+				OR m.id LIKE " . $like . "
+			ORDER BY m.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * A condition that holds when every word typed is found somewhere in the
+	 * columns given, whatever order they came in.
+	 *
+	 * One LIKE over the whole query asks for the words together and in the
+	 * order they were typed, so a device named "Slavicin Pilot - router" is
+	 * not found by "router slavicin"; and the columns carry a Czech
+	 * collation, which reads 'c' and the accented one as different letters,
+	 * so the accents have to be typed as well. Each word is matched on its
+	 * own here, against any of the columns, under a collation that reads a
+	 * letter and its accented form as the same.
+	 *
+	 * @param string $query
+	 * @param array $columns  column names or SQL expressions
+	 * @return string         SQL condition, true when there is nothing to ask
+	 */
+	private static function matches_every_word($query, array $columns)
+	{
+		// preg_split answers FALSE, not an array, for a query that is not
+		// valid UTF-8 - a stray %C3 in the address bar would take the whole
+		// endpoint down with it.
+		$words = preg_split('/\s+/u', trim((string) $query), -1, PREG_SPLIT_NO_EMPTY);
+
+		if (!is_array($words) || !count($words) || !count($columns))
+		{
+			return '1';
+		}
+
+		$conditions = array();
+
+		foreach ($words as $word)
+		{
+			$like = Database::instance()->escape('%' . $word . '%');
+			$anywhere = array();
+
+			foreach ($columns as $column)
+			{
+				$anywhere[] = 'CONVERT(' . $column . ' USING utf8) '
+						. 'COLLATE utf8_general_ci LIKE ' . $like;
+			}
+
+			$conditions[] = '(' . implode(' OR ', $anywhere) . ')';
+		}
+
+		return '(' . implode(' AND ', $conditions) . ')';
+	}
+
+	/**
+	 * Devices matching what was typed - by name, by id, or by the name of
+	 * the user who owns them.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_devices($query, $limit)
+	{
+		$where = self::matches_every_word($query, array(
+			'd.name', 'd.id',
+			"CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, ''))"
+		));
+
+		return Database::instance()->query("
+			SELECT d.id, CONCAT(
+					COALESCE(d.name, ''), ' (#', d.id, ')'
+				) AS label
+			FROM devices d
+			LEFT JOIN users u ON u.id = d.user_id
+			WHERE " . $where . "
+			ORDER BY d.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * Accounts matching what was typed - by the account name, by its id, or
+	 * by the id of the member it belongs to, labelled the way the transfer
+	 * forms label an account.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @param mixed $attribute_id  restricts the search to one kind of account
+	 * @return Database_Result
+	 */
+	private static function search_accounts($query, $limit, $attribute_id = NULL)
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+		$account_id_label = Database::instance()->escape(' - ' . __('Account ID') . ' ');
+		$member_id_label = Database::instance()->escape(' - ' . __('Member ID') . ' ');
+		$of_attribute = ($attribute_id === NULL)
+				? ''
+				: ' AND a.account_attribute_id = ' .
+						Database::instance()->escape($attribute_id);
+
+		return Database::instance()->query("
+			SELECT a.id, CONCAT(
+					COALESCE(a.name, ''), " . $account_id_label . ", a.id,
+					" . $member_id_label . ", COALESCE(a.member_id, '')
+				) AS label
+			FROM accounts a
+			WHERE (a.name LIKE " . $like . "
+				OR a.id LIKE " . $like . "
+				OR a.member_id LIKE " . $like . ")" . $of_attribute . "
+			ORDER BY a.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * Address points matching what was typed - by their own name, by street
+	 * and number, or by town.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_address_points($query, $limit)
+	{
+		// The only field this serves is `named_address_point`, which has
+		// always offered named places only - searching the other four
+		// thousand would change what the field means.
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		// Labelled by name alone, the way the field's own options always were -
+		// street and town are searched, not shown, so a place reads the same
+		// whether it arrived with the form or came back from here.
+		return Database::instance()->query("
+			SELECT ap.id, ap.name AS label
+			FROM address_points ap
+			LEFT JOIN streets s ON s.id = ap.street_id
+			LEFT JOIN towns t ON t.id = ap.town_id
+			WHERE ap.name IS NOT NULL AND ap.name <> ''
+			AND (
+				ap.name LIKE " . $like . "
+				OR s.street LIKE " . $like . "
+				OR t.town LIKE " . $like . "
+				OR CONCAT(COALESCE(s.street, ''), ' ', COALESCE(ap.street_number, '')) LIKE " . $like . "
+			)
+			ORDER BY t.town, s.street, ap.street_number
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * VLANs matching what was typed - by name or by tag number.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_vlans($query, $limit)
+	{
+		$where = self::matches_every_word($query, array(
+			'v.name', 'v.tag_802_1q'
+		));
+
+		return Database::instance()->query("
+			SELECT v.id, CONCAT(COALESCE(v.name, ''), ' (', v.tag_802_1q, ')') AS label
+			FROM vlans v
+			WHERE " . $where . "
+			ORDER BY v.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * The one VLAN a field asks for by id.
+	 *
+	 * A field that has just had a VLAN created behind it knows the new
+	 * record's id and nothing else - the label it has to show is the one
+	 * thing the browser cannot have. Asking for it as text works where the
+	 * id is part of what the field searches, as it is for members and
+	 * devices; a VLAN's numbers are its tag, so searching "1103" there means
+	 * tag 1103, not the record.
+	 *
+	 * @param integer $id
+	 * @return Database_Result
+	 */
+	private static function vlan_by_id($id)
+	{
+		return Database::instance()->query("
+			SELECT v.id, CONCAT(COALESCE(v.name, ''), ' (', v.tag_802_1q, ')') AS label
+			FROM vlans v
+			WHERE v.id = " . intval($id) . "
+		");
+	}
+	
+	/**
 	 * Function to return accounts belong to account type. Returned array has
 	 * name of account as key and its ID as a value due to JSON eval order bug.
 	 * 
@@ -93,6 +397,1838 @@ class Json_Controller extends Controller
 
 		echo json_encode($arr_accounts);
 	}
+
+	/**
+	 * Returns grouped double-entry account options for frontend search fields.
+	 *
+	 * @param integer $origin_account_id
+	 */
+	public function transfer_account_options($origin_account_id = NULL)
+	{
+		$origin_account = new Account_Model($origin_account_id);
+
+		if ($origin_account->id == 0)
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!$this->acl_check_new('Accounts_Controller', 'transfers', $origin_account->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		$allowed_types = array(
+			Account_attribute_Model::CREDIT,
+			Account_attribute_Model::OPERATING,
+			Account_attribute_Model::PROJECT,
+			Account_attribute_Model::MEMBER_FEES
+		);
+
+		$where = array(
+			'a.id <> ' . intval($origin_account_id),
+			'a.account_attribute_id IN (' . implode(', ', array_map('intval', $allowed_types)) . ')'
+		);
+
+		$keys = array(__('Association'), __('Members'));
+		$groups = array(
+			$keys[0] => array(),
+			$keys[1] => array()
+		);
+
+		if ($query === '')
+		{
+			echo json_encode(array('groups' => $groups));
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+		$where[] = '('
+			. 'a.name LIKE ' . $like
+			. ' OR m.name LIKE ' . $like
+			. ' OR a.id LIKE ' . $like
+			. ' OR a.account_attribute_id LIKE ' . $like
+			. ' OR a.member_id LIKE ' . $like
+			. ' OR CONCAT(a.name, \' (\', a.id, \', \', '
+			. 'a.account_attribute_id, \', \', a.member_id, \')\') LIKE '
+			. $like
+			. ')';
+
+		$accounts = Database::instance()->query("
+			SELECT a.id, a.name, a.member_id, m.name AS member_name,
+				a.account_attribute_id
+			FROM accounts a
+			JOIN members m ON a.member_id = m.id
+			WHERE " . implode(' AND ', $where) . "
+			ORDER BY a.name, a.id
+			LIMIT " . $limit . "
+		");
+
+		foreach ($accounts as $account)
+		{
+			$group_key = $account->member_id == Member_Model::ASSOCIATION
+				? $keys[0]
+				: $keys[1];
+
+			$groups[$group_key][] = array(
+				'id' => (string) $account->id,
+				'label' => $account->name . ' (' . $account->id . ', '
+					. $account->account_attribute_id . ', '
+					. $account->member_id . ')'
+			);
+		}
+
+		echo json_encode(array('groups' => $groups));
+	}
+
+	/**
+	 * Returns users that can be assigned as a new engineer of the given
+	 * device (i.e. not already an engineer of it), for frontend search
+	 * fields.
+	 *
+	 * @param integer $device_id
+	 */
+	public function device_engineer_options($device_id = NULL)
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'engineer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device_id = (int) $device_id;
+
+		if (!$device_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$users = Database::instance()->query("
+			SELECT u.id, CONCAT(
+					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
+					' (', COALESCE(u.login, ''), ')'
+				) AS label
+			FROM users u
+			WHERE u.id NOT IN (
+					SELECT de.user_id FROM device_engineers de
+					WHERE de.device_id = " . $device_id . "
+				)
+				AND (u.login LIKE " . $like . "
+					OR u.name LIKE " . $like . "
+					OR u.surname LIKE " . $like . "
+					OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
+					OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . ")
+			ORDER BY u.surname, u.name
+			LIMIT " . $limit . "
+		");
+
+		$result = array();
+
+		foreach ($users as $user)
+		{
+			$result[] = array(
+				'id' => (string) $user->id,
+				'label' => $user->label
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
+	 * Returns users that can be assigned as a new admin of the given
+	 * device (i.e. not already an admin of it), for frontend search
+	 * fields.
+	 *
+	 * @param integer $device_id
+	 */
+	public function device_admin_options($device_id = NULL)
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'admin'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device_id = (int) $device_id;
+
+		if (!$device_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		// Labelled `surname name - login`, the same way the field's own
+		// options are, so a user reads the same whether it arrived with the
+		// form or came back from a search.
+		$this->search_answer(self::search_users(
+				$input[0], $input[1], ' - ', '',
+				"AND u.id NOT IN (
+					SELECT da.user_id FROM device_admins da
+					WHERE da.device_id = " . $device_id . "
+				)"
+		));
+	}
+
+	/**
+	 * Returns members for frontend search fields (ticket_system/edit
+	 * "Member" field), instead of loading the whole members table into a
+	 * plain dropdown.
+	 */
+	public function member_options()
+	{
+		if (!$this->acl_check_view('Members_Controller', 'members'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * The member search behind every member-picking field, once its own
+	 * endpoint has checked that this user may use it.
+	 */
+	private function answer_member_search()
+	{
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_members($input[0], $input[1]));
+	}
+
+	/**
+	 * Members that can be picked as the partner of an invoice.
+	 */
+	public function invoice_member_options()
+	{
+		if (!$this->acl_check_edit('Accounts_Controller', 'invoices') &&
+			!$this->acl_check_new('Accounts_Controller', 'invoices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Members that can be picked as the owner of an account.
+	 */
+	public function account_member_options()
+	{
+		if (!$this->acl_check_edit('Accounts_Controller', 'accounts') &&
+			!$this->acl_check_new('Accounts_Controller', 'accounts'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Members that can be picked as the member a user belongs to.
+	 */
+	public function user_member_options()
+	{
+		if (!$this->acl_check_edit('Users_Controller', 'users') &&
+			!$this->acl_check_new('Users_Controller', 'users'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Members that can be picked in the system settings.
+	 */
+	public function settings_member_options()
+	{
+		// The same check settings/ticket_system itself makes, not the nearest
+		// similar one - the ACL of a search endpoint has to match the form
+		// that uses it (the lesson of PAGE-03).
+		if (!module::e('ticket_system') ||
+			!$this->acl_check_edit('Settings_Controller', 'sms_settings'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	public function device_owner_options()
+	{
+		if (!$this->acl_check_edit('Devices_Controller', 'devices') &&
+			!$this->acl_check_new('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_user_search(' (', ')');
+	}
+
+	/**
+	 * The user search behind every user-picking field, once its own endpoint
+	 * has checked that this user may use it.
+	 *
+	 * @param string $login_prefix
+	 * @param string $login_suffix
+	 */
+	private function answer_user_search($login_prefix = ' - ', $login_suffix = '',
+			$extra_where = '')
+	{
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_users(
+				$input[0], $input[1], $login_prefix, $login_suffix, $extra_where
+		));
+	}
+
+	/**
+	 * Users that can be picked as the engineer of a device.
+	 */
+	public function device_engineer_user_options()
+	{
+		if (!$this->acl_check_edit('Devices_Controller', 'engineer') &&
+			!$this->acl_check_new('Devices_Controller', 'engineer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_user_search();
+	}
+
+	/**
+	 * Returns worker options for the work report forms.
+	 *
+	 * The add form used to be handed every user in the database up front.
+	 */
+	public function work_report_user_options()
+	{
+		if (!$this->acl_check_new('Work_reports_Controller', 'work_report') &&
+			!$this->acl_check_edit('Work_reports_Controller', 'work_report'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_user_search();
+	}
+
+	/**
+	 * Users that can be picked as the one who added a member.
+	 */
+	public function member_user_options()
+	{
+		if (!$this->acl_check_edit('Members_Controller', 'members') &&
+			!$this->acl_check_new('Members_Controller', 'members'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_user_search();
+	}
+
+	/**
+	 * Users that can be picked as the one a work belongs to.
+	 */
+	public function work_user_options()
+	{
+		if (!$this->acl_check_edit('Works_Controller', 'work') &&
+			!$this->acl_check_new('Works_Controller', 'work'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_user_search();
+	}
+
+	/**
+	 * Users that can be picked as the one a request belongs to.
+	 */
+	public function request_user_options()
+	{
+		if (!$this->acl_check_edit('Requests_Controller', 'request') &&
+			!$this->acl_check_new('Requests_Controller', 'request'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// The association itself cannot file a request against itself, so the
+		// form never offered its users - and neither does the search.
+		$this->answer_user_search(' - ', '', 'AND u.member_id <> ' .
+				Database::instance()->escape(Member_Model::ASSOCIATION));
+	}
+
+	/**
+	 * Accounts that can be picked in a bank transfer.
+	 */
+	public function bank_transfer_account_options()
+	{
+		if (!$this->acl_check_edit('Accounts_Controller', 'bank_transfers') &&
+			!$this->acl_check_new('Accounts_Controller', 'bank_transfers'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_accounts(
+				$input[0], $input[1], Account_attribute_Model::CREDIT
+		));
+	}
+
+	/**
+	 * Address points that can be picked as the place a device stands at.
+	 */
+	public function address_point_options()
+	{
+		if (!$this->acl_check_view('Address_points_Controller', 'address_point'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_address_points($input[0], $input[1]));
+	}
+
+	/**
+	 * VLANs that can be picked for an interface.
+	 */
+	public function vlan_options()
+	{
+		// Every field this serves sits in an interface form, so editing an
+		// interface has to be enough - a user allowed to open the form but not
+		// to browse VLANs would otherwise face a field that answers nothing.
+		if (!$this->acl_check_view('Vlans_Controller', 'vlan') &&
+			!$this->acl_check_new('Ifaces_Controller', 'iface') &&
+			!$this->acl_check_edit('Ifaces_Controller', 'iface'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$id = $this->search_id();
+
+		if ($id !== NULL)
+		{
+			$this->search_answer(self::vlan_by_id($id));
+			return;
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_vlans($input[0], $input[1]));
+	}
+
+	public function subnet_options()
+	{
+		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_new('Devices_Controller', 'devices') &&
+			!$this->acl_check_edit('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_subnet_search();
+	}
+
+	/**
+	 * The QoS ceiling of a speed group, as the speed field writes it.
+	 *
+	 * views/js/speed_groups.php fills the ceiling from whichever parent group
+	 * is picked - unless the user has typed their own, which it tracks by
+	 * hand. get_speed_group() answers with the group's every column, so it
+	 * cannot be derived from directly; this answers with the one value the
+	 * field wants (JS-03).
+	 */
+	public function speed_group_ceil()
+	{
+		if (!$this->acl_check_new('Speed_groups_Controller', 'speed_groups') &&
+			!$this->acl_check_edit('Speed_groups_Controller', 'speed_groups'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$speed_group = new Speed_group_Model((int) $this->input->get('speed_group_id'));
+
+		if (!$speed_group->id)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		// Worked out the way get_speed_group() does rather than through
+		// Speed_group_Model::get_ceil(), whose property_exists() checks do not
+		// see an ORM row's columns and answer with an empty string.
+		$ceil = network::speed($speed_group->d_ceil);
+
+		if ($speed_group->d_ceil != $speed_group->u_ceil)
+		{
+			$ceil = network::speed($speed_group->u_ceil) . '/' .
+					network::speed($speed_group->d_ceil);
+		}
+
+		echo json_encode($ceil);
+	}
+
+	/**
+	 * Device templates of one type, for the connection request forms.
+	 *
+	 * The legacy view reloads the template dropdown by hand whenever the type
+	 * changes (views/js/connection_requests.php); this is the same list, asked
+	 * for declaratively (JS-03). get_device_templates_by_type() stays where it
+	 * is - the old frontend and devices_add still call it, and it has no
+	 * permission check of its own to tighten without changing what they can
+	 * already do.
+	 */
+	public function connection_request_device_template_options()
+	{
+		if (!$this->acl_check_new('Connection_Requests_Controller', 'request') &&
+			!$this->acl_check_edit('Connection_Requests_Controller', 'request'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_device_template_options();
+	}
+
+	/**
+	 * The same list for the device form, which picks a template the same way
+	 * (views/js/devices_add.php reloads it on a type change too) - its own
+	 * endpoint, because its own permission guards it.
+	 */
+	public function device_template_options()
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'devices') &&
+			!$this->acl_check_edit('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_device_template_options();
+	}
+
+	/**
+	 * Device templates of one type, once an endpoint of its own has checked
+	 * that this user may ask.
+	 */
+	private function answer_device_template_options()
+	{
+		$query = trim((string) $this->input->get('query'));
+		$templates = ORM::factory('device_template')
+				->where('enum_type_id', $this->input->get('type'));
+
+		if ($query !== '')
+		{
+			$templates->like('name', $query);
+		}
+
+		$templates = $templates->orderby('name')->find_all();
+
+		$options = array();
+
+		foreach ($templates as $template)
+		{
+			$options[] = array
+			(
+				'id'	=> (string) $template->id,
+				'label'	=> $template->name
+			);
+		}
+
+		echo json_encode($options);
+	}
+
+	/**
+	 * The template devices/add picks when the device type changes.
+	 *
+	 * views/js/devices_add.php reloads the template list for the type and
+	 * selects the one flagged as default - and since that list has no empty
+	 * option, the browser leaves the first one selected when none is.
+	 */
+	public function device_default_template()
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$type = $this->input->get('type');
+
+		$template = ORM::factory('device_template')
+				->where('enum_type_id', $type)
+				->where('default', 1)
+				->find();
+
+		if (!$template->id)
+		{
+			$template = ORM::factory('device_template')
+					->where('enum_type_id', $type)
+					->orderby('name')
+					->find();
+		}
+
+		if (!$template->id)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		echo json_encode(array
+		(
+			'id'	=> (string) $template->id,
+			'label'	=> $template->name
+		));
+	}
+
+	/**
+	 * The device name devices/add shows after the type changes.
+	 *
+	 * views/js/devices_add.php renames the device only while its name has at
+	 * most two words - the owner's surname and the type it was given last -
+	 * and then keeps the first of them with the new type's name after it.
+	 */
+	public function device_name_for_type()
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$name = (string) $this->input->get('name');
+		$parts = explode(' ', $name);
+
+		if (count($parts) > 2)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		$enum_type = new Enum_type_Model();
+		$types = $enum_type->get_values(Enum_type_Model::DEVICE_TYPE_ID);
+		$type = $this->input->get('type');
+		$text = isset($types[$type]) ? $types[$type] : '';
+
+		echo json_encode(trim($parts[0] . ($text ? ' ' . $text : '')));
+	}
+
+	/**
+	 * The device template a connection request should hold for a given type.
+	 *
+	 * The legacy view reloads the list and then selects the template the
+	 * record already has if it is still among them, and the one flagged as
+	 * default otherwise. `current` is what the field arrived holding, so
+	 * switching the type away and back keeps the original choice rather than
+	 * replacing it with the default (JS-03).
+	 */
+	public function connection_request_default_device_template()
+	{
+		if (!$this->acl_check_new('Connection_Requests_Controller', 'request') &&
+			!$this->acl_check_edit('Connection_Requests_Controller', 'request'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$type = $this->input->get('type');
+		$current = $this->input->get('current');
+
+		if ($current)
+		{
+			$kept = ORM::factory('device_template')
+					->where('enum_type_id', $type)
+					->where('id', $current)
+					->find();
+
+			if ($kept->id)
+			{
+				echo json_encode(array
+				(
+					'id'	=> (string) $kept->id,
+					'label'	=> $kept->name
+				));
+				return;
+			}
+		}
+
+		$template = ORM::factory('device_template')
+				->where('enum_type_id', $type)
+				->where('default', 1)
+				->find();
+
+		if (!$template->id)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		echo json_encode(array
+		(
+			'id'	=> (string) $template->id,
+			'label'	=> $template->name
+		));
+	}
+
+	/**
+	 * Subnets that can be picked for a cloud.
+	 */
+	public function cloud_subnet_options($cloud_id = NULL)
+	{
+		if (!$this->acl_check_edit('Clouds_Controller', 'clouds') &&
+			!$this->acl_check_new('Clouds_Controller', 'clouds'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_subnet_search($cloud_id);
+	}
+
+	/**
+	 * Subnets that can be picked for a speed group.
+	 */
+	public function speed_group_subnet_options()
+	{
+		if (!$this->acl_check_edit('Speed_groups_Controller', 'speed_groups') &&
+			!$this->acl_check_new('Speed_groups_Controller', 'speed_groups'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_subnet_search();
+	}
+
+	/**
+	 * The subnet search behind every subnet-picking field, once its own
+	 * endpoint has checked that this user may use it.
+	 *
+	 * Answers in groups, the shape the searching dropdown reads.
+	 */
+	/**
+	 * Devices the user does not administer yet - the set device_admins/edit_user
+	 * offers, searched rather than listed (WHISPER-01).
+	 *
+	 * @param integer $user_id
+	 */
+	public function device_admin_device_options($user_id = NULL)
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'admin'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$user_id = (int) $user_id;
+
+		if (!$user_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$where = self::matches_every_word($query, array(
+			'd.name', 'd.id',
+			"CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, ''))"
+		));
+
+		$this->search_answer(Database::instance()->query("
+			SELECT d.id, CONCAT(COALESCE(d.name, ''), ' (#', d.id, ')') AS label
+			FROM devices d
+			LEFT JOIN users u ON u.id = d.user_id
+			WHERE d.id NOT IN (
+					SELECT da.device_id FROM device_admins da
+					WHERE da.user_id = " . $user_id . "
+				)
+				AND " . $where . "
+			ORDER BY d.name
+			LIMIT " . $limit . "
+		"));
+	}
+
+	/**
+	 * Users for an ACL group's member list.
+	 */
+	public function aro_group_user_options()
+	{
+		if (!$this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_users($input[0], $input[1], ' - '));
+	}
+
+	/**
+	 * Users a cloud can still be given as admins. With a cloud in the URL the
+	 * ones it already has are left out, the way the list it replaces did.
+	 *
+	 * @param integer $cloud_id
+	 */
+	public function cloud_admin_options($cloud_id = NULL)
+	{
+		if (!$this->acl_check_edit('Clouds_Controller', 'clouds') &&
+			!$this->acl_check_new('Clouds_Controller', 'clouds'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$extra = '';
+
+		if ($cloud_id !== NULL && is_numeric($cloud_id))
+		{
+			$extra = "AND u.id NOT IN (
+					SELECT cu.user_id FROM clouds_users cu
+					WHERE cu.cloud_id = " . intval($cloud_id) . "
+				)";
+		}
+
+		$this->search_answer(
+				self::search_users($input[0], $input[1], ' - ', '', $extra)
+		);
+	}
+
+	/**
+	 * Devices an active link can be attached to.
+	 */
+	public function device_active_link_device_options()
+	{
+		if (!$this->acl_check_new('Device_active_links_Controller', 'active_links') &&
+			!$this->acl_check_edit('Device_active_links_Controller', 'active_links'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_devices($input[0], $input[1]));
+	}
+
+	/**
+	 * Members, for the fields that pick one. Each form has its own endpoint
+	 * because each has its own ACL (WHISPER-01) - the set is the same.
+	 */
+	public function address_point_member_options()
+	{
+		// The field is the filter on address_points/show_all, so viewing the
+		// listing is the right bar rather than editing a record.
+		if (!$this->acl_check_view('Address_points_Controller', 'address_point'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	public function bank_account_member_options()
+	{
+		if (!$this->acl_check_new('Accounts_Controller', 'bank_accounts') &&
+			!$this->acl_check_edit('Accounts_Controller', 'bank_accounts'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	public function members_fee_member_options()
+	{
+		if (!$this->acl_check_new('Members_Controller', 'fees') &&
+			!$this->acl_check_edit('Members_Controller', 'fees'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	public function subnet_owner_member_options()
+	{
+		if (!$this->acl_check_new('Subnets_Controller', 'subnet') &&
+			!$this->acl_check_edit('Subnets_Controller', 'subnet'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Accounts for transfers/add, where both ends are picked by hand and
+	 * neither is fixed by the URL - unlike transfer_account_options.
+	 */
+	public function transfer_add_account_options()
+	{
+		if (!$this->acl_check_new('Accounts_Controller', 'transfers'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_account_search();
+	}
+
+	/**
+	 * Members a membership can be transferred from: former members without
+	 * debt that have not transferred their membership already.
+	 *
+	 * The two fields of membership_transfers do not offer members, they offer
+	 * two narrow sets, and an endpoint that ignored that would offer people
+	 * the form then refuses (WHISPER-01).
+	 */
+	public function membership_transfer_from_options()
+	{
+		if (!$this->acl_check_new('Membership_transfers_Controller', 'membership_transfer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_membership_member_search(
+				"m.type = " . intval(Member_Model::TYPE_FORMER) . "
+					AND EXISTS (
+						SELECT 1 FROM accounts a
+						WHERE a.member_id = m.id AND a.balance >= 0
+					)
+					AND m.id NOT IN (
+						SELECT mt.from_member_id FROM membership_transfers mt
+					)"
+		);
+	}
+
+	/**
+	 * Members a membership can be transferred to: everyone the "from" set
+	 * leaves out, minus those that have already received one. Editing a
+	 * transfer keeps its own recipient on offer, the way the form does.
+	 *
+	 * @param integer $membership_transfer_id
+	 */
+	public function membership_transfer_to_options($membership_transfer_id = NULL)
+	{
+		if (!$this->acl_check_new('Membership_transfers_Controller', 'membership_transfer') &&
+			!$this->acl_check_edit('Membership_transfers_Controller', 'membership_transfer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$keep = '';
+
+		if ($membership_transfer_id !== NULL && is_numeric($membership_transfer_id))
+		{
+			$keep = "m.id = (
+					SELECT mt.to_member_id FROM membership_transfers mt
+					WHERE mt.id = " . intval($membership_transfer_id) . "
+				) OR ";
+		}
+
+		// Mirrors the form's own test: `not former` there means not in the
+		// former-without-debt set, so a former member in debt does pass.
+		$this->answer_membership_member_search(
+				"(" . $keep . "(
+					NOT (
+						m.type = " . intval(Member_Model::TYPE_FORMER) . "
+						AND EXISTS (
+							SELECT 1 FROM accounts a
+							WHERE a.member_id = m.id AND a.balance >= 0
+						)
+					)
+					AND m.id NOT IN (
+						SELECT mt.to_member_id FROM membership_transfers mt
+					)
+				))"
+		);
+	}
+
+	/**
+	 * Members for the membership transfer fields, labelled exactly the way
+	 * Member_Model::get_all_members_to_dropdown() labels them.
+	 *
+	 * @param string $condition  what narrows the set, as SQL
+	 */
+	private function answer_membership_member_search($condition)
+	{
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$like = Database::instance()->escape('%' . $query . '%');
+		// What the field shows. Searching this rather than the raw columns
+		// means what is typed always appears in what comes back - a company
+		// is found by its own name, a person by theirs either way round.
+		$name = "IF(
+				CONCAT(u.name, ' ', u.surname) = m.name,
+				CONCAT(u.surname, ' ', u.name),
+				m.name
+			)";
+
+		$this->search_answer(Database::instance()->query("
+			SELECT m.id, CONCAT(" . $name . ", ' (ID ', m.id, ')') AS label
+			FROM members m
+			JOIN users u ON u.member_id = m.id AND u.type = " .
+				intval(User_Model::MAIN_USER) . "
+			WHERE " . $condition . "
+				AND (" . $name . " LIKE " . $like . "
+					OR m.id LIKE " . $like . "
+					OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . ")
+			ORDER BY label
+			LIMIT " . $limit . "
+		"));
+	}
+
+	/**
+	 * Interfaces a link can be extended with, grouped by their device.
+	 *
+	 * An air link takes wireless interfaces only, the way the list this
+	 * replaces narrowed itself (Ifaces_Controller::add_iface_to_link) - and
+	 * without that narrowing the field offered every interface there is.
+	 *
+	 * @param integer $link_id
+	 */
+	public function link_iface_options($link_id = NULL)
+	{
+		if (!$this->acl_check_edit('Ifaces_Controller', 'iface'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$link = new Link_Model((int) $link_id);
+
+		if (!$link->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$groups = array();
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array('groups' => new stdClass()));
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$where = self::matches_every_word($query, array(
+			'i.name', 'i.mac', 'd.name'
+		));
+		$of_type = ($link->medium == Link_Model::MEDIUM_AIR)
+				? ' AND i.type = ' . intval(Iface_Model::TYPE_WIRELESS)
+				: '';
+
+		$ifaces = Database::instance()->query("
+			SELECT i.id, i.name, COALESCE(d.name, '') AS device_name
+			FROM ifaces i
+			LEFT JOIN devices d ON d.id = i.device_id
+			WHERE " . $where . $of_type . "
+			ORDER BY d.name, i.name
+			LIMIT " . $limit . "
+		");
+
+		foreach ($ifaces as $iface)
+		{
+			$group = $iface->device_name;
+
+			if (!isset($groups[$group]))
+			{
+				$groups[$group] = array();
+			}
+
+			$groups[$group][] = array(
+				'id' => (string) $iface->id,
+				'label' => $iface->name
+			);
+		}
+
+		echo json_encode(array('groups' => $groups ? $groups : new stdClass()));
+	}
+
+	/**
+	 * Interfaces, grouped by their device, for ip_addresses/add when it is
+	 * opened without a device or an interface - the only branch that would
+	 * otherwise list all 26 808 of them.
+	 */
+	public function ip_address_iface_options()
+	{
+		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$groups = array();
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array('groups' => new stdClass()));
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$where = self::matches_every_word($query, array(
+			'i.name', 'i.mac', 'd.name'
+		));
+
+		$ifaces = Database::instance()->query("
+			SELECT i.id, i.name, COALESCE(d.name, '') AS device_name
+			FROM ifaces i
+			LEFT JOIN devices d ON d.id = i.device_id
+			WHERE " . $where . "
+			ORDER BY d.name, i.name
+			LIMIT " . $limit . "
+		");
+
+		foreach ($ifaces as $iface)
+		{
+			$group = $iface->device_name;
+
+			if (!isset($groups[$group]))
+			{
+				$groups[$group] = array();
+			}
+
+			$groups[$group][] = array(
+				'id' => (string) $iface->id,
+				'label' => $iface->name
+			);
+		}
+
+		echo json_encode(array('groups' => $groups ? $groups : new stdClass()));
+	}
+
+	/**
+	 * Accounts, grouped into the association's and the members' the way the
+	 * fields that list them do.
+	 *
+	 */
+	private function answer_account_search()
+	{
+		$keys = array(__('Association'), __('Members'));
+		$groups = array($keys[0] => array(), $keys[1] => array());
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array('groups' => $groups));
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$like = Database::instance()->escape('%' . $query . '%');
+		$account_id_label = Database::instance()->escape(' - ' . __('Account ID') . ' ');
+		$member_id_label = Database::instance()->escape(' - ' . __('Member ID') . ' ');
+
+		$accounts = Database::instance()->query("
+			SELECT a.id, a.member_id, CONCAT(
+					COALESCE(a.name, ''), " . $account_id_label . ", a.id,
+					" . $member_id_label . ", COALESCE(a.member_id, '')
+				) AS label
+			FROM accounts a
+			JOIN members m ON m.id = a.member_id
+			WHERE (a.name LIKE " . $like . "
+				OR a.id LIKE " . $like . "
+				OR a.member_id LIKE " . $like . ")
+			ORDER BY a.name
+			LIMIT " . $limit . "
+		");
+
+		foreach ($accounts as $account)
+		{
+			$key = ($account->member_id == Member_Model::ASSOCIATION)
+					? $keys[0] : $keys[1];
+
+			$groups[$key][] = array(
+				'id' => (string) $account->id,
+				'label' => $account->label
+			);
+		}
+
+		echo json_encode(array('groups' => $groups));
+	}
+
+	private function answer_subnet_search($not_in_cloud_id = NULL)
+	{
+		$input = $this->search_input();
+		$groups = array(__('Subnets') => array());
+
+		if ($input === NULL)
+		{
+			echo json_encode(array('groups' => $groups));
+			return;
+		}
+
+		list ($query, $limit) = $input;
+
+		$cidr_expr = "CONCAT(s.network_address, '/', " .
+			"32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1))";
+		$where = self::matches_every_word($query, array(
+			's.name', 's.network_address', 's.id', $cidr_expr,
+			"CONCAT(" . $cidr_expr . ", ': ', s.name)"
+		));
+		$contains_ip = '';
+
+		if (valid::ip($query))
+		{
+			$ip_expr = "INET_ATON(" . Database::instance()->escape($query) . ")";
+			$contains_ip = "OR (" . $ip_expr . " >= INET_ATON(s.network_address)
+					AND " . $ip_expr . " < INET_ATON(s.network_address) +
+						((~INET_ATON(s.netmask) & 0xffffffff) + 1))";
+		}
+
+		// A field that offers what a record does not have yet must not offer
+		// what it already has - the search has to narrow the same way the
+		// list it replaced did (Cloud_Model::select_list_of_subnets_not_in).
+		$exclude = '';
+
+		if ($not_in_cloud_id !== NULL && is_numeric($not_in_cloud_id))
+		{
+			$exclude = "AND s.id NOT IN (
+					SELECT cs.subnet_id
+					FROM clouds_subnets cs
+					WHERE cs.cloud_id = " . intval($not_in_cloud_id) . "
+				)";
+		}
+
+		$subnets = Database::instance()->query("
+			SELECT s.id, s.name, s.network_address,
+				32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1) AS mask
+			FROM subnets s
+			WHERE (" . $where . " " . $contains_ip . ") " . $exclude . "
+			ORDER BY INET_ATON(s.network_address), s.id
+			LIMIT " . $limit . "
+		");
+
+		foreach ($subnets as $subnet)
+		{
+			$groups[__('Subnets')][] = array
+			(
+				'id' => (string) $subnet->id,
+				'label' => $subnet->network_address . '/' . $subnet->mask .
+					': ' . $subnet->name
+			);
+		}
+
+		echo json_encode(array('groups' => $groups));
+	}
+
+	/**
+	 * Finds the best matching subnet for a typed IPv4 address.
+	 */
+	public function subnet_for_ip()
+	{
+		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_new('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$ip_address = trim((string) $this->input->get('ip_address'));
+
+		if ($ip_address === '')
+		{
+			echo json_encode(array('state' => false));
+			return;
+		}
+
+		$range_expr = "((~INET_ATON(s.netmask) & 0xffffffff) + 1)";
+		$cidr_expr = "32-log2(" . $range_expr . ")";
+		$where = '';
+
+		if (valid::ip($ip_address))
+		{
+			$ip_expr = "INET_ATON(" . Database::instance()->escape($ip_address) . ")";
+			$where = $ip_expr . " > INET_ATON(s.network_address)
+				AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . " - 1)";
+			$order = $range_expr . " ASC, s.id";
+		}
+		else
+		{
+			$like = Database::instance()->escape($ip_address . '%');
+			$where = "s.network_address LIKE " . $like;
+			$order = "INET_ATON(s.network_address), s.id";
+		}
+
+		$subnets = Database::instance()->query("
+			SELECT s.id, s.name, s.network_address, " . $cidr_expr . " AS mask
+			FROM subnets s
+			WHERE " . $where . "
+			ORDER BY " . $order . "
+			LIMIT 1
+		");
+
+		foreach ($subnets as $subnet)
+		{
+			$label = $subnet->network_address . '/' . $subnet->mask .
+				': ' . $subnet->name;
+
+			echo json_encode(array
+			(
+				'state' => true,
+				'option' => array
+				(
+					'id' => (string) $subnet->id,
+					'key' => (string) $subnet->id,
+					'label' => $label
+				)
+			));
+			return;
+		}
+
+		echo json_encode(array('state' => false));
+	}
+	
+	/**
+	 * Whisper towns from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_town()
+	{
+		$town = $this->input->get('town');
+		$term = $this->input->get('term');
+
+		if(!$town && $term)
+		{
+			$town = $term;
+		}
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_town($town);
+			echo json_encode($data);
+		}
+	}
+	
+	/**
+	 * Whisper districts from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_district()
+	{
+		$town = trim((string) $this->input->get('town'));
+		$district = trim((string) $this->input->get('district'));
+
+		$term = trim((string) $this->input->get('term'));
+
+		if(!$district && $term)
+		{
+			$district = $term;
+		}
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_district($district, $town);
+			echo json_encode($data);
+		}
+	}
+
+	public function change_ticket_state()
+	{
+		$ticket_id = $this->input->post('id');
+		$state = $this->input->post('state_id');
+		$agreed = $this->input->post('agreed_date');
+		$done = $this->input->post('done_date');
+		$planned_from = $this->input->post('planned_from');
+		$planned_to = $this->input->post('planned_to');
+		$auto_close = $this->input->post('auto_close_date');
+		$priority = $this->input->post('priority_id');
+		$comment = $this->input->post('comment');
+		$duration = $this->input->post('duration');
+
+		$ticket = new Ticket_Model($ticket_id);
+		$notification_device_model = new Api_account_device_Model();
+
+		if (!$ticket->id)
+		{
+			header("HTTP/1.1 404 Not Found");
+			die;
+		}
+
+		$user_model = new User_Model();
+		$all_users = $user_model->select_list_to_ticket();
+
+		//Get assigned users
+		$assigned_users = array();
+
+		// Get planned datetime
+		$planned_date_start = $planned_from ? date("Y-m-d", strtotime($planned_from)) : null;
+		$planned_date_end = $planned_to ? date("Y-m-d", strtotime($planned_to)) : null;
+
+		// Agreed date
+		$agreed_date = $agreed ? date('Y-m-d H:i:s', strtotime($agreed)) : null;
+
+		// Get datetime of done work
+		$done_date = $done ? date('Y-m-d H:i:s', strtotime($done)) : null;
+
+		// Get auto-close date
+		$auto_close_date = $auto_close ? date("Y-m-d", strtotime($auto_close)) : null;
+
+		// Check data validity
+		$errors = [];
+		// Save dates by state
+		if ($state == Ticket_Model::STATE_PLANNED)
+		{
+			if(!$planned_from)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $planned_from;
+				die;
+			}
+			if(!$planned_to)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $planned_to;
+				die;
+			}
+		}
+		else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
+		{
+			if(!$agreed)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $agreed;
+				die;
+			}
+		}
+		else if ($state == Ticket_Model::STATE_DONE || 
+				$state == Ticket_Model::STATE_FOR_INVOICING ||
+				$state == Ticket_Model::STATE_MAKE_CONTRACT)
+		{
+			if(!$done)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $done;
+				die;
+			}
+		}
+		else if($state == Ticket_Model::STATE_WAITING)
+		{
+			if(!$auto_close)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $auto_close;
+				die;
+			}
+		}
+
+		try
+		{
+			$old_ticket = clone $ticket;
+
+			$ticket->transaction_start();
+
+			// Save dates by state
+			if ($state == Ticket_Model::STATE_NEW)
+			{
+				$ticket->planned_date_start = NULL;
+				$ticket->planned_date_end = NULL;
+				$ticket->agreed_date = NULL;
+				$ticket->done_date = NULL;
+			}
+			else if ($state == Ticket_Model::STATE_PLANNED)
+			{
+				$ticket->planned_date_start = $planned_date_start;
+				$ticket->planned_date_end = $planned_date_end;
+				$ticket->done_date = NULL;
+				$ticket->agreed_date = NULL;
+			}
+			else if($state == Ticket_Model::STATE_IN_PROGRESS)
+			{
+				$ticket->done_date = NULL;
+				$ticket->agreed_date = $ticket->state == Ticket_Model::STATE_AGREED ? $ticket->agreed_date : NULL;
+			}
+			else if ($state == Ticket_Model::STATE_AGREED)
+			{
+				$ticket->agreed_date = $agreed_date;
+				$ticket->done_date = NULL;
+			}
+			else if ($state == Ticket_Model::STATE_DONE || 
+					$state == Ticket_Model::STATE_FOR_INVOICING || 
+					$state == Ticket_Model::STATE_MAKE_CONTRACT)
+			{
+				$ticket->done_date = $done_date;
+			}
+			else if ($state == Ticket_Model::STATE_WAITING)
+			{
+				$ticket->auto_close_date = $auto_close_date;
+			}
+			else
+			{
+				throw new Exception("Wrong ticket state.");
+			}
+
+			$duration = explode(':', $duration);
+			if(count($duration) > 1)
+			{
+				$duration = (intval($duration[0]) < 10 ? '0'.intval($duration[0]) : intval($duration[0])) . ':' .
+					(intval($duration[1]) < 10 ? '0'.intval($duration[1]) : intval($duration[1]));
+			}
+			else
+			{
+				$duration = '02:00';
+			}
+
+			// Save another data
+			$ticket->state = $state;
+			$ticket->priority = $priority;
+			$ticket->duration = $duration;
+
+			// Get changes and save them
+			$ticket_changes = $ticket->get_ticket_changes();
+
+			$ticket->save_throwable();
+
+			// Add comment if set
+			if($comment && trim(strval($comment)) !== '')
+			{
+				// Add ticket edit info to the comment
+				$adj_comment = __('Ticket state change') . ': <b>' . $ticket->get_ticket_state($ticket->state) . "</b>\n\n<br/>" . __("Comment") . ': ' . $comment;
+
+				$ticket_comment = new Tickets_comment_Model();
+
+				$ticket_comment->ticket_id = $ticket->id;
+				$ticket_comment->comment = $adj_comment;
+				$ticket_comment->user_id = $this->session->get('user_id');
+
+				$ticket_comment->save_throwable();
+
+				// Add info to the changes
+				if(count($ticket_changes))
+				{
+					$ticket_changes['added_comment'] = array
+					(
+						'old' => '',
+						'new' => $comment
+					);
+				}
+			}
+			
+			if(count($ticket_changes))
+			{
+				$ticket_changes_model = new Tickets_change_Model();
+				$ticket_changes_model->ticket_id = $ticket->id;
+				$ticket_changes_model->user_id = $this->session->get('user_id');
+
+				$ticket_changes_model->save_throwable();
+
+				// Save changes detail
+				foreach($ticket_changes as $attr => $values)
+				{
+					$ticket_change_detail = new Tickets_changes_detail_Model();
+
+					$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+					$ticket_change_detail->attribute = $attr;
+					$ticket_change_detail->old_value = $values['old'];
+					$ticket_change_detail->new_value = $values['new'];
+
+					$ticket_change_detail->save_throwable();
+				}
+			}
+
+
+			// Send notification users watching current ticket
+			if(FALSE && count($ticket_changes))
+			{
+				// Send mobile notifications
+				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+				{
+					$users = array_flip($all_users);
+
+					$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT]);
+					$tokens += $notification_device_model->get_users_tokens($assigned_users, [$notification_device_model::T_TICKET_OWN]);
+
+					$tokens = array_unique($tokens);
+
+					$curr_user = new User_Model($this->session->get('user_id'));
+					$notification_model = new Phone_notifications();
+
+					// Define notification body data
+					$data = array
+					(
+						'id' => $ticket->id,
+						'author' => $curr_user->name . ' ' . $curr_user->surname 
+					);
+
+					$notification_model->send_notifications(
+						__('Ticket state changed') . ' [' . $ticket->id . ']', 
+						$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+						Phone_notifications::T_TICKET, 
+						$data, 
+						$tokens);
+				}	
+
+				$watcher = new Watcher_Model();
+				$ts_c = new Ticket_system_Controller();
+
+				// Send info about ticket editing
+				$message_model = new Message_Model();
+				$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
+
+				$ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
+						. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
+
+				$message_data = $ts_c->get_ticket_changes_to_message($old_ticket, $ticket, $assigned_users, $assigned_users);
+				$message_data['address'] = $ap;
+
+				$ticket_title = !$ticket->title ? ($ticket->name ? $ticket->name : $ticket->member->name) : htmlspecialchars_decode($ticket->title);
+				$email_subject = "#$ticket->id - $ticket_title";
+
+				$watcher->send_messages_by_object(
+					Watcher_Model::TICKET, 
+					$ticket->id, 
+					$email_subject,
+					$message, 
+					$message_data, 
+					Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_edit"));
+			}
+
+			$ticket->transaction_commit();
+		}
+		catch (Exception $ex)
+		{
+			$ticket->transaction_rollback();
+			header("HTTP/1.1 404 Not Found");
+			echo $ex->getMessage();
+			die;
+		}
+
+		// Return updated ticket detail
+		$this->calendar_tickets($ticket->id);
+	}
+
+	/**
+	 * Loads data to the ticket calendar
+	 */
+	public function calendar_tickets($id = NULL)
+	{
+		if($id)
+		{
+			$tickets = [new Ticket_Model($id)];
+		}
+		else
+		{
+			$from = $this->input->get('from');
+			$to = $this->input->get('to') ? $this->input->get('to') : null;
+
+			$tickets = ORM::factory('ticket')->get_calendar_events($from, $to);
+		}
+
+		$json = [];
+
+		foreach($tickets as $t)
+		{
+			$duration = explode(':', $t->duration ? $t->duration : "");
+			if(count($duration) == 2)
+				$shift = intval($duration[0]) * 3600 + intval($duration[1])*60;
+			else
+				$shift = 2*3600; // Default 2 hours
+
+			// Set datetime
+			if(!empty($t->agreed_date))
+			{
+				$start = $t->agreed_date;
+			}
+			else if (!empty($t->done_date))
+			{
+				$start = $t->done_date;
+			}
+			else
+			{
+				continue; // No way, how to show in the calendar
+			}
+
+			$end = date('Y-m-d H:i', strtotime($start) + $shift);
+
+			// Contact
+			$member = ORM::factory('member', $t->member_id);
+			$ap = ORM::factory('address_point', $t->address_point_id);
+			$u = ORM::factory('user', $t->user_id);
+
+			$street = ($ap->street->street ? $ap->street->street : $ap->town->quarter);
+			$street_num = $ap->street_number;
+
+			$json[] = array
+				(
+					'id' => $t->id,
+					'start_date' => $start,
+					'end_date'	 => $end,
+					'contact' 	 => [
+					"name" => $t->name ? $t->name : $member->name,
+					"address" => $ap->__toString(),
+					"short_address" => $ap->id ? $ap->town->town . ($street ? ", $street" : "") . ($street_num ? " $street_num" : "") : '',
+					"phone"		=> $t->phone,
+					"e-mail"	=> $t->email
+				],
+				'text'		 => $t->comment,
+				"author"	 => $u->name . ' ' . $u->surname,
+				"subject"	 => $t->title,
+				"type"		 => Ticket_Model::get_ticket_type($t->type),
+				"type_id"	 => $t->type,
+				"priority"	 => Ticket_Model::get_ticket_priority($t->priority),
+				"priority_id"=> $t->priority,
+				"state"		 => Ticket_Model::get_ticket_state($t->state),
+				"state_id"	 => $t->state,
+				"duration"	 => $t->duration,
+				'create_date' => $t->create_date,
+				'planned_from' => $t->planned_date_start,
+				'planned_to' => $t->planned_date_end,
+				'agreed_date' => $t->agreed_date,
+				'auto_close_date' => $t->auto_close_date,
+				'done_date' => $t->done_date,
+				'color' => 		Ticket_Model::$ticket_colors[$t->state]
+			);
+		}
+
+		echo json_encode($json);
+		die();
+	}
+	
+	/**
+	 * Whisper streets from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_street()
+	{
+		$town = trim((string) $this->input->get('town'));
+		$district = trim((string) $this->input->get('district'));
+		$street = trim((string) $this->input->get('street'));
+
+		$term = trim((string) $this->input->get('term'));
+
+		if(!$street && $term)
+		{
+			$street = $term;
+		}
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_street($street, $town, $district);
+			echo json_encode($data);
+		}
+	}
+
+	/**
+	 * Returns whisper data of material
+	 * 
+	 */
+	public function get_report_material()
+	{
+		$material = trim((string) $this->input->get('material'));
+
+		if(!$material)
+		{
+			return;
+		}
+
+		$result = [];
+
+		try
+		{
+			$material_model = new Job_report_material_Model();
+			$result = $material_model->get_name_whisper_data($material);
+		}
+		catch(Exception $e)
+		{
+			$result = [];
+		}
+
+		echo json_encode($result);
+	}
 	
 	/**
 	 * Returns fee details in json format
@@ -117,6 +2253,40 @@ class Json_Controller extends Controller
 		);
 
 		echo json_encode($fee);
+	}
+
+	/**
+	 * Returns email detail
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_email_detail()
+	{
+		$id = (int) $this->input->get('id');
+
+		$email = new Email_queue_Model($id);
+
+		if(!$email->id)
+		{
+			return null;
+		}
+
+		echo json_encode(array
+		(
+			'id' 	=> $email->id,
+			'from' 	=> $email->from,
+			'to'	=> $email->to,
+			'subject' => $email->subject,
+			'body'	=> $email->body,
+			'respond_body' => email::make_history_text(
+				$email->body, 
+				$email->from, 
+				$email->from_name,
+				$email->to, 
+				$email->to_name,
+				$email->create_date,
+				$email->subject)
+		));
 	}
 
 	/**
@@ -215,7 +2385,7 @@ class Json_Controller extends Controller
 				
 				$url = text::object_format($vars, Settings::get('cgi_arp_url'));
 				
-				$mac_address = trim(@file_get_contents($url) ?? "");
+				$mac_address = trim((string) @file_get_contents($url));
 			}
 			
 			// now try SNMP
@@ -272,6 +2442,295 @@ class Json_Controller extends Controller
 				'message' => __('Invalid input data')
 			)));
 		}
+	}
+
+	/**
+	 * Get network map devices
+	 */
+	public function get_network_map_devices()
+	{
+		$deviceModel = new Device_Model();
+		$enum_model = new Enum_type_Model();
+        $monitor_model = new Monitor_host_Model();
+
+		$type_ids = $this->input->get('type_ids');
+
+		if(!$type_ids)
+		{
+			return;
+		}
+
+		$type_ids = explode(',', $type_ids);
+		$json_devices = null;
+
+		try
+		{
+			$data = $deviceModel->get_by_types($type_ids);
+
+			$result = [];
+			$last_arr = [];
+
+			$last_gps = Devices_Api::get_address_point_gps(new Address_point_Model());
+
+			foreach($data as $device)
+			{
+				$d = new Device_Model($device->id);
+				$gps = Devices_Api::get_address_point_gps($d->address_point);
+				$monitor = $monitor_model->where('device_id', $d->id)->find();
+
+				$bearing = $d->beam_angle_data();
+
+				$status = __('Unknown');
+				$downtime = '';
+
+				if(!$gps->gpsx || !$gps->gpsy)
+				{
+					continue;
+				}
+
+				// get status
+				if($monitor->id)
+				{
+					$status = __($monitor_model->get_label($monitor->state));
+					if($monitor->state == Monitor_host_Model::STATE_DOWN)
+					{
+						$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+					}
+				}
+
+				if(Devices_Api::compare_gps($gps, $last_gps))
+				{
+					$last_arr[] = array
+					(
+						'id' => $d->id,
+						'name' => $d->name,
+						'type_id' => $d->type,
+						'type' => ucfirst($enum_model->get_value($d->type)),
+						'status' => ucfirst($status),
+						'downtime' => $downtime,
+						'address_point_id' => $d->address_point_id,
+						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'bearing_available' => count($bearing) ? 1 : 0
+					);
+					continue;
+				}
+
+				if(count($last_arr))
+				{
+					$result[] = array
+					(
+						'gps' => $last_gps,
+						'data' => $last_arr
+					);
+				}
+
+				$last_arr = [
+					array
+					(
+						'id' => $d->id,
+						'name' => $d->name,
+						'type_id' => $d->type,
+						'type' => ucfirst($enum_model->get_value($d->type)),
+						'status' => ucfirst($status),
+						'downtime' => $downtime,
+						'address_point_id' => $d->address_point_id,
+						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'bearing_available' => count($bearing) ? 1 : 0
+					)
+				];
+
+				$last_gps = $gps;
+			}
+
+			if(count($last_arr))
+			{
+				$result[] = array
+				(
+					'gps' => $last_gps,
+					'data' => $last_arr
+				);
+			}
+
+			$json_devices = json_encode($result);
+		}
+		catch(Exception $e)
+		{
+		}
+
+		echo $json_devices;
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function get_device_beam_angle_data()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+
+		$data = $device->beam_angle_data();
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function get_connected_devices()
+	{
+		$device_id = $this->input->get('id');
+		$realtime = $this->input->get('realtime');
+		$device = new Device_Model($device_id);
+		$monitor_model = new Monitor_host_Model();
+
+		$local_connected = $device->get_all_detail_wireless_connected_to_device($device->id);
+
+		$data = [];
+		$realtime_data = [];
+
+		if($realtime) // If required, get realtime data
+		{
+			try
+			{
+				$ip = $device->get_service_ip_address();
+				// Init client
+				$t = new Ssh_ubiquiti($ip, $device->login, $device->password);
+
+				if(!$t->is_reachable())
+				{
+					throw new Exception('Device is unreachable.');
+				}
+
+				// Get connected devices
+				$r = $t->get_connected();
+
+				// Parse data by ip_address
+				foreach($r as $row)
+				{
+					$ip = $row->ap->link->ip_address;
+					$d = $device->get_by_id_address($ip);
+
+					if(!$d || !$d->id)
+					{
+						continue;
+					}
+
+					$realtime_data[$d->id] = $row;
+				}
+			}
+			catch(Exception $e) // unreachable device, missing ssh2 extension, ...
+			{
+
+			}
+		}
+
+
+		foreach($local_connected as $row)
+		{
+			if(isset($data[$row->connected_to_device_id]))
+			{
+				continue;
+			}
+
+			$monitor = $monitor_model->where('device_id', $row->id)->find();
+
+			$status = __('Unknown');
+			$downtime = '';
+
+			// get status
+			if($monitor->id)
+			{
+				$status = __($monitor_model->get_label($monitor->state));
+				if($monitor->state == Monitor_host_Model::STATE_DOWN)
+				{
+					$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+				}
+			}
+
+			$t = array
+			(
+				'id' => $row->connected_to_device_id,
+				'name' => $row->connected_to_device_name,
+				'iface_id' => $row->connected_to_iface_id,
+				'iface_name' => $row->connected_to_iface_name,
+				'type' => $row->connected_to_device_type,
+				'type_id' => $row->connected_to_device_type_id,
+				'ip_address' => $device->get_service_ip_address($row->connected_to_device_id),
+				'address' => $row->address,
+				'status' => $status,
+				'downtime' => $downtime,
+				'gps' => array
+				(
+					'gpsx' => $row->gpsx,
+					'gpsy' => $row->gpsy
+				)
+			);
+
+			if(isset($realtime_data[$row->connected_to_device_id]))
+			{
+				$t['realtime_data'] = $realtime_data[$row->connected_to_device_id];
+			}
+			else
+			{
+				$t['realtime_data'] = null;
+			}
+
+			$data[$row->connected_to_device_id] = $t;
+		}
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function gm_get_device_detail()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+
+		if(!$device->id)
+		{
+			return;
+		}
+		
+		$enum_type = new Enum_type_Model($device->type);
+
+		$data = array
+		(
+			'id' => $device->id,
+			'name' => $device->name,
+			'gps' => $device->address_point->get_gps_coordinates(),
+			'type' => $enum_type->value,
+			'type_id' => $device->type,
+			'address' => $device->address_point->to_str(),
+			'address_point_id' => $device->address_point_id,
+		);
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device link
+	 */
+	public function get_device_link_data()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+		$device_api = new Devices_Api();
+
+		if(!$device->id)
+		{
+			return;
+		}
+
+		$link = $device_api->getDeviceLink($device->id);
+
+		echo json_encode($link);
 	}
 	
 	/**
@@ -626,7 +3085,7 @@ class Json_Controller extends Controller
 	 */
 	public function mac_address_check()
 	{
-		$mac = trim($this->input->get('mac') ?? "");
+		$mac = trim((string) $this->input->get('mac'));
 		$subnet = new Subnet_Model($this->input->get('subnet_id'));
 		$ip_address_id = $this->input->get('ip_address_id');
 		
@@ -670,7 +3129,7 @@ class Json_Controller extends Controller
 	{
 		$edit_id = intval($this->input->get('ip_address_id'));
 		$subnet_id = intval($this->input->get('subnet_id'));
-		$ip_str = trim($this->input->get('ip_address') ?? "");
+		$ip_str = trim((string) $this->input->get('ip_address'));
 		
 		if (!$subnet_id && !$ip_str)
 		{
@@ -1073,6 +3532,29 @@ class Json_Controller extends Controller
 			echo json_encode(array());
 		}
 	}
+
+	/**
+	 * Callback AJAX function to get autobackup type of device template
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_device_template_autobackup_type()
+	{
+		$device_template_id = $this->input->get('device_template_id');
+		$device_template = new Device_template_Model($device_template_id);
+
+		if ($device_template && $device_template->id)
+		{
+			echo json_encode(array
+			(
+				'type' => $device_template->autobackup_type
+			), true);
+		}
+		else
+		{
+			echo json_encode(array());
+		}
+	}
 	
 	/**
 	 * AJAX function for loading device template active links
@@ -1218,7 +3700,7 @@ class Json_Controller extends Controller
 	{
 		if (Settings::get('cuzk_whisper_enabled'))
 		{
-			$ap = trim($this->input->get('ap') ?? '');
+			$ap = trim((string) ($this->input->get('ap') ?: $this->input->get('query')));
 
 			$data = $this->cuzk_whisper($ap);
 			die(json_encode($data));
@@ -1368,8 +3850,8 @@ class Json_Controller extends Controller
 		$country = $country_model ? $country_model->country_name : '';
 
 		if (!$street_number || $town == '' || $country == '')
-			return;
-		
+			die(json_encode(null));
+
 		$data = Address_points_Controller::get_geocode_from_nomanatim (
 			$street,
 			$street_number,
@@ -1380,7 +3862,7 @@ class Json_Controller extends Controller
 		);
 
 		if (!$data)
-			return;
+			die(json_encode(null));
 
 		/* return only precise GPS coordinates
 		 *
@@ -1395,8 +3877,66 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns towns matching the given query, for frontend search fields.
+	 * Unlike get_towns(), this is filtered and limited - get_towns() is kept
+	 * as-is since it's used to refresh a dropdown with the complete list.
+	 */
+	public function town_options()
+	{
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		$id = intval($this->input->get('id'));
+
+		if ($id > 0)
+		{
+			$towns = Database::instance()->query("
+				SELECT id, town, quarter, zip_code
+				FROM towns
+				WHERE id = ?
+			", $id);
+		}
+		else if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+		else
+		{
+			$like = Database::instance()->escape('%' . $query . '%');
+
+			$towns = Database::instance()->query("
+				SELECT id, town, quarter, zip_code
+				FROM towns
+				WHERE town LIKE " . $like . "
+					OR quarter LIKE " . $like . "
+					OR zip_code LIKE " . $like . "
+				ORDER BY town
+				LIMIT " . $limit . "
+			");
+		}
+
+		$result = array();
+
+		foreach ($towns as $town)
+		{
+			$result[] = array(
+				'id' => (string) $town->id,
+				'label' => $town->town . ($town->quarter ? ' - ' . $town->quarter : '') . ', ' . $town->zip_code
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
 	 * Callback AJAX function to get all towns to dropdown
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function get_towns()
@@ -1454,11 +3994,28 @@ class Json_Controller extends Controller
 	 */
 	public function get_town($create = FALSE)
 	{
-		$town = $this->input->get('town');
-		$district = $this->input->get('district');
-		$street = $this->input->get('street');
-		$zip_code = $this->input->get('zip_code');
+		echo json_encode(self::find_town(
+				$this->input->get('town'),
+				$this->input->get('district'),
+				$this->input->get('street'),
+				$this->input->get('zip_code'),
+				$create
+		)->as_array());
+	}
 
+	/**
+	 * The town an address names, created if it is not on record yet.
+	 *
+	 * @param string $town
+	 * @param string $district  the quarter, as the source of the address
+	 *                          calls it - looked up when it repeats the town
+	 * @param string $street    only used for that lookup
+	 * @param string $zip_code
+	 * @param bool $create
+	 * @return Town_Model
+	 */
+	private static function find_town($town, $district, $street, $zip_code, $create)
+	{
 		if ($district == $town)
 		{
 			$quarter = Address_points_Controller::get_quarter_from_nomanatim(
@@ -1486,7 +4043,7 @@ class Json_Controller extends Controller
 			$town_model->save_throwable();
 		}
 
-		echo json_encode($town_model->as_array());
+		return $town_model;
 	}
 
 
@@ -1497,9 +4054,23 @@ class Json_Controller extends Controller
 	 */
 	public function get_street($create = FALSE)
 	{
-		$town_id = (int) $this->input->get('town_id');
-		$street = $this->input->get('street');
-		
+		echo json_encode(self::find_street(
+				(int) $this->input->get('town_id'),
+				$this->input->get('street'),
+				$create
+		)->as_array());
+	}
+
+	/**
+	 * The street of a town, created if it is not on record yet.
+	 *
+	 * @param integer $town_id
+	 * @param string $street
+	 * @param bool $create
+	 * @return Street_Model
+	 */
+	private static function find_street($town_id, $street, $create)
+	{
 		$town = new Town_Model($town_id);
 
 		$street_model = new Street_Model();
@@ -1517,7 +4088,7 @@ class Json_Controller extends Controller
 			$street_model->save_throwable();
 		}
 
-		echo json_encode($street_model->as_array());
+		return $street_model;
 	}
 	
 	/**
@@ -1643,11 +4214,61 @@ class Json_Controller extends Controller
 			'town'          => $member->address_point->town->town,
 			'quarter'       => $member->address_point->town->quarter,
 			'zip_code'      => $member->address_point->town->zip_code,
-			'phones'        => $phones,
-			'emails'        => $emails
+			// The town as the town dropdown spells it (Town_Model's
+			// select_list_with_quater). The new frontend's town field is an
+			// autocomplete and cannot look a label up for a key it never
+			// fetched, so it rides along with the id (JS-07); the legacy
+			// script ignores it.
+			'town_label'    => $member->address_point->town->town
+					. (empty($member->address_point->town->quarter)
+							? '' : ' - ' . $member->address_point->town->quarter)
+					. ', ' . $member->address_point->town->zip_code,
+			'phones'        => array_values($phones),
+			'emails'        => array_values($emails),
+			'address_points' => self::member_address_points($member)
 		);
 
 		echo json_encode($data);
+	}
+
+	/**
+	 * Addresses of the given member that a ticket can take over.
+	 *
+	 * @param Member_Model $member
+	 * @return array
+	 */
+	private static function member_address_points($member)
+	{
+		$address_points = array();
+
+		$candidates = array
+		(
+			array(__('Connecting place'), $member->address_point),
+			array(__('Domicile'), $member->members_domicile->address_point)
+		);
+
+		foreach ($candidates as $candidate)
+		{
+			list($title, $address_point) = $candidate;
+
+			if (!$address_point->id || ($address_points &&
+				$address_points[0]['id'] == $address_point->id))
+			{
+				continue;
+			}
+
+			$address_points[] = array
+			(
+				'id'            => $address_point->id,
+				'title'         => $title,
+				'label'         => $address_point->to_str(),
+				'town_id'       => $address_point->town_id,
+				'street_id'     => $address_point->street_id,
+				'street_number' => $address_point->street_number
+			);
+		}
+
+		return $address_points;
 	}
 	
 	/**
@@ -1675,7 +4296,9 @@ class Json_Controller extends Controller
 			{
 				$ticket->transaction_start();
 
-				$ticket->planned_date = NULL;
+				$ticket->planned_date_start = NULL;
+				$ticket->planned_date_end = NULL;
+				$ticket->agreed_date = NULL;
 				$ticket->done_date = NULL;
 				$ticket->state = Ticket_Model::STATE_NEW;
 
@@ -1732,11 +4355,22 @@ class Json_Controller extends Controller
 		try
 		{
 			$ticket->transaction_start();
-			
-			$ticket->planned_date = date('Y-m-d H:i', $start_time);
-			$ticket->done_date = NULL;
-			$ticket->state = $start_time < strtotime('now') ? Ticket_Model::STATE_IN_PROGRESS : Ticket_Model::STATE_PLANNED;
-			$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+
+			if($ticket->state == Ticket_Model::STATE_PLANNED)
+			{
+				$ticket->planned_date_start = date('Y-m-d', $start_time);
+				$ticket->planned_date_end = date('Y-m-d', $end_time);
+				$ticket->done_date = NULL;
+				$ticket->agreed_date = NULL;
+			}
+			else
+			{
+				$ticket->agreed_date = date('Y-m-d H:i', $start_time);
+				$ticket->done_date = NULL;
+				$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+			}
+
+			$ticket->state = $ticket->state == Ticket_Model::STATE_NEW ? Ticket_Model::STATE_AGREED : $ticket->state;
 
 			// Save ticket changes
 			$ticket_changes = $ticket->get_ticket_changes();
@@ -1821,8 +4455,72 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Search_options callback for the "connected to (device)" autocomplete
+	 * on the interface edit form - searches devices by name or ID instead of
+	 * loading the whole device list into the dropdown up front.
+	 */
+	public function device_options()
+	{
+		if (!$this->acl_check_view('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array('groups' => new stdClass()));
+			return;
+		}
+
+		$device_model = new Device_Model();
+		// Not the owner's name: nearly every device on an installation
+		// belongs to the association itself, so a word of its name matches
+		// all of them and buries what was actually being looked for.
+		$groups = $device_model->select_list_filtered_device_with_user(
+				self::matches_every_word($query, array(
+					'df.device_name', 'df.device_id', 'df.ip_address'
+				)),
+				TRUE
+		);
+
+		$out_groups = array();
+		$total = 0;
+
+		foreach ($groups as $user_name => $devices)
+		{
+			if ($total >= $limit)
+			{
+				break;
+			}
+
+			$devices = array_slice($devices, 0, $limit - $total);
+
+			// shown up front since the search matches on id too - without it
+			// there is no way to tell which result matched by id vs by name
+			foreach ($devices as &$device)
+			{
+				$device['name'] = $device['id'] . ' - ' . $device['name'];
+			}
+			unset($device);
+
+			$out_groups[$user_name] = $devices;
+			$total += count($out_groups[$user_name]);
+		}
+
+		echo json_encode(array('groups' => $out_groups));
+	}
+
+	/**
 	 * Returns all ifaces in in JSON format
-	 * 
+	 *
 	 * @author Michal Kliment, Ondrej Fibich
 	 */
 	public function get_ifaces()
@@ -1833,6 +4531,11 @@ class Json_Controller extends Controller
 		$ifaces = array();
 		$arr_ifaces = array();
 		$concat = 'CONCAT(IFNULL(mac, \'- \'),\': \',IFNULL(name,\'\'))';
+		// The new frontend's field searches as it is typed into; the legacy
+		// scripts ask for the whole list and send nothing to narrow it by.
+		$search = self::matches_every_word(
+				$this->input->get('query'), array('name', 'mac')
+		);
 		
 		if ($device_id && is_numeric($itype))
 		{
@@ -1855,6 +4558,7 @@ class Json_Controller extends Controller
 					$ifaces = ORM::factory('iface')
 						->where('device_id', $device_id)
 						->where('wireless_mode', $wmode)
+						->where($search)
 						->in('type', $itypes)
 						->select_list('id', $concat);
 				}
@@ -1862,6 +4566,7 @@ class Json_Controller extends Controller
 				{
 					$ifaces = ORM::factory('iface')
 						->where('device_id', $device_id)
+						->where($search)
 						->in('type', $itypes)
 						->select_list('id', $concat);
 				}
@@ -1893,28 +4598,12 @@ class Json_Controller extends Controller
 		{
 			$um = new User_Model($user_id);
 			
-			$result = array();
-			
-			if (Address_points_Controller::is_address_point_server_active())
-			{
-				$result = array(
-					'country_id' => $um->member->address_point->country_id,
-					'town' => $um->member->address_point->town->town,
-					'quarter' => $um->member->address_point->town->quarter,
-					'street' => $um->member->address_point->street->street,
-					'street_number' => $um->member->address_point->street_number,
-					'zip' => $um->member->address_point->town->zip_code,
-				);
-			}
-			else
-			{
-				$result = array(
-					'country_id' => $um->member->address_point->country_id,
-					'town_id' => $um->member->address_point->town_id,
-					'street_id' => $um->member->address_point->street_id,
-					'street_number' => $um->member->address_point->street_number,
-				);
-			}
+			$result = array(
+				'country_id' => $um->member->address_point->country_id,
+				'town_id' => $um->member->address_point->town_id,
+				'street_id' => $um->member->address_point->street_id,
+				'street_number' => $um->member->address_point->street_number,
+			);
 
 			echo json_encode($result);
 		}
@@ -1932,8 +4621,8 @@ class Json_Controller extends Controller
 		$connected_from = $this->input->get('connected_from');
 		$data = array('amount' => 0);
 		
-		if (preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $entrance_date ?? "") !== FALSE &&
-			preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $connected_from ?? "") !== FALSE &&
+		if (preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $entrance_date ? $entrance_date : "") !== FALSE &&
+			preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $connected_from ? $connected_from : "") !== FALSE &&
 			$entrance_date != '0000-00-00' &&
 			$connected_from != '0000-00-00')
 		{
@@ -2371,11 +5060,17 @@ class Json_Controller extends Controller
 		// success, return device and iface
 		if ($device->id && $iface->id)
 		{
+			// The names ride along for the new frontend: its dropdowns are
+			// autocompletes, and one has no way to look up a label for a key
+			// it never fetched, so a bare id would be all it could show
+			// (JS-05). The legacy script ignores them.
 			die(json_encode(array
 			(
 				'state' => 1,
 				'device_id' => $device->id,
-				'iface_id' => $iface->id
+				'iface_id' => $iface->id,
+				'device_name' => $device->name,
+				'iface_name' => $iface->name
 			)));
 		}
 		// fail
@@ -2616,7 +5311,7 @@ class Json_Controller extends Controller
 	 * 
 	 * @author Michal Kliment
 	 */
-	public function load_member_data_from_ares()
+	public function load_member_data_from_ares($resolve_address = FALSE)
 	{
 		$result = array
 		(
@@ -2708,9 +5403,68 @@ class Json_Controller extends Controller
 			// unset useless variables
 			unset($result['ns']);
 			unset($result['data']);
+
+			if ($resolve_address)
+			{
+				$result = self::resolve_ares_address($result);
+			}
 		}
 		
 		die(json_encode($result));
+	}
+
+	/**
+	 * The town and street of an ARES answer, as the ids a form field holds.
+	 *
+	 * ARES names a place; the address fields hold records. views/js/__pieces/
+	 * address_points.php's update_address() walks that gap in the browser with
+	 * two more requests to get_town/1 and get_street/1, which is also where
+	 * the place gets put on record if it is new. Answering with the ids means
+	 * a field can be filled from here directly. Only asked for when the caller
+	 * says so (`json/load_member_data_from_ares/1`, the same convention
+	 * get_town/1 uses), so the legacy script is left exactly as it was -
+	 * including not paying for a lookup it is about to make itself.
+	 *
+	 * @param array $result  a parsed ARES answer
+	 * @return array
+	 */
+	private static function resolve_ares_address($result)
+	{
+		$town = self::find_town(
+				@$result['town'], @$result['quarter'], @$result['street'],
+				@$result['zip_code'], TRUE
+		);
+
+		if (!$town->id)
+		{
+			return $result;
+		}
+
+		$result['town_id'] = $town->id;
+		$result['town_label'] = $town->town
+				. ($town->quarter ? ' - ' . $town->quarter : '')
+				. ', ' . $town->zip_code;
+
+		// The street is not always a street: where ARES has no street name,
+		// parse_ares_response() falls back to the name of the quarter (see
+		// there), and get_town has just resolved that same quarter - putting
+		// it on record as a street would only duplicate it. The whisper does
+		// the same check for the same reason.
+		if (@$result['street'] === '' ||
+			mb_strtolower(trim((string) @$result['street'])) === mb_strtolower(trim((string) $town->quarter)))
+		{
+			return $result;
+		}
+
+		$street = self::find_street($town->id, $result['street'], TRUE);
+
+		if ($street->id)
+		{
+			$result['street_id'] = $street->id;
+			$result['street_label'] = $street->street;
+		}
+
+		return $result;
 	}
 
 	/**

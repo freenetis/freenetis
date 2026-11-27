@@ -202,8 +202,7 @@ class Ifaces_Controller extends Controller
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
-				->text('Interfaces')
-				->html();
+				->text('Interfaces');
 		
 		$grid->datasource($ifaces);
 		$headline = __('Interfaces list');
@@ -256,8 +255,9 @@ class Ifaces_Controller extends Controller
 			))
 		{
 			$grid_ip_addresses->add_new_button(
-					'ip_addresses/add/'.$iface->device_id.'/'.$iface->id, 
-					'Add new IP address'
+					'ip_addresses/add/'.$iface->device_id.'/'.$iface->id,
+					'Add new IP address',
+					html::with_frontend_class(array(), 'popup_link')
 			);
 		}
 		
@@ -299,7 +299,8 @@ class Ifaces_Controller extends Controller
 		{
 			$actions->add_action()
 					->icon_action('edit')
-					->url('ip_addresses/edit');
+					->url('ip_addresses/edit')
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		if ($this->acl_check_delete(
@@ -368,8 +369,7 @@ class Ifaces_Controller extends Controller
 						'Devices_Controller', 'devices',
 							$iface->device->user->member_id
 					)
-				)->text($name)
-				->html();
+				)->text($name);
 		}
 		else
 		{
@@ -378,9 +378,22 @@ class Ifaces_Controller extends Controller
 					'ifaces/show_all', 'Interfaces',
 					$this->acl_check_view('Ifaces_Controller', 'iface')
 				)
-				->text($name)
-				->html();
+				->text($name);
 		}
+
+		$links = array();
+
+		if ($this->acl_check_edit('Ifaces_Controller', 'iface', $iface->device->user->member_id))
+			$links[] = html::anchor(
+					'ifaces/edit/'.$iface->id, __('Edit'),
+					html::with_frontend_class(array(), 'popup_link')
+			);
+
+		if ($this->acl_check_delete('Ifaces_Controller', 'iface', $iface->device->user->member_id))
+			$links[] = html::anchor(
+					'ifaces/delete/'.$iface->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		
 		$headline = __('Interface detail').' - '.$iface->name;		
 		$view = new View('main');
@@ -388,8 +401,10 @@ class Ifaces_Controller extends Controller
 		$view->action_logs = action_logs::object_last_modif($iface, $iface_id);
 		$view->title = $headline;
 		$view->content = new View('ifaces/show');
+		$view->content->links = $links;
 		
 		$detail = '';
+		$ip_addresses = '';
 		$child_ifaces = '';
 		$port_vlan = '';
 
@@ -397,7 +412,7 @@ class Ifaces_Controller extends Controller
 		{
 			case Iface_Model::TYPE_WIRELESS:
 				$detail = new View('ifaces/detail');
-				$detail->ip_addresses = $grid_ip_addresses;
+				$detail->ip_addresses = $ip_addresses = $grid_ip_addresses;
 				
 				if ($iface->wireless_mode == Iface_Model::WIRELESS_MODE_AP)
 				{
@@ -444,7 +459,7 @@ class Ifaces_Controller extends Controller
 				break;
 			case Iface_Model::TYPE_ETHERNET:
 				$detail = new View('ifaces/detail');
-				$detail->ip_addresses = $grid_ip_addresses;
+				$detail->ip_addresses = $ip_addresses = $grid_ip_addresses;
 				break;
 			case Iface_Model::TYPE_BRIDGE:
 				$iv = new Ifaces_vlan_Model();
@@ -547,21 +562,53 @@ class Ifaces_Controller extends Controller
 				break;
 			case Iface_Model::TYPE_INTERNAL:
 				$detail = new View('ifaces/detail');
-				$detail->ip_addresses = $grid_ip_addresses;
+				$detail->ip_addresses = $ip_addresses = $grid_ip_addresses;
 				break;
 		};
 		
 		$view->content->iface = $iface;
+		$view->content->iface_device = $iface->device;
+		$view->content->iface_relationships = $iface->ifaces_relationships->as_array();
+		$view->content->iface_vlans = $iface->ifaces_vlans->as_array();
+		$view->content->iface_link = $iface->link;
 		$view->content->detail = $detail;
+		$view->content->ip_addresses = $ip_addresses;
 		$view->content->headline = $headline;
 		$view->content->port_vlan = $port_vlan;
 		$view->content->child_ifaces = $child_ifaces;
+		$view->content->acl = array
+		(
+			'can_view_links' => $this->acl_check_view('Links_Controller', 'link')
+		);
 		$view->render(TRUE);
 	} // end of show
 	
 	/**
+	 * Prefixes each device's name in a select_list_filtered_device_with_user()
+	 * ($json = FALSE) result with its id - used to pre-load the label of a
+	 * device autocomplete's initial/posted value, so it matches the "id -
+	 * name" format json/device_options shows in its search results (which
+	 * also match by id).
+	 *
+	 * @param array $grouped_devices
+	 * @return array
+	 */
+	private function prefix_device_options_with_id($grouped_devices)
+	{
+		foreach ($grouped_devices as &$devices)
+		{
+			foreach ($devices as $id => $name)
+			{
+				$devices[$id] = $id . ' - ' . $name;
+			}
+		}
+
+		return $grouped_devices;
+	}
+
+	/**
 	 * Function adds new interface.
-	 * 
+	 *
 	 * @param integer $device_id	Device ID
 	 * @param integer $type			Iface type
 	 * @param boolean $add_button	If opened by add button
@@ -671,6 +718,7 @@ class Ifaces_Controller extends Controller
 				$base_form->input('mac')
 					->label('MAC')
 					->rules('valid_mac_address')
+					->class('mac_address')
 					->style('width:620px');
 			}
 			
@@ -702,7 +750,9 @@ class Ifaces_Controller extends Controller
 				$vlan_ifaces = array
 				(
 					NULL => '------- '.__('Select VLAN').' -------'
-				) + ORM::factory('vlan')->select_list();
+				) + whisper::options(
+						ORM::factory('vlan'), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')"
+				);
 
 				$vlan_form = $form->group('VLAN setting');
 
@@ -711,6 +761,10 @@ class Ifaces_Controller extends Controller
 					->options($vlan_ifaces)
 					->rules('required')
 					->add_button('vlans')
+					->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+					)
 					->style('width:200px');
 				
 				$vlan_form->dropdown('parent_iface_id')
@@ -753,8 +807,12 @@ class Ifaces_Controller extends Controller
 				) + Iface_Model::get_port_modes();
 				
 				$vlan_model = new Vlan_Model();
-				$arr_vlans = $vlan_model->select_list();
 				$default_vlan = $vlan_model->get_default_vlan();
+				// 827 VLANs, on three fields at once - the new frontend gets
+				// only what is preselected and searches (WHISPER-01).
+				$arr_vlans = whisper::options(
+						new Vlan_Model(), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')", $default_vlan->id
+				);
 				
 				$default_vlans = array
 				(
@@ -786,6 +844,10 @@ class Ifaces_Controller extends Controller
 						->help('port_vlan')
 						->callback(array($this, 'valid_port_vlan'))
 						->style('width:200px')
+						->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+						)
 						->add_button('vlans');
 
 					$vlan_port_form->dropdown('tagged_vlan_id[]')
@@ -793,7 +855,18 @@ class Ifaces_Controller extends Controller
 						->options($arr_vlans)
 						->multiple('multiple')
 						->size(10)
-						->add_button('vlans');
+						->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+						)
+						->add_button('vlans')
+						->visible_if(array(
+							'field' => 'port_mode',
+							'in' => array(
+								Iface_Model::PORT_MODE_TRUNK,
+								Iface_Model::PORT_MODE_HYBRID
+							)
+						));
 
 					$vlan_port_form->dropdown('untagged_vlan_id[]')
 						->label('Untagged VLANs')
@@ -802,7 +875,18 @@ class Ifaces_Controller extends Controller
 						->callback(array($this, 'valid_vlans'))
 						->multiple('multiple')
 						->size(10)
-						->add_button('vlans');
+						->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+						)
+						->add_button('vlans')
+						->visible_if(array(
+							'field' => 'port_mode',
+							'in' => array(
+								Iface_Model::PORT_MODE_ACCESS,
+								Iface_Model::PORT_MODE_HYBRID
+							)
+						));
 				}
 				else
 				{
@@ -892,8 +976,26 @@ class Ifaces_Controller extends Controller
 				$devices = array
 				(
 					NULL => '----- '.__('Select device').' -----'
-				) + $device->select_list_filtered_device_with_user($filter_form->as_sql(), FALSE);
-				
+				);
+
+				$posted_connected_to = $this->input->post('connected_to');
+
+				if (!whisper::searches())
+				{
+					$devices += $device->select_list_filtered_device_with_user($filter_form->as_sql(), FALSE);
+				}
+				else if (is_numeric($posted_connected_to))
+				{
+					// pre-loads only the previously submitted device (e.g. after a
+					// failed validation), so the autocomplete can show its label
+					// without fetching the whole (filtered) device list up front
+					$devices += $this->prefix_device_options_with_id(
+							ORM::factory('device')->select_list_filtered_device_with_user(
+									'df.device_id = ' . intval($posted_connected_to), FALSE
+							)
+					);
+				}
+
 				$ifaces = array
 				(
 					NULL => '----- '.__('Select interface').' -----'
@@ -926,28 +1028,63 @@ class Ifaces_Controller extends Controller
 
 				$form->hidden('_device_name')->value($device->name);
 				$form->hidden('link_id');
-				$form->hidden('link_name');
-				$form->hidden('link_comment');
-				$form->hidden('medium')->value($medium);
-				$form->hidden('bitrate')->value($bitrate);
-				$form->hidden('duplex')->value(0);
-				$form->hidden('wireless_ssid');
-				$form->hidden('wireless_norm')->value($wnorm);
-				$form->hidden('wireless_frequency');
-				$form->hidden('wireless_channel');
-				$form->hidden('wireless_channel_width');
-				$form->hidden('wireless_polarization');
 
 				$c_form->dropdown('connected_to')
 					->style('width: 550px')
 					->options($devices)
-					->add_button('devices', 'add_simple', $device->user_id);
-				
+					->add_button('devices', 'add_simple', $device->user_id)
+					->show_button('devices/show/:connected_to', __('Show selected device'))
+					->search_options('json/device_options', 2, __('Search device by name or ID'))
+					->selection_effect(array(
+						'type' => 'select_first_iface',
+						'search_url' => 'json/get_ifaces',
+						'itype_field' => 'itype',
+						'wmode_field' => 'wireless_mode',
+						'target_field' => 'connected_to_interface',
+						'local_device_name_field' => '_device_name'
+					));
+
 				$c_form->dropdown('connected_to_interface')
 					->style('width: 550px')
 					->options($ifaces)
+					->search_options('json/get_ifaces', 0, __('Select interface'), array(
+						'data' => 'connected_to',
+						'itype' => 'itype',
+						'wmode' => 'wireless_mode'
+					))
+					->selection_effect(array(
+						'type' => 'iface_link_defaults',
+						'device_field' => 'connected_to',
+						'iface_type_field' => 'itype',
+						'local_device_name_field' => '_device_name'
+					))
 					->callback(array($this, 'valid_connect_to_iface'))
-					->add_button('ifaces');
+					->add_button('ifaces', 'add', ':connected_to/null/1/:itype');
+
+				if (Request::accepts_json())
+				{
+					self::link_detail_fields($c_form, $type, array
+					(
+						'medium'		=> $medium,
+						'bitrate'		=> $bitrate,
+						'duplex'		=> 0,
+						'wireless_norm'	=> $wnorm
+					), array());
+				}
+				else
+				{
+					$form->hidden('link_name');
+					$form->hidden('link_comment');
+					$form->hidden('medium')->value($medium);
+					$form->hidden('bitrate')->value($bitrate);
+					$form->hidden('duplex')->value(0);
+					$form->hidden('wireless_ssid');
+					$form->hidden('wireless_norm')->value($wnorm);
+					$form->hidden('wireless_frequency');
+					$form->hidden('wireless_channel');
+					$form->hidden('wireless_channel_width');
+					$form->hidden('wireless_polarization');
+				}
 			}
 
 			$form->submit('Save');
@@ -1238,8 +1375,26 @@ class Ifaces_Controller extends Controller
 			$devices = array
 			(
 				NULL => '----- '.__('Select device').' -----'
-			) + ORM::factory('device')->select_list_device_with_user();
-			
+			);
+
+			$posted_device_id = $this->input->post('device_id');
+
+			if (!whisper::searches())
+			{
+				$devices += ORM::factory('device')->select_list_device_with_user();
+			}
+			else if (is_numeric($posted_device_id))
+			{
+				// pre-loads only the previously submitted device (e.g. after a
+				// failed validation), so the autocomplete can show its label
+				// without fetching the whole device list up front
+				$devices += $this->prefix_device_options_with_id(
+						ORM::factory('device')->select_list_filtered_device_with_user(
+								'df.device_id = ' . intval($posted_device_id), FALSE
+						)
+				);
+			}
+
 			$types = Iface_Model::get_types();
 			$arr_types = array();
 			
@@ -1267,6 +1422,9 @@ class Ifaces_Controller extends Controller
 			
 			$form = new Forge();
 			$form->set_attr('id', 'iface_add_mid-step_form');
+			// this form only ever selects device+type, then redirects into the
+			// actual "add interface" form for them - see Forge::follow_redirect()
+			$form->follow_redirect();
 
 			if (!is_numeric($device_id))
 			{
@@ -1274,6 +1432,7 @@ class Ifaces_Controller extends Controller
 					->label('Device')
 					->options($devices)
 					->rules('required')
+					->search_options('json/device_options', 2, __('Search device by name or ID'))
 					->style('width: 300px');
 			}
 			else
@@ -1282,7 +1441,7 @@ class Ifaces_Controller extends Controller
 					->value($device_id);
 			}
 
-			$form->dropdown('type')
+			$type_input = $form->dropdown('type')
 				->options($types)
 				->rules('required')
 				->style('width: 300px');
@@ -1291,11 +1450,23 @@ class Ifaces_Controller extends Controller
 			{
 				$form->submit('Choose');
 			}
+			else
+			{
+				// Opened from another form's add button, the legacy page has
+				// no button here and goes on as soon as a type is picked.
+				$type_input->submit_on_change();
+			}
 			
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();
-				$this->redirect('ifaces/add/'.$form_data['device_id'].'/'.$form_data['type']);
+				// $add_button must be carried over so the following full form
+				// keeps suppressing its own "Link" section below - this
+				// interface is itself about to become the other end of a link
+				// from the form that opened this add_button flow in the first
+				// place, so re-linking it here too would be redundant/conflicting
+				$this->redirect('ifaces/add/'.$form_data['device_id'].'/'.$form_data['type'].
+						($add_button ? '/1' : ''));
 			}
 			else
 			{
@@ -1351,8 +1522,17 @@ class Ifaces_Controller extends Controller
 		
 		$form->dropdown('iface_id')
 				->label('Interface')
-				->options($iface->select_list_grouped_by_device(null, $ai_types))
+				// Without a medium to narrow by this offered every interface
+				// in the database (WHISPER-01); nothing is preselected on this
+				// form, so the new frontend starts empty and searches.
+				->options(whisper::from_list(
+						$iface->select_list_grouped_by_device(null, $ai_types)
+				))
 				->rules('required')
+				->search_options(
+						'json/link_iface_options/' . $link->id, 2,
+						__('Search interface by name or device')
+				)
 				->style('width:400px')
 				->callback(array($this, 'valid_iface_for_appending_to_link'));
 		
@@ -1462,6 +1642,11 @@ class Ifaces_Controller extends Controller
 			->label('Type')
 			->options(Iface_Model::get_types())
 			->style('width:620px')
+			// This form is built for one interface type - each type has its
+			// own fields - so changing the type has to fetch the form for the
+			// new one. views/js/ifaces_add.php rewrites window.location by
+			// hand for it (JS-04).
+			->navigate_on_change('ifaces/edit/' . $iface->id . '/:itype')
 			->selected($type);
 
 		$base_form->input('name')
@@ -1476,6 +1661,7 @@ class Ifaces_Controller extends Controller
 			$base_form->input('mac')
 				->label('MAC')
 				->rules('valid_mac_address')
+				->class('mac_address')
 				->style('width:620px')
 				->value($iface->mac)
 				->callback(array($this, 'valid_unique_mac_in_subnets'));
@@ -1525,7 +1711,9 @@ class Ifaces_Controller extends Controller
 			$vlans = array
 			(
 				NULL => '------- '.__('Select VLAN').' -------'
-			) + ORM::factory('vlan')->select_list();
+			) + whisper::options(
+					ORM::factory('vlan'), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')", $vlan_id
+			);
 
 			$vlan_form = $form->group('VLAN setting');
 
@@ -1534,6 +1722,10 @@ class Ifaces_Controller extends Controller
 				->options($vlans)
 				->selected($vlan_id)
 				->add_button('vlans')
+				->search_options(
+						'json/vlan_options', 2,
+						__('Search VLAN by name or tag')
+				)
 				->style('width:200px');
 
 			$vlan_form->dropdown('parent_iface_id')
@@ -1584,14 +1776,6 @@ class Ifaces_Controller extends Controller
                 NULL => '------- '.__('Select mode').' -------'
             ) + Iface_Model::get_port_modes();
 
-            $vlan_model = new Vlan_Model();
-            $arr_vlans = $vlan_model->select_list();
-
-            $default_vlans = array
-            (
-                NULL => '----- ' . __('Select VLAN') . ' -----'
-            ) + $arr_vlans;
-            
             $vlans = ORM::factory('ifaces_vlan')->get_all_vlans_of_iface($iface->id);
             $default_vlan_id = null;
             $tagged_vlans_ids = array();
@@ -1613,7 +1797,22 @@ class Ifaces_Controller extends Controller
                     $default_vlan_id = $vlan->id;
                 }
             }
-                
+
+            // 827 VLANs, on three fields at once - the new frontend gets only
+            // what this interface already has and searches (WHISPER-01).
+            $arr_vlans = whisper::options(
+                    new Vlan_Model(), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')",
+                    array_merge(
+                            $tagged_vlans_ids, $untagged_vlans_ids,
+                            array($default_vlan_id)
+                    )
+            );
+
+            $default_vlans = array
+            (
+                NULL => '----- ' . __('Select VLAN') . ' -----'
+            ) + $arr_vlans;
+
 			$port_form = $form->group('Port setting');
 
 			$port_form->input('number')
@@ -1637,6 +1836,10 @@ class Ifaces_Controller extends Controller
                 ->help('port_vlan')
                 ->callback(array($this, 'valid_port_vlan'))
                 ->style('width:200px')
+                ->search_options(
+                    'json/vlan_options', 2,
+                    __('Search VLAN by name or tag')
+                )
                 ->add_button('vlans');
 
             $vlan_port_form->dropdown('tagged_vlan_id[]')
@@ -1645,7 +1848,18 @@ class Ifaces_Controller extends Controller
                 ->selected($tagged_vlans_ids)
                 ->multiple('multiple')
                 ->size(10)
-                ->add_button('vlans');
+                ->search_options(
+                    'json/vlan_options', 2,
+                    __('Search VLAN by name or tag')
+                )
+                ->add_button('vlans')
+				->visible_if(array(
+					'field' => 'port_mode',
+					'in' => array(
+						Iface_Model::PORT_MODE_TRUNK,
+						Iface_Model::PORT_MODE_HYBRID
+					)
+				));
 
             $vlan_port_form->dropdown('untagged_vlan_id[]')
                 ->label('Untagged VLANs')
@@ -1654,7 +1868,18 @@ class Ifaces_Controller extends Controller
                 ->callback(array($this, 'valid_vlans'))
                 ->multiple('multiple')
                 ->size(10)
-                ->add_button('vlans');
+                ->search_options(
+                    'json/vlan_options', 2,
+                    __('Search VLAN by name or tag')
+                )
+                ->add_button('vlans')
+				->visible_if(array(
+					'field' => 'port_mode',
+					'in' => array(
+						Iface_Model::PORT_MODE_ACCESS,
+						Iface_Model::PORT_MODE_HYBRID
+					)
+				));
 		}
 
 		// print wireless fields only if type is wireless
@@ -1742,7 +1967,7 @@ class Ifaces_Controller extends Controller
 			$devices = array
 			(
 				NULL => '----- '.__('Select device').' -----'
-			) + ORM::factory('device')->select_list_device_with_user();
+			); // empty - loaded by autocomplete search
 
 			$ifaces = array
 			(
@@ -1753,19 +1978,34 @@ class Ifaces_Controller extends Controller
 			(
 				NULL => '----- '.__('Select link').' -----'
 			) + ORM::factory('link')->select_list_by_iface_type($type);
-			
+
 			$connecte_to_iface_id = null;
 			$connecte_to_iface_device_id = null;
-			
+
 			if ($iface->link_id)
 			{
 				$connecte_to_iface = $iface->get_iface_connected_to_iface();
-				
+
 				if ($connecte_to_iface && $connecte_to_iface->id)
 				{
 					$connecte_to_iface_id = $connecte_to_iface->id;
 					$connecte_to_iface_device_id = $connecte_to_iface->device_id;
 				}
+			}
+
+			if (!whisper::searches())
+			{
+				$devices += ORM::factory('device')->select_list_device_with_user();
+			}
+			else if ($connecte_to_iface_device_id)
+			{
+				// pre-loads only the currently connected device, so the
+				// autocomplete can show its label without fetching everyone
+				$devices += $this->prefix_device_options_with_id(
+						ORM::factory('device')->select_list_filtered_device_with_user(
+								'df.device_id = ' . intval($connecte_to_iface_device_id), FALSE
+						)
+				);
 			}
 
 			if ($connecte_to_iface_id)
@@ -1778,41 +2018,94 @@ class Ifaces_Controller extends Controller
 					->select_list('id', $concat);
 			}
 
-			$c_form = $form->group(
-					__('Link') . '&nbsp;&nbsp;&nbsp;' .
-					form::checkbox('change_link', 1, isset($_POST['change_link']), 'class="checkbox"') .
-					'&nbsp;&nbsp;<span style="color: black">' .
-					__('Change connected to (link) settings?') .
-					'</span>'
-			);
+			$c_form = $form->group('Link');
 			
-			$form->hidden('device_filter');			
+			$form->hidden('device_filter');
 			$form->hidden('_device_name')->value($iface->device->name);
+			$form->hidden('_iface_id')->value($iface->id);
 			$form->hidden('link_id')->value($iface->link_id);
-			$form->hidden('link_name')->value($iface->link->name);
-			$form->hidden('link_comment')->value($iface->link->comment);
-			$form->hidden('medium')->value($iface->link->medium);
-			$form->hidden('bitrate')->value($iface->link->bitrate);
-			$form->hidden('duplex')->value($iface->link->duplex);
-			$form->hidden('wireless_ssid')->value($iface->link->wireless_ssid);
-			$form->hidden('wireless_norm')->value($iface->link->wireless_norm);
-			$form->hidden('wireless_frequency')->value($iface->link->wireless_frequency);
-			$form->hidden('wireless_channel')->value($iface->link->wireless_channel);
-			$form->hidden('wireless_channel_width')->value($iface->link->wireless_channel_width);
-			$form->hidden('wireless_polarization')->value($iface->link->wireless_polarization);
+
+			$c_form->checkbox('change_link')
+				->checked(isset($_POST['change_link']))
+				->label('Change connected to (link) settings?')
+				->class('checkbox span_full');
 
 			$c_form->dropdown('connected_to')
 				->style('width: 550px')
 				->options($devices)
 				->selected($connecte_to_iface_device_id)
-				->add_button('devices', 'add_simple', $iface->device->user_id);
+				->add_button('devices', 'add_simple', $iface->device->user_id)
+				->show_button('devices/show/:connected_to', __('Show selected device'))
+				->search_options('json/device_options', 2, __('Search device by name or ID'))
+				->selection_effect(array(
+					'type' => 'select_first_iface',
+					'search_url' => 'json/get_ifaces',
+					'itype_field' => 'itype',
+					'wmode_field' => 'wireless_mode',
+					'target_field' => 'connected_to_interface'
+				))
+				->visible_if(array(
+					'field' => 'change_link',
+					'equals' => 1
+				));
 
 			$c_form->dropdown('connected_to_interface')
 				->style('width: 550px')
 				->options($ifaces)
 				->callback(array($this, 'valid_connect_to_iface'))
 				->selected($connecte_to_iface_id)
-				->add_button('ifaces');
+				->add_button('ifaces', 'add', ':connected_to/null/1/:itype')
+				->search_options('json/get_ifaces', 0, __('Select interface'), array(
+					'data' => 'connected_to',
+					'itype' => 'itype',
+					'wmode' => 'wireless_mode'
+				))
+				->selection_effect(array(
+					'type' => 'iface_link_defaults',
+					'device_field' => 'connected_to',
+					'iface_type_field' => 'itype',
+					'local_device_name_field' => '_device_name',
+					'own_iface_id_field' => '_iface_id'
+				))
+				->visible_if(array(
+					'field' => 'change_link',
+					'equals' => 1
+				));
+
+			if (Request::accepts_json())
+			{
+				$link = $iface->link;
+
+				self::link_detail_fields($c_form, $iface->type, array
+				(
+					'link_name'					=> $link->name,
+					'link_comment'				=> $link->comment,
+					'medium'					=> $link->medium,
+					'bitrate'					=> $link->id
+							? network::bytes2str($link->bitrate, 'M') : '',
+					'duplex'					=> $link->duplex,
+					'wireless_ssid'				=> $link->wireless_ssid,
+					'wireless_norm'				=> $link->wireless_norm,
+					'wireless_frequency'		=> $link->wireless_frequency,
+					'wireless_channel'			=> $link->wireless_channel,
+					'wireless_channel_width'	=> $link->wireless_channel_width,
+					'wireless_polarization'		=> $link->wireless_polarization
+				), array('field' => 'change_link', 'equals' => 1));
+			}
+			else
+			{
+				$form->hidden('link_name')->value($iface->link->name);
+				$form->hidden('link_comment')->value($iface->link->comment);
+				$form->hidden('medium')->value($iface->link->medium);
+				$form->hidden('bitrate')->value($iface->link->bitrate);
+				$form->hidden('duplex')->value($iface->link->duplex);
+				$form->hidden('wireless_ssid')->value($iface->link->wireless_ssid);
+				$form->hidden('wireless_norm')->value($iface->link->wireless_norm);
+				$form->hidden('wireless_frequency')->value($iface->link->wireless_frequency);
+				$form->hidden('wireless_channel')->value($iface->link->wireless_channel);
+				$form->hidden('wireless_channel_width')->value($iface->link->wireless_channel_width);
+				$form->hidden('wireless_polarization')->value($iface->link->wireless_polarization);
+			}
 		}
 
 		$form->submit('Save');
@@ -2295,14 +2588,14 @@ class Ifaces_Controller extends Controller
 		
 		if (url::slice(url_lang::uri(Path::instance()->previous()), 0, 2) == 'ifaces/show')
 		{
-			url::redirect('ifaces/show_all');
+			$this->redirect_plain_for_legacy('ifaces/show_all');
 		}
 		else
 		{
-			url::redirect(Path::instance()->previous());
+			$this->redirect_plain_for_legacy(Path::instance()->previous());
 		}
 	}
-	
+
 	/**
 	 * Function removes iface from bridge
 	 * 
@@ -2633,6 +2926,105 @@ class Ifaces_Controller extends Controller
 	 * 
 	 * @param Form_Field $input
 	 */
+	/**
+	 * The link of an interface being connected, as the "Add details to link"
+	 * dialog of views/js/ifaces_add.php edits it: the button appears once an
+	 * interface to connect to is picked, and the dialog offers the medium of
+	 * the interface's kind and, for a wireless one, the radio settings. The
+	 * new frontend has no such dialog, so the fields sit behind a switch.
+	 *
+	 * @param Form_Group $group
+	 * @param integer $type   type of the interface being edited
+	 * @param array $values   what the fields start with
+	 * @param array $shown_if what else has to hold for the switch to show
+	 */
+	private static function link_detail_fields($group, $type, $values, $shown_if)
+	{
+		$value = function ($key) use ($values)
+		{
+			return isset($values[$key]) ? $values[$key] : '';
+		};
+
+		$picked = array('field' => 'connected_to_interface', 'empty' => FALSE);
+
+		$group->checkbox('link_detail')
+				->label('Add details to link')
+				->visible_if(count($shown_if)
+						? array('all' => array($shown_if, $picked)) : $picked);
+
+		$reveal = array('field' => 'link_detail', 'equals' => 1);
+
+		if (count($shown_if))
+		{
+			$reveal = array('all' => array($shown_if, $reveal));
+		}
+
+		$group->input('link_name')
+				->label(__('Link') . ' - ' . __('Name'))
+				->value($value('link_name'))
+				->reveal_if($reveal);
+		$group->textarea('link_comment')
+				->label(__('Link') . ' - ' . __('Comment'))
+				->value($value('link_comment'))
+				->reveal_if($reveal);
+		$group->dropdown('medium')
+				->label('Medium')
+				->options(Iface_Model::get_types_has_link_with_medium($type))
+				->selected($value('medium'))
+				->reveal_if($reveal);
+		$group->input('bitrate')
+				->label('Bitrate')
+				->value($value('bitrate'))
+				->reveal_if($reveal);
+		$group->dropdown('duplex')
+				->label('Duplex')
+				->options(arr::rbool())
+				->selected($value('duplex') ? 1 : 0)
+				->reveal_if($reveal);
+
+		if ($type != Iface_Model::TYPE_WIRELESS)
+		{
+			foreach (array('wireless_ssid', 'wireless_norm',
+					'wireless_frequency', 'wireless_channel',
+					'wireless_channel_width', 'wireless_polarization') as $key)
+			{
+				$group->hidden($key)->value($value($key));
+			}
+
+			return;
+		}
+
+		$group->input('wireless_ssid')
+				->label('SSID')
+				->value($value('wireless_ssid'))
+				->reveal_if($reveal);
+		$group->dropdown('wireless_norm')
+				->label('Norm')
+				->options(Link_Model::get_wireless_norms())
+				->selected($value('wireless_norm'))
+				->reveal_if($reveal);
+		$group->input('wireless_frequency')
+				->label('Frequency')
+				->class('number')
+				->value($value('wireless_frequency'))
+				->reveal_if($reveal);
+		$group->input('wireless_channel')
+				->label('Channel')
+				->class('number')
+				->value($value('wireless_channel'))
+				->reveal_if($reveal);
+		$group->input('wireless_channel_width')
+				->label('Channel width')
+				->class('number')
+				->value($value('wireless_channel_width'))
+				->reveal_if($reveal);
+		$group->dropdown('wireless_polarization')
+				->label('Polarization')
+				->options(Link_Model::get_wireless_polarizations())
+				->selected($value('wireless_polarization'))
+				->reveal_if($reveal);
+	}
+
 	public function valid_connect_to_iface($input = NULL)
 	{
 		if (empty($input) || !is_object($input))
@@ -2652,7 +3044,9 @@ class Ifaces_Controller extends Controller
 				$input->add_error('required', __(
 						'Selected interface for connecting to is already ' .
 						'connected throught different link - ' .
-						'<a href="%s/ifaces/remove_from_link/%s" id="remove_from_link">Remove from link</a>',
+						'<a href="%s/ifaces/remove_from_link/%s" id="remove_from_link"' .
+						(Request::accepts_json() ? ' class="async_link"' : '') .
+						'>Remove from link</a>',
 						array(Settings::get('suffix').Config::get('lang'), $iface_to->id)
 				));
 			}

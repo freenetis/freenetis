@@ -40,6 +40,6 @@ interface ISerializator {
  */
 class SerializationException extends \Exception {
     public function __construct($message = NULL, $code = NULL, $previous = NULL) {
-        parent::__construct($message, $code, $previous);
+        parent::__construct($message, $code ?? 0, $previous);
     }
 }

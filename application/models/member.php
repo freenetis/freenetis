@@ -137,6 +137,18 @@ class Member_Model extends ORM
 		else
 			return "ID $this->id - $this->name";
 	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'address_point' => $this->address_point
+		];
+	}
 	
 	/**
 	 * Gets joined values of member for members fees
@@ -209,51 +221,112 @@ class Member_Model extends ORM
 		", $day);
 	}
         
-        /** Function for fulltext device searchnig
-         * 
-         * @param string $searchText
-         * @Return Mysql_Result
-         */
-        public function search_fulltext($query, $limit = 0)
-        {
-            //Remove special chars and multispaces
-            $query = preg_replace('/ +/', " ", $query);
-            $query = preg_replace('/[().,;:><\-]/', '', $query);
-            
-            $parts = explode(' ', $query);
-            
-            if(!count($parts) || trim($parts[0]) == '')
-            {
-                return array();
-            }
-                        
-            $select = 'SELECT *, (';
-            
-            foreach($parts as $part)
-            {
-                $select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
-            }
-            
-            $select = rtrim(rtrim($select), '+') . ') cnt' ;
-            
-            $limit = $limit ? " LIMIT $limit " : '';
-            
-            return $this->db->query(
-                    "SELECT * FROM
-                        ($select FROM
-                            (SELECT DISTINCT m.id, m.name, t.quarter, t.town, s.street, ap.street_number, t.zip_code, 
-                                CONCAT(m.id, ' ', IFNULL(m.name, ''), ' ', IFNULL(t.quarter, ''), ' ', 
-                                    IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
-                                    ' ', IFNULL(t.zip_code, '')) text
-                            FROM members m
-                            LEFT JOIN address_points ap ON m.address_point_id = ap.id
-                            LEFT JOIN towns t ON t.id = ap.town_id
-                            LEFT JOIN streets s ON s.id = ap.street_id) tab
-                        ) tab2
-                        WHERE cnt > 0
-                        ORDER BY cnt DESC
-                        $limit");
-        }
+	/** Function for fulltext device searchnig
+	 * 
+	 * @param string $searchText
+	 * @return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/ +/', " ", $query);
+		$query = preg_replace('/[().,;:><\-]/', '', $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || text::trim($parts[0]) == '')
+		{
+			return array();
+		}
+
+		// Match scores
+		$id_score = 15;
+		$name_score = 7;
+		$contact_score = 14;
+		$address_score = 13; 
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= "IF(id = '$part', $id_score, 0) + IF(name LIKE '%$part%', $name_score, 0) + IF(user LIKE '%$part%', $name_score, 0) +
+						IF(address LIKE '%$part%', $address_score, 0) + IF(contact LIKE '%$part%', $contact_score, 0) + ";
+			// If whole query is found, add big score
+			$select .= "IF(id = '$query', 100, 0) + IF(name LIKE '%$query%', 100, 0) + IF(user LIKE '%$query%', 100, 0) +
+						IF(address LIKE '%$query%', 100, 0) + IF(contact LIKE '%$query%', 100, 0) + ";
+		}
+		
+		$select = text::rtrim(text::rtrim($select), '+') . ') score' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+
+		$data = array();
+		
+		$rows = $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT m.id, m.name, 
+							c.value contact, CONCAT(u.login, ' ', u.name, ' ', u.surname) user,
+								CONCAT(IFNULL(t.quarter, ''), ' ', IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+								' ', IFNULL(t.zip_code, '')) address, ap.id as address_point_id
+						FROM members m
+						LEFT JOIN users u ON u.member_id = m.id
+						LEFT JOIN users_contacts uc ON uc.user_id = u.id
+						LEFT JOIN contacts c ON c.id = uc.contact_id
+						LEFT JOIN address_points ap ON m.address_point_id = ap.id
+						LEFT JOIN towns t ON t.id = ap.town_id
+						LEFT JOIN streets s ON s.id = ap.street_id) tab
+					) tab2
+					WHERE score > 0
+					ORDER BY score DESC
+					$limit");
+
+		$included = [];
+
+		foreach($rows as $row)
+		{
+			if(in_array($row->id, $included))
+			{
+				continue;
+			}
+
+			$data[] = $row;
+
+			$included[] = $row->id;
+		}
+
+		return $data;
+	}
+
+
+	/**
+	 * Get pattern for given string
+	 * 
+	 * @property string $text
+	 * @property string $needle
+	 * 
+	 * @return array
+	 */
+	private static function get_pattern($text, $needle)
+	{
+		if(stripos($text, ' ') === FALSE)
+		{
+			return $text;
+		}
+
+		$ex = explode(' ', $text);
+		$pattern = [];
+
+		foreach($ex as $e)
+		{
+			if(stripos($e, $needle) !== FALSE)
+			{
+				$pattern[] = $e;
+			}
+		}
+
+		return $pattern;
+	}
         
         
 
@@ -370,6 +443,7 @@ class Member_Model extends ORM
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
 					LEFT JOIN users ua ON ua.id = m.added_by_user_id
+					LEFT JOIN members_domiciles mdom ON m.id = mdom.member_id
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
 					LEFT JOIN streets s ON ap.street_id = s.id
 					LEFT JOIN towns t ON ap.town_id = t.id
@@ -1692,7 +1766,8 @@ class Member_Model extends ORM
 	
 	/**
 	 * Adds today former members (members that have set leaving date that is less
-	 * or equal than today and their type is not former).
+	 * than today and their type is not former). Leaving date is the last day
+	 * of membership, so member becomes former the day after it.
 	 * 
 	 * @author Ondrej Fibich
 	 */
@@ -1700,7 +1775,7 @@ class Member_Model extends ORM
 	{
 		$this->db->query("
 			UPDATE members SET type = ? , locked = 1
-			WHERE type <> ? AND leaving_date <= ? AND leaving_date IS NOT NULL
+			WHERE type <> ? AND leaving_date < ? AND leaving_date IS NOT NULL
 				AND leaving_date <> '0000-00-00'
 		", self::TYPE_FORMER, self::TYPE_FORMER, date('Y-m-d'));
 	}
@@ -1726,7 +1801,8 @@ class Member_Model extends ORM
 	}
 	
 	/**
-	 * Returns today former members (for auto notification)
+	 * Returns today former members (for auto notification), i.e. members
+	 * whose leaving date (last day of membership) was yesterday.
 	 * 
 	 * @author Ondrej Fibich
 	 * @return Database_Result
@@ -1745,9 +1821,83 @@ class Member_Model extends ORM
 			) w ON w.member_id = m.id
 			WHERE m.leaving_date = ?
 			GROUP BY m.id
-		", date('Y-m-d'));
+		", date('Y-m-d', strtotime('-1 day')));
 	}
 	
+	/**
+	 * Returns last day for which devices of former member with the given
+	 * leaving date are kept (leaving date + delay in months set in settings,
+	 * day is clamped to the end of the month as MySQL does).
+	 * Devices are deleted the day after it.
+	 *
+	 * @param string $leaving_date Leaving date in format Y-m-d
+	 * @return string Date in format Y-m-d
+	 */
+	public function get_device_remove_deadline($leaving_date)
+	{
+		return $this->db->query("
+			SELECT DATE_ADD(?, INTERVAL ? MONTH) AS deadline
+		", $leaving_date, self::get_device_remove_delay())->current()->deadline;
+	}
+
+	/**
+	 * Returns IDs of former members whose devices should be deleted, i.e.
+	 * members whose period for keeping devices (leaving date + delay in months
+	 * set in settings) is over and they still have some devices, IP addresses
+	 * or owned subnets. Members missed by a previous run (e.g. scheduler
+	 * did not run) are therefore returned again (#1307).
+	 *
+	 * @param integer $time Timestamp of the current day [optional]
+	 * @return array Member IDs
+	 */
+	public function get_former_members_to_remove_devices($time = NULL)
+	{
+		if ($time === NULL)
+		{
+			$time = time();
+		}
+
+		$result = $this->db->query("
+			SELECT m.id FROM members m
+			WHERE m.type = ? AND m.leaving_date IS NOT NULL
+				AND m.leaving_date <> '0000-00-00'
+				AND DATE_ADD(m.leaving_date, INTERVAL ? MONTH) < ?
+				AND (
+					EXISTS (
+						SELECT 1 FROM devices d
+						JOIN users u ON u.id = d.user_id
+						WHERE u.member_id = m.id
+					)
+					OR EXISTS (
+						SELECT 1 FROM ip_addresses ip WHERE ip.member_id = m.id
+					)
+					OR EXISTS (
+						SELECT 1 FROM subnets_owners so WHERE so.member_id = m.id
+					)
+				)
+		", self::TYPE_FORMER, self::get_device_remove_delay(),
+				date('Y-m-d', $time));
+
+		$ids = array();
+
+		foreach ($result as $row)
+		{
+			$ids[] = $row->id;
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Returns delay in months for deletion of devices of former members.
+	 *
+	 * @return integer
+	 */
+	private static function get_device_remove_delay()
+	{
+		return max(0, intval(Settings::get('former_member_auto_device_remove_delay')));
+	}
+
 	/**
 	 * Returns all former members (for auto redirection)
 	 * 
@@ -1854,5 +2004,35 @@ class Member_Model extends ORM
 		return $account_model->get_account_by_account_attribute_and_member(
 			Account_attribute_Model::CREDIT, $member_id
 		);
+	}
+
+	/**
+	 * Return member by given ip address
+	 * 
+	 * @author Filip Miskarik
+	 * @param type $ip_address
+	 * @return type
+	 */
+	public function get_member_by_ip($ip_address)
+	{
+		return $this->db->query("
+		SELECT m.*, CONCAT(s.street, ' ', ap.street_number, ', ', t.zip_code, ' ', t.town) AS address_point, tr.translated_term AS 'type' FROM members m 
+		JOIN 
+		(
+			SELECT u.member_id FROM users u
+				JOIN devices d ON d.user_id = u.id
+				JOIN ifaces	i ON i.device_id = d.id
+				JOIN ip_addresses ip ON ip.iface_id = i.id
+			WHERE ip.ip_address = ?
+			UNION
+			SELECT ip.member_id FROM ip_addresses ip 
+			WHERE ip.ip_address = ? AND member_id IS NOT NULL
+		) mem ON mem.member_id = m.id
+		JOIN address_points ap ON ap.id = m.address_point_id
+		JOIN towns t ON t.id = ap.town_id
+		JOIN streets s ON s.id = ap.street_id
+		JOIN enum_types et ON et.id = m.type
+		LEFT JOIN translations tr ON tr.original_term = et.value AND tr.lang = 'cs'
+		", $ip_address, $ip_address)->current();
 	}
 }

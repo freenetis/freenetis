@@ -100,6 +100,16 @@ class Towns_Controller extends Controller
 			$grid->add_new_button('towns/add', __('Add new town'));
 		}
 
+		if ($this->acl_check_edit('Address_points_Controller', 'town'))
+		{
+			$grid->add_new_button('towns/validate_all', __('Verify towns'));
+		}
+
+		if ($this->acl_check_delete('Address_points_Controller', 'town'))
+		{
+			$grid->add_new_button('towns/merge_duplicities', __('Merge duplicities'));
+		}
+
 		$grid->order_field('id')
 				->label('ID');
 		
@@ -147,11 +157,351 @@ class Towns_Controller extends Controller
 		$view->breadcrumbs = __('Towns');
 		$view->title = __('List of all towns');
 		$view->content = new View('show_all');
-		$view->content->submenu = implode(' | ', $links);
+		$view->content->submenu = $links;
 		$view->content->headline = __('List of all towns');
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Validate all towns
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function validate_all()
+	{
+		// access control
+		if (!$this->acl_check_view('Address_points_Controller', 'town'))
+			Controller::error(ACCESS);
+
+		$ruian = new Ruian();
+
+		if(!$ruian->is_connected())
+		{
+			status::error('Cannot connect to ruian server.');
+			$this->redirect('show_all');
+		}
+
+		$form = new Forge('towns/validate_all');
+
+		$town_model = new Town_Model();
+
+		$towns = $town_model->get_country_towns(Settings::get('default_country'));
+		$unassigned_towns = $town_model->get_empty_towns();
+		$unverified = array();
+
+		$total_validated = 0;
+		$total_deleted = 0;
+
+		if(!$_POST)
+		{
+			// Delete unused towns
+			try
+			{
+				foreach($unassigned_towns as $t)
+				{
+					$town = new Town_Model($t->id);
+
+					if(!$town->id)
+					{
+						continue;
+					}
+
+					// Delete streets
+					$streets = ORM::factory('street')->where('town_id', $town->id)->find_all();
+
+					foreach($streets as $s)
+					{
+						$s->delete_throwable();
+					}
+
+					// Delete town
+					$town->delete_throwable();
+					$total_deleted++;
+				}
+			}
+			catch(Exception $e)
+			{
+				status::error('Cannot delete town.', $e);
+			}
+
+			if($total_deleted)
+			{
+				status::success('Total %s unused towns deleted.', true, [$total_deleted]);
+			}
+
+			foreach($towns as $t)
+			{
+				// Check town and district
+				$candidates = $ruian->whisper_district($t->quarter, $t->town);
+				$exists = false;
+
+				foreach($candidates as $c)
+				{
+					if($c['value'] == $t->quarter)
+					{
+						$exists = true;
+						break;
+					}
+				}
+
+				if(!$exists || !$t->quarter)
+				{
+					$unverified[] = $t;	
+				}
+				else
+				{
+					$total_validated++;
+				}
+			}
+
+			if($total_validated)
+			{
+				status::success('Total %s towns validated.', true, [$total_validated]);
+			}
+		}
+		else
+		{
+			try
+			{
+				$form_data = $_POST;
+
+				// Get ids of towns
+				$town_ids = array();
+
+				foreach($form_data as $key => $val)
+				{
+					if(strpos($key, 'town_') !== false)
+					{
+						$town_ids[] = intval(str_replace('town_', '', $key));
+					}
+				}
+
+				// Proccess towns and save, if they are valid
+				foreach($town_ids as $id)
+				{
+					$town = new Town_Model($id);
+
+					$form_district = isset($form_data['district_' . $id]) ? $form_data['district_' . $id] : null;
+					$form_town = isset($form_data['town_' . $id]) ? $form_data['town_' . $id] : null;
+					$form_zip_code = isset($form_data['zip_code_' . $id]) ? $form_data['zip_code_' . $id] : null;
+					$form_country_id = isset($form_data['country_' . $id]) ? $form_data['country_' . $id] : null;
+					$country = new Country_Model($form_country_id);
+
+					// Check if exists
+					$candidates = $ruian->whisper_district($form_district, $form_town);
+					$exists = false;
+
+					foreach($candidates as $c)
+					{
+						if($c['value'] == $form_district)
+						{
+							$exists = true;
+							break;
+						}
+					}
+
+					if((!$exists || !$form_district || !$form_town || !$form_zip_code || !$country->id) && $country->id == Settings::get('default_country'))
+					{
+						$unverified[] = $town;
+					}
+					else
+					{
+						$town->town = $form_town;
+						$town->quarter = $form_district;
+						$town->zip_code = $form_zip_code;
+
+						$town->save_throwable();
+
+						$aps = ORM::factory('address_point')->where(
+							array
+							(
+								'town_id' => $town->id
+							))
+							->find_all();
+
+						// Change all assigned address poiints country
+						foreach($aps as $ap)
+						{
+							$ap->country_id = $country->id;
+							$ap->save_throwable();
+						}
+
+						$total_validated++;
+					}
+				}
+
+				if($total_validated)
+				{
+					status::success('Total %s towns validated.', true, [$total_validated]);
+				}
+			}
+			catch(Exception $e)
+			{
+				status::error('Problem occured.', $e);
+				$this->redirect('validate_all');
+			}
+		}		
+
+		if(!count($unverified))
+		{
+			status::success('All towns validated.');
+			$this->redirect('show_all');
+		}
+		else
+		{
+			status::warning('Total %s towns remains to validate.', TRUE, [count($unverified)]);
+		}
+
+		foreach($unverified as $town)
+		{
+			$name = $town->town;
+			$name .= $town->quarter ? '-' . $town->quarter : '';
+			$name .= ' ' . $town->zip_code;
+
+			$group_town = $form->group($name);
+
+			$town_input = $group_town->input('town_' . $town->id)
+				->label('town')
+				->rules('required')
+				->class('whisper')
+				->value($town->town);
+
+			$district_input = $group_town->input('district_' . $town->id)
+				->label('district')
+				->value($town->quarter);
+
+			$zip_code_input = $group_town->input('zip_code_' . $town->id)
+				->label('zip code')
+				->rules('required')
+				->value($town->zip_code);
+
+			Ruian::add_whisperers(array
+			(
+				'town'		=> $town_input,
+				'district'	=> $district_input,
+				'zip_code'	=> $zip_code_input
+			));
+
+			$group_town->dropdown('country_' . $town->id)
+				->label('Country')
+				->rules('required')
+				->options(ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name'))
+				->value(Settings::get('default_country'));
+		}
+
+		$form->submit('Verify');
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+			->link('towns/show_all', 'Towns',
+					$this->acl_check_view('Address_points_Controller', 'town'))
+			->text('Verify towns');
+
+
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->title = __('Verify towns');
+		$view->content = new View('form');
+		$view->content->headline = __('Verify towns');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+
+	}
+
+	/**
+	 * Merge all duplicity towns
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function merge_duplicities()
+	{
+		// access control
+		if (!$this->acl_check_view('Address_points_Controller', 'town'))
+			Controller::error(ACCESS);
+
+		$town_model = new Town_Model();
+
+		$duplicities = $town_model->get_duplicities();
+
+		$total_groups = 0;
+		$total_towns = 0;
+
+		if(!count($duplicities))
+		{
+			status::success('No duplicities found.');
+			$this->redirect('show_all');
+		}
+
+		try
+		{
+			$town_model->transaction_start();
+
+			foreach($duplicities as $ids)
+			{
+				if(!count($ids))
+				{
+					continue;
+				}
+
+				$final_id = array_shift($ids);
+				$final_town = new Town_Model($final_id);
+
+				if(!$final_town->id)
+				{
+					continue;
+				}
+
+				// Proccess all towns
+				foreach($ids as $id)
+				{
+					$t = new Town_Model($id);
+
+					if(!$t->id)
+					{
+						continue;
+					}
+
+					// Assign all streets to final_town
+					$streets = ORM::factory('street')->where('town_id', $id)->find_all();
+
+					foreach($streets as $street)
+					{
+						$street->town_id = $final_town->id;
+						$street->save_throwable();
+					}
+
+					// Update town_id if address points
+					$aps = ORM::factory('address_point')->where('town_id', $id)->find_all();
+
+					foreach($aps as $ap)
+					{
+						$ap->town_id = $final_town->id;
+						$ap->save_throwable();
+					}
+
+					// Finally remove town
+					$t->delete_throwable();
+
+					$total_towns++;
+				}
+
+				$total_groups++;
+			}
+
+			status::success('Total %s towns merged to %s groups.', true, [$total_towns, $total_groups]);
+
+			$town_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			status::error('Cannot merge duplicities.', $e);
+			$town_model->transaction_rollback();
+		}
+
+		$this->redirect('show_all');
+	}
+
 
 	/**
 	 * Function shows town.
@@ -210,13 +560,52 @@ class Towns_Controller extends Controller
 				->disable_translation()
 				->text($town->__toString());
 
+		$headline = __('Town detail');
+
+		$links = array();
+
+		if ($this->acl_check_edit('Address_points_Controller', 'town'))
+		{
+			$links[] = html::anchor('towns/edit/' . $town->id, __('Edit'));
+		}
+
+		$count_address_points = $town->address_points->count();
+
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs->html();
-		$view->title = __('Town detail');
+		$view->title = $headline;
 		$view->content = new View('towns/show');
+		$view->content->headline = $headline;
+		$view->content->links = $links;
 		$view->content->town = $town;
 		$view->content->grid_streets = $grid_streets;
-		$view->content->count_address_points = $town->address_points->count();
+		$view->content->count_address_points = $count_address_points;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $town->id),
+						array('label' => __('Town'), 'value' => $town->town),
+						array(
+							'label'		=> __('Quarter'),
+							'value'		=> $town->quarter,
+							'condition'	=> $town->quarter != ''
+						),
+						array('label' => __('ZIP code'), 'value' => $town->zip_code),
+						array(
+							'label' => __('Count of address points'),
+							'value' => $count_address_points
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('streets' => $grid_streets);
+		$view->content->labels = array('streets' => __('Streets'));
 		$view->render(TRUE);
 	}
 
@@ -318,21 +707,28 @@ class Towns_Controller extends Controller
 		// creates new form
 		$form = new Forge('towns/edit/' . $town_id);
 
-		$form->input('town')
+		$town_input = $form->input('town')
 				->label(__('Town') . ':')
 				->rules('required|length[1,50]')
 				->value($town->town)
 				->callback(array($this, 'check_town'));
 		
-		$form->input('quarter')
+		$district_input = $form->input('district')
 				->label(__('Quarter') . ':')
 				->rules('length[1,50]')
 				->value($town->quarter);
 		
-		$form->input('zip_code')
+		$zip_code_input = $form->input('zip_code')
 				->label(__('Zip code') . ':')
 				->rules('required|length[5,5]|valid_numeric')
 				->value($town->zip_code);
+
+		Ruian::add_whisperers(array
+		(
+			'town'		=> $town_input,
+			'district'	=> $district_input,
+			'zip_code'	=> $zip_code_input
+		));
 
 		$form->submit('Edit');
 
@@ -343,7 +739,7 @@ class Towns_Controller extends Controller
 
 			$town = new Town_Model($town_id);
 			$town->town = $form_data["town"];
-			$town->quarter = $form_data["quarter"];
+			$town->quarter = $form_data["district"];
 			$town->zip_code = $form_data["zip_code"];
 
 			// success
@@ -351,7 +747,7 @@ class Towns_Controller extends Controller
 			{
 				status::success('Town has been successfully updated.');
 			}
-			url::redirect('towns/show_all');
+			$this->redirect_json_aware('towns/show_all');
 		}
 
 		$name = $town->town;

@@ -186,9 +186,10 @@ class Email_queues_Controller extends Controller
 		
 		if ($this->acl_check_new('Email_queues_Controller', 'email_queue'))
 		{
-			$actions->add_action()
+			$actions->add_conditional_action('id')
 					->icon_action('mail_send')
 					->label('Send again')
+					->condition('is_sendable_email')
 					->url('email_queues/send');
 		}
 		
@@ -425,26 +426,45 @@ class Email_queues_Controller extends Controller
 		// record doens't exist
 		if (!$email_queue->id)
 			Controller::error(RECORD);
-		
-		$swift = email::connect();
-		
-		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo($email_queue->to);
-			
+
+		try
+		{
+			$mailer = email::connect();
+		}
+		catch (Exception $e) // e.g. e-mail driver is not set
+		{
+			Log::add_exception($e);
+			status::error('Error - e-mail has not been successfully sent', $e);
+			url::redirect('email_queues/show_all_unsent');
+		}
+
 		// E-mail hash
 		$hash = sha1($email_queue->id . $email_queue->to . $email_queue->body);
 		$email_queue->hash = $hash;
 		
-		// Build the HTML message
-		$html_message = email::create_preview_link($hash) . $email_queue->body;
-		$message = new Swift_Message($email_queue->subject, $html_message, "text/html");
-			
 		// Send
-		$state = (
-				Config::get('unit_tester') ||
-				$swift->send($message, $recipients, $email_queue->from)
-		);
+		$state = TRUE;
+
+		try
+		{
+			// Build the HTML message (invalid address throws an exception here)
+			$html_message = email::create_preview_link($hash) . $email_queue->body;
+			$message = (new Symfony\Component\Mime\Email())
+				->subject($email_queue->subject)
+				->html($html_message)
+				->from(email::address([$email_queue->from, $email_queue->from_name]))
+				->to(email::address([$email_queue->to, $email_queue->to_name]));
+
+			if (!Config::get('unit_tester'))
+			{
+				$mailer->send($message);
+			}
+		}
+		catch (Exception $e)
+		{
+			Log::add_exception($e);
+			$state = FALSE;
+		}
 		
 		if ($state)
 			$email_queue->state = Email_queue_Model::STATE_OK;
@@ -453,8 +473,6 @@ class Email_queues_Controller extends Controller
 		
 		$email_queue->access_time = date('Y-m-d H:i:s');
 		$email_queue->save();
-		
-		$swift->disconnect();
 		
 		if ($state)
 		{
@@ -497,8 +515,8 @@ class Email_queues_Controller extends Controller
 		}
 		else
 			status::error('Error - it is not possible delete already sent message');
-		
-		url::redirect('email_queues/show_all_unsent');
+
+		$this->redirect_plain_for_legacy('email_queues/show_all_unsent');
 	}
 	
 	/**
@@ -532,7 +550,7 @@ class Email_queues_Controller extends Controller
 		// send notification
 		status::success('%d unsended e-mails has been deleted.', TRUE, $count);
 		// redirects
-		url::redirect('email_queues/show_all_unsent');
+		$this->redirect_plain_for_legacy('email_queues/show_all_unsent');
 	}
 	
 	/**
@@ -559,21 +577,13 @@ class Email_queues_Controller extends Controller
 		// count first
 		$count = $eq_model->count_all_sent_emails($fsql);
 		
-		// delete all
-		if ($eq_model->count_all() == $count)
-		{
-			$eq_model->truncate();
-		}
-		// delete filtered
-		else
-		{
-			$eq_model->delete_sent_emails($fsql);			
-		}
+		// delete all filtered
+		$eq_model->delete_sent_emails($fsql);			
 		
 		// send notification
 		status::success('%d sended e-mails has been deleted.', TRUE, $count);
 		// redirects
-		url::redirect('email_queues/show_all_sent');
+		$this->redirect_plain_for_legacy('email_queues/show_all_sent');
 	}
 	
 }

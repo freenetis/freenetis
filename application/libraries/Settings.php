@@ -133,6 +133,10 @@ class Settings
 		// enable/disable removing of member's devices on member leaving day (#738)
 		'former_member_auto_device_remove'	=> FALSE,
 		
+		// count of months after leaving date for which devices of former
+		// member are kept before they are removed (#1307)
+		'former_member_auto_device_remove_delay' => 0,
+		
 		// whether hide grid on its first load (for optimalization) (#442)
 		'grid_hide_on_first_load'			=> FALSE,
 		
@@ -171,6 +175,7 @@ class Settings
 		/**
 		 * MONITORING SETTINGS
 		 */
+		'monitoring_notification'		=> 1,
 		// interval of notication for host down
 		'monitoring_notification_down_host_interval'	=> 10,
 		// interval of monitoring notification

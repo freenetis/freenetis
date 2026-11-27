@@ -58,6 +58,10 @@ class Devices_Controller extends Controller
 		// access control
 		if (!$this->acl_check_view('Devices_Controller', 'devices'))
 			Controller::error(ACCESS);
+
+		$device_model = new Device_Model();
+
+		$autobackup_types = array_map("__", $device_model->get_autobackup_states());
 		
 		$filter_form = new Filter_form('d');
 		
@@ -71,6 +75,11 @@ class Devices_Controller extends Controller
 		
 		$filter_form->add('trade_name')
 			->callback('json/device_trade_name');
+		
+		$filter_form->add('autobackup_state')
+			->label('Autobackup')
+			->type('select')
+			->values($autobackup_types);
 		
 		$filter_form->add('user_name')
 			->type('combo')
@@ -130,8 +139,7 @@ class Devices_Controller extends Controller
 		// get new selector
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
-		
-		$device_model = new Device_Model;		
+
 		$total_devices = $device_model->count_all_devices($filter_form->as_sql());
 		
 		// limit check
@@ -205,26 +213,45 @@ class Devices_Controller extends Controller
 				->label('ID')
 				->class('center');
 		
-		$grid->order_field('device_name')
-				->link('devices/show', 'device_name');
+		if (Request::$accept_type == 'application/json')
+		{
+			$grid->order_callback_field('device_name')
+					->label('Device name')
+					->callback('callback::device_field');
+		}
+		else
+		{
+			$grid->order_field('device_name')
+					->link('devices/show', 'device_name');
+		}
 		
 		$grid->order_field('type_name')
 				->label('Type');
 
 		$grid->order_link_field('member_id')
 				->link('members/show', 'member_name');
-		
+
 		$grid->order_field('service_ip_address')
 				->label('Service IP address')
 				->help(help::hint('service_ip_address'));
+
+		if(Settings::get('device_autobackup_enabled'))
+		{
+			$grid->order_callback_field('autobackup_type')
+				->label('Autobackup')
+				->callback('callback::autobackup_type_state');
+		}
 		
-		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		// The new frontend shows active links in the device quick-preview
+		// drawer, so the column is kept for the legacy views only.
+		if (Request::$accept_type != 'application/json' &&
+			$this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
 			$grid->callback_field('device_grid')
 				->label('Device active links')
 				->callback('callback::device_active_links');
 		}
-		
+
 		$actions = $grid->grouped_action_field();
 		
 		if ($this->acl_check_view('Devices_Controller', 'devices'))
@@ -254,7 +281,7 @@ class Devices_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Devices');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('Devices'));
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;
@@ -286,7 +313,7 @@ class Devices_Controller extends Controller
 			$subnet_links = array();
 			foreach ($subnets as $s)
 			{
-				$subnet_links[] = html::anchor('subnets/show/' . $s->id, $s->name);
+				$subnet_links[] = html::anchor_html('subnets/show/' . $s->id, $s->name);
 			}
 			
 			$m = 'These subnets have not configured gateway (%s), set them please.';
@@ -377,8 +404,17 @@ class Devices_Controller extends Controller
 				->label('ID')
 				->class('center');
 		
-		$grid->order_field('device_name')
-				->link('devices/show', 'device_name');
+		if (Request::$accept_type == 'application/json')
+		{
+			$grid->order_callback_field('device_name')
+					->label('Device name')
+					->callback('callback::device_field');
+		}
+		else
+		{
+			$grid->order_field('device_name')
+					->link('devices/show', 'device_name');
+		}
 		
 		$grid->order_field('type_name')
 				->label('Type');
@@ -401,13 +437,101 @@ class Devices_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $headline;
+		$view->breadcrumbs = breadcrumbs::add()->text($headline);
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of show_all_dhcp_servers
-	
+
+
+	/**
+	 * Returns the device basic info that the given device is connected to.
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $device_id ID of the device to check
+	 * @return string JSON encoded string containing the connected device ID, or null if not connected
+	 */
+	public function get_connected_to_device($device_id = NULL)
+	{
+		$device = new Device_Model($device_id);
+
+		// Only for frontend access
+		if(!$device->id || Request::$accept_type !== 'application/json')
+		{
+			$this->error(RECORD);
+		}
+
+		$record = $device->get_all_connected_to_device($device->id);
+
+		if(!$record)
+		{
+			echo json_encode(['connected_to_device_id' => null]);
+		}
+		else
+			echo json_encode(array
+			(
+				'acl' => array
+				(
+					'can_view_devices' => Controller::instance()->acl_check_view('Devices_Controller', 'devices'),
+					'can_view_ifaces' => Controller::instance()->acl_check_view('Ifaces_Controller', 'iface')
+				),
+				'data' => $record
+			));
+		die;
+	}
+
+	/**
+	 * Returns what is needed to reach the device without opening its detail:
+	 * its service IP address and its active links with the URL filled in.
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $device_id ID of the device
+	 * @return string JSON encoded device ID, name, service IP address and active links
+	 */
+	public function get_quick_actions($device_id = NULL)
+	{
+		$device = new Device_Model($device_id);
+
+		if (!$device->id || Request::$accept_type !== 'application/json')
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!$this->acl_check_view('Devices_Controller', 'devices', $device->user->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$active_links = array();
+
+		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		{
+			$active_links_model = new Device_active_link_Model();
+
+			foreach ($active_links_model->get_device_active_links($device->id) as $a_link)
+			{
+				$active_links[] = array
+				(
+					'title' => $a_link->title,
+					'name' => $a_link->name,
+					'url' => callback::device_active_link_url_prepare(htmlspecialchars_decode($a_link->url_pattern), $device->id),
+					'as_form' => (bool) $a_link->as_form
+				);
+			}
+		}
+
+		echo json_encode(array
+		(
+			'id' => (int) $device->id,
+			'name' => $device->name,
+			'service_ip_address' => $device->get_service_ip_address() ?: NULL,
+			'active_links' => $active_links
+		));
+		die;
+	}
+
+
 	/**
 	 * Function shows all devices of user.
 	 */
@@ -521,14 +645,17 @@ class Devices_Controller extends Controller
 			->link('speed_classes/show', 'speed_class_name')
 			->label('Speed class');
 		
-		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		// The new frontend shows active links in the device quick-preview
+		// drawer, so the column is kept for the legacy views only.
+		if (Request::$accept_type != 'application/json' &&
+			$this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
 			$base_grid->callback_field('show_by_user')
 				->label('Device active links')
 				->callback('callback::device_active_links');
 		}
-		
-		$actions = $base_grid->grouped_action_field();
+
+		$actions = $base_grid->grouped_action_field()->inline_actions();
 		
 		if ($this->acl_check_view('Devices_Controller', 'devices', $user->member_id))
 		{
@@ -596,6 +723,11 @@ class Devices_Controller extends Controller
 			$arr_devices[$device->id]['grids']['vlan interfaces'] = $grids;
 		}
 
+		$links = [];
+
+		if ($this->acl_check_new('Devices_Controller', 'devices', $user->member_id))
+			$links[] = html::anchor('devices/add/' . $user_id, __('Add new device'));
+
 		$headline =  __('Device list of user');
 
 		// breadcrumbs navigation
@@ -619,15 +751,109 @@ class Devices_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('devices/show_by_user');
-		$view->content->base_grid = $base_grid;
+		$view->content->acl = array
+		(
+			'can_edit_devices' => $this->acl_check_edit('Devices_Controller', 'devices', $user->member_id),
+			'can_delete_devices' => $this->acl_check_delete('Devices_Controller', 'devices', $user->member_id),
+			'can_view_ip_addresses' => $this->acl_check_view('Ip_addresses_Controller', 'ip_address', $user->member_id),
+			'can_view_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface', $user->member_id)
+		);
+		$view->content->links = $links;
+		$view->content->table = $base_grid;
+		$view->content->user = $user;
 		$view->content->user_id = $user->id;
 		$view->content->member_id = $user->member_id;
 		$view->content->total_devices = $total_devices;
-		$view->content->order_form = $order_form->html();
+		$view->content->order_form = $order_form;
 		$view->content->headline = $headline;
 		$view->content->devices = $arr_devices;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function sending detail of device to the phone app
+	 * 
+	 * @param integer $device_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function send_to_device($device_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_edit(get_class($this), 'devices') &&
+			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$device = new Device_Model($device_id);
+
+		if (!$device->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$api_account_token_model = new Api_account_device_Model();
+		$notification_model = new Phone_notifications();
+
+		//Get users with api accounts and valid tokens
+		$enabled_users = $api_account_token_model->filter_users();
+
+		// Make form
+		$form = new Forge('devices/send_to_device/' . $device_id);
+
+		$form->set_attr('class', 'form');
+
+		$group_choose = $form->group('')
+			->label(__('Choose'));
+
+		$group_choose->dropdown('users[]')
+			->label('Users')
+			->options($enabled_users)
+			->multiple('multiple')
+			->size(12);
+
+		$form->submit('Send');
+
+		if ($form->validate())
+		{
+			try
+			{
+				$curr_user = new User_Model($this->session->get('user_id'));
+
+				$form_data = $form->as_array();
+				$user_ids = $form_data['users'];
+
+				// Get tokens
+				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
+
+				// Define notification body data
+				$data = array
+				(
+					'id' => $device->id,
+					'author' => $curr_user->name . ' ' . $curr_user->surname 
+				);
+
+				$body =  $device->name;
+
+				$notification_model->send_notifications('Detail zařízení [' . $device->id . ']', $body, Phone_notifications::T_DEVICE, $data, $tokens);
+
+				status::success('Successfuly sent.');
+				$this->redirect('devices/show/' . $device->id);
+			}
+			catch(Exception $e)
+			{
+				status::error('Error', $e);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Send to the device');
+		$view->content = new View('form');
+		$view->content->headline = __('Send to the device');
+		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
 	
@@ -656,6 +882,9 @@ class Devices_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
+
+		// Check if autobackup is enabled
+		$enabled_autobackup = $device->autobackup_type ? True : False;
 		
 		$device_type = ORM::factory('enum_type')->get_value($device->type);
 
@@ -713,7 +942,7 @@ class Devices_Controller extends Controller
 			$ticket_model = new Ticket_Model();
 			
 			//Get all member's tickets
-			$tickets = $ticket_model->get_tickets_by_address_point($device->address_point_id, 5);
+			$tickets = $ticket_model->get_tickets_by_address_point($device->address_point_id, 10);
 			
 			$tickets_total = $ticket_model->count_tickets_by_address_point($device->address_point_id);
 			
@@ -750,22 +979,23 @@ class Devices_Controller extends Controller
 
 			$tickets_grid->order_field('id')
 					->label('ID');
-
-			$tickets_grid->order_callback_field('create_date')
-				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
 			
 			$tickets_grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
+				
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+			$tickets_grid->order_callback_field('comment')
+				->label('Subject/comment')
+				->callback('callback::ticket_comment_title');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime', 'user_friendly');
 			
 			$tickets_grid->order_callback_field('priority')
 				->label('Priority')
@@ -816,21 +1046,34 @@ class Devices_Controller extends Controller
 			'total_items'				=> count($da)
 		));
 		
-		if ($this->acl_check_edit('Devices_Controller', 'admin', $member_id))
+		if (!Request::accepts_json())
+		{
+			if ($this->acl_check_edit('Devices_Controller', 'admin', $member_id))
+			{
+				$grid_device_admins->add_new_button(
+						'device_admins/edit/' . $device_id, 'Edit device admins'
+				);
+			}
+		}
+		else if ($this->acl_check_new('Devices_Controller', 'admin', $member_id))
 		{
 			$grid_device_admins->add_new_button(
-					'device_admins/edit/' . $device_id, 'Edit device admins'
+					'device_admins/add/' . $device_id,
+					'Add new device admin',
+					array(
+						'class' => 'popup_link'
+					)
 			);
 		}
-		
+
 		$grid_device_admins->field('name');
-		
-		$grid_device_admins->field('surname');	
-		
+
+		$grid_device_admins->field('surname');
+
 		$grid_device_admins->field('login')
 				->label('Login name');
-		
-		if ($this->acl_check_delete('Devices_Controller', 'engineer', $member_id))
+
+		if ($this->acl_check_delete('Devices_Controller', 'admin', $member_id))
 		{
 			$grid_device_admins->grouped_action_field()
 					->add_action('id')
@@ -874,14 +1117,100 @@ class Devices_Controller extends Controller
 						)
 				)->disable_translation()
 				->text(($device->name != '') ? $device->name : $device_type);
-		
+
+		// Prepare active links for frontend
+		$als = [];
+		foreach($active_links as $a_link)
+		{
+			$als[] = array
+			(
+				'title' => $a_link->title,
+				'name' => $a_link->name,
+				'url' => callback::device_active_link_url_prepare(htmlspecialchars_decode($a_link->url_pattern), $device->id),
+				'as_form' => (bool) $a_link->as_form
+			);
+		}
+
+		$links = array();
+
+		if ($this->acl_check_edit('Devices_Controller', 'devices', $device->user->member_id))
+			$links[] = html::anchor('devices/edit/'.$device->id, __('Edit'), array('class' => 'popup_link'));
+
+		if ($this->acl_check_delete('Devices_Controller', 'devices', $device->user->member_id))
+			$links[] = html::anchor('devices/delete/'.$device->id, __('Delete'), array('class' => 'delete_link'));
+
+		if (Settings::get('syslog_ng_mysql_api_enabled') &&
+			$this->acl_check_view('Device_logs_Controller', 'device_log', $device->user->member_id))
+		{
+			$links[] = html::anchor('device_logs/show_by_device/'.$device->id, __('Show logs'), array('class' => 'popup_link'));
+		}
+
+		if (module::e('notification') &&
+			$this->acl_check_new('Notifications_Controller', 'device'))
+		{
+			$links[] = html::anchor(
+					'notifications/device/'.$device->id, __('Notifications'),
+					array(
+						'title' => __('Set notification to device admins'),
+						'class' => 'popup_link'
+					)
+			);
+		}
+
+		if ($this->acl_check_view('Devices_Controller', 'export', $device->user->member_id))
+			$links[] = html::anchor('devices/export/'.$device->id, __('Export'));
+
+		if ($this->acl_check_view('Devices_Controller', 'map', $device->user->member_id))
+			$links[] = html::anchor('devices/map/'.$device->id, __('Show subdevices tree'));
+
+		$links[] = html::anchor('devices/topology/'.$device->id, __('Show topology'));
+
+		if (Settings::get('monitoring_enabled'))
+		{
+			if ($monitor_host == NULL)
+			{
+				$links[] = html::anchor(
+						'monitoring/enable_monitoring/' . $device->id,
+						__('Enable monitoring'),
+						array('class' => 'async_link')
+				);
+			}
+			else
+			{
+				$links[] = html::anchor(
+						'monitoring/disable_monitoring/' . $device->id,
+						__('Disable monitoring'),
+						array('class' => 'async_link')
+				);
+			}
+		}
+
+		if (Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			$links[] = html::anchor('devices/send_to_device/' . $device->id, __('Send to the device'), array("class" => "popup_link"));
+		}
+
 		// view
 		$view = new View('main');
 		$view->title = __('Device').' '.$device->name;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($device, $device_id);
 		$view->mapycz_enabled = TRUE;
 		$view->content = new View('devices/show');
+		$view->content->finance_enabled = (bool) Settings::get('finance_enabled');
+		$view->content->autobackup_enabled = (bool) Settings::get('device_autobackup_enabled');
+		$view->content->acl = array
+		(
+			'can_view_active_links' => $this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'),
+			'can_view_device_admin' => $this->acl_check_view('Devices_Controller', 'admin',$device->user->member_id),
+			'can_view_device_engineer' => $this->acl_check_view('Devices_Controller', 'engineer',$device->user->member_id),
+			'can_view_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface', $device->user->member_id),
+			'can_view_ip_addresses' => $this->acl_check_view('Ip_addresses_Controller', 'ip_address', $device->user->member_id),
+			'can_view_login' => $this->acl_check_view('Devices_Controller', 'login'),
+			'can_view_password' => $this->acl_check_view('Devices_Controller', 'password'),
+		);
+		$view->connection_request = $device->connection_requests->count() ? $device->connection_requests->current() : null;
+		$view->content->links = $links;
 		$view->content->device = $device;
 		$view->content->device_type = $device_type;
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
@@ -892,6 +1221,7 @@ class Devices_Controller extends Controller
 		$view->content->table_device_engineers = $grid_device_engineers;
 		$view->content->table_device_admins	= $grid_device_admins;
 		$view->content->grids = $grids;
+		$view->content->enabled_autobackup = $enabled_autobackup;
 		$view->content->table_ip_addresses = isset($grids['ip_addresses']) ? $grids['ip_addresses'] : '';
 		$view->content->ifaces = $grids['ifaces'];
 		$view->content->vlan_ifaces = $grids['vlan_ifaces'];
@@ -903,11 +1233,308 @@ class Devices_Controller extends Controller
 		$view->content->special_ifaces = $grids['special_ifaces'];
 		$view->content->address_point_data = $address_point_data;
         $view->content->lang = Config::get('lang');
-		$view->content->active_links = $active_links;
+		$view->content->active_links = $als;
 		$view->content->monitor_host = $monitor_host;
 		$view->render(TRUE);
 	} // end of show
 	
+
+	/**
+	 * Shows config backup detail
+	 * 
+	 * @param int $device_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function show_config_backup($device_id = NULL)
+	{
+		// Access control
+		if (!$this->acl_check_view('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device = new Device_Model($device_id);
+
+		if(!$device->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Config autobackup
+		$autobackup = new Device_autobackup($device->id);
+		
+		if(!$autobackup->is_connected())
+		{
+			status::error('Cannot connect to autobackup server.');
+			$this->redirect('devices/show/', $device->id);
+		}
+
+		try
+		{
+			if($device->autobackup_state == Device_Model::AB_REQUESTED)
+			{
+				// Checks if autobackup is active and working
+				$autobackup->is_valid();
+			}
+
+			try
+			{
+				// Get logs
+				$logs = $autobackup->get_log();
+			}
+			catch (Exception $e)
+			{
+				$logs = NULL;
+			}
+			try
+			{
+				// Last attemp # NOT REQUIRED
+				$last_attemp = $autobackup->get_last_attemp();
+			}
+			catch (Exception $e)
+			{
+				$last_attemp = NULL;
+			}
+			try
+			{
+				// Get all config versions # NOT REQUIRED
+				$versions = $autobackup->get_all_versions();
+			}
+			catch (Exception $e)
+			{
+				$versions = [];
+			}
+
+			if(!$logs && !$last_attemp && !$versions)
+			{
+				throw new Exception();
+			}
+				
+			// If everything is OK, then set STATE of device autoconfig to OK
+			if($versions && !empty($versions))
+			{
+				$device->autobackup_state = Device_Model::AB_OK;
+			}
+			else
+			{
+				$device->autobackup_state = Device_Model::AB_ERROR;
+			}
+			
+			$device->save_throwable();
+
+		}
+		catch (Exception $e)
+		{
+			status::error('Cannot get device backup info.', $e);
+			$this->redirect('devices/show/' . $device->id);
+		}
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller','members'))
+				->disable_translation()
+				->link('members/show/' . $device->user->member->id,
+						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$this->acl_check_view('Members_Controller','members', $device->user->member->id))
+				->enable_translation()
+				->link('users/show_by_member/' . $device->user->member_id, 'Users',
+						$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))
+				->disable_translation()
+				->link('users/show/' . $device->user->id, 
+						$device->user->name . ' ' . $device->user->surname . ' (' . $device->user->login . ')',
+						$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))
+				->enable_translation()
+				->link('devices/show_by_user/' . $device->user->id, 'Devices',
+						$this->acl_check_view(
+								get_class($this), 'devices',
+								$device->user->member_id
+						)
+				)->disable_translation()
+				->link('devices/show/' . $device->id, $device->name,
+					$this->acl_check_view(
+						get_class($this), 'devices',
+						$device->user->member_id
+					))
+				->text(__('Config'));
+
+		$view = new View('main');
+		$view->title = __('Device configs') . " - " . $device->name;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('devices/configs');
+		$view->content->device = $device;
+		$view->content->logs = $logs;
+		$view->content->update = $last_attemp;
+		$view->content->versions = $versions;
+
+		$version_rows = array();
+
+		foreach ($versions as $v)
+		{
+			$version_rows[] = array(
+				$v->datetime,
+				html::anchor(
+						'devices/get_config_backup/' . $device->id . '/' . $v->hash,
+						__('Download'), array('target' => '_blank')
+				)
+			);
+		}
+
+		$view->content->headline = __('Device') . ' ' . $device->name;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('Device ID'), 'value' => $device->id),
+						array(
+							'label' => __('Member'),
+							'value' => html::anchor(
+									'members/show/' . $device->user->member_id,
+									$device->user->member->name . ' (' .
+									$device->user->member_id . ')'
+							)
+						),
+						array(
+							'label' => __('User'),
+							'value' => html::anchor(
+									'users/show/' . $device->user_id,
+									$device->user->get_full_name()
+							)
+						),
+						array('label' => __('Trade name'), 'value' => $device->trade_name),
+						array(
+							'label' => ucfirst(__('Last attempt')),
+							'value' => $last_attemp
+									? date('H:i:s d. m. Y', $last_attemp) : __('Never')
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Versions'),
+					'table'	=> array
+					(
+						'columns'	=> array(__('Date and time'), ''),
+						'rows'		=> $version_rows
+					)
+				),
+				array
+				(
+					'title'		=> __('Logs'),
+					'content'	=> $logs
+				)
+			)
+		);
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Returns file with config backup
+	 * 
+	 * @param int $device_id
+	 * @param string $hash
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_config_backup($device_id = NULL, $hash = NULL)
+	{
+		// Access control
+		if (!$this->acl_check_view('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device = new Device_Model($device_id);
+
+		if(!$device->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Config autobackup
+		$autobackup = new Device_autobackup($device->id);
+		
+		if(!$autobackup->is_connected())
+		{
+			status::error('Cannot connect to autobackup server.');
+			$this->redirect('devices/show/', $device->id);
+		}
+
+		$has_type = $device->autobackup_type ? True : FALSE;
+
+		try
+		{
+			if(!$has_type)
+			{
+				$all_types = $autobackup->get_types(TRUE);
+
+				$form = new Forge('');
+				
+				$form->dropdown('config_type')
+					->label('Choose type')
+					->options($all_types);
+
+				$form->submit('Download');
+
+				if ($form->validate())
+				{
+					$data = $form->as_array();
+
+					if(!isset($data['config_type']))
+					{
+						throw new Exception();
+					}
+
+					$data = $autobackup->download_current_config(NULL, $data['config_type']);
+
+					// set headers
+					header('Content-Type: text');
+					header('Content-Length: ' . strlen($data));
+					header('Content-Disposition: attachment; filename="config.cfg"');
+					header('Connection: close');
+
+					// send file data
+					echo $data;
+				}
+			}
+			else
+			{
+				// get file data
+				$data = $autobackup->get_config(NULL, $hash); 
+
+				// set headers
+				header('Content-Type: text');
+				header('Content-Length: ' . strlen($data));
+				header('Content-Disposition: attachment; filename="config.cfg"');
+				header('Connection: close');
+
+				// send file data
+				echo $data;
+			}
+			
+		}
+		catch (Exception $e)
+		{
+			status::error('Cannot get device config.', $e);
+			$this->redirect('devices/show/' . $device->id);
+		}
+
+		if(!$has_type)
+		{
+			$view = new View('main');
+			$view->title = __('Download device config');
+			$view->content = new View('form');
+			$view->content->headline = __('Download device config');
+			$view->content->form = $form->html();
+			$view->render(TRUE);
+		}
+	}
+
 	/**
 	 * Adds whole device. It means it creates new device, new interface assigned to this device
 	 * and new ip address assigned to this interface.
@@ -915,6 +1542,885 @@ class Devices_Controller extends Controller
 	 * @param integer $user_id
 	 * @param integer $connection_request_id If device added from connection request
 	 */
+	/**
+	 * Builds the interface rows of devices/add from the chosen template.
+	 *
+	 * views/js/devices_add.php builds these in the browser
+	 * (create_form_from_device_template), which is why the four interface
+	 * groups arrived empty in the new frontend and a device could only be
+	 * created without a single interface. The template says how many rows
+	 * each kind has, what they are called, and which of them carry a MAC, an
+	 * IP or a link; the field names are the ones the POST branch below reads
+	 * (`use[i]`, `name[i]`, `mac[i]`, `ip[i]`, …), so both frontends save the
+	 * same way (JS-05).
+	 *
+	 * @param array $groups  iface type => Form_Group to fill
+	 * @param mixed $device_template_id
+	 * @param mixed $request the connection request this device comes from
+	 * @param mixed $selected_user_id the device's user, when the page knows
+	 * @param string $device_name what the device is called so far
+	 */
+	private function create_iface_rows($groups, $device_template_id,
+			$request = NULL, $selected_user_id = NULL, $device_name = '')
+	{
+		// The legacy page builds these itself; two inputs of every name is
+		// worse than none.
+		if (!$device_template_id || !$this->builds_generated_rows())
+		{
+			return;
+		}
+
+		$template = new Device_template_Model($device_template_id);
+
+		if (!$template->id)
+		{
+			return;
+		}
+
+		$values = $template->get_value();
+
+		if (!is_array($values))
+		{
+			return;
+		}
+
+		// Everything the row fields choose from, gathered once rather than
+		// per row - the detail fields below need most of what the legacy
+		// dialogs offered.
+		$options = array
+		(
+			'speed_classes_by_subnet' => self::subnet_speed_classes($selected_user_id),
+			'yes_no' => arr::rbool(),
+			'speed_groups' => array(NULL => '---- ' . __('Select group') . ' -----')
+					+ ORM::factory('speed_group')->tree_select_list(),
+			'speed_classes' => array(NULL => '---- ' . __('Select class') . ' -----')
+					+ ORM::factory('speed_class')->select_list(),
+			'wireless_modes' => Iface_Model::get_wireless_modes(),
+			'wireless_antennas' => array(NULL => '----- ' . __('Select antenna') . ' -----')
+					+ Iface_Model::get_wireless_antennas(),
+			'wireless_norms' => Link_Model::get_wireless_norms(),
+			'wireless_polarizations' => Link_Model::get_wireless_polarizations(),
+			'port_modes' => array(NULL => '----- ' . __('Select mode') . ' -----')
+					+ Iface_Model::get_port_modes(),
+			'mediums' => array
+			(
+				Iface_Model::TYPE_ETHERNET => Iface_Model::get_types_has_link_with_medium(
+						Iface_Model::TYPE_ETHERNET
+				),
+				Iface_Model::TYPE_WIRELESS => Iface_Model::get_types_has_link_with_medium(
+						Iface_Model::TYPE_WIRELESS
+				),
+				Iface_Model::TYPE_PORT => Iface_Model::get_types_has_link_with_medium(
+						Iface_Model::TYPE_PORT
+				)
+			)
+		);
+
+		$default = self::default_iface_of($values, array_keys($groups));
+		$suggestions = $this->connecting_suggestions(
+				$values, $default, $selected_user_id
+		);
+
+		// One counter across all four groups: the POST branch walks `use[]`
+		// by index, so every row needs a number of its own.
+		$index = 0;
+
+		foreach ($groups as $type => $group)
+		{
+			if (empty($values[$type]))
+			{
+				continue;
+			}
+
+			$index = $this->create_iface_rows_of_type(
+					$group, $values[$type], $type, $index, $options,
+					$default['type'] == $type ? $default['row'] : -1,
+					$request,
+					isset($suggestions[$type]) ? $suggestions[$type] : NULL,
+					$device_name
+			);
+		}
+	}
+
+	/**
+	 * The speed class each subnet gives out, as subnet id => class id.
+	 *
+	 * A subnet names two - one for a member, one for an applicant - and which
+	 * applies depends on whose device this is. js.php builds the same table
+	 * for views/js/devices_add.php the same way.
+	 *
+	 * @param mixed $user_id
+	 * @return array
+	 */
+	private static function subnet_speed_classes($user_id)
+	{
+		$user = new User_Model($user_id);
+		$column = ($user->id && $user->member->type == Member_Model::TYPE_APPLICANT)
+				? 'applicant_speed_class_id' : 'regular_member_speed_class_id';
+
+		return ORM::factory('subnet')->select_list('id', $column);
+	}
+
+	/**
+	 * The interface a template says is the device's main one, as
+	 * array(type, row).
+	 *
+	 * A template can name it outright ("2:0" - the first ethernet); most do.
+	 * Otherwise the first row of the first kind that has a fixed count wins,
+	 * which is what views/js/devices_add.php picks too - note that it reads
+	 * `count`, so a kind described only by min_count/max_count is passed over
+	 * rather than chosen.
+	 *
+	 * @param array $values template values
+	 * @param array $types  interface types, in the order they are offered
+	 * @return array
+	 */
+	private static function default_iface_of($values, $types)
+	{
+		if (!empty($values['default_iface']) &&
+			strpos($values['default_iface'], ':') !== FALSE)
+		{
+			list($type, $row) = explode(':', $values['default_iface'], 2);
+
+			return array('type' => intval($type), 'row' => intval($row));
+		}
+
+		foreach ($types as $type)
+		{
+			if (!empty($values[$type]['count']))
+			{
+				return array('type' => $type, 'row' => 0);
+			}
+		}
+
+		return array('type' => -1, 'row' => -1);
+	}
+
+	/**
+	 * The interface each kind's first row should be connected to, keyed by
+	 * type - or an empty list when the setting is off or there is nobody to
+	 * suggest for.
+	 *
+	 * json/get_suggestion_for_connecting_to answers this for the legacy view,
+	 * which asks for it while building the rows and then selects it on the
+	 * first row of each kind (ports excluded - they connect inside the same
+	 * device). The rows are built here now, so the suggestion is looked up
+	 * here as well. A template that names its main interface gets a
+	 * suggestion only for that kind, same as the legacy script.
+	 *
+	 * @param array $values  template values
+	 * @param array $default from default_iface_of()
+	 * @param mixed $selected_user_id the device's user, when the page knows
+	 * @return array type => array('device_id', 'iface_id')
+	 */
+	private function connecting_suggestions($values, $default,
+			$selected_user_id = NULL)
+	{
+		if (!Settings::get('device_add_auto_link_enabled'))
+		{
+			return array();
+		}
+
+		// On a rebuild the chosen user comes back with the form; on the way
+		// in, it is whoever the page was opened for (a connection request
+		// names them) - the legacy script reads the same field either way.
+		$user_id = $this->input->post('user_id');
+
+		if (!$user_id)
+		{
+			$user_id = $selected_user_id;
+		}
+
+		if (!$user_id)
+		{
+			return array();
+		}
+
+		$gpsx = $this->input->post('gpsx');
+		$gpsy = $this->input->post('gpsy');
+		$gps = ($gpsx && $gpsy) ? array('x' => $gpsx, 'y' => $gpsy) : array();
+		$named = !empty($values['default_iface']);
+		$types = array(Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_ETHERNET);
+		$iface_model = new Iface_Model();
+		$suggestions = array();
+
+		foreach ($types as $type)
+		{
+			if ($named && $default['type'] != $type)
+			{
+				continue;
+			}
+
+			$wmode = ($type == Iface_Model::TYPE_WIRELESS)
+					? $this->input->post('wireless_mode') : NULL;
+
+			if (is_array($wmode))
+			{
+				$wmode = reset($wmode);
+			}
+
+			$suggestion = $iface_model->get_iface_for_connecting_to_iface(
+					$user_id, $type, $gps, '', $wmode
+			);
+
+			if (!empty($suggestion->device_id) && !empty($suggestion->iface_id))
+			{
+				$suggestions[$type] = array
+				(
+					'device_id'	=> $suggestion->device_id,
+					'iface_id'	=> $suggestion->iface_id
+				);
+			}
+		}
+
+		return $suggestions;
+	}
+
+	/**
+	 * Builds the rows of one interface kind, and answers with the next free
+	 * row index.
+	 *
+	 * @param Form_Group $group
+	 * @param array $spec   the template's entry for this kind
+	 * @param integer $type
+	 * @param integer $index
+	 * @param array $options        what the row's fields choose from
+	 * @param integer $default_row  the row the connection request fills, or -1
+	 * @param mixed $request        the connection request, when there is one
+	 * @param mixed $suggestion     what this kind's first row connects to
+	 * @param string $device_name   what the device is called so far
+	 * @return integer
+	 */
+	private function create_iface_rows_of_type($group, $spec, $type, $index,
+			$options, $default_row = -1, $request = NULL, $suggestion = NULL,
+			$device_name = '')
+	{
+		// A kind either has a fixed count, or a range where everything from
+		// min_count up is the user's to switch on.
+		$fixed = isset($spec['count']);
+		$count = $fixed ? intval($spec['count']) : intval(@$spec['max_count']);
+		$required = $fixed ? $count : intval(@$spec['min_count']);
+		$items = isset($spec['items']) ? array_values($spec['items']) : array();
+
+		for ($row = 0; $row < $count; $row++, $index++)
+		{
+			$item = isset($items[$row]) ? $items[$row] : array();
+			$name = isset($item['name']) ? $item['name'] : '';
+			// What the row is called on screen. A port has no name of its
+			// own - the legacy view titles it by number and mode instead,
+			// and without that the port rows are four identical pairs of
+			// dropdowns.
+			$row_title = $name;
+
+			if ($type == Iface_Model::TYPE_PORT)
+			{
+				$port_modes = $options['port_modes'];
+				$port_mode = isset($item['port_mode']) ? $item['port_mode'] : '';
+				$row_title = __('Port') . ' ' . (isset($item['number'])
+						? $item['number'] : $row + 1);
+
+				if (isset($port_modes[$port_mode]))
+				{
+					$row_title .= ', ' . __('Mode') . ' ' . $port_modes[$port_mode];
+				}
+			}
+
+			$group->row($index, $row_title
+					? $row_title
+					: __('Interface') . ' ' . ($row + 1));
+
+			// Rows beyond the required ones are optional, and the checkbox is
+			// what says whether they are wanted. The required ones say so
+			// without asking.
+			if ($row < $required)
+			{
+				$group->hidden('use[' . $index . ']')->value('1');
+			}
+			else
+			{
+				// Filling anything in the row ticks it, as use_row() does in
+				// views/js/devices_add.php.
+				$filled = array();
+
+				foreach (array('has_mac' => 'mac', 'has_ip' => 'ip',
+						'has_link' => 'connected') as $has => $field)
+				{
+					if (!empty($spec[$has]))
+					{
+						$filled[] = array
+						(
+							'field' => $field . '[' . $index . ']',
+							'empty' => FALSE
+						);
+					}
+				}
+
+				$use = $group->checkbox('use[' . $index . ']')
+						->label(__('Use') . '?')
+						->value('1')
+						->callback(array($this, 'valid_used_iface_row'));
+
+				if (count($filled))
+				{
+					$use->default_if(array('any' => $filled, 'set' => 1));
+				}
+			}
+
+			// The legacy view keeps the rest of the row behind a settings
+			// icon that opens a dialog - one for the interface, one for its
+			// IP address, one for its link. The new frontend has no dialog
+			// per row, so the same fields sit in the row itself behind a
+			// switch. They are posted either way (reveal_if, not visible_if):
+			// the save reads every one of them by row index.
+			$detail = 'detail[' . $index . ']';
+			$reveal = array('field' => $detail, 'equals' => 1);
+
+			$group->checkbox($detail)
+					->label(__('Details'))
+					->value('1');
+
+			$group->input('name[' . $index . ']')
+					->label(__('Interface name'))
+					->value($name)
+					->rules('length[3,250]')
+					->reveal_if($reveal);
+			$group->textarea('comment[' . $index . ']')
+					->label(__('Comment'))
+					->value('')
+					->reveal_if($reveal);
+			$group->hidden('type[' . $index . ']')->value($type);
+
+			if ($type == Iface_Model::TYPE_PORT)
+			{
+				$group->input('number[' . $index . ']')
+						->label(__('Number'))
+						->value(isset($item['number']) ? $item['number'] : $row + 1)
+						->rules('valid_numeric')
+						->reveal_if($reveal);
+				$group->dropdown('port_mode[' . $index . ']')
+						->label(__('Port mode'))
+						->options($options['port_modes'])
+						->selected(isset($item['port_mode']) ? $item['port_mode'] : NULL)
+						->reveal_if($reveal);
+			}
+
+			if ($type == Iface_Model::TYPE_WIRELESS)
+			{
+				$group->dropdown('wireless_mode[' . $index . ']')
+						->label(__('Wireless mode'))
+						->options($options['wireless_modes'])
+						->selected(isset($item['wireless_mode'])
+								? $item['wireless_mode'] : NULL)
+						->reveal_if($reveal);
+				$group->dropdown('wireless_antenna[' . $index . ']')
+						->label(__('Antenna type'))
+						->options($options['wireless_antennas'])
+						->selected(isset($item['wireless_antenna'])
+								? $item['wireless_antenna'] : NULL)
+						->reveal_if($reveal);
+				$group->input('wireless_antenna_gain[' . $index . ']')
+						->label(__('Antenna gain'))
+						->class('number')
+						->value(isset($item['wireless_antenna_gain'])
+								? $item['wireless_antenna_gain'] : '')
+						->reveal_if($reveal);
+				$group->input('wireless_antenna_azimuth[' . $index . ']')
+						->label(__('Antenna azimuth'))
+						->class('number azimuth')
+						->value(isset($item['wireless_antenna_azimuth'])
+								? $item['wireless_antenna_azimuth'] : '')
+						->reveal_if($reveal);
+			}
+
+			// A device added from a connection request starts with what the
+			// request asked for, on the interface the template calls the
+			// device's main one - the legacy view fills the same three
+			// fields on the same row.
+			$is_default_row = ($request && $request->id && $row == $default_row);
+
+			if (!empty($spec['has_mac']))
+			{
+				$mac = $group->input('mac[' . $index . ']')
+						->label('MAC')
+						->value($is_default_row ? $request->mac_address : '')
+						->rules('valid_mac_address')
+						->callback(array($this, 'valid_iface_row_mac'))
+						->class('mac_address');
+
+				if (!empty($spec['has_ip']) && !empty($spec['has_link']))
+				{
+					$mac->rules_if('required', array('all' => array
+					(
+						array('field' => 'connected[' . $index . ']', 'empty' => FALSE),
+						array('field' => 'ip[' . $index . ']', 'empty' => TRUE)
+					)))->error_messages('required', __(
+							'Fill in MAC or IP address, otherwise the link to the connected device cannot be created'
+					));
+				}
+
+				// A device already on the network can say its own MAC, once
+				// it is known where to ask.
+				if (!empty($spec['has_ip']))
+				{
+					$mac->fill_from(array
+					(
+						'url'		=> 'json/obtain_mac_address',
+						'params'	=> array
+						(
+							'ip_address'	=> 'ip[' . $index . ']',
+							'subnet_id'		=> 'subnet[' . $index . ']'
+						),
+						'targets'	=> array
+						(
+							array('field' => 'mac[' . $index . ']', 'value' => 'mac')
+						),
+						'title'		=> __('Automatically load mac address'),
+						'failure'	=> __('Cannot load mac address, reason')
+					));
+				}
+			}
+
+			if (!empty($spec['has_ip']))
+			{
+				$group->input('ip[' . $index . ']')
+						->label(__('IP address'))
+						->value($is_default_row ? $request->ip_address : '')
+						->rules('valid_ip_address')
+						->rules_if('required', array
+						(
+							'field' => 'subnet[' . $index . ']', 'empty' => FALSE
+						))
+						->error_messages('required', __(
+								'Fill in IP address, or clear the subnet'
+						))
+						->callback(array($this, 'valid_iface_row_ip'))
+						// views/js/__pieces/ip_addresses_complete.php offers
+						// the free addresses, and views/js/base.php picks the
+						// subnet the typed address belongs to - or none.
+						->script('autocomplete', array
+						(
+							'url'					=> 'json/get_free_ip_addresses',
+							'minimum_input_length'	=> 1,
+							'placeholder'			=> __('Start typing IP address')
+						))
+						->script('auto_select', array
+						(
+							'target'				=> 'subnet[' . $index . ']',
+							'url'					=> 'json/subnet_for_ip',
+							'param'					=> 'ip_address',
+							'minimum_input_length'	=> 1,
+							'clear_on_miss'			=> TRUE
+						));
+
+				$requested_subnet = $is_default_row
+						? new Subnet_Model($request->subnet_id) : NULL;
+				$has_requested_subnet = $requested_subnet && $requested_subnet->id;
+
+				$group->dropdown('subnet[' . $index . ']')
+						->label(__('Subnet'))
+						->options($has_requested_subnet ? array
+						(
+							$requested_subnet->id => $requested_subnet->network_address
+									. '/' . network::netmask2cidr($requested_subnet->netmask)
+									. ': ' . $requested_subnet->name
+						) : array())
+						->selected($has_requested_subnet ? $requested_subnet->id : NULL)
+						->search_options(
+								'json/subnet_options', 2,
+								__('Search subnet by name, address or ID')
+						)
+						->rules_if('required', array
+						(
+							'field' => 'ip[' . $index . ']', 'empty' => FALSE
+						));
+
+				// The IP dialog offers these four; DHCP is not among them and
+				// stays as it was.
+				$group->hidden('dhcp[' . $index . ']')->value('0');
+
+				$group->dropdown('gateway[' . $index . ']')
+						->label(__('Gateway'))
+						->options($options['yes_no'])
+						->selected(0)
+						->reveal_if($reveal);
+				$group->dropdown('service[' . $index . ']')
+						->label(__('Service'))
+						->options($options['yes_no'])
+						->selected(0)
+						->reveal_if($reveal);
+				$group->dropdown('speed_group[' . $index . ']')
+						->label(__('Speed group'))
+						->options($options['speed_groups'])
+						->reveal_if($reveal);
+
+				// The subnet decides the speed class - each one names the
+				// class its addresses get, a different one for an applicant
+				// than for a member. views/js/devices_add.php ships the same
+				// table to the browser and fills this in on every subnet
+				// change.
+				$group->dropdown('speed_class[' . $index . ']')
+						->label(__('Speed class'))
+						->options($options['speed_classes'])
+						->reveal_if($reveal)
+						->derive_value(array
+						(
+							'from'	=> 'subnet[' . $index . ']',
+							'map'	=> $options['speed_classes_by_subnet']
+						));
+			}
+
+			if (!empty($spec['has_link']))
+			{
+				// The suggestion goes on the first row of the kind, and the
+				// two records go in as the field's only option - a searching
+				// dropdown has no way to look up a label for a key it never
+				// fetched, so a bare selected() would show the id.
+				$suggest_here = ($suggestion && $row == 0 &&
+						$type != Iface_Model::TYPE_PORT);
+				$suggested_device = $suggest_here
+						? new Device_Model($suggestion['device_id']) : NULL;
+				$suggested_iface = $suggest_here
+						? new Iface_Model($suggestion['iface_id']) : NULL;
+				$has_suggestion = $suggested_device && $suggested_device->id &&
+						$suggested_iface && $suggested_iface->id;
+
+				$is_wireless = ($type == Iface_Model::TYPE_WIRELESS);
+				$link = self::initial_link_values(
+						$type,
+						$has_suggestion ? $suggested_iface : NULL,
+						$device_name
+				);
+
+				// What picking a device or an interface does next, in
+				// views/js/devices_add.php's change_connected() and
+				// change_connected_iface(): the interface list is reloaded
+				// and its only member chosen, and the link becomes the one
+				// that interface has or a new one named after both devices.
+				$field_names = array();
+
+				foreach (array_keys($link) as $key)
+				{
+					$field_names[$key] = $key . '[' . $index . ']';
+				}
+
+				$link_effect = array
+				(
+					'local_device_name_field'	=> 'device_name',
+					'field_names'				=> $field_names,
+					'air_label'					=> __('air'),
+					'cable_label'				=> __('cable')
+				);
+
+				$iface_effect = $link_effect + array
+				(
+					'type'				=> 'iface_link_defaults',
+					'device_field'		=> 'connected[' . $index . ']',
+					'iface_type_field'	=> 'type[' . $index . ']'
+				);
+
+				$connected = $group->dropdown('connected[' . $index . ']')
+						->label(__('Connected to device'))
+						->options($has_suggestion ? array
+						(
+							$suggested_device->id => $suggested_device->name
+						) : array())
+						->selected($has_suggestion ? $suggested_device->id : NULL)
+						->search_options(
+								'json/device_options', 2,
+								__('Search device by name or ID')
+						)
+						->selection_effect($link_effect + array
+						(
+							'type'			=> 'select_first_iface',
+							'target_field'	=> 'connected_iface[' . $index . ']',
+							'search_url'	=> 'json/get_ifaces',
+							'itype_field'	=> 'type[' . $index . ']',
+							'wmode_field'	=> 'wireless_mode[' . $index . ']'
+						))
+						->show_button(
+								'devices/show/:connected[' . $index . ']',
+								__('Show selected device')
+						);
+
+				// Which device this one hangs off can be worked out from its
+				// MAC and subnet - the lookup walks up from the subnet's
+				// gateway - and it fills both dropdowns at once.
+				if (!empty($spec['has_mac']) && !empty($spec['has_ip']))
+				{
+					$connected->fill_from(array
+					(
+						'url'		=> 'json/get_connected_to_device_and_iface',
+						'params'	=> array
+						(
+							'mac_address'	=> 'mac[' . $index . ']',
+							'subnet_id'		=> 'subnet[' . $index . ']'
+						),
+						'targets'	=> array
+						(
+							array
+							(
+								'field' => 'connected[' . $index . ']',
+								'value' => 'device_id',
+								'label' => 'device_name'
+							),
+							array
+							(
+								'field' => 'connected_iface[' . $index . ']',
+								'value' => 'iface_id',
+								'label' => 'iface_name'
+							)
+						),
+						'after'		=> array
+						(
+							'key'				=> 'iface_id',
+							'selection_effect'	=> $iface_effect
+						),
+						'title'		=> __('Get Connected to device and iface'),
+						'failure'	=> __('Error - cannot find device')
+					));
+				}
+
+				$iface_params = array
+				(
+					'data'	=> 'connected[' . $index . ']',
+					'itype'	=> 'type[' . $index . ']'
+				);
+
+				// A wireless interface connects to the opposite mode - an AP
+				// to clients and the other way round.
+				if ($is_wireless)
+				{
+					$iface_params['wmode'] = 'wireless_mode[' . $index . ']';
+				}
+
+				$group->dropdown('connected_iface[' . $index . ']')
+						->label(__('Connected to interface'))
+						->options($has_suggestion ? array
+						(
+							$suggested_iface->id => $suggested_iface->name
+						) : array())
+						->selected($has_suggestion ? $suggested_iface->id : NULL)
+						->rules_if('required', array
+						(
+							'field' => 'connected[' . $index . ']', 'empty' => FALSE
+						))
+						->search_options(
+								'json/get_ifaces', 0, __('Select interface'),
+								$iface_params
+						)
+						->selection_effect($iface_effect)
+						->add_button(
+								'ifaces', 'add',
+								':connected[' . $index . ']/null/1/' . $type
+						);
+
+				$group->hidden('link_id[' . $index . ']')->value($link['link_id']);
+
+				// Saving the legacy link dialog is what sets this - it makes
+				// a link out of the details below even for a row that is not
+				// connected to anything. A row that is connected gets its
+				// link from the details regardless.
+				$group->checkbox('link_autosave[' . $index . ']')
+						->label(__('Create link even without a connection'))
+						->value('1')
+						->reveal_if($reveal);
+
+				$group->input('link_name[' . $index . ']')
+						->label(__('Link') . ' - ' . __('Name'))
+						->value($link['link_name'])
+						->reveal_if($reveal);
+				$group->textarea('link_comment[' . $index . ']')
+						->label(__('Link') . ' - ' . __('Comment'))
+						->value($link['link_comment'])
+						->reveal_if($reveal);
+				$group->dropdown('medium[' . $index . ']')
+						->label(__('Medium'))
+						->options(isset($options['mediums'][$type])
+								? $options['mediums'][$type] : array())
+						->selected($link['medium'])
+						->reveal_if($reveal);
+				// One field rather than the dialog's number and unit pair -
+				// this is what gets posted either way.
+				$group->input('bitrate[' . $index . ']')
+						->label(__('Bitrate'))
+						->value($link['bitrate'])
+						->reveal_if($reveal);
+				$group->dropdown('duplex[' . $index . ']')
+						->label(__('Duplex'))
+						->options($options['yes_no'])
+						->selected($link['duplex'])
+						->reveal_if($reveal);
+
+				if ($is_wireless)
+				{
+					$group->dropdown('wireless_norm[' . $index . ']')
+							->label(__('Norm'))
+							->options($options['wireless_norms'])
+							->selected($link['wireless_norm'])
+							->reveal_if($reveal);
+					$group->input('wireless_ssid[' . $index . ']')
+							->label(__('SSID'))
+							->value($link['wireless_ssid'])
+							->reveal_if($reveal);
+					$group->input('wireless_frequency[' . $index . ']')
+							->label(__('Frequency'))
+							->class('number')
+							->value($link['wireless_frequency'])
+							->reveal_if($reveal);
+					$group->input('wireless_channel[' . $index . ']')
+							->label(__('Channel'))
+							->class('number')
+							->value($link['wireless_channel'])
+							->reveal_if($reveal);
+					$group->input('wireless_channel_width[' . $index . ']')
+							->label(__('Channel width'))
+							->class('number')
+							->value($link['wireless_channel_width'])
+							->reveal_if($reveal);
+					$group->dropdown('wireless_polarization[' . $index . ']')
+							->label(__('Polarization'))
+							->options($options['wireless_polarizations'])
+							->selected($link['wireless_polarization'])
+							->reveal_if($reveal);
+				}
+				else
+				{
+					// The save reads these by index for every row, whatever
+					// its kind.
+					foreach (array('wireless_ssid', 'wireless_norm',
+							'wireless_frequency', 'wireless_channel',
+							'wireless_channel_width',
+							'wireless_polarization') as $key)
+					{
+						$group->hidden($key . '[' . $index . ']')->value('');
+					}
+				}
+			}
+		}
+
+		$group->row(NULL);
+
+		return $index;
+	}
+
+	/**
+	 * What a row's link fields start with.
+	 *
+	 * Without a suggestion, what views/js/devices_add.php writes into the
+	 * row's hidden fields. With one, what its change_connected_iface() fills
+	 * in once the suggested interface is selected: the link that interface
+	 * already has, or a new one named after both devices.
+	 *
+	 * @param integer $type
+	 * @param Iface_Model $connected_iface  the suggested interface, if any
+	 * @param string $device_name
+	 * @return array
+	 */
+	private static function initial_link_values($type, $connected_iface,
+			$device_name)
+	{
+		$is_wireless = ($type == Iface_Model::TYPE_WIRELESS);
+
+		$values = array
+		(
+			'link_id'				=> '',
+			'medium'				=> $is_wireless
+					? Link_Model::MEDIUM_AIR : Link_Model::MEDIUM_CABLE,
+			'link_name'				=> '',
+			'link_comment'			=> '',
+			'bitrate'				=> $is_wireless
+					? Link_Model::get_wireless_max_bitrate(
+							Link_Model::NORM_802_11_G) . 'M'
+					: '100M',
+			'duplex'				=> 0,
+			'wireless_ssid'			=> '',
+			'wireless_norm'			=> $is_wireless
+					? Link_Model::NORM_802_11_G : '',
+			'wireless_frequency'	=> '',
+			'wireless_channel'		=> '',
+			'wireless_channel_width'	=> '',
+			'wireless_polarization'	=> ''
+		);
+
+		if (!$connected_iface || !$connected_iface->id)
+		{
+			return $values;
+		}
+
+		if ($connected_iface->link_id && $connected_iface->link->id)
+		{
+			$link = $connected_iface->link;
+
+			return array
+			(
+				'link_id'				=> $link->id,
+				'medium'				=> $link->medium,
+				'link_name'				=> $link->name,
+				'link_comment'			=> $link->comment,
+				'bitrate'				=> network::bytes2str($link->bitrate, 'M'),
+				'duplex'				=> $link->duplex ? 1 : 0,
+				'wireless_ssid'			=> $link->wireless_ssid,
+				'wireless_norm'			=> $link->wireless_norm,
+				'wireless_frequency'	=> $link->wireless_frequency,
+				'wireless_channel'		=> $link->wireless_channel,
+				'wireless_channel_width'	=> $link->wireless_channel_width,
+				'wireless_polarization'	=> $link->wireless_polarization
+			);
+		}
+
+		$values['link_name'] = ($is_wireless ? __('air') : __('cable')) .
+				' ' . $connected_iface->device->name . ' - ' . $device_name;
+		$values['duplex'] = ($type != Iface_Model::TYPE_WIRELESS &&
+				$type != Iface_Model::TYPE_VIRTUAL_AP) ? 1 : 0;
+
+		return $values;
+	}
+
+	/**
+	 * views/js/__pieces/device_autobackup.php will not let the backup be
+	 * switched on before the device's login and password are filled in.
+	 *
+	 * @return array
+	 */
+	private static function autobackup_requirement()
+	{
+		return array
+		(
+			'fields'	=> array('login', 'login_password'),
+			'message'	=> __('Login and password must be filled in.')
+		);
+	}
+
+	/**
+	 * Taking the owner's own address, as views/js/__pieces/devices.php offers
+	 * it whenever the device changes hands - and asks first, because it
+	 * overwrites whatever is in the address fields (JS-16).
+	 *
+	 * @return array
+	 */
+	private static function owner_address_effect()
+	{
+		return array
+		(
+			'type'		=> 'fill_fields',
+			'url'		=> 'json/get_address_point',
+			'param'		=> 'user_id',
+			'confirm_title'	=> __('Update device address') . '?',
+			'confirm'	=> __('Do you want to set the device address by the address of the user (parent member)') . '?',
+			'fields'	=> array
+			(
+				array('field' => 'address_point_name', 'value' => 'name'),
+				array('field' => 'town_id', 'value' => 'town_id', 'when' => 'id'),
+				array('field' => 'street_id', 'value' => 'street_id', 'when' => 'id'),
+				array('field' => 'street_number', 'value' => 'street_number', 'when' => 'id'),
+				array('field' => 'country_id', 'value' => 'country_id', 'when' => 'id'),
+				array('field' => 'gpsx', 'value' => 'gpsx', 'when' => 'id'),
+				array('field' => 'gpsy', 'value' => 'gpsy', 'when' => 'id'),
+				array('field' => 'allow_invalid', 'empty' => 'street_number', 'when' => 'id')
+			)
+		);
+	}
+
 	public function add($user_id = null, $connection_request_id = NULL)
 	{
 		$selected_engineer = $this->session->get('user_id');
@@ -1036,9 +2542,12 @@ class Devices_Controller extends Controller
 		$port_mediums = Iface_Model::get_types_has_link_with_medium(Iface_Model::TYPE_PORT);
 
 		// list of engineers
+		$engineers_searchable = FALSE;
+
 		if ($this->acl_check_edit('Devices_Controller', 'engineer', $member_id))
 		{
 			$arr_engineers = $um->select_list_grouped();
+			$engineers_searchable = TRUE;
 		}
 		else
 		{
@@ -1061,6 +2570,10 @@ class Devices_Controller extends Controller
 				$active_links[$active_link->id] = $active_link->name.' ('.$active_link->title.')';
 		}
 
+		// Autoconfig
+		$autoconfig = new Device_autobackup();
+		$autoconfig_enabled = Settings::get('device_autobackup_enabled') && $autoconfig->is_connected();
+		
 		$speed_groups = array
 		(
 			NULL => '---- ' . __('Select group') . ' -----'
@@ -1082,13 +2595,29 @@ class Devices_Controller extends Controller
 				->label('Device name')
 				->value($device_name)
 				->rules('required|length[2,200]')
+				// views/js/devices_add.php puts the type's name after the
+				// owner's surname whenever the type changes.
+				->derive_value(array
+				(
+					'from'			=> 'device_type',
+					'url'			=> 'json/device_name_for_type',
+					'param'			=> 'type',
+					'current_param'	=> 'name'
+				))
 				->style('width: 520px');
 		
 		$group_device->dropdown('user_id')
 				->label('User')
 				->rules('required')
-				->options($arr_users)
+				->options(whisper::from_list($arr_users, $selected))
 				->selected($selected)
+				->search_options(
+						'json/device_owner_options', 2,
+						__('Search user by name or login')
+				)
+				// views/js/__pieces/devices.php offers the owner's own address
+				// when the owner changes (JS-16).
+				->selection_effect(self::owner_address_effect())
 				->style('width: 200px');
 		
 		$group_device->dropdown('device_type')
@@ -1097,11 +2626,33 @@ class Devices_Controller extends Controller
 				->selected(isset($cr_model) ? $cr_model->device_type_id : NULL)
 				->style('width: 200px');
 		
+		// views/js/devices_add.php reloads this list whenever the type
+		// changes; without it the new frontend offered every template there
+		// is, including ones that do not belong to the chosen type (JS-05).
 		$group_device->dropdown('device_template_id')
-				->options($arr_device_templates)
+				->options(whisper::from_list(
+						$arr_device_templates,
+						isset($cr_model) ? $cr_model->device_template_id : NULL
+				))
 				->label('Device template')
 				->rules('required')
 				->selected(isset($cr_model) ? $cr_model->device_template_id : NULL)
+				->search_options(
+						'json/device_template_options', 0, __('Select template'),
+						array('type' => 'device_type')
+				)
+				// ...and selects the type's default template in it.
+				->derive_value(array
+				(
+					'from'				=> 'device_type',
+					'url'				=> 'json/device_default_template',
+					'param'				=> 'type',
+					'clear_on_empty'	=> TRUE
+				))
+				// Picking a template sends the form back here so the four
+				// interface groups can be rebuilt around it; the guard on
+				// validate() below keeps that from saving the device (JS-05).
+				->rebuild_on_change()
 				->style('width: 200px')
 				->add_button('device_templates');
 		
@@ -1126,13 +2677,54 @@ class Devices_Controller extends Controller
 					->rules('length[0,30]')
 					->autocomplete('json/device_password');
 		}
+
+		if($this->acl_check_new('Devices_Controller', 'password') && $this->acl_check_new('Devices_Controller', 'login') &&
+			$autoconfig_enabled)
+		{
+			$group_device_details->checkbox('autobackup_enabled')
+				->label('Enable autobackup')
+				->check_requires(self::autobackup_requirement());
+
+			// Set autobackup types
+			$autobackup_types = $autoconfig->get_types(TRUE);
+
+			// views/js/__pieces/device_autobackup.php shows the type only
+			// while autobackup is on (JS-16).
+			$group_device_details->dropdown('config_type')
+				->label('Choose autobackup type')
+				->options($autobackup_types)
+				->visible_if(array(
+						'field' => 'autobackup_enabled',
+						'equals' => 1
+				))
+				// A template that names a backup type switches the backup
+				// on with it (views/js/devices_add.php).
+				->derive_value(array
+				(
+					'from'	=> 'device_template_id',
+					'url'	=> 'json/get_device_template_autobackup_type',
+					'param'	=> 'device_template_id',
+					'value'	=> 'type',
+					'also'	=> array('autobackup_enabled' => 1)
+				));
+		}
 		
-		$group_device_details->dropdown('first_engineer_id')
+		$engineer_dropdown = $group_device_details->dropdown('first_engineer_id')
 				->label(__('Engineer').help::hint('engineer'))
-				->options($arr_engineers)
+				->options($engineers_searchable
+						? whisper::from_list($arr_engineers, $selected_engineer)
+						: $arr_engineers)
 				->rules('required')
 				->selected($selected_engineer)
 				->style('width: 200px');
+
+		if ($engineers_searchable)
+		{
+			$engineer_dropdown->search_options(
+					'json/device_engineer_user_options', 2,
+					__('Search user by name or login')
+			);
+		}
 		
 		$group_device_details->html_textarea('device_comment')
 				->mode('simple')
@@ -1142,6 +2734,14 @@ class Devices_Controller extends Controller
 				->label('Device active links')
 				->options($active_links)
 				->multiple('multiple')
+				// The template's active links become the device's.
+				->derive_value(array
+				(
+					'from'	=> 'device_template_id',
+					'url'	=> 'json/get_device_template_active_links',
+					'param'	=> 'template',
+					'list'	=> 'id'
+				))
 				->size(10);
 		
 		if (Settings::get('finance_enabled'))
@@ -1170,25 +2770,51 @@ class Devices_Controller extends Controller
 		
 		Address_points_Controller::create_address_point_form($group_address, $um->member->address_point);
 
-		$form->group(html::image(array
+		$group_eth = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/ethernet.png')
 		) . ' ' . __('Ethernet interfaces'))->visible(TRUE);
 		
-		$form->group(html::image(array
+		$group_wireless = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/wireless.png')
 		) . ' ' . __('Wireless interfaces'))->visible(TRUE);
 		
-		$form->group(html::image(array
+		$group_port = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/port.png')
 		) . ' ' . __('Ports'))->visible(TRUE);
 		
-		$form->group(html::image(array
+		$group_internal = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/internal.png')
 		) . ' ' . __('Internal interfaces'))->visible(TRUE);
+
+		// The rows of those four groups come from the chosen device template.
+		// views/js/devices_add.php builds them in the browser, which is why
+		// they arrived empty in the new frontend and a device could only be
+		// created without a single interface (JS-05). The template is known
+		// here, so they are built here instead; picking a template submits
+		// the form back to this action, which rebuilds them rather than
+		// saving (see the submit_on_change guard below).
+		$selected_template_id = $this->input->post('device_template_id');
+
+		if (!$selected_template_id)
+		{
+			$selected_template_id = isset($cr_model)
+					? $cr_model->device_template_id : NULL;
+		}
+
+		$this->create_iface_rows(array
+		(
+			Iface_Model::TYPE_ETHERNET	=> $group_eth,
+			Iface_Model::TYPE_WIRELESS	=> $group_wireless,
+			Iface_Model::TYPE_PORT		=> $group_port,
+			Iface_Model::TYPE_INTERNAL	=> $group_internal
+		), $selected_template_id, isset($cr_model) ? $cr_model : NULL,
+				isset($selected) ? $selected : NULL,
+				$this->input->post('device_name') !== NULL
+						? $this->input->post('device_name') : $device_name);
 
 		// submit button
 		$form->submit('Confirm');
@@ -1204,8 +2830,13 @@ class Devices_Controller extends Controller
 			}
 		}
 		
+		// A submit that only came from picking a template is not a save: the
+		// form has just been rebuilt around the new one and is handed back
+		// with whatever was already filled in (JS-05).
+		$is_rebuild = (bool) $this->input->post('rebuild_on_change');
+
 		// validates form and saves data 
-		if($form->validate())
+		if(!$is_rebuild && $form->validate())
 		{
 			$form_data = $form->as_array();
 			$dm = new Device_Model();
@@ -1226,6 +2857,7 @@ class Devices_Controller extends Controller
 				try
 				{
 					$dm->transaction_start();
+					$subnet_warnings = array();
 
 					// device //////////////////////////////////////////////////////
 					$device = new Device_Model();
@@ -1325,6 +2957,7 @@ class Devices_Controller extends Controller
 
 						// can autosave?
 						$autosave_may = TRUE;
+						$connected_device = NULL;
 
 						if (isset($_POST['connected_iface'][$i]))
 						{
@@ -1432,6 +3065,7 @@ class Devices_Controller extends Controller
 									$im->link_id = $lm->id;
 									$im_connect_to->link_id = $lm->id;
 									$im_connect_to->save_throwable();
+									$connected_device = $im_connect_to->device;
 								}
 							}
 						}
@@ -1496,6 +3130,28 @@ class Devices_Controller extends Controller
 
 							$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);
 
+							if ($connected_device && $connected_device->id)
+							{
+								$connected_subnets = array();
+
+								foreach ($connected_device->ifaces as $connected_iface)
+								{
+									foreach ($connected_iface->ip_addresses as $connected_ip)
+									{
+										$connected_subnets[] = $connected_ip->subnet_id;
+									}
+								}
+
+								if (count($connected_subnets) &&
+									!in_array($ipm->subnet_id, $connected_subnets))
+								{
+									$subnet_warnings[] = array
+									(
+										$ipm->ip_address, $connected_device->name
+									);
+								}
+							}
+
 							// expired subnet
 							$expired_subnets[] = $ipm->subnet_id;
 							// allowed subnet to added IP
@@ -1505,6 +3161,37 @@ class Devices_Controller extends Controller
 								'to_enable' => array($ipm->subnet_id)
 							);
 						}
+					}
+					
+					// Autobackup settings
+					if($this->acl_check_new('Devices_Controller', 'password') && $this->acl_check_new('Devices_Controller', 'login') &&
+						$autoconfig_enabled && $form_data['autobackup_enabled'])
+					{
+						$device->autobackup_type = $form_data['config_type'];
+						
+						if(!$autoconfig->is_device_valid($device))
+						{
+							if(!$device->login || !$device->password)
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+							}
+							else if(!$device->get_service_ip_address())
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+							}
+							else
+							{
+								status::warning(__('Autoconfig backup was not enabled.'));
+							}
+
+							$device->autobackup_type = NULL;
+						}
+						else
+						{
+							$autoconfig->add_device($device);
+						}
+
+						$device->save_throwable();
 					}
 
 					// connection request //////////////////////////////////////////
@@ -1605,7 +3292,15 @@ class Devices_Controller extends Controller
 						status::success('Device has been successfully saved.');
 					}
 
-					url::redirect('devices/show/'.$device->id);
+					foreach ($subnet_warnings as $warning)
+					{
+						status::warning(
+								'Subnet of IP address %s is not among the subnets of the connected device %s.',
+								TRUE, $warning
+						);
+					}
+
+					$this->redirect_json_aware('devices/show/'.$device->id);
 				}
 				catch (Exception $e) // failed => rollback and wait 100ms before next attempt
 				{
@@ -1727,9 +3422,12 @@ class Devices_Controller extends Controller
 		asort($types);
 		
 		// list of engineers
+		$engineers_searchable = FALSE;
+
 		if ($this->acl_check_edit('Devices_Controller', 'engineer'))
 		{
 			$arr_engineers = $um->select_list_grouped();
+			$engineers_searchable = TRUE;
 		}
 		else
 		{
@@ -1755,8 +3453,12 @@ class Devices_Controller extends Controller
 		$group_device->dropdown('user_id')
 				->label('User')
 				->rules('required')
-				->options($arr_users)
+				->options(whisper::from_list($arr_users, $selected))
 				->selected($selected)
+				->search_options(
+						'json/device_owner_options', 2,
+						__('Search user by name or login')
+				)
 				->style('width: 200px');
 		
 		$group_device->dropdown('device_type')
@@ -1786,12 +3488,22 @@ class Devices_Controller extends Controller
 					->autocomplete('json/device_password');
 		}
 		
-		$group_device_details->dropdown('first_engineer_id')
+		$engineer_dropdown = $group_device_details->dropdown('first_engineer_id')
 				->label('Engineer')
-				->options($arr_engineers)
+				->options($engineers_searchable
+						? whisper::from_list($arr_engineers, $selected_engineer)
+						: $arr_engineers)
 				->rules('required')
 				->selected($selected_engineer)
 				->style('width: 200px');
+
+		if ($engineers_searchable)
+		{
+			$engineer_dropdown->search_options(
+					'json/device_engineer_user_options', 2,
+					__('Search user by name or login')
+			);
+		}
 		
 		$group_device_details->html_textarea('device_comment')
 				->mode('simple')
@@ -1972,12 +3684,27 @@ class Devices_Controller extends Controller
 				$gpsy = gps::real2degrees($gps_result->gpsy, false);
 		    }
 		}
+
+		// Autoconfig
+		$autoconfig = new Device_autobackup();
+		$autoconfig_enabled = Settings::get('device_autobackup_enabled') && $autoconfig->is_connected();
 		
 		// users
-		$arr_users = array
-		(
-			NULL => '----- '.__('select user').' -----'
-		) + ORM::factory('user')->select_list_grouped();
+		$arr_users = array();
+
+		if (!whisper::searches())
+		{
+			$arr_users = array
+			(
+				NULL => '----- '.__('select user').' -----'
+			) + ORM::factory('user')->select_list_grouped();
+		}
+		else if ($device->user_id && $device->user->id)
+		{
+			$arr_users[$device->user_id] = trim(
+				$device->user->surname.' '.$device->user->name
+			).' ('.$device->user->login.')';
+		}
 		
 		// types
 		$arr_types = ORM::factory('enum_type')->get_values(Enum_type_Model::DEVICE_TYPE_ID);
@@ -2001,7 +3728,7 @@ class Devices_Controller extends Controller
 		
 		$selected_active_links = array();
 		
-		foreach ($device_active_links AS $active_link)
+		foreach ($device_active_links as $active_link)
 		{
 			$selected_active_links[] = $active_link->id;
 		}
@@ -2009,7 +3736,7 @@ class Devices_Controller extends Controller
 		// form
 		$form = new Forge('devices/edit/' . $device_id);
 		
-		$group_device = $form->group('Basic data');
+		$group_device = $form->group('Basic data', 'group span_full');
 		
 		$group_device->input('device_name')
 				->label('Device name')
@@ -2023,6 +3750,9 @@ class Devices_Controller extends Controller
 				->rules('required')
 				->selected($device->user_id)
 				->style('width: 200px')
+				->search_options('json/device_owner_options', 2, __('Search user by name or login'))
+				// see devices/add - the same offer on the same change (JS-16).
+				->selection_effect(self::owner_address_effect())
 				->filter_button('users');
 		
 		$group_device->dropdown('type')
@@ -2032,7 +3762,7 @@ class Devices_Controller extends Controller
 				->selected($device->type)
 				->style('width: 200px');
 		
-		$group_device_details = $form->group('Device detail');
+		$group_device_details = $form->group('Device detail', 'group span_full');
 		
 		$group_device_details->input('trade_name')
 				->label('Trade name')
@@ -2062,6 +3792,28 @@ class Devices_Controller extends Controller
 					->value($device->password)
 					->autocomplete('json/device_password');
 		}
+
+		if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
+			$autoconfig_enabled)
+		{
+			$group_device_details->checkbox('autobackup_enabled')
+				->label('Enable autobackup')
+				->check_requires(self::autobackup_requirement())
+				->checked($device->autobackup_type ? True : False);
+
+			// Set autobackup types
+			$autobackup_types = $autoconfig->get_types(TRUE);
+
+			// see devices/add - the same pair (JS-16).
+			$group_device_details->dropdown('config_type')
+				->label('Choose autobackup type')
+				->options($autobackup_types)
+				->selected($device->autobackup_type)
+				->visible_if(array(
+						'field' => 'autobackup_enabled',
+						'equals' => 1
+				));
+		}
 		
 		$group_device_details->html_textarea('comment')
 				->mode('simple')
@@ -2078,7 +3830,7 @@ class Devices_Controller extends Controller
 		
 		if (Settings::get('finance_enabled'))
 		{
-			$group_payment = $form->group('Device repayments')->visible($device->price > 0);
+			$group_payment = $form->group('Device repayments', 'group span_full')->visible($device->price > 0);
 
 			$group_payment->input('price')
 					->rules('valid_numeric')
@@ -2093,11 +3845,11 @@ class Devices_Controller extends Controller
 			$group_payment->date('buy_date')
 					->label('Buy date')
 					->years(date('Y')-100, date('Y'))
-					->value(strtotime($device->buy_date));
+					->value(strtotime($device->buy_date ?? ""));
 		}
 		
-		$group_address = $form->group('Address');
-		
+		$group_address = $form->group('Address', 'group span_full');
+
 		Address_points_Controller::create_address_point_form($group_address, $device->address_point);
 		
 		$form->submit('Edit');
@@ -2111,7 +3863,9 @@ class Devices_Controller extends Controller
 			{
 				$device->transaction_start();
 
-				$old_user_id = $device->user_id;
+				$old_member_id = $device->user->member_id;
+				
+				$user = new User_Model($form_data['user_id']);
 				
 				$device->user_id = $form_data['user_id'];
 				$device->name = $form_data['device_name'];
@@ -2151,10 +3905,50 @@ class Devices_Controller extends Controller
 
 				Address_point_Model::update_address_point($device, $address_point_id);
 
-				if ($old_user_id != $device->user_id)
+				// Autobackup settings
+				if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
+				$autoconfig_enabled)
 				{
-					$old_user = new User_Model($old_user_id);
+					if($form_data['autobackup_enabled'])
+					{
+						$device->autobackup_type = $form_data['config_type'];
+						
+						if(!$autoconfig->is_device_valid($device))
+						{
+							if(!$device->login || !$device->password)
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+							}
+							else if(!$device->get_service_ip_address())
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+							}
+							else
+							{
+								status::warning(__('Autoconfig backup was not enabled.'));
+							}
 
+							$device->autobackup_type = NULL;
+						}
+						else
+						{
+							$autoconfig->add_device($device);
+						}
+					}
+					else
+					{
+						$device->autobackup_type = NULL;
+						$device->autobackup_state = NULL;
+					}
+					
+					$device->save_throwable();
+				}
+				
+				$device->save_throwable();
+
+				// member changed
+				if ($user->member_id != $old_member_id)
+				{
 					$ip_address_model = new Ip_address_Model();
 					$ip_addresses = $ip_address_model->get_ip_addresses_of_device($device_id);
 
@@ -2163,29 +3957,29 @@ class Devices_Controller extends Controller
 						// ip address was the only one of this member
 						// from this subnet -> deletes subnet from allowed subnets of member
 						if (!$ip_address_model->count_all_ip_addresses_by_member_and_subnet(
-								$old_user->member_id, $ip_address->subnet_id
+								$old_member_id, $ip_address->subnet_id
 							))
 						{
 							Allowed_subnets_Controller::update_enabled(
-								$old_user->member_id, NULL, NULL, array($ip_address->subnet_id)
+								$old_member_id, NULL, NULL, array($ip_address->subnet_id)
 							);
 						}
 
 						Allowed_subnets_Controller::update_enabled(
-							$device->user->member_id, array($ip_address->subnet_id)
+							$user->member_id, array($ip_address->subnet_id)
 						);
 					}
 					
 					// change connected from if owner has changed to an applicant 
 					// and if he is not connected yet
-					if ($device->user->member->type == Member_Model::TYPE_APPLICANT && (
-							empty($device->user->member->applicant_connected_from) ||
-							$device->user->member->applicant_connected_from == '0000-00-00'
+					if ($user->member->type == Member_Model::TYPE_APPLICANT && (
+							empty($user->member->applicant_connected_from) ||
+							$user->member->applicant_connected_from == '0000-00-00'
 						))
 					{
 						// connected from now
-						$device->user->member->applicant_connected_from = date('Y-m-d');
-						$device->user->member->save_throwable();
+						$user->member->applicant_connected_from = date('Y-m-d');
+						$user->member->save_throwable();
 					}
 				}
 
@@ -2193,7 +3987,7 @@ class Devices_Controller extends Controller
 				if (Settings::get('finance_enabled') && $device_payment_changed)
 				{
 					Accounts_Controller::recalculate_device_fees(
-						$device->user->member->get_credit_account()->id
+						$user->member->get_credit_account()->id
 					);
 				}
 
@@ -2205,7 +3999,8 @@ class Devices_Controller extends Controller
 
 				$device->transaction_commit();
 				status::success('Device has been successfully updated.');
-				url::redirect(Path::instance()->previous());
+				$previous_uri = Path::instance()->previous();
+				$this->redirect_plain_for_legacy($previous_uri ? $previous_uri : 'devices/show/'.$device_id);
 			}
 			catch (Exception $e)
 			{
@@ -2413,8 +4208,8 @@ class Devices_Controller extends Controller
 			// user is not logged
 			if (!$this->user_id)
 			{
-				@header('HTTP/1.0 403 Forbidden');
-				die();
+				// @header('HTTP/1.0 403 Forbidden');
+				// die();
 			}
 			else
 			{
@@ -2461,11 +4256,11 @@ class Devices_Controller extends Controller
 					// no forced download and no change (#474)
 					if (!$forced && !$subnet_model->is_any_subnet_of_device_expired($device_id))
 					{
-						if (!text::starts_with($format, 'mikrotik'))
+						/*if (!text::starts_with($format, 'mikrotik'))
 						{
 							@header('HTTP/1.0 304 Not Modified');
 						}
-						die();
+						die();*/
 					}
 				}
 			}
@@ -2603,14 +4398,18 @@ class Devices_Controller extends Controller
 		$devices = array
 		(
 			NULL => '--- ' . __('Select device') . ' ---'
-		) + $device_model->select_list('id', 'name', 'user_id');
+		) + whisper::options($device_model, 'id', 'name', $device_id, 'user_id');
 		
 		$form = new Forge();
 		
 		$form->dropdown('device_id')
 				->label('Device')
 				->options($devices)
-				->selected($device_id);
+				->selected($device_id)
+				->search_options(
+						'json/device_options', 2,
+						__('Search device by name or ID')
+				);
 		
 		// headline
 		$headline = __('Device map');
@@ -2904,7 +4703,8 @@ class Devices_Controller extends Controller
 			if ($this->acl_check_new('Ifaces_Controller', 'iface', $member_id))
 			{
 				$grids['ifaces']->add_new_button(
-						'ifaces/add/' . $device->id, 'Add new interface'
+						'ifaces/add/' . $device->id, 'Add new interface',
+						html::with_frontend_class(array(), 'popup_link')
 				);
 			}
 
@@ -2937,7 +4737,8 @@ class Devices_Controller extends Controller
 			{
 				$actions->add_action('id')
 						->icon_action('edit')
-						->url('ifaces/edit');
+						->url('ifaces/edit')
+						->class(html::frontend_class('popup_link'));
 			}
 
 			if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -2976,7 +4777,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['internal_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_INTERNAL,
-							'Add new internal interface'
+							'Add new internal interface',
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -2999,7 +4801,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3039,7 +4842,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['ethernet_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_ETHERNET,
-							'Add new ethernet interface'
+							'Add new ethernet interface',
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -3065,7 +4869,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3103,7 +4908,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['wireless_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_WIRELESS,
-							'Add new wireless interface'
+							'Add new wireless interface',
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 				
@@ -3113,7 +4919,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['wireless_ifaces']->add_new_button(
 						'devices/show_wireless_info/'.$device->id,
-						'Show wireless info'
+						'Show wireless info',
+						html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -3147,7 +4954,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3157,6 +4965,11 @@ class Devices_Controller extends Controller
 							->url('ifaces/delete')
 							->class('delete_link');
 				}
+
+				$grids['wireless_ifaces']->mobile_layout(array
+				(
+					'meta' => array('wireless_mode', 'wireless_ssid', 'connected_to_device')
+				));
 
 				$grids['wireless_ifaces']->datasource($wireless_ifaces);
 			}
@@ -3184,7 +4997,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['vlan_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_VLAN,
-							'Add new VLAN interface'
+							'Add new VLAN interface',
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -3216,7 +5030,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3255,7 +5070,10 @@ class Devices_Controller extends Controller
 				{
 					$grids['ports']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_PORT,
-							'Add new port', array('title' => __('Add new port'))
+							'Add new port', html::with_frontend_class(array
+							(
+								'title' => __('Add new port')
+							), 'popup_link')
 					);
 				}
 
@@ -3263,10 +5081,10 @@ class Devices_Controller extends Controller
 				{
 					$grids['ports']->add_new_button(
 								'devices/ports_vlans_settings/'.$device->id,
-								'Ports and VLANs settings', array
+								'Ports and VLANs settings', html::with_frontend_class(array
 								(
 									'title' => __('Ports and VLANs settings')
-								)
+								), 'popup_link')
 						);
 				}
 				
@@ -3287,7 +5105,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['ports']->add_new_button(
 						'devices/show_mac_table/'.$device->id,
-						'Show MAC table'
+						'Show MAC table',
+						html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -3333,7 +5152,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3343,6 +5163,11 @@ class Devices_Controller extends Controller
 							->url('ifaces/delete')
 							->class('delete_link');
 				}
+
+				$grids['ports']->mobile_layout(array
+				(
+					'meta' => array('medium', 'number', 'connected_to_device')
+				));
 
 				$grids['ports']->datasource($ports);
 			}
@@ -3372,7 +5197,10 @@ class Devices_Controller extends Controller
 				{
 					$grids['bridge_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_BRIDGE,
-							'Add new bridge interface', array('title' => __('Add new bridge interface'))
+							'Add new bridge interface', html::with_frontend_class(array
+							(
+								'title' => __('Add new bridge interface')
+							), 'popup_link')
 					);
 				}
 
@@ -3397,7 +5225,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3476,6 +5305,224 @@ class Devices_Controller extends Controller
 	}
 	
 	/**
+	 * An optional interface row that is not ticked is skipped on save, so
+	 * anything filled in it would be lost without a word.
+	 *
+	 * @param Form_Field $input
+	 */
+	public function valid_used_iface_row($input = NULL)
+	{
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!preg_match('/\[(\d+)\]$/', $input->name, $matches))
+		{
+			return;
+		}
+
+		$index = $matches[1];
+		$use = $this->input->post('use');
+
+		if (is_array($use) && isset($use[$index]) && $use[$index] == 1)
+		{
+			return;
+		}
+
+		foreach (array('connected', 'connected_iface', 'mac', 'ip', 'subnet') as $field)
+		{
+			$values = $this->input->post($field);
+
+			if (is_array($values) && isset($values[$index]) &&
+				trim((string) $values[$index]) !== '')
+			{
+				$input->add_error('required', __(
+						'This interface is not ticked to be used, what is filled in it would not be saved'
+				));
+				return;
+			}
+		}
+	}
+
+	/**
+	 * The row index of an interface row's field - `ip[3]` is row 3.
+	 *
+	 * @param Form_Field $input
+	 * @return mixed  the index, or NULL for a field that is not in a row
+	 */
+	private static function iface_row_index($input)
+	{
+		if (!preg_match('/\[(\d+)\]$/', $input->name, $matches))
+		{
+			return NULL;
+		}
+
+		return $matches[1];
+	}
+
+	/**
+	 * Whether another interface row holds the same value in this field -
+	 * the legacy form refuses to send two of the same IP or MAC.
+	 *
+	 * @param string $field
+	 * @param integer $index
+	 * @param string $value
+	 * @return boolean
+	 */
+	private function iface_row_value_repeats($field, $index, $value)
+	{
+		$values = $this->input->post($field);
+
+		if (!is_array($values))
+		{
+			return FALSE;
+		}
+
+		foreach ($values as $other_index => $other)
+		{
+			if ($other_index != $index && trim((string) $other) === $value)
+			{
+				return TRUE;
+			}
+		}
+
+		return FALSE;
+	}
+
+	/**
+	 * What views/js/devices_add.php checks of an interface row's IP before
+	 * it lets the form go: the ip_address_check validator of
+	 * views/js/base.php (json/ip_address_check), that no two rows share an
+	 * address, and that a gateway goes only into a subnet without one.
+	 *
+	 * @param Form_Field $input
+	 */
+	public function valid_iface_row_ip($input = NULL)
+	{
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$ip = trim((string) $input->value);
+		$index = self::iface_row_index($input);
+
+		if ($ip === '' || $index === NULL || !valid::ip_address($ip))
+		{
+			return;
+		}
+
+		if ($this->iface_row_value_repeats('ip', $index, $ip))
+		{
+			$input->add_error('ip_repeats', __(
+					'Some IP addresses are same, please change them'
+			));
+			return;
+		}
+
+		$subnets = $this->input->post('subnet');
+		$subnet_id = is_array($subnets) && isset($subnets[$index])
+				? intval($subnets[$index]) : 0;
+
+		if ($subnet_id)
+		{
+			$subnet = new Subnet_Model($subnet_id);
+
+			if (!$subnet->id)
+			{
+				$input->add_error('ip_subnet', __('Subnet not exists.'));
+				return;
+			}
+
+			$net = $subnet->get_net_and_mask_of_subnet();
+
+			if (!valid::ip_check_subnet(ip2long($ip), $net->net + 0,
+					ip2long($net->netmask)))
+			{
+				$input->add_error('ip_subnet', __(
+						'IP address does not match the subnet/mask.'
+				));
+				return;
+			}
+
+			$gateways = $this->input->post('gateway');
+
+			if (is_array($gateways) && !empty($gateways[$index]))
+			{
+				$gateway = $subnet->get_gateway();
+
+				if ($gateway && $gateway->id)
+				{
+					$input->add_error('ip_gateway', __(
+							'Subnet has already have gateway'
+					));
+					return;
+				}
+			}
+		}
+
+		$existing = ORM::factory('ip_address')->where(array
+		(
+			'ip_address'	=> $ip,
+			'member_id'		=> NULL
+		))->count_all();
+
+		if ($existing)
+		{
+			$input->add_error('ip_exists', __('IP address already exists.'));
+		}
+	}
+
+	/**
+	 * What views/js/devices_add.php checks of an interface row's MAC: the
+	 * mac_address_check validator of views/js/base.php - unique in the row's
+	 * subnet - and that no two rows share it.
+	 *
+	 * @param Form_Field $input
+	 */
+	public function valid_iface_row_mac($input = NULL)
+	{
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$mac = trim((string) $input->value);
+		$index = self::iface_row_index($input);
+
+		if ($mac === '' || $index === NULL)
+		{
+			return;
+		}
+
+		if ($this->iface_row_value_repeats('mac', $index, $mac))
+		{
+			$input->add_error('mac_repeats', __(
+					'Some MAC addresses are same, please change them'
+			));
+			return;
+		}
+
+		$subnets = $this->input->post('subnet');
+		$subnet = new Subnet_Model(is_array($subnets) && isset($subnets[$index])
+				? intval($subnets[$index]) : 0);
+
+		if ($subnet->id && !$subnet->is_mac_unique_in_subnet($mac))
+		{
+			$link = html::anchor(
+					'/subnets/show/' . $subnet->id,
+					__('subnet', NULL, 1), 'target="_blank"'
+			);
+
+			$input->add_error('mac_exists', __(
+					'MAC address of this interface is already in the '
+					. 'selected %s assigned to another interface', $link
+			));
+		}
+	}
+
+	/**
 	 * Validate repayment of device
 	 * 
 	 * @param Form_Field $input
@@ -3496,6 +5543,56 @@ class Devices_Controller extends Controller
 		}
 	}
 	
+	/**
+	 * Describes a device's topology for the frontend: a node per interface,
+	 * the devices behind it nested underneath. Mirrors what
+	 * views/devices/topology.php walks, including the permission check that
+	 * decides whether a neighbour's name is a link onward or just a name.
+	 *
+	 * @param object $device_topology
+	 * @return array
+	 */
+	private function declare_topology($device_topology)
+	{
+		$nodes = array();
+
+		foreach ($device_topology->ifaces as $iface)
+		{
+			$children = array();
+
+			foreach (($iface->connected_devices ?: array()) as $connected)
+			{
+				$may_follow = $this->acl_check_view(
+						'Devices_Controller', 'topology', $connected->member_id
+				);
+
+				$children[] = array
+				(
+					'label' => $may_follow
+							? html::anchor(
+									'devices/topology/' . $connected->id,
+									$connected->name
+							)
+							: $connected->name,
+					'values' => array(array('value' => html::anchor(
+							'devices/show/' . $connected->id, __('Detail')
+					)))
+				);
+			}
+
+			$nodes[] = array
+			(
+				'label' => html::anchor('ifaces/show/' . $iface->id, $iface->name),
+				'values' => $children
+						? array()
+						: array(array('value' => __('Not connected'))),
+				'children' => $children
+			);
+		}
+
+		return $nodes;
+	}
+
 	/**
 	 * Displays topology of device in network
 	 * 
@@ -3612,8 +5709,12 @@ class Devices_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $title;
 		$view->content = new View('devices/topology');
+		$view->content->headline = $title;
 		$view->content->device = $device;
 		$view->content->device_topology = $device_topology;
+		$view->content->detail = array('sections' => array(array(
+			'tree' => array('nodes' => $this->declare_topology($device_topology))
+		)));
 		$view->render(TRUE);
 	}
 	
@@ -3652,6 +5753,7 @@ class Devices_Controller extends Controller
 			->options($vlans)
 			->selected($vlan_id)
 			->label('VLAN')
+			->submit_on_change()
 			->add_button('vlans');
 
 		$form->submit('submit');
@@ -3660,7 +5762,9 @@ class Devices_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 
-			$this->redirect('devices/ports_vlans_settings/'.$device_id.'/'.$form_data['vlan_id']);
+			$this->dialog_redirect_json_aware(
+					'devices/ports_vlans_settings/'.$device_id.'/'.$form_data['vlan_id']
+			);
 		}
 		
 		if ($vlan_id)
@@ -3826,6 +5930,12 @@ class Devices_Controller extends Controller
 		{
 			$view->content->vlan = $vlan;
 			$view->content->ports = $ports;
+		}
+
+		if (Request::accepts_json())
+		{
+			$view->content->form_renderer = 'ports_vlans_settings';
+			$view->content->port_modes = Iface_Model::get_port_modes();
 		}
 		
 		$view->render(TRUE);

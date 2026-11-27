@@ -1,8 +1,5 @@
-<h2><?php echo __('Town detail') ?></h2><br />
-<?php
-if ($this->acl_check_edit('Address_points_Controller', 'town'))
-	echo html::anchor('towns/edit/' . $town->id, __('Edit'));
-?>
+<h2><?php echo $headline ?></h2><br />
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 <table class="extended" cellspacing="0">
 	<tr>

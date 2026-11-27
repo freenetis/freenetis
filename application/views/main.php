@@ -14,10 +14,10 @@
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>
 <?php echo html::stylesheet('media/css/jquery.jstree.css') ?>
 <?php echo html::stylesheet('media/css/jquery-ui.css') ?>
-<?php echo html::stylesheet('media/css/calendar/core.min') ?>
-<?php echo html::stylesheet('media/css/calendar/daygrid.min') ?>
-<?php echo html::stylesheet('media/css/calendar/list.min') ?>
-<?php echo html::stylesheet('media/css/calendar/timegrid.min') ?>
+<?php echo html::stylesheet('media/css/calendar/calendar.css') ?>
+<?php echo html::stylesheet('media/css/calendar/custom.css') ?>
+<?php echo html::stylesheet('media/css/calendar/auxilary_controls.css') ?>
+<?php echo html::stylesheet('media/css/calendar/dhtmlxscheduler_material.css') ?>
 <?php echo html::script('media/js/wheelzoom', FALSE) ?>
 <?php echo html::script('media/js/jquery.min', FALSE) ?>
 <?php echo html::script('media/js/jquery-ui.min', FALSE) ?>
@@ -25,13 +25,8 @@
 <?php echo html::script('media/js/jquery.validate.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.cookie.min', FALSE) ?>
 <?php if(isset($calendar_enabled) && $calendar_enabled) : ?>
-	<?php echo html::script('media/js/calendar/core/locales-all', FALSE) ?>
-	<?php echo html::script('media/js/calendar/core/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/core/moment', FALSE) ?>
-	<?php echo html::script('media/js/calendar/daygrid/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/interaction/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/timegrid/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/list/main', FALSE) ?>
+	<?php echo html::script('media/js/calendar/calendar.js', FALSE) ?>
+	<?php echo html::script('media/js/calendar/dhtmlxscheduler.js', FALSE) ?>
 <?php endif ?>
 <script type="text/javascript">
 	// settings for jquery.validate.password
@@ -47,6 +42,7 @@
 <?php echo html::script('media/js/jquery.jstree.js', FALSE) ?>
 <?php echo html::script('media/js/messages_cs', FALSE) ?>
 <?php echo html::script('media/js/php.min', FALSE) ?>
+<?php echo html::script('media/js/markerclusterer.js', FALSE) ?>
 <?php if (isset($google_jsapi_enabled)): ?><script type="text/javascript" src="https://www.google.com/jsapi"></script><?php endif ?>
 <?php if (isset($mapycz_enabled)): ?>
 	<!-- <script type="text/javascript" src="https://api.mapy.cz/loader.js" async="async" defer="defer"></script> -->
@@ -198,6 +194,10 @@
 			
 			?>
 			
+			<?php if ($this->user_id && Config::get('allowed_frontend_domain')): ?>
+			<a href="<?php echo html::specialchars(url_lang::frontend_site(url_lang::current()) . server::query_string(), FALSE) ?>"><?php echo __('New interface') ?></a>
+			<?php endif ?>
+			
 			<table>
 				<tr>
 					<td class="orange cellphone_hide"><?php echo $this->user_id ? __('Name').':' : '' ?></td>
@@ -223,8 +223,9 @@
 				<?php
 				if ($this->user_id):
 					echo form::open(url_lang::base().'search', array('method' => 'get', 'autocomplete' => 'off', 'class' => 'search'));
-					echo form::input('keyword',(isset($keyword) ? $keyword : ''));
+					echo form::input('keyword',(isset($keyword) ? $keyword : ''), "class='search_input'");
 					echo form::imagebutton('search_submit', url::base().'media/images/layout/search.gif');
+					echo '<img src="' . url::base() . 'media/images/icons/help_small.png' . '" alt="' . __("search_help") . '" title="' . __("search_help") . '" class="help_hint search_help">';
 					echo form::close();
 				?>
 				<div id="whisper"></div>

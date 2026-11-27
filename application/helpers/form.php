@@ -171,7 +171,7 @@ class form {
 		// Type and value are required attributes
 		$data += array
 		(
-			'type'  => !isset($data['type']) || trim($data['type']) == '' ? 
+			'type'  => !isset($data['type']) || text::trim($data['type']) == '' ? 
                                         'text' : $data['type'],
 			'value' => $value
 		);

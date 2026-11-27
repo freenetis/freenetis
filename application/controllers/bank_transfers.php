@@ -224,8 +224,7 @@ class Bank_transfers_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('bank_accounts/show_all', 'Bank accounts')
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -371,8 +370,7 @@ class Bank_transfers_Controller extends Controller
 				->link('bank_statements/show_by_bank_account/'.$bs->bank_account_id,
 						'Bank statements')
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -380,6 +378,8 @@ class Bank_transfers_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $sum_table.$grid;
+		$view->content->grid = $grid;
+		$view->content->sums = $summary;
 		$view->render(TRUE);
 	}
 	
@@ -505,14 +505,13 @@ class Bank_transfers_Controller extends Controller
 				->link('bank_accounts/show_all', 'Bank accounts',
 						$this->acl_check_view('Accounts_Controller', 'bank_accounts'))
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
-		$view->content->headline = $headline.'&nbsp;'.help::hint('unidentified_transfers');
+		$view->content->headline = new Headline($headline, help::hint('unidentified_transfers'));
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of unidentified_transfers function
@@ -565,7 +564,98 @@ class Bank_transfers_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('bank_transfers/show_unidentified_transfer');
         $view->content->heading = __('Unidentified transfer');
+		$view->content->headline = __('Unidentified transfer');
 		$view->content->mt = $bt;
+		$view->content->links = array
+		(
+			html::anchor(
+					'bank_transfers/assign_member_transfer/' . $bt->id,
+					__('Transfer is member payment')
+			),
+			html::anchor(
+					'bank_transfers/assign_other_transfer/' . $bt->id,
+					__('Transfer is not member payment')
+			)
+		);
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Transfer information'),
+					'rows'	=> array
+					(
+						array('label' => __('Transfer ID'), 'value' => $bt->id),
+						array('label' => __('Date and time'), 'value' => $bt->datetime),
+						array(
+							'label' => __('Date and time of creation'),
+							'value' => $bt->creation_datetime
+						),
+						array('label' => __('Text'), 'value' => $bt->text),
+						array(
+							'label' => __('Amount'),
+							'value' => number_format((float) $bt->amount, 2, ',', ' ')
+						),
+						array('label' => __('Bank transfer ID'), 'value' => $bt->bt_id),
+						array(
+							'label' => __('Variable symbol'),
+							'value' => $bt->variable_symbol
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Origin account'),
+					'rows'	=> array
+					(
+						array(
+							'label'	=> __('Owner of account'),
+							'value'	=> isset($bt->oba_member_id)
+									? html::anchor(
+											'members/show/' . $bt->oba_member_id,
+											$bt->oba_member_name
+									)
+									: NULL
+						),
+						array('label' => __('Account name'), 'value' => $bt->oba_name),
+						array(
+							'label' => __('Account number'),
+							'value' => html::anchor(
+									'bank_transfers/show_by_bank_account/' . $bt->oba_id,
+									$bt->oba_number
+							)
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Destination account'),
+					'rows'	=> array
+					(
+						array(
+							'label'	=> __('Owner of account'),
+							'value'	=> isset($bt->dba_member_id)
+									? html::anchor(
+											'members/show/' . $bt->dba_member_id,
+											$bt->dba_member_name
+									)
+									: NULL
+						),
+						array('label' => __('Account name'), 'value' => $bt->dba_name),
+						array(
+							'label' => __('Account number'),
+							'value' => $bt->dba_number
+						),
+					)
+				),
+				array
+				(
+					'title'		=> __('Options for assigning (match) transfer'),
+					'content'	=> url_lang::lang('help.assign_payment')
+				)
+			)
+		);
 		$view->render(TRUE);
     } // end show_unidentified_transfer function
 
@@ -593,9 +683,11 @@ class Bank_transfers_Controller extends Controller
 				COALESCE(member_id, '')
 		)";
 		
-		$arr_accounts = ORM::factory('account')
-				->where('account_attribute_id', Account_attribute_Model::CREDIT)
-				->select_list('id', $concat);
+		$arr_accounts = whisper::options(
+				ORM::factory('account')
+						->where('account_attribute_id', Account_attribute_Model::CREDIT),
+				'id', $concat
+		);
 		
 		$arr_accounts = array
 		(
@@ -631,39 +723,43 @@ class Bank_transfers_Controller extends Controller
 		// form
 		$form = new Forge('bank_transfers/assign_member_transfer/'.$trans_id);
 		
-		$form->group('Payment');
-		
-		$form->dropdown('name')
+		$group_payment = $form->group('Payment');
+
+		$group_payment->dropdown('name')
 				->label(__('Destination credit account').':')
 				->options($arr_accounts)
-				->selected(0);
-		
-		$form->input('correct_vs')
+				->selected(0)
+				->search_options(
+						'json/bank_transfer_account_options', 2,
+						__('Search account by name, ID or member ID')
+				);
+
+		$group_payment->input('correct_vs')
 				->label(__('Or enter correct variable symbol').':')
 				->callback(array($this, 'valid_correct_vs'));
-		
-		$form->input('text')
+
+		$group_payment->input('text')
 				->rules('required')
 				->value(__('Assigning of unidentified payment'));
-		
-		$form->group('Penalty');
-		
-		$form->input('penalty')
+
+		$group_penalty = $form->group('Penalty');
+
+		$group_penalty->input('penalty')
 				->value($penalty_fee)
 				->rules('valid_numeric');
-		
-		$form->input('penalty_text')
+
+		$group_penalty->input('penalty_text')
 				->label(__('Text').':')
 				->value(__('Penalty for unidentified transfer'));
-		
-		$form->group('Transfer fee');
-		
-		$form->input('transfer_fee')
+
+		$group_transfer_fee = $form->group('Transfer fee');
+
+		$group_transfer_fee->input('transfer_fee')
 				->label(__('Amount').':')
 				->value($transfer_fee)
 				->rules('valid_numeric');
-		
-		$form->input('fee_text')
+
+		$group_transfer_fee->input('fee_text')
 				->label(__('Text').':')
 				->value(__('Transfer fee'));
 		
@@ -761,7 +857,7 @@ class Bank_transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot assign transfer.', $e);
 			}
-			url::redirect('bank_transfers/unidentified_transfers');
+			$this->redirect_json_aware('bank_transfers/unidentified_transfers');
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
@@ -830,17 +926,17 @@ class Bank_transfers_Controller extends Controller
 		// form
 		$form = new Forge('bank_transfers/assign_other_transfer/'.$trans_id);
 
-		$form->group('Payment');
+		$group_payment = $form->group('Payment');
 
-		$form->dropdown('origin_id')
+		$group_payment->dropdown('origin_id')
 				->label('Origin account')
 				->rules('required')
 				->options($arr_accounts);
 
-		$form->input('text')
+		$group_payment->input('text')
 				->rules('required')
 				->value(__('Assigning of unidentified payment'));
-		
+
 		$form->submit('Assign');
 		
 		// validation
@@ -884,7 +980,7 @@ class Bank_transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot assign transfer.', $e);
 			}
-			url::redirect('bank_transfers/unidentified_transfers');
+			$this->redirect_json_aware('bank_transfers/unidentified_transfers');
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
@@ -935,59 +1031,59 @@ class Bank_transfers_Controller extends Controller
 		$form->set_attr('method', 'post');
 		
 		// counteraccount
-		$form->group('Counteraccount');
-		
-		$form->input('counteraccount')
+		$group_counteraccount = $form->group('Counteraccount');
+
+		$group_counteraccount->input('counteraccount')
 				->label('Counteraccount number')
 				->rules('required');
-		
-		$form->input('counteraccount_bc')
+
+		$group_counteraccount->input('counteraccount_bc')
 				->label('Bank code')
 				->rules('required');
-		
-		$form->input('counteraccount_name')
-				->label('Account name');		
-		
+
+		$group_counteraccount->input('counteraccount_name')
+				->label('Account name');
+
 		// transfer
-		$form->group('Transfer');
-		
-		$form->dropdown('type')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->dropdown('type')
 				->label('Bank transfer type')
 				->options($arr_bt_types)
 				->style('width:200px');
-		
-		$form->date('datetime')
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y')-20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_transfer->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->rules('required');
-		
+
 		// bank transfer
-		$form->group('Bank transfer');
-		
-		$form->input('variable_symbol');
-		
-		$form->input('constant_symbol');
-		
-		$form->input('specific_symbol');
-		
+		$group_bank_transfer = $form->group('Bank transfer');
+
+		$group_bank_transfer->input('variable_symbol');
+
+		$group_bank_transfer->input('constant_symbol');
+
+		$group_bank_transfer->input('specific_symbol');
+
 		// bank transfer fee
-		$form->group('Bank transfer fee');
-		
-		$form->input('bank_transfer_fee')
+		$group_bank_transfer_fee = $form->group('Bank transfer fee');
+
+		$group_bank_transfer_fee->input('bank_transfer_fee')
 				->label('Amount')
 				->value(0);
-		
-		$form->input('fee_text')
+
+		$group_bank_transfer_fee->input('fee_text')
 				->label('Text')
 				->value(__('Bank transfer fee'));
-		
+
 		// submit
 		$form->submit('Add');
 		
@@ -1183,7 +1279,7 @@ class Bank_transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot add bank transfer.', $e);
 			}
-			url::redirect('bank_transfers/show_by_bank_account/'.$baa_id);
+			$this->redirect_json_aware('bank_transfers/show_by_bank_account/'.$baa_id);
 		}
 		
 		$headline = __('Add new bank transfer');
@@ -1236,24 +1332,24 @@ class Bank_transfers_Controller extends Controller
 		$form = new Forge('bank_transfers/add_fee/'.$baa_id);
 		
 		// bank transfer fee
-		$form->group('Bank transfer fee');
-		
-		$form->dropdown('type')
+		$group_bank_transfer_fee = $form->group('Bank transfer fee');
+
+		$group_bank_transfer_fee->dropdown('type')
 				->options($types)
 				->style('width:200px');
-		
-		$form->date('datetime')
+
+		$group_bank_transfer_fee->date('datetime')
 				->label('Date and time')
 				->years(date('Y')-20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_bank_transfer_fee->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_bank_transfer_fee->input('text')
 				->rules('required');
-		
+
 		// submit
 		$form->submit('Add');
 		
@@ -1332,7 +1428,7 @@ class Bank_transfers_Controller extends Controller
 				status::error('Error - cannot add bank transfer.', $e);				
 			}
 			
-			url::redirect('bank_transfers/show_by_bank_account/'.$baa_id);
+			$this->redirect_json_aware('bank_transfers/show_by_bank_account/'.$baa_id);
 		}
 		
 		$headline = __('Add new bank transfer without counteraccount');

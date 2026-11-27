@@ -64,17 +64,18 @@ class Tickets_comment_Model extends ORM
 		$data = $this->db->query("
 			SELECT tab.* FROM
 			(
-				SELECT tc.*, CONCAT(u.name, ' ', u.surname) as user_name, '" . __('comment') ."' as type
+				SELECT tc.id, tc.ticket_id, IF(tc.user_id, tc.user_id, '-1') as user_id, tc.comment as comment, tc.create_date,
+					IF(u.id, CONCAT(u.name, ' ', u.surname), 'wdw') as user_name, '" . __('comment') ."' as type
 				FROM tickets_comments tc
-				JOIN users u ON tc.user_id = u.id
+				LEFT JOIN users u ON tc.user_id = u.id
 				WHERE ticket_id = ?
 				
 				UNION
 				
-				SELECT tc.id, tc.ticket_id, tc.user_id, '' as comment, tc.create_date,
-				CONCAT(u.name, ' ', u.surname) as user_name, '" . $TICKET_CHANGE . "' as type
+				SELECT tc.id, tc.ticket_id, IF(tc.user_id, tc.user_id, '-1') as user_id, '' as comment, tc.create_date,
+					IF(u.id, CONCAT(u.name, ' ', u.surname), 'wdw') as user_name, '" . $TICKET_CHANGE . "' as type
 				FROM tickets_changes tc
-				JOIN users u ON tc.user_id = u.id
+				LEFT JOIN users u ON tc.user_id = u.id
 				WHERE ticket_id = ?
 			) as tab
 				ORDER BY $order_by $order_by_direction
@@ -95,12 +96,17 @@ class Tickets_comment_Model extends ORM
 		for($i = 0; $i < count($data); $i++)
 		{
 			$result[$i] = $data[$i];
-			
+
+			// stable, non-localized discriminator - the "type" field below
+			// gets overwritten with a translated label, so it can't be used
+			// by the new frontend to tell comments and changes apart.
+			$result[$i]->is_change = ($result[$i]->type == $TICKET_CHANGE);
+
 			if($result[$i]->type != $TICKET_CHANGE)
 			{
 				continue;
 			}
-			
+
 			$ticket_change = new Tickets_change_Model($result[$i]->id);
 			
 			$result[$i]->type = __('Ticket change');
@@ -130,4 +136,4 @@ class Tickets_comment_Model extends ORM
 		
 		return $this->where('ticket_id', $ticket_id)->count_all() + $changes_count;
 	}
-}   
+}

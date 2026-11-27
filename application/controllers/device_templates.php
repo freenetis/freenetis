@@ -203,6 +203,176 @@ class Device_templates_Controller extends Controller
 		$view->content->iface_model = new Iface_Model();
 		$view->content->ivals = $device_templates_model->get_value();
 		$view->content->active_links_grid = $active_links_grid;
+
+		$ivals = $view->content->ivals;
+		$device_template = $device_templates_model;
+
+		$links = array();
+
+		if ($this->acl_check_edit('Devices_Controller', 'devices'))
+		{
+			$links[] = html::anchor(
+					'device_templates/edit/' . $device_template->id, __('Edit')
+			);
+		}
+
+		if ($this->acl_check_delete('Devices_Controller', 'devices'))
+		{
+			$links[] = html::anchor(
+					'device_templates/delete/' . $device_template->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$names_of = function ($items)
+		{
+			$names = array();
+
+			foreach ($items as $item)
+			{
+				if (!empty($item['name']))
+				{
+					$names[] = $item['name'];
+				}
+			}
+
+			return $names;
+		};
+
+		$wireless_rows = array();
+
+		foreach ($ivals[Iface_Model::TYPE_WIRELESS]['items'] as $item)
+		{
+			$wireless_rows[] = array(
+				$item['name'],
+				Iface_Model::get_wireless_mode(@$item['wireless_mode']),
+				Iface_Model::get_wireless_antenna(@$item['wireless_antenna']),
+				@$item['wireless_antenna_gain'],
+				@$item['wireless_antenna_azimuth']
+			);
+		}
+
+		$port_rows = array();
+
+		foreach ($ivals[Iface_Model::TYPE_PORT]['items'] as $item)
+		{
+			$port_rows[] = array(
+				$item['name'],
+				__('Port') . ' ' . $item['number'],
+				Iface_Model::get_port_mode($item['port_mode'])
+			);
+		}
+
+		$default_iface = (preg_match('/^(\d+):(\d+)$/', (string) @$ivals['default_iface'], $r))
+				? @$ivals[$r[1]]['items'][$r[2]]['name']
+				: __('Not set');
+
+		$view->content->headline = $headline;
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('Trade name'), 'value' => $device_template->name),
+						array(
+							'label' => __('Type'),
+							'value' => $device_template->enum_type->get_value()
+						),
+						array(
+							'label' => __('Default'),
+							'value' => $device_template->default ? __('Yes') : __('No')
+						),
+						array(
+							'label'	=> __('Default interface'),
+							'help'	=> help::hint(__(
+									'Default iface is used as filled iface in permitting of the connection request'
+							)),
+							'value'	=> $default_iface
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Ethernet interfaces'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Count'),
+							'value' => $ivals[Iface_Model::TYPE_ETHERNET]['count']
+						),
+						array(
+							'label' => __('Names'),
+							'value' => $names_of($ivals[Iface_Model::TYPE_ETHERNET]['items'])
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Wireless interfaces'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Minimal count'),
+							'value' => $ivals[Iface_Model::TYPE_WIRELESS]['min_count']
+						),
+						array(
+							'label' => __('Maximal count'),
+							'value' => $ivals[Iface_Model::TYPE_WIRELESS]['max_count']
+						),
+					),
+					'table'	=> array
+					(
+						'columns'	=> array(
+							__('Name'), __('Wireless mode'), __('Antenna type'),
+							__('Antenna gain'), __('Antenna azimuth')
+						),
+						'rows'		=> $wireless_rows
+					)
+				),
+				array
+				(
+					'title'	=> __('Ports'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Count'),
+							'value' => $ivals[Iface_Model::TYPE_PORT]['count']
+						),
+					),
+					'table'	=> array
+					(
+						'columns'	=> array(__('Name'), __('Port number'), __('Port mode')),
+						'rows'		=> $port_rows
+					)
+				),
+				array
+				(
+					'title'	=> __('Internal interfaces'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Count'),
+							'value' => $ivals[Iface_Model::TYPE_INTERNAL]['count']
+						),
+						array(
+							'label' => __('Names'),
+							'value' => $names_of($ivals[Iface_Model::TYPE_INTERNAL]['items'])
+						),
+					)
+				)
+			)
+		);
+
+		if ($this->acl_check_view('Device_active_links_Controller', 'active_links'))
+		{
+			$view->content->tables = array('active_links' => $active_links_grid);
+			$view->content->labels = array('active_links' => __('Device active links'));
+		}
+
 		$view->render(TRUE);
 	}
 
@@ -211,6 +381,144 @@ class Device_templates_Controller extends Controller
 	 * 
 	 * @param integer $enum_type_id		Prefilled enum type
 	 */
+	/**
+	 * Builds the per-interface rows of the template form from the counts.
+	 *
+	 * views/js/device_templates_add.php builds these in the browser, adding
+	 * and dropping a row on every keystroke in a count field
+	 * (make_ethernet_inputs and friends, ~486 lines). The counts are known
+	 * here, so the rows are built here instead and the count fields ask for
+	 * the form to be rebuilt when they change - the same turn devices/add
+	 * took with its device template (JS-06, and JS-05 before it).
+	 *
+	 * Field names are the ones validate_form_value() and the save read:
+	 * `values[type][items][i][name]`, and per kind the port's number and
+	 * mode or the wireless mode, antenna, gain and azimuth.
+	 *
+	 * @param array $groups iface type => Form_Group to fill
+	 * @param array $counts iface type => how many rows
+	 * @param array $items  iface type => the rows a saved template holds
+	 * @return array        default_iface options, as "type:index" => label
+	 */
+	private function create_template_item_rows($groups, $counts, $items = array())
+	{
+		$candidates = array();
+
+		// The legacy page builds these itself, on every keystroke in a count
+		// field; two inputs of every name is worse than none.
+		if (!$this->builds_generated_rows())
+		{
+			return $candidates;
+		}
+
+		foreach ($groups as $type => $group)
+		{
+			// The legacy script caps a count at 99 whatever is typed, and so
+			// does the field's own length rule.
+			$count = min(99, max(0, intval(@$counts[$type])));
+			$saved = isset($items[$type]) ? array_values($items[$type]) : array();
+			$prefix = 'values[' . $type . '][items][';
+
+			for ($row = 0; $row < $count; $row++)
+			{
+				$item = isset($saved[$row]) ? $saved[$row] : array();
+				$name = isset($item['name'])
+						? $item['name']
+						: Iface_Model::get_default_name($type) .
+								($type == Iface_Model::TYPE_PORT ? ' ' : '') .
+								// An internal interface is numbered from zero
+								// in the legacy script; the rest from one.
+								($type == Iface_Model::TYPE_INTERNAL
+										? $row : $row + 1);
+
+				$group->row($row, $name
+						? $name
+						: __('Interface') . ' ' . ($row + 1));
+
+				$group->input($prefix . $row . '][name]')
+						->label(__('Name'))
+						->value($name);
+
+				if ($type == Iface_Model::TYPE_PORT)
+				{
+					$group->input($prefix . $row . '][number]')
+							->label(__('Port number'))
+							->value(isset($item['number']) ? $item['number'] : $row + 1)
+							->rules('valid_numeric');
+					// The legacy script offers the modes with none marked, so
+					// the browser preselects the first - which is what a
+					// port ends up with unless someone picks another.
+					$group->dropdown($prefix . $row . '][port_mode]')
+							->label(__('Mode'))
+							->options(Iface_Model::get_port_modes())
+							->selected(isset($item['port_mode'])
+									? $item['port_mode']
+									: Iface_Model::PORT_MODE_ACCESS);
+				}
+
+				if ($type == Iface_Model::TYPE_WIRELESS)
+				{
+					$group->dropdown($prefix . $row . '][wireless_mode]')
+							->label(__('Wireless mode'))
+							->options(Iface_Model::get_wireless_modes())
+							->selected(isset($item['wireless_mode'])
+									? $item['wireless_mode']
+									: Iface_Model::WIRELESS_MODE_CLIENT);
+					$group->dropdown($prefix . $row . '][wireless_antenna]')
+							->label(__('Antenna type'))
+							->options(Iface_Model::get_wireless_antennas())
+							->selected(isset($item['wireless_antenna'])
+									? $item['wireless_antenna']
+									: Iface_Model::WIRELESS_ANTENNA_SECTIONAL);
+					$group->input($prefix . $row . '][wireless_antenna_gain]')
+							->label(__('Antenna gain'))
+							->value(isset($item['wireless_antenna_gain'])
+									? $item['wireless_antenna_gain'] : '');
+					$group->input($prefix . $row . '][wireless_antenna_azimuth]')
+							->label(__('Antenna azimuth'))
+							->value(isset($item['wireless_antenna_azimuth'])
+									? $item['wireless_antenna_azimuth'] : '');
+				}
+
+				// An internal interface cannot be the default one - the
+				// legacy script gives every other kind's row a radio and
+				// leaves the internal rows without.
+				if ($type != Iface_Model::TYPE_INTERNAL)
+				{
+					$candidates[$type . ':' . $row] = $name;
+				}
+			}
+
+			$group->row(NULL);
+		}
+
+		return $candidates;
+	}
+
+	/**
+	 * The rows the form should show for each kind, given what was posted.
+	 *
+	 * Wireless is described by a range, and the rows follow the maximum -
+	 * raised to the minimum when someone types a maximum below it, which is
+	 * what both the legacy script and validate_form_value() do.
+	 *
+	 * @param array $posted the `values` the form came back with
+	 * @return array iface type => count
+	 */
+	private static function template_item_counts($posted)
+	{
+		$min = intval(@$posted[Iface_Model::TYPE_WIRELESS]['min_count']);
+		$max = intval(@$posted[Iface_Model::TYPE_WIRELESS]['max_count']);
+
+		return array
+		(
+			Iface_Model::TYPE_ETHERNET	=> intval(@$posted[Iface_Model::TYPE_ETHERNET]['count']),
+			Iface_Model::TYPE_WIRELESS	=> max($min, $max),
+			Iface_Model::TYPE_PORT		=> intval(@$posted[Iface_Model::TYPE_PORT]['count']),
+			Iface_Model::TYPE_INTERNAL	=> intval(@$posted[Iface_Model::TYPE_INTERNAL]['count'])
+		);
+	}
+
 	public function add($enum_type_id = NULL)
 	{
 		// check access
@@ -244,24 +552,24 @@ class Device_templates_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->label('Trade name')
 				->rules('required')
 				->autocomplete('json/device_trade_name');
-		
-		$form->dropdown('enum_types')
+
+		$group_basic->dropdown('enum_types')
 				->label('Type')
 				->options($enum_types)
 				->selected($enum_type_id)
 				->rules('required')
 				->style('width: 200px');
-		
-		$form->checkbox('default')
+
+		$group_basic->checkbox('default')
 				->label('Default for this device type?');
-		
-		$form->dropdown('active_links_select[]')
+
+		$group_basic->dropdown('active_links_select[]')
 				->label('Device active links')
 				->options($active_links)
 				->multiple('multiple')
@@ -273,7 +581,8 @@ class Device_templates_Controller extends Controller
 		
 		$eth_form->input('values[' . Iface_Model::TYPE_ETHERNET . '][count]')
 				->label('Count')
-				->rules('valid_numeric|length[0,2]');
+				->rules('valid_numeric|length[0,2]')
+				->rebuild_on_change();
 
 		// wlan
 		
@@ -281,11 +590,13 @@ class Device_templates_Controller extends Controller
 		
 		$wlan_form->input('values[' . Iface_Model::TYPE_WIRELESS . '][min_count]')
 				->label('Minimal count')
-				->rules('valid_numeric|length[0,2]');
+				->rules('valid_numeric|length[0,2]')
+				->rebuild_on_change();
 		
 		$wlan_form->input('values[' . Iface_Model::TYPE_WIRELESS . '][max_count]')
 				->label('Maximal count')
-				->rules('valid_numeric|length[0,2]');
+				->rules('valid_numeric|length[0,2]')
+				->rebuild_on_change();
 
 		// ports
 		
@@ -293,7 +604,8 @@ class Device_templates_Controller extends Controller
 		
 		$port_form->input('values[' . Iface_Model::TYPE_PORT . '][count]')
 				->label('Count')
-				->rules('valid_numeric|length[0,2]');
+				->rules('valid_numeric|length[0,2]')
+				->rebuild_on_change();
 
 		// internal
 		
@@ -301,12 +613,42 @@ class Device_templates_Controller extends Controller
 		
 		$internal_form->input('values[' . Iface_Model::TYPE_INTERNAL . '][count]')
 				->label('Count')
-				->rules('valid_numeric|length[0,2]');
+				->rules('valid_numeric|length[0,2]')
+				->rebuild_on_change();
+
+		// One row per interface, out of the counts above (JS-06).
+		$posted_values = $this->input->post('values');
+		$candidates = $this->create_template_item_rows(array
+		(
+			Iface_Model::TYPE_ETHERNET	=> $eth_form,
+			Iface_Model::TYPE_WIRELESS	=> $wlan_form,
+			Iface_Model::TYPE_PORT		=> $port_form,
+			Iface_Model::TYPE_INTERNAL	=> $internal_form
+		), self::template_item_counts(is_array($posted_values) ? $posted_values : array()));
+
+		// The legacy script puts a radio on every row it generates; one
+		// dropdown says the same thing and posts the same "type:index" the
+		// save reads. It belongs to the generated rows, so it appears only
+		// where they do.
+		if ($this->builds_generated_rows())
+		{
+			$group_basic->dropdown('default_iface')
+					->label(__('Default interface') . ' ' . html::image(array
+					(
+						'src'	=> 'media/images/icons/help.png',
+						'title'	=> __('Default iface is used as filled iface in permitting of the connection request')
+					)))
+					->options($candidates)
+					->selected($this->input->post('default_iface'));
+		}
 		
 		$form->submit('Add');
 
+		// Rebuilding the rows around a new count is not a save (JS-06).
+		$is_rebuild = (bool) $this->input->post('rebuild_on_change');
+
 		// validate form and save data
-		if ($form->validate())
+		if (!$is_rebuild && $form->validate())
 		{
 			// data
 			$form_data = $form->as_array(FALSE);
@@ -448,26 +790,26 @@ class Device_templates_Controller extends Controller
 		// form
 		$form = new Forge('device_templates/edit/' . $device_templates_id);
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->label('Trade name')
 				->rules('required')
 				->value($device_template_model->name)
 				->autocomplete('json/device_trade_name');
-		
-		$form->dropdown('enum_types')
+
+		$group_basic->dropdown('enum_types')
 				->label('Type')
 				->options($enum_types)
 				->rules('required')
 				->selected($device_template_model->enum_type_id)
 				->style('width: 200px');
-		
-		$form->checkbox('default')
+
+		$group_basic->checkbox('default')
 				->label('Default for this device type?')
 				->checked($device_template_model->default);
-		
-		$form->dropdown('active_links[]')
+
+		$group_basic->dropdown('active_links[]')
 				->label('Device active links')
 				->options($active_links)
 				->selected($selected_active_links)
@@ -482,7 +824,8 @@ class Device_templates_Controller extends Controller
 		$eth_form->input('values[' . Iface_Model::TYPE_ETHERNET . '][count]')
 				->label('Count')
 				->rules('valid_numeric|length[0,2]')
-				->value($ivals[Iface_Model::TYPE_ETHERNET]['count']);
+				->value($ivals[Iface_Model::TYPE_ETHERNET]['count'])
+				->rebuild_on_change();
 
 		// wlan
 		
@@ -491,12 +834,14 @@ class Device_templates_Controller extends Controller
 		$wlan_form->input('values[' . Iface_Model::TYPE_WIRELESS . '][min_count]')
 				->label('Minimal count')
 				->rules('valid_numeric|length[0,2]')
-				->value($ivals[Iface_Model::TYPE_WIRELESS]['min_count']);
+				->value($ivals[Iface_Model::TYPE_WIRELESS]['min_count'])
+				->rebuild_on_change();
 		
 		$wlan_form->input('values[' . Iface_Model::TYPE_WIRELESS . '][max_count]')
 				->label('Maximal count')
 				->rules('valid_numeric|length[0,2]')
-				->value($ivals[Iface_Model::TYPE_WIRELESS]['max_count']);
+				->value($ivals[Iface_Model::TYPE_WIRELESS]['max_count'])
+				->rebuild_on_change();
 
 		// ports
 		
@@ -505,7 +850,8 @@ class Device_templates_Controller extends Controller
 		$port_form->input('values[' . Iface_Model::TYPE_PORT . '][count]')
 				->label('Count')
 				->rules('valid_numeric|length[0,2]')
-				->value($ivals[Iface_Model::TYPE_PORT]['count']);
+				->value($ivals[Iface_Model::TYPE_PORT]['count'])
+				->rebuild_on_change();
 
 		// internal
 		
@@ -519,12 +865,51 @@ class Device_templates_Controller extends Controller
 		$internal_form->input('values[' . Iface_Model::TYPE_INTERNAL . '][count]')
 				->label('Count')
 				->rules('valid_numeric|length[0,2]')
-				->value($ivals[Iface_Model::TYPE_INTERNAL]['count']);
+				->value($ivals[Iface_Model::TYPE_INTERNAL]['count'])
+				->rebuild_on_change();
+
+		// One row per interface. On the way in they come from the record; on
+		// a rebuild, from the counts that came back with the form (JS-06).
+		$posted_values = $this->input->post('values');
+		$is_rebuild = (bool) $this->input->post('rebuild_on_change');
+		$counts = self::template_item_counts(
+				is_array($posted_values) ? $posted_values : $ivals
+		);
+		$saved_items = array();
+
+		foreach (array(Iface_Model::TYPE_ETHERNET, Iface_Model::TYPE_WIRELESS,
+				Iface_Model::TYPE_PORT, Iface_Model::TYPE_INTERNAL) as $type)
+		{
+			$saved_items[$type] = isset($ivals[$type]['items'])
+					? $ivals[$type]['items'] : array();
+		}
+
+		$candidates = $this->create_template_item_rows(array
+		(
+			Iface_Model::TYPE_ETHERNET	=> $eth_form,
+			Iface_Model::TYPE_WIRELESS	=> $wlan_form,
+			Iface_Model::TYPE_PORT		=> $port_form,
+			Iface_Model::TYPE_INTERNAL	=> $internal_form
+		), $counts, $saved_items);
+
+		if ($this->builds_generated_rows())
+		{
+			$group_basic->dropdown('default_iface')
+					->label(__('Default interface') . ' ' . html::image(array
+					(
+						'src'	=> 'media/images/icons/help.png',
+						'title'	=> __('Default iface is used as filled iface in permitting of the connection request')
+					)))
+					->options($candidates)
+					->selected($this->input->post('default_iface')
+							? $this->input->post('default_iface')
+							: @$ivals['default_iface']);
+		}
 		
 		$form->submit('Edit');
 
 		//validate form and save data
-		if ($form->validate())
+		if (!$is_rebuild && $form->validate())
 		{
 			// data
 			$form_data = $form->as_array(FALSE);
@@ -577,7 +962,7 @@ class Device_templates_Controller extends Controller
 			// message
 			status::success('Device template has been successfully updated.');
 			// redirection
-			url::redirect('device_templates/show/' . $device_template_model->id);
+			$this->redirect_json_aware('device_templates/show/' . $device_template_model->id);
 		}
 		
 		$headline = __('Edit device template');
@@ -642,7 +1027,7 @@ class Device_templates_Controller extends Controller
 		}
 
 		// redirect to show all
-		url::redirect('device_templates/show_all');
+		$this->redirect_plain_for_legacy('device_templates/show_all');
 	}
 	
 	/**

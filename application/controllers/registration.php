@@ -33,7 +33,7 @@ class Registration_Controller extends Controller
 			($this->session->get('user_id', 0) && !$this->acl_check_new('Members_Controller', 'applicants'))
 			)
 		{
-			url::redirect('login');
+			$this->redirect_json_aware('login');
 		}
 		
 		// countries
@@ -58,41 +58,42 @@ class Registration_Controller extends Controller
 		// registration form
 		$form = new Forge('registration');
 		
-		$form->group('Login data');
-		
-		$form->input('login')
+		$group_login = $form->group('Login data');
+
+		$group_login->input('login')
 				->label('Username')
 				->help(help::hint('login_name'))
 				->rules('required|length[5,20]')
 				->callback(array($this, 'valid_username'));
-		
+
 		$pass_min_len = Settings::get('security_password_length');
-		
-		$form->password('password')
+
+		$group_login->password('password')
 				->help(help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
-				->class('main_password');
-		
-		$form->password('confirm_password')
+				->class('main_password')
+				->strength_checked();
+
+		$group_login->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')
-				->matches($form->password);
-		
-		$form->group('Basic information');
-		
-		$form->input('title1')
+				->matches($group_login->password);
+
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('title1')
 				->label('Pre title')
 				->rules('length[3,40]');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required|length[3,30]');
-		
-		$form->input('middle_name')
+
+		$group_basic->input('middle_name')
 				->rules('length[3,30]');
-		
-		$form->input('surname')
+
+		$group_basic->input('surname')
 				->rules('required|length[3,60]');
-		
-		$form->input('title2')
+
+		$group_basic->input('title2')
 				->label('Post title')
 				->rules('length[3,30]');
 
@@ -101,7 +102,7 @@ class Registration_Controller extends Controller
 
 		if ($empty_birthday == 0)
 		{
-			$form->date('birthday')
+			$group_basic->date('birthday')
 				->label('Birthday')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required');
@@ -110,64 +111,64 @@ class Registration_Controller extends Controller
 		{
 			if (empty($min_age))
 			{
-				$form->date('birthday')
+				$group_basic->date('birthday')
 					->label('Birthday')
 					->years(date('Y') - 100, date('Y'))
 					->value('');
 			}
 			else
 			{
-				$form->checkbox('older_than')
+				$group_basic->checkbox('older_than')
 					->label(__("I'm older than %d years", array($min_age)))
 					->rules('required');
 			}
 		}
-		
+
 		$legalp_group = $form->group('Legal person innformation')->visible(FALSE);
-		
+
 		$legalp_group->input('membername')
 				->label('Name of organization')
 				->rules('length[1,60]');
-		
+
 		$legalp_group->input('organization_identifier')
 				->label('Organization identifier')
 				->rules('length[3,20]');
 
-		$form->group('Address');
-		
-		Address_points_Controller::create_address_point_form($form);
-		
-		$form->group('Contact information');
-		
-		$form->dropdown('phone_prefix')
+		$group_address = $form->group('Address');
+
+		Address_points_Controller::create_address_point_form($group_address);
+
+		$group_contact = $form->group('Contact information');
+
+		$group_contact->dropdown('phone_prefix')
 				->label('Phone')
 				->rules('required')
 				->options($phone_prefixes)
 				->selected(Settings::get('default_country'))
 				->class('join1')
 				->style('width:70px');
-		
-		$form->input('phone')
+
+		$group_contact->input('phone')
 				->rules('required|length[9,40]')
 				->callback(array($this, 'valid_phone'))
 				->class('join2')
 				->style('width:180px');
-		
+
 		$email_required = '';
-		
+
 		if (!Settings::get('self_registration_applicant_email_not_required'))
 		{
 			$email_required = 'required|';
 		}
-		
-		$form->input('email')
+
+		$group_contact->input('email')
 				->rules($email_required.'length[3,100]|valid_email')
 				->callback(array($this, 'valid_email'))
 				->style('width:250px');
-		
-		$form->group('Additional information');
-		
-		$form->textarea('comment')
+
+		$group_additional = $form->group('Additional information');
+
+		$group_additional->textarea('comment')
 				->class('comment_ta');
 
 		$form->submit('Register');
@@ -298,7 +299,7 @@ class Registration_Controller extends Controller
 				}
 				else
 				{
-					url::redirect('registration/complete');
+					$this->redirect_json_aware('registration/complete');
 				}
 			}
 			catch (Exception $ex)
@@ -322,9 +323,9 @@ class Registration_Controller extends Controller
 			
 			$view = new View('main');
 			$view->title = $headline;
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->content = new View('form');
-			$view->content->form = $form->html();
+			$view->content->form = $form;
 			$view->content->headline = $headline;
 			$view->render(TRUE);
 		}

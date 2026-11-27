@@ -30,6 +30,32 @@ class Street_Model extends ORM
 	protected $belongs_to = array('town', 'street');
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		if ($this->gps != NULL)
+		{
+		    $gps_result = $this->get_gps_coordinates($this->id);
+		}
+
+		return array
+		(
+			'id' => $this->id,
+			'town_id' => $this->town_id,
+			'town' => $this->town,
+			'street' => $this->street,
+			'gps' => isset($gps_result) ? array
+			(
+				'gpsx' => $gps_result->gpsx,
+				'gpsy' => $gps_result->gpsy,
+			) : null
+		);
+	}
+
+	/**
 	 * Check if street exists
 	 * Exists - return it
 	 * Not exists - create it a return it
@@ -99,4 +125,61 @@ class Street_Model extends ORM
 				LIMIT ".intval($limit_from).", ".intval($limit_results)."
 		");
 	}
+
+
+	/**
+	 * Returns all duplicities
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_duplicities()
+	{
+		$data = $this->db->query('
+			SELECT town_id, street, count(*), group_concat(id) as ids
+			FROM streets
+			GROUP BY town_id, street
+			HAVING count(*) > 1
+		');
+
+		$result = [];
+
+		foreach($data as $row)
+		{
+			$result[] = explode(',', $row->ids);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Returns all streets assigned to given country id
+	 * 
+	 * @param int $country_id
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_country_streets($country_id)
+	{
+		return $this->db->query('
+			SELECT DISTINCT s.*
+			FROM streets s
+			JOIN address_points ap ON ap.street_id = s.id AND ap.country_id = ? 
+		', array($country_id));
+	}
+
+	/**
+	 * Returns all streets non-assigned to any address point
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_empty_streets()
+	{
+		return $this->db->query('
+			SELECT DISTINCT s.*
+			FROM streets s
+			LEFT JOIN address_points ap ON ap.street_id = s.id
+			WHERE ap.id IS NULL
+		');
+	}
+
 }

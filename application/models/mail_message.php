@@ -33,7 +33,17 @@
 class Mail_message_Model extends ORM
 {
 	protected $belongs_to = array('from' => 'user', 'to' => 'user');
-	
+
+	/**
+	 * Prepare data for JSON parser
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array();
+	}
+
 	/**
 	 * Creates a new mail and also redirect it to receiver's e-mail box if he
 	 * enabled it.

@@ -191,6 +191,70 @@ class status
 		
 		return $rendered_messages;
 	}
+
+	/**
+	 * Returns all queued messages and clears memory queue.
+	 *
+	 * @return array
+	 */
+	public static function consume()
+	{
+		$messages = array();
+
+		foreach (array(self::_get_once(), self::$messages_in_mem) as $message_set)
+		{
+			foreach ($message_set as $message)
+			{
+				foreach ($message as $type => $content)
+				{
+					$messages[] = array
+					(
+						'type'		=> $type,
+						'message'	=> $content['message'],
+						'exception'	=> $content['exception']
+					);
+				}
+			}
+		}
+
+		self::$messages_in_mem = array();
+
+		return $messages;
+	}
+
+	/**
+	 * Returns only in-memory queued messages and clears memory queue.
+	 *
+	 * @return array
+	 */
+	public static function consume_memory()
+	{
+		// Modal/background requests must not leak stale flash messages from
+		// previous full-page redirects, otherwise unrelated toasts can appear.
+		if (self::is_modal_request())
+		{
+			self::_get_once();
+		}
+
+		$messages = array();
+
+		foreach (self::$messages_in_mem as $message)
+		{
+			foreach ($message as $type => $content)
+			{
+				$messages[] = array
+				(
+					'type'		=> $type,
+					'message'	=> $content['message'],
+					'exception'	=> $content['exception']
+				);
+			}
+		}
+
+		self::$messages_in_mem = array();
+
+		return $messages;
+	}
 	
 	/**
 	 * Adds message to session var in queue order
@@ -203,9 +267,28 @@ class status
 	 * @param Exception $exception Exception related to message
 	 */
 	private static function _add_message(
-			$session, $type, $message, $translate = TRUE, $args = array(),
-			$exception = NULL)
+		$session, $type, $message, $translate = TRUE, $args = array(),
+		$exception = NULL)
 	{
+		if (self::is_modal_request())
+		{
+			$session = FALSE;
+		}
+
+		$e = NULL;
+
+		if($exception instanceof Exception)
+		{
+			$e = array
+			(
+				'message' => $exception->getMessage(),
+				'file' => $exception->getFile(),
+				'line' => $exception->getLine(),
+				'code' => $exception->getCode(),
+				'trace' => nl2br($exception->getTraceAsString())
+			);
+		}
+
 		if (!empty($message))
 		{
 			// translate if enabled
@@ -245,7 +328,7 @@ class status
 					$type => array
 					(
 						'message'	=> $message,
-						'exception'	=> $exception
+						'exception'	=> $e
 					)
 				);
 			}
@@ -267,6 +350,12 @@ class status
 		}
 		
 		return array();
+	}
+
+	private static function is_modal_request()
+	{
+		return !empty($_GET['isModal']) || !empty($_POST['isModal']) ||
+				Request::accepts_json();
 	}
 
 }

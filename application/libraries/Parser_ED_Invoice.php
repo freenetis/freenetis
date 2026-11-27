@@ -70,9 +70,9 @@ class Parser_ED_Invoice  {
 		
 		$this->values = new StdClass();
 		$this->values->supplier_id = $this->supplier_id;
-		$this->values->invoice_nr = (double) $this->data->INVOICE->INV_ID;
-		$this->values->var_sym = (double) $this->data->INVOICE->VAR_SYM;
-		$this->values->con_sym = (double) $this->data->INVOICE->CON_SYM;
+		$this->values->invoice_nr = (float) $this->data->INVOICE->INV_ID;
+		$this->values->var_sym = (float) $this->data->INVOICE->VAR_SYM;
+		$this->values->con_sym = (float) $this->data->INVOICE->CON_SYM;
 		$this->values->date_inv = $this->get_datetime_from_string((string) $this->data->INVOICE->DATE_INV);
 		$this->values->date_due = $this->get_datetime_from_string((string) $this->data->INVOICE->DATE_DUE);
 		$this->values->date_vat = $this->get_datetime_from_string((string) $this->data->INVOICE->DATE_VAT);
@@ -87,12 +87,12 @@ class Parser_ED_Invoice  {
 		{
 			$this->values->items[$i]->name = (string) $item->PRO_NAME;
 			$this->values->items[$i]->code = (string) $item->PRO_CODE;
-			$this->values->items[$i]->quantity = (double) strtr($item->QTY, ',', '.');
-			$this->values->items[$i]->author_fee = (double) strtr($item->AO, ',', '.');
-			$this->values->items[$i]->contractual_increase = (double) strtr($item->SNC, ',', '.');
+			$this->values->items[$i]->quantity = (float) strtr($item->QTY, ',', '.');
+			$this->values->items[$i]->author_fee = (float) strtr($item->AO, ',', '.');
+			$this->values->items[$i]->contractual_increase = (float) strtr($item->SNC, ',', '.');
 			$this->values->items[$i]->service = $this->bool($item->IS_TEXT);
-			$this->values->items[$i]->price = (double) strtr($item->PRICE, ',', '.');
-			$this->values->items[$i]->price_vat = (double) strtr($item->PRICE_VAT, ',', '.');
+			$this->values->items[$i]->price = (float) strtr($item->PRICE, ',', '.');
+			$this->values->items[$i]->price_vat = (float) strtr($item->PRICE_VAT, ',', '.');
 			$i++;
 		}
 	}

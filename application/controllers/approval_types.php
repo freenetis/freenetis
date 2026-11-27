@@ -140,7 +140,8 @@ class Approval_types_Controller extends Controller
 		$view->title = __('Approval');
 		$view->breadcrumbs = __('Approval types');
 		$view->content = new View('approval/show_all');
-		$view->content->grid = $grid;
+		$view->content->headline = __('Approval types');
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 
@@ -154,7 +155,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_view('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		// bad parameter
 		if (!$approval_type_id || !is_numeric($approval_type_id))
@@ -183,6 +184,64 @@ class Approval_types_Controller extends Controller
 		$view->content = new View('approval/types_show');
 		$view->content->approval_type = $approval_type;
 		$view->content->state = $state;
+
+		$links = array();
+
+		if ($state < 2 && $this->acl_check_edit('approval', 'types'))
+		{
+			$links[] = html::anchor(
+					'approval_types/edit/' . $approval_type->id, __('Edit')
+			);
+		}
+
+		if ($state < 1 && $this->acl_check_delete('approval', 'types'))
+		{
+			$links[] = html::anchor(
+					'approval_types/delete/' . $approval_type->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$view->content->headline = __('Show approval type');
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $approval_type->id),
+						array('label' => __('Name'), 'value' => $approval_type->name),
+						array('label' => __('Comment'), 'value' => $approval_type->comment),
+						array(
+							'label' => __('Group'),
+							'value' => __('' . $approval_type->aro_group->name)
+						),
+						array(
+							'label'	=> __('Minimal suggest amount'),
+							'value'	=> money::format($approval_type->min_suggest_amount),
+							'html'	=> TRUE
+						),
+						array(
+							'label' => __('Type'),
+							'value' => Approval_type_Model::get_type_name($approval_type->type)
+						),
+						array(
+							'label' => __('Percent for majority'),
+							'help'	=> help::hint('approval_type_min_suggested_amount'),
+							'value' => $approval_type->majority_percent . '%'
+						),
+						array(
+							'label' => __('Single vote is enough?'),
+							'help'	=> help::hint('approval_type_one_vote'),
+							'value' => $approval_type->one_vote ? __('Yes') : __('No')
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 
@@ -195,7 +254,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_new('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		$aro_group_model = new Aro_group_Model();
 		$aro_groups = $aro_group_model->get_traverz_tree();
@@ -215,41 +274,41 @@ class Approval_types_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,250]')
 				->style('width:500px');
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]')
 				->style('width:500px');
-		
-		$form->dropdown('aro_group_id')
+
+		$group_basic->dropdown('aro_group_id')
 				->label('Group')
 				->options($arr_aro_groups)
 				->rules('required')
 				->style('width:500px')
 				->help('Who votes');
-		
-		$form->input('min_suggest_amount')
+
+		$group_basic->input('min_suggest_amount')
 				->label('Minimal suggest amount')
 				->rules('valid_numeric')
 				->help(help::hint('approval_type_min_suggested_amount'));
-		
-		$form->checkbox('one_vote')
+
+		$group_basic->checkbox('one_vote')
 			->label('Single vote is enough?')
 			->value('1')
 			->help(help::hint('approval_type_one_vote'));
-		
-		$form->group('Type');
-		
-		$form->dropdown('type')
+
+		$group_type = $form->group('Type');
+
+		$group_type->dropdown('type')
 				->options(Approval_type_Model::get_type_names())
 				->rules('required')
 				->style('width:200px');
-		
-		$form->input('majority_percent')
+
+		$group_type->input('majority_percent')
 				->label('Percent for majority')
 				->rules('valid_numeric')
 				->value('51')
@@ -327,7 +386,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_edit('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		// bad parameter
 		if (!$approval_type_id || !is_numeric($approval_type_id))
@@ -368,42 +427,42 @@ class Approval_types_Controller extends Controller
 		// form
 		$form = new Forge('approval_types/edit/'.$at->id);
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,250]')
 				->value($at->name);
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]')
 				->value($at->comment);
-		
-		$form->dropdown('aro_group_id')
+
+		$group_basic->dropdown('aro_group_id')
 				->label('Group')
 				->options($arr_aro_groups)->rules('required')
 				->selected($at->aro_group_id)
 				->help('Who votes');
-		
-		$form->input('min_suggest_amount')
+
+		$group_basic->input('min_suggest_amount')
 				->label('Minimal suggest amount')
 				->rules('valid_numeric')
 				->value($at->min_suggest_amount)
 				->help(help::hint('approval_type_min_suggested_amount'));
-		
-		$form->checkbox('one_vote')
+
+		$group_basic->checkbox('one_vote')
 			->label('Single vote is enough?')
 			->value('1')
 			->help(help::hint('approval_type_one_vote'))
 			->checked($at->one_vote);
-		
-		$form->group('Type');
-		
-		$form->dropdown('type')
+
+		$group_type = $form->group('Type');
+
+		$group_type->dropdown('type')
 				->options(Approval_type_Model::get_type_names())
 				->rules('required')
 				->selected($at->type);
-		
-		$form->input('majority_percent')
+
+		$group_type->input('majority_percent')
 				->label('Percent for majority')
 				->rules('valid_numeric')
 				->value($at->majority_percent)
@@ -458,7 +517,7 @@ class Approval_types_Controller extends Controller
 			if ($at->save())
 			{
 				status::success('Approval type has been successfully updated.');
-				url::redirect('approval_types/show/'.$at->id);
+				$this->redirect_json_aware('approval_types/show/'.$at->id);
 			}
 			else
 			{
@@ -494,7 +553,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_delete('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		// bad parameter
 		if (!$approval_type_id || !is_numeric($approval_type_id))
@@ -512,13 +571,13 @@ class Approval_types_Controller extends Controller
 		if ($state > 0)
 		{
 			status::warning('It is not possible delete used type.');
-			url::redirect('approval_types/show/'.$at->id);
+			$this->redirect_plain_for_legacy('approval_types/show/'.$at->id);
 		}
-		
+
 		if ($at->delete())
 		{
 			status::success('Approval type has been successfully deleted.');
-			url::redirect('approval_types/show_all');
+			$this->redirect_plain_for_legacy('approval_types/show_all');
 		}
 		else
 		{

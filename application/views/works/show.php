@@ -1,6 +1,6 @@
 <h2><?php echo __('Show work') ?></h2>
 <?php if ($links): ?>
-<?php echo $links ?>
+<?php echo implode(' | ', $links) ?>
 <br />
 <?php endif ?>
 <br />
@@ -22,6 +22,10 @@
 	<tr>
 		<th><?php echo __('Description') ?></th>
 		<td><?php echo nl2br($work->description) ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Ticket') ?></th>
+		<td><?php echo $work->ticket_id ? html::anchor('ticket_system/show/' . $work->ticket_id, '[' . $work->ticket_id . ']') : null ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Date') ?></th>

@@ -7,4 +7,4 @@
 </ul>
 
 <h3 class="clear"><?php echo $title ?></h3>
-<?php echo $content ?>
+<?php echo isset($grid) ? $grid : $content ?>

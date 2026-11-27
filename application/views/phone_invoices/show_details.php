@@ -286,4 +286,4 @@
 	<label for="smart_checking"><?php echo __('Group selection by same phone number') ?></label>
 	<br /><br />
 <?php endif; ?>
-<?php echo $grid ?>
+<?php echo $table ?>

@@ -32,6 +32,39 @@ class Acl_Controller extends Controller
 	}
 
 	/**
+	 * Frontend endpoint for getting ACLs of current user
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get()
+	{
+		if(!$this->input->post())
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$response = [];
+
+		foreach(['view', 'edit', 'delete', 'new'] as $rule)
+		{
+			if(is_array($this->input->post($rule)))
+			{
+				$response[$rule] = array();
+
+				foreach($this->input->post($rule) as $key => $params)
+				{
+					$m = 'acl_check_'.$rule;
+					$response[$rule][$key] = $this->$m(...$params);
+				}
+			}
+		}
+
+		echo json_encode($response);
+		die;
+	}
+
+
+	/**
 	 * Shows all access control rules
 	 * 
 	 * @author Michal Kliment
@@ -299,10 +332,43 @@ class Acl_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->title = $headline;
 		$view->content = new View('access_rights/acl_show');
+		$links = array();
+
+		if ($this->acl_check_edit('Acl_Controller', 'acl'))
+		{
+			$links[] = html::anchor('acl/edit/' . $acl->id, __('Edit'));
+		}
+
+		if ($this->acl_check_delete('Acl_Controller', 'acl'))
+		{
+			$links[] = html::anchor(
+					'acl/delete/' . $acl->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
 		$view->content->acl = $acl;
+		$view->content->headline = $headline;
+		$view->content->links = $links;
+		$view->content->detail = array('sections' => array(array('rows' => array(
+			array('label' => __('ID'), 'value' => $acl->id),
+			array('label' => __('Description'), 'value' => $acl->note)
+		))));
 		$view->content->aco_grid = $aco_grid;
 		$view->content->aro_groups_grid = $aro_groups_grid;
 		$view->content->axo_grid = $axo_grid;
+		$view->content->tables = array
+		(
+			'aco'        => $aco_grid,
+			'aro_groups' => $aro_groups_grid,
+			'axo'        => $axo_grid
+		);
+		$view->content->labels = array
+		(
+			'aco'        => __('ACO'),
+			'aro_groups' => __('ARO groups'),
+			'axo'        => __('AXO')
+		);
 		$view->render(TRUE);
 	}
 	
@@ -377,7 +443,7 @@ class Acl_Controller extends Controller
 			$acl->insert_axo($axo);
 			
 			status::success('Access control rule has been successfully added.');
-			url::redirect('acl/show/'.$acl->id);
+			$this->redirect_json_aware('acl/show/'.$acl->id);
 		}
 		
 		$headline = __('Add access control rule');
@@ -495,7 +561,7 @@ class Acl_Controller extends Controller
 			$acl->insert_axo($axo);
 			
 			status::success('Access control rule has been successfully updated.');
-			url::redirect('acl/show/'.$acl->id);
+			$this->redirect_json_aware('acl/show/'.$acl->id);
 		}
 		
 		$headline = __('Edit access control rule');
@@ -547,6 +613,6 @@ class Acl_Controller extends Controller
 		else
 			status::error('Error - cannot delete access rule.');
 		
-		url::redirect('acl/show_all');
+		$this->redirect_plain_for_legacy('acl/show_all');
 	}
 }

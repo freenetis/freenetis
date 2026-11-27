@@ -209,6 +209,37 @@ class condition
 	}
 	
 	/**
+	 * Has report saved state?
+	 *
+	 * @param object $item
+	 * @return boolean
+	 */
+	public static function has_report_state($item)
+	{
+		return test::object_has_attribute($item, 'report_state') &&  $item->report_state !== NULL;
+	}
+
+	/**
+	 * Is work report editable? Ticket-linked reports (which carry a
+	 * report_state) are editable while their report_state is new, matching
+	 * Work_reports_Controller::edit_ticket_work_report()'s own guard; other
+	 * reports are editable while their vote state is new, matching
+	 * Work_reports_Controller::edit()'s own guard.
+	 *
+	 * @param object $item
+	 * @return boolean
+	 */
+	public static function is_work_report_editable($item)
+	{
+		if (self::has_report_state($item))
+		{
+			return $item->report_state == Job_report_Model::STATE_NEW;
+		}
+
+		return self::is_item_new($item);
+	}
+
+	/**
 	 * Checks whether the given notification message may be activated automatically.
 	 * 
 	 * @param object $item
@@ -340,5 +371,27 @@ class condition
 	public static function is_contact_email($item)
 	{
 		return (test::object_has_attribute($item, 'type') && $item->type == Contact_Model::TYPE_EMAIL);
+	}
+
+	/**
+	 * Checks, if email can be send
+	 * 
+	 * @author Jakub Juracka 
+	 */
+	public static function is_sendable_email($item)
+	{
+		// check if object has id attribute
+		if (!test::object_has_attribute($item, 'id'))
+			return false;
+
+		$item = new Email_queue_Model($item->id);
+
+		if($item->id && 
+			$item->from == Settings::get('email_default_email'))
+		{
+			return TRUE;
+		}
+
+		return false;
 	}
 }

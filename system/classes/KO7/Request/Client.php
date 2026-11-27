@@ -108,8 +108,8 @@ abstract class KO7_Request_Client {
 
 		// Execute the request and pass the currently used protocol
 		$orig_response = $response = Response::factory(['_protocol' => $request->protocol()]);
-
-		if (($cache = $this->cache()) instanceof HTTP_Cache)
+		
+		if (($cache = $this->cache()) instanceof KO7_HTTP_Cache)
 			return $cache->execute($this, $request, $response);
 
 		$response = $this->execute_request($request, $response);
@@ -166,7 +166,7 @@ abstract class KO7_Request_Client {
 	 * @return  HTTP_Cache
 	 * @return  Request_Client
 	 */
-	public function cache(HTTP_Cache $cache = NULL)
+	public function cache(?HTTP_Cache $cache = NULL)
 	{
 		if ($cache === NULL)
 			return $this->_cache;

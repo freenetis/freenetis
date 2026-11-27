@@ -1,5 +1,9 @@
 <?php defined('SYSPATH') or die('No direct script access.');
 
+use Symfony\Component\Mailer\Mailer;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mime\Address;
+
 /**
  * Email helper class.
  *
@@ -12,77 +16,116 @@
  */
 class email {
 
-	/** @var Swift_Mailer instance */ 
+	/** @var Mailer instance */
 	protected static $mail;
 
 	/**
-	 * Creates a SwiftMailer instance.
+	 * Creates a Symfony Mailer instance.
 	 *
 	 * @param   string  DSN connection string
-	 * @return  Swift_Mailer  Swift object
+	 * @return  Mailer  Mailer object
 	 */
-	public static function connect($config = NULL)
+	public static function connect($config = NULL, $imap_settings = FALSE)
 	{
-		if ( ! class_exists('Swift_Mailer', FALSE))
+		if ( ! class_exists(Mailer::class))
 		{
-			// Load SwiftMailer
+			// Load Symfony Mailer
 			require_once APPPATH . 'vendors/vendor/autoload.php';
 		}
 
-		$email_driver = Settings::get('email_driver');
-
-		switch ($email_driver)
+		if($imap_settings)
 		{
-			case 'smtp':
-				$conn_encryption = null;
+			// TRUE = SMTPS, FALSE = plain SMTP (STARTTLS is used whenever
+			// the server offers it)
+			$conn_tls = (Settings::get('imap_reply_smtp_encryption') == 'ssl');
 
-				switch (Settings::get('email_encryption')) {
-					case 'tsl':
-						$conn_encryption = 'tls';
-						// break;
-					case 'ssl':
-						$conn_encryption = 'ssl';
-						break;
-				}
+			// Create a SMTP connection
+			$connection = new EsmtpTransport
+			(
+				Settings::get('imap_reply_smtp_server'),
+				(int) Settings::get('imap_reply_smtp_port'),
+				$conn_tls
+			);
 
-				// Create a SMTP connection
-				$connection = new Swift_SmtpTransport
-				(
-					Settings::get('email_hostname'),
-					Settings::get('email_port'),
-					$conn_encryption
-				);
+			// Do authentication, if part of the DSN
+			(Settings::get('imap_email')=='') or $connection->setUsername(Settings::get('imap_email'));
+			(Settings::get('imap_password')=='') or $connection->setPassword(Settings::get('imap_password'));
 
-				// Do authentication, if part of the DSN
-				(Settings::get('email_username')=='') or $connection->setUsername(Settings::get('email_username'));
-				(Settings::get('email_password')=='') or $connection->setPassword(Settings::get('email_password'));
-
-				// Set the timeout to 5 seconds
-				$connection->setTimeout(15);
-			break;
-			case 'sendmail':
-				throw new Exception('Driver `sendmail` is not implemented.');
-				// Create a sendmail connection
-				// $connection = new Swift_Connection_Sendmail
-				// (
-					/**
-					 * @todo Add config settings to email with sendmail
-					 */
-					//empty($config['options']) ? Swift_Connection_Sendmail::AUTO_DETECT : $config['options']
-					// Swift_Connection_Sendmail::AUTO_DETECT
-				// );
-
-				// Set the timeout to 5 seconds
-				// $connection->setTimeout(15);
-			break;
-			default:
-				// Throw exception
-				throw new Exception('Email driver is not set.');
-			break;
+			// Set the timeout to 5 seconds
+			$connection->getStream()->setTimeout(5);
 		}
 
-		// Create the SwiftMailer instance
-		return self::$mail = new Swift_Mailer($connection);
+		else
+		{
+			$email_driver = Settings::get('email_driver');
+
+			switch ($email_driver)
+			{
+				case 'smtp':
+					$conn_tls = FALSE;
+	
+					switch (Settings::get('email_encryption')) {
+						case 'tsl':
+						case 'ssl':
+							$conn_tls = TRUE;
+							break;
+					}
+	
+					// Create a SMTP connection
+					$connection = new EsmtpTransport
+					(
+						Settings::get('email_hostname'),
+						(int) Settings::get('email_port'),
+						$conn_tls
+					);
+	
+					// Do authentication, if part of the DSN
+					(Settings::get('email_username')=='') or $connection->setUsername(Settings::get('email_username'));
+					(Settings::get('email_password')=='') or $connection->setPassword(Settings::get('email_password'));
+	
+					// Set the timeout to 15 seconds
+					$connection->getStream()->setTimeout(15);
+				break;
+				case 'sendmail':
+					throw new Exception('Driver `sendmail` is not implemented.');
+				break;
+				default:
+					// Throw exception
+					throw new Exception('Email driver is not set.');
+				break;
+			}
+			
+		}
+
+		// Create the Mailer instance
+		return self::$mail = new Mailer($connection);
+	}
+
+	/**
+	 * Converts e-mail address in one of supported forms to Address object.
+	 *
+	 * @param   string|array|Address  e-mail, array(e-mail, name)
+	 *                                or array(e-mail => name)
+	 * @return  Address
+	 */
+	public static function address($address)
+	{
+		if ($address instanceof Address)
+		{
+			return $address;
+		}
+
+		if (is_array($address))
+		{
+			if (array_key_exists(0, $address))
+			{
+				return new Address($address[0], (string) ($address[1] ?? ''));
+			}
+
+			return new Address(key($address), (string) current($address));
+		}
+
+		return new Address($address);
 	}
 
 	/**
@@ -93,25 +136,91 @@ class email {
 	 * @param   string        message subject
 	 * @param   string        message body
 	 * @param   boolean       send email as HTML
-	 * @return  integer       number of emails sent
+	 * @return  boolean       TRUE on success (on failure exception is thrown)
 	 */
-	public static function send($to, $from, $subject, $message, $html = FALSE)
+	public static function send($to, $from, $subject, $message, $html = FALSE, $message_id = NULL, $reply_message_id = NULL)
 	{
-		// Connect to SwiftMailer
+		// Connect to SMTP server
 		(self::$mail === NULL) and email::connect();
 
-		// Determine the message type
-		$html = ($html === TRUE) ? 'text/html' : 'text/plain';
-
 		// Create the message
-		$message = new Swift_Message($subject, $message, $html, '8bit', 'utf-8');
+		$email = (new Symfony\Component\Mime\Email())
+			->from(self::address($from))
+			->to(self::address($to))
+			->subject($subject);
 
-		$message->setFrom($from);
-		$message->setTo($to);
+		($html === TRUE) ? $email->html($message) : $email->text($message);
 
-		return self::$mail->send($message);
+		$header = $email->getHeaders();
+
+		if($reply_message_id)
+		{
+			$header->addIdHeader("In-Reply-To", trim($reply_message_id, '<>'));
+			$header->addIdHeader("References", trim($reply_message_id, '<>'));
+		}
+
+		// Message-ID is generated by Mailer if not set
+		if($message_id)
+		{
+			$header->addIdHeader("Message-ID", trim($message_id, '<>'));
+		}
+
+		self::$mail->send($email);
+
+		return TRUE;
 	}
-	
+
+	/**
+	 * Message ID generator
+	 * 
+	 * @return string
+	 */
+	public static function generateId($idstring=null)
+	{
+		$midparams =  array(
+		"utctime" => gmdate("%Y%m%d%H%M%S"),
+		"pid" => getmypid(),
+		"randint" => mt_rand(),
+		"customstr" => (preg_match("/^(?<!\\.)[a-z0-9\\.]+(?!\\.)\$/iD", $idstring ?? "") ? $idstring : "swift") ,
+		"hostname" => (isset($_SERVER["SERVER_NAME"]) ? $_SERVER["SERVER_NAME"] : php_uname("n")),
+		);
+		return vsprintf("<%s.%d.%d.%s@%s>", $midparams);
+	}
+
+	/**
+	 * Makes indended message as history
+	 * 
+	 * @param string $text
+	 * 
+	 * @return $text
+	 */
+	public static function make_history_text($text, $from_email = null, $from_name = null, $to_email = null, $to_name = null, $datetime = null, $subject = null)
+	{
+		$r =  '<div style="border-top: solid #E1E1E1 1.0pt; padding: 3.0pt 0 0 5.0pt">';
+		if($from_email || $to_email || $datetime || $subject)
+		{
+			$r .= '<p class="MsoNormal" style="border:none; padding: 0;">';
+
+			if($from_email)
+				$r .= '<b>' . __("From") . ':</b> ' . html::anchor('mailto:' . $from_email, $from_name ? $from_name : $from_email) . '<br/>';
+
+			if($to_email)
+				$r .= '<b>' . __('To') . ':</b> ' . html::anchor('mailto:'. $to_email, $to_name ? $to_name : $to_email) . '<br/>';
+
+			if($datetime)
+				$r .= '<b>' . __('Sent') . ':</b> ' . date('d. m. Y H:i:s', strtotime($datetime)) . '<br/>';
+
+			if($subject)
+				$r .= '<b>' . __("Subject") . ':</b> ' . $subject . '</br>';
+
+			$r .= '<br/></p>';
+		}
+
+		$r .= $text . '</div>';
+
+		return $r;
+	}
+
 	/**
 	 * Creates "show e-mail in browser" link
 	 * @param string $hash 

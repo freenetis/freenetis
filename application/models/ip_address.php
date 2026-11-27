@@ -575,7 +575,7 @@ class Ip_address_Model extends ORM
 		
 		
 		return $this->db->query("
-			SELECT ip.id AS ip_address_id, ip.ip_address, m.id AS message_id,
+			SELECT ip.id, ip.id AS ip_address_id, ip.ip_address, m.id AS message_id,
 				m.name AS message, m.type, ? AS member_id,
 				mip.datetime AS active_redir_datetime,
 				IF(mw.id IS NULL, 0, 2 - mw.permanent) AS whitelisted
@@ -880,7 +880,7 @@ class Ip_address_Model extends ORM
 				SELECT ip_address
 				FROM ip_addresses
 			)
-			AND ip_address LIKE '%$ip_address_like%'
+			AND ip_address LIKE '%" . $this->db->escape_str($ip_address_like) . "%'
 		", $this->id);
 		
 		foreach ($ips as $ip)

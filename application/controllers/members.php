@@ -36,7 +36,7 @@ class Members_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('members/show_all');
+		$this->redirect_plain_for_legacy('members/show_all');
 	}
 
 	/**
@@ -181,6 +181,8 @@ class Members_Controller extends Controller
 					'/'.$page_word.'/'.$page.'/0'.server::query_string(),
 					'End editing of registrations'
 				);
+
+				$grid->leave_confirm(__('Do you really want to end editing of registrations') . '?');
 			}
 		}
 
@@ -307,6 +309,13 @@ class Members_Controller extends Controller
 		if (!$hide_grid)
 		{
 			// load data
+		$grid->mobile_layout(array
+		(
+			'title'  => 'name',
+			'badges' => array('type', 'redirect', 'whitelisted'),
+			'meta'   => array('sequence_number', 'town', 'balance'),
+		));
+
 			$grid->datasource($query);
 		}
 
@@ -329,7 +338,7 @@ class Members_Controller extends Controller
 
 			status::success('Registrations has been successfully updated.');
 
-			url::redirect($_POST['url']);
+			$this->redirect_json_aware($_POST['url']);
 		}
 
 		$headline = __('List of all members');
@@ -337,12 +346,97 @@ class Members_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Members');
+		$view->breadcrumbs = breadcrumbs::add(true)->text('Members');
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = $headline;
 		$view->render(TRUE);
 	} // end of show_all function
+
+		/**
+	 * Function for changing ticket state.
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function send_to_device($member_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_view(get_class($this), 'members') && 
+			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$member = new Member_Model($member_id);
+
+		if (!$member->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$api_account_token_model = new Api_account_device_Model();
+		$notification_model = new Phone_notifications();
+
+		$enabled_users = $api_account_token_model->filter_users();
+
+		// Make form
+		$form = new Forge('members/send_to_device/' . $member_id);
+
+		$form->set_attr('class', 'form');
+
+		$group_choose = $form->group('')
+			->label(__('Choose'));
+
+		$group_choose->dropdown('users[]')
+			->label('Users')
+			->options($enabled_users)
+			->multiple('multiple')
+			->size(12);
+
+		$form->submit('Send');
+
+		if ($form->validate())
+		{
+			try
+			{
+				$curr_user = new User_Model($this->session->get('user_id'));
+
+				$form_data = $form->as_array();
+				$user_ids = $form_data['users'];
+
+				// Get tokens
+				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
+
+				// Define notification body data
+				$data = array
+				(
+					'id' => $member->id,
+					'author' => $curr_user->name . ' ' . $curr_user->surname 
+				);
+
+				$body =  $member->name;
+
+				$notification_model->send_notifications('Detail člena [' . $member->id . ']', $body, Phone_notifications::T_MEMBER, $data, $tokens);
+
+				status::success('Successfuly sent.');
+				$this->redirect('members/show/' . $member->id);
+			}
+			catch(Exception $e)
+			{
+				status::error('Error', $e);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Send to the device');
+		$view->content = new View('form');
+		$view->content->headline = __('Send to the device');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
 
 	/**
 	 * Function shows list of all registered applicants.
@@ -466,6 +560,20 @@ class Members_Controller extends Controller
 			));
 		}
 
+		if ($this->acl_check_edit('Variable_Symbols_Controller', 'variable_symbols') &&
+			$this->acl_check_edit(get_class($this), 'qos_ceil') &&
+			$this->acl_check_edit(get_class($this), 'qos_rate') &&
+			Settings::get('finance_enabled') &&
+			Variable_Key_Generator::get_active_driver())
+		{
+			$grid->selectable();
+			$grid->add_bulk_action(
+				'members/approve_multiple_applicants',
+				'Approve selected applicants',
+				array('class' => 'popup_link')
+			);
+		}
+
 		// approve applicant checkbox
 		$grid->order_form_field('toapprove')
 				->callback('callback::member_approve_avaiable')
@@ -540,23 +648,24 @@ class Members_Controller extends Controller
 				->disable_translation()
 				->text($headline);
 
-		// description
-		$desc = '<br>' . __(
-				'Registered applicants can be approved using action button (placed in each line)'
-		) . '.<br>'. __(
-				'Delete applicants for refusing of their request'
-		) . '.';
+		// description, one line per sentence - the legacy view joins them with
+		// <br>, the frontend prints them as its own lines
+		$desc = array
+		(
+			__('Registered applicants can be approved using action button (placed in each line)') . '.',
+			__('Delete applicants for refusing of their request') . '.'
+		);
 		
-		if (isset($_GET) && count(@$_GET) && isset($_GET['toapprove']))
+		if (isset($_GET['toapprove']) && is_array($_GET['toapprove']))
 		{
-			$this->multiple_applicants_details(@$_GET['toapprove']);
+			$this->multiple_applicants_details($_GET['toapprove']);
 		}
 		else
 		{
 			// view
 			$view = new View('main');
 			$view->title = $headline;
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->content = new View('show_all');
 			$view->content->description = $desc;
 			$view->content->table = $grid;
@@ -614,9 +723,9 @@ class Members_Controller extends Controller
 		}
 		
 		// create form items
-		$form->group('Basic information');
-		
-		$form->date('entrance_date')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->date('entrance_date')
 				->label('Entrance date')
 				->years(date('Y', strtotime($association->entrance_date)), date('Y'))
 				->rules('required')
@@ -630,7 +739,7 @@ class Members_Controller extends Controller
 			) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
 
-			$form->dropdown('sequence_id')
+			$group_basic->dropdown('sequence_id')
 					->options($sequences)
 					->label('Sequence')
 					->callback(array($this, 'valid_sequence'));
@@ -639,7 +748,7 @@ class Members_Controller extends Controller
 		$form->submit('Approve');
 		
 		//description
-		$desc = __('Variable symbol will be automaticaly generated for every applicant.');
+		$desc = array(__('Variable symbol will be automaticaly generated for every applicant.'));
 		
 		//grid
 		$grid = new Grid('members', __('Selected applicants'), array
@@ -669,7 +778,7 @@ class Members_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->form = $form;
@@ -691,12 +800,28 @@ class Members_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
-		
-		if (!isset($_POST) || !isset($_POST['toapprove']) || !isset($_POST['entrance_date']))
+
+		// GET request (new frontend's bulk-action button on members/applicants)
+		// - renders the approval form for the ids selected in the grid instead
+		// of processing a submission
+		if (empty($_POST) || !isset($_POST['toapprove']))
+		{
+			$ids = (isset($_GET['ids']) && is_array($_GET['ids'])) ? $_GET['ids'] : array();
+
+			if (!$ids)
+			{
+				Controller::warning(PARAMETER);
+			}
+
+			$this->multiple_applicants_details($ids);
+			return;
+		}
+
+		if (!isset($_POST['entrance_date']))
 		{
 			Controller::warning(PARAMETER);
 		}
-		
+
 		$approved_count = 0;
 		$selected = @$_POST['toapprove'];
 		$date = @$_POST['entrance_date'];
@@ -742,12 +867,6 @@ class Members_Controller extends Controller
 					$vs->account_id = $account->id;
 					$vs->variable_symbol = $var_sym;
 					$vs->save_throwable();
-				}
-
-				if (Settings::get('member_sequence_numbers_enabled') && $sequence->id)
-				{
-					$member->sequence_id = $sequence->id;
-					$member->sequence_number = $sequence->get_sequence_number();
 				}
 				
 				// unlock and set to Regular member
@@ -870,9 +989,9 @@ class Members_Controller extends Controller
 		// form
 		$form = new Forge();
 		
-		$form->group('Basic information');
-		
-		$form->date('entrance_date')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->date('entrance_date')
 				->label('Entrance date')
 				->years(date('Y', strtotime($association->entrance_date)), date('Y'))
 				->rules('required')
@@ -886,61 +1005,118 @@ class Members_Controller extends Controller
 			) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
 
-			$form->dropdown('sequence_id')
+			$group_basic->dropdown('sequence_id')
 					->options($sequences)
 					->label('Sequence')
+					->rules_if('required', array(
+						'field' => 'sequence_number',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence'));
 
-			$form->input('sequence_number')
+			// The declarative form of what views/js/__pieces/sequence_number.php
+			// does by hand: the number follows whichever sequence is picked.
+			// The legacy view keeps its own script; this is what the new
+			// frontend reads (BEHAV-05).
+			$group_basic->input('sequence_number')
 					->label('Sequence number')
+					->derive_value(array
+					(
+						'from'  => 'sequence_id',
+						'url'   => 'json/get_sequence_number',
+						'param' => 'sequence_id',
+						// The number this record already has. The endpoint hands
+						// it back rather than treating it as taken, so switching
+						// the sequence away and back keeps it (the legacy script
+						// passes it as original_sequence_number for the same
+						// reason).
+						'original_param' => 'sequence_number',
+						// The legacy script asks again when the number is emptied.
+						'refill_when_emptied' => TRUE
+					))
+					// What views/js/__pieces/sequence_number.php marks by hand:
+					// picking a sequence makes both fields required, and
+					// valid_sequence_number() already enforces it server-side.
+					->rules_if('required', array(
+						'field' => 'sequence_id',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
-		
+
 		if ($this->acl_check_edit(get_class($this), 'registration'))
 		{
-			$form->dropdown('registration')
+			$group_basic->dropdown('registration')
 					->options(arr::rbool())
 					->selected($member->registration);
 		}
-		
+
 		if (Settings::get('finance_enabled') &&
 			$this->acl_check_edit('Variable_Symbols_Controller', 'variable_symbols'))
 		{
-			$form->input('variable_symbol')
+			$group_basic->input('variable_symbol')
 					->rules('length[1,10]')
 					->class('join1')
 					->callback('Variable_Symbols_Controller::valid_var_sym')
 					->style('width:120px');
-			
+
 			if (Variable_Key_Generator::get_active_driver())
 			{
-				$form->checkbox('variable_symbol_generate')
+				$group_basic->checkbox('variable_symbol_generate')
 						->label('Generate automatically')
 						->checked(TRUE)
 						->class('join2')
 						->style('width:auto;margin-left:5px');
+
+				// views/js/__pieces/members.php disables the symbol while it
+				// is being generated, which is also what keeps it out of the
+				// request - the branch that saves it asks the same question
+				// before reading it.
+				$group_basic->variable_symbol->enabled_if(array(
+					'field' => 'variable_symbol_generate',
+					'not_equals' => 1
+				));
 			}
 		}
-		
+
 		if ($this->acl_check_edit(get_class($this), 'comment'))
 		{
-			$form->textarea('comment')
+			$group_basic->textarea('comment')
 					->rules('length[0,250]')
 					->value($member->comment);
 		}
-		
+
 		if (Settings::get('finance_enabled') &&
 			Settings::get('self_registration_enable_additional_payment'))
 		{
-			$form->group(__('Additional demolition of membership fees') . ' ' . help::hint('applicant_additional_payment'));
+			$group_additional_payment = $form->group(__('Additional demolition of membership fees') . ' ' . help::hint('applicant_additional_payment'));
 
-			$form->checkbox('allow_additional_payment')
+			$group_additional_payment->checkbox('allow_additional_payment')
 					->label('Allow additional payment')
 					->value(1);
 
-			$form->input('connection_payment_amount')
+			// views/js/members_approve_applicant.php recalculates the amount
+			// whenever the entrance date moves, and hands the field back only
+			// while the payment is allowed (JS-16). The date the applicant was
+			// connected belongs to the record, not to a field of this form.
+			$group_additional_payment->input('connection_payment_amount')
 					->label('Amount')
 					->value($additional_payment_amount)
+					->enabled_if(array(
+							'field' => 'allow_additional_payment',
+							'equals' => 1
+					))
+					->derive_value(array
+					(
+						'from'		=> 'entrance_date',
+						'url'		=> 'json/calculate_additional_payment_of_applicant',
+						'param'		=> 'entrance_date',
+						'params'	=> array
+						(
+							'connected_from' => $member->applicant_connected_from
+						),
+						'value'		=> 'amount'
+					))
 					->style('width: 70px');
 		}
 		
@@ -1124,15 +1300,15 @@ class Members_Controller extends Controller
 
 		// view
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $headline;
 		$view->content = new View('form');
 		$view->content->headline = $headline;
-		$view->content->form = $form->html();
+		$view->content->form = $form;
 		$view->content->link_back = '';
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Deletes registered applicants
 	 *
@@ -1182,14 +1358,107 @@ class Members_Controller extends Controller
 		
 		// delete member
 		$member->delete();
-		
+
 		// redirection to registered applicants
-		url::redirect('members/applicants');
+		$this->redirect_plain_for_legacy('members/applicants');
+	}
+
+	/**
+	 * Returns compact address summary (connecting address point and
+	 * domicile address point) for the given member id, without the rest
+	 * of show()'s heavier data (transfers, users, finance, etc.).
+	 *
+	 * Used by frontend components that only need to render a member's
+	 * addresses and a map (e.g. a universal member address card).
+	 *
+	 * @param integer $member_id
+	 */
+	public function show_address_summary($member_id = NULL)
+	{
+		// bad parameter
+		if (!$member_id || !is_numeric($member_id))
+			Controller::warning(PARAMETER);
+
+		$member = new Member_Model($member_id);
+
+		// member doesn't exist
+		if (!$member->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_view(get_class($this), 'members', $member->id))
+			Controller::error(ACCESS);
+
+		$connecting = Address_points_Controller::get_address_point_data(
+			$member->address_point
+		);
+		$connecting['address_point_id'] = $member->address_point->id;
+
+		$domicile = Address_points_Controller::get_address_point_data(
+			$member->members_domicile->address_point
+		);
+		$domicile['address_point_id'] = $member->members_domicile->address_point->id;
+
+		$view = new View('main');
+		$view->content = new View('members/show_address_summary');
+		$view->content->connecting = $connecting;
+		$view->content->domicile = $domicile;
+
+		$address_row = function ($data)
+		{
+			return trim(
+					($data['address'] ?? '') . ' ' . ($data['town'] ?? '') . ' ' .
+					($data['country'] ?? '')
+			);
+		};
+
+		$links = array();
+
+		if (!empty($connecting['map_query']))
+		{
+			$links[] = html::anchor(
+					'http://mapy.cz?q=' . urlencode($connecting['map_query']) . '&z=18',
+					__('Address of connecting place')
+			);
+		}
+
+		if (!empty($domicile['map_query']))
+		{
+			$links[] = html::anchor(
+					'http://mapy.cz?q=' . urlencode($domicile['map_query']) . '&z=18',
+					__('Address of domicile')
+			);
+		}
+
+		$view->content->headline = $member->name;
+		$view->title = $view->content->headline;
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array(
+							'label' => __('Address of connecting place'),
+							'value' => $address_row($connecting)
+						),
+						array(
+							'label' => __('Address of domicile'),
+							'value' => $address_row($domicile)
+						),
+					)
+				)
+			)
+		);
+		$view->render(TRUE);
 	}
 
 	/**
 	 * Shows details of member.
-	 * 
+	 *
 	 * @param integer $member_id id of member to show
 	 * @param string $order_by sorting column
 	 * @param string $order_by_direction sorting direction
@@ -1287,16 +1556,25 @@ class Members_Controller extends Controller
 		$title = ($flags) ? $type . ' '.$member->name
 				. ' ('. implode(' + ', $flags) .')' : $type . ' '.$member->name;
 		
-		if ($is_applicant &&
-			condition::is_applicant_registration($member) &&
-			$this->acl_check_edit(get_class($this), 'members', $member->id))
-		{
-			$title .= ' <small style="font-size: 60%; font-weight: normal">(' . html::anchor(
-					'members/approve_applicant/' . $member_id, 
-					__('Approve application for membership'),
-					array('class' => 'popup_link')
-			) . ')</small>';
-		}
+		$can_approve_applicant = $is_applicant &&
+				condition::is_applicant_registration($member) &&
+				$this->acl_check_edit(get_class($this), 'members', $member->id);
+
+			if ($can_approve_applicant)
+			{
+				if (Request::$accept_type == "application/json")
+				{
+					$title .= ' (' . __('Approve application for membership') . ')';
+				}
+				else
+				{
+					$title .= ' <small style="font-size: 60%; font-weight: normal">(' . html::anchor(
+							'members/approve_applicant/' . $member_id, 
+							__('Approve application for membership'),
+							array('class' => 'popup_link')
+					) . ')</small>';
+				}
+			}
 		
 		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
 				&& Settings::get('ticket_system_enabled');
@@ -1344,22 +1622,23 @@ class Members_Controller extends Controller
 
 			$tickets_grid->order_field('id')
 					->label('ID');
-
-			$tickets_grid->order_callback_field('create_date')
-				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
 			
 			$tickets_grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
+				
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+			$tickets_grid->order_callback_field('comment')
+				->label('Subject/comment')
+				->callback('callback::ticket_comment_title');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime', 'user_friendly');
 			
 			$tickets_grid->order_callback_field('priority')
 				->label('Priority')
@@ -1499,7 +1778,15 @@ class Members_Controller extends Controller
 
 		$contacts_grid->field('type_name');
 
-		$contacts_grid->field('value');
+		if (Request::$accept_type == 'application/json')
+		{
+			$contacts_grid->callback_field('value')
+					->callback('callback::contact_value');
+		}
+		else
+		{
+			$contacts_grid->field('value');
+		}
 
 		$contacts_grid->field('comment');
 
@@ -1508,7 +1795,7 @@ class Members_Controller extends Controller
 		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
 		{
 			$actions->add_action('id')
-					->icon_action('comment_add')
+					->icon_action('edit')
 					->label('Edit comment')
 					->class('popup_link')
 					->url('user_contacts/edit_comment/'. $user->id);
@@ -1717,17 +2004,20 @@ class Members_Controller extends Controller
 					->callback('callback::ip_address_field');
 
 			$redir_grid->order_callback_field('whitelisted')
-					->label(__('Whitelist').'&nbsp;'.help::hint('whitelist'))
+					->label(__('Whitelist'))
+					->help(help::hint('whitelist'))
 					->callback('callback::whitelisted_field');
 
 			$redir_grid->order_callback_field('message')
-					->label(__('Activated redirection').'&nbsp;'.help::hint('activated_redirection'))
+					->label(__('Activated redirection'))
+					->help(help::hint('activated_redirection'))
 					->callback('callback::message_field');
 
 			if ($this->acl_check_view('Messages_Controller', 'member'))
 			{
 				$redir_grid->callback_field('ip_address')
-						->label(__('Preview').'&nbsp;'.help::hint('redirection_preview'))
+						->label(__('Preview'))
+						->help(help::hint('redirection_preview'))
 						->callback('callback::redirection_preview_field');
 			}
 			
@@ -1774,6 +2064,11 @@ class Members_Controller extends Controller
 						'title' => __('Edit')
 					)
 			);
+		}
+
+		if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			$member_links[] = html::anchor('members/send_to_device/' . $member->id, __('Send to the device'), array("class" => "popup_link"));
 		}
 		
 		if (Settings::get('finance_enabled'))
@@ -2070,16 +2365,19 @@ class Members_Controller extends Controller
 				->disable_translation()
 				->text($member);
 		
-		
 		// view
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($member, $member_id);
 		$view->mapycz_enabled = TRUE; // for popup link to address point
 		$view->content = new View('members/show');
+		$view->content->type = $type;
 		$view->content->title = $title;
+		$view->content->member_state_flags = $flags;
+		$view->content->can_approve_applicant = $can_approve_applicant;
 		$view->content->member = $member;
+		$view->content->member_user = $member->user_id && $this->acl_check_view('Users_Controller', 'users', $member->user->member_id) ? $member->user : null;
 		$view->content->user = $user;
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
@@ -2088,15 +2386,54 @@ class Members_Controller extends Controller
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
 																	$membership_interrupts_grid : '';
+		// Access rules
+		$view->content->acl = (object)array
+		(
+			'can_manage_variable_symbols' => ($this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols') || 
+					($member->id == $this->session->get('user_id') && 
+					$this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols', $member->id))),
+			'can_view_entrance_date' => $this->acl_check_view('Members_Controller', 'entrance_date', $member->id),
+			'can_view_leaving_date'	 => $this->acl_check_view('Members_Controller', 'leaving_date', $member->id),
+			'can_view_membership_transfers' => $this->acl_check_view('Membership_transfers_Controller', 'membership_transfer', $member->id),
+			'can_view_organization_identifier' => $this->acl_check_view('Members_Controller', 'organization_id'),
+			'can_view_vat_organization_identifier' => $this->acl_check_view('Members_Controller', 'vat_organization_identifier'),
+			'can_add_transfers' => $this->acl_check_new('Accounts_Controller', 'transfers'),
+			'can_add_comment' => $this->acl_check_view('Members_Controller','comment',$member->id),
+			'can_view_users' => $this->acl_check_view('Users_Controller', 'users'),
+			'can_view_application_password' => $this->acl_check_view('Users_Controller', 'application_password', $member->id),
+			'can_view_user_comment' => $this->acl_check_view('Users_Controller', 'comment', $member->id),
+		);
+		// Settings
+		$view->content->settings = (object) array 
+		(
+			'self_registration_enabled' => Settings::get('self_registration')
+		);
+		$view->content->member->entrance_date = $view->content->acl->can_view_entrance_date ? $view->content->member->entrance_date : false;
+		$view->content->member->leaving_date = $view->content->acl->can_view_leaving_date ? $view->content->member->leaving_date : false;
+
+		if (!$view->content->acl->can_view_application_password)
+		{
+			$user->application_password = NULL;
+
+			if ($view->content->member_user)
+				$view->content->member_user->application_password = NULL;
+		}
+
+		if (!$view->content->acl->can_view_user_comment)
+			$user->comment = NULL;
+
+		$view->content->traffic_enabled = Settings::get('ulogd_enabled') && $this->acl_check_view('Ulogd_Controller', 'member', $member->id);
 		$view->content->contacts = $contacts;
 		$view->content->contact_types = $contact_types;
-		$view->content->variable_symbols = (isset($variable_symbols)) ? $variable_symbols : NULL;
+		$view->content->variable_symbols = !$is_association && isset($variable_symbols) &&
+			(isset($variable_symbols)) ? $variable_symbols : NULL;
 		$view->content->expiration_info = $expiration_info;
 		$view->content->entrance_fee_paid = (isset($entrance_fee_paid)) ? $entrance_fee_paid : NULL;
 		$view->content->entrance_fee_left = (isset($entrance_fee_left)) ? $entrance_fee_left : NULL;
 		$view->content->account = (isset($account)) ? $account : NULL;
 		$view->content->fee = (isset($fee)) ? $fee : NULL;
 		$view->content->comments = (isset($account)) ? $account->get_comments() : '';
+		$view->content->account_comments = (isset($account)) ? $account->get_comment_list() : array();
 		$view->content->address_point_data = $address_point_data;
 		$view->content->domicile_address_point_data = $domicile_address_point_data;
         $view->content->lang = Config::get('lang');
@@ -2105,8 +2442,8 @@ class Members_Controller extends Controller
 		$view->content->month_traffic = @$month_traffic;
 		$view->content->membership_transfer_from_member = isset($membership_transfer_from_member) ? $membership_transfer_from_member : NULL;
 		$view->content->membership_transfer_to_member = $membership_transfer_to_member;
-		$view->content->member_links = implode(' | ', $member_links);
-		$view->content->user_links = implode(' | ', $user_links);
+		$view->content->member_links = $member_links;
+		$view->content->user_links = $user_links;
 		$view->content->is_association = $is_association;
 		$view->render(TRUE);
 	} // end of show function
@@ -2115,6 +2452,91 @@ class Members_Controller extends Controller
 	 * Function adds new member to database.
 	 * Creates user of type member assigned to this member.
 	 */
+	/**
+	 * Trading the two addresses, as views/js/__pieces/members.php offers it
+	 * next to the domicile's own checkbox: the address that was typed into
+	 * one of them regularly belongs in the other.
+	 */
+	private static function toggle_addresses()
+	{
+		return array
+		(
+			'prefix' => '',
+			'label' => __('Toggle addresses'),
+			'title' => __('Toggle address of connecting place with domicile'),
+		);
+	}
+
+	/**
+	 * The ARES lookup that views/js/__pieces/members.php hangs off the
+	 * company number, as the field's own button.
+	 *
+	 * Looked up by the company number, or - when there is none yet - by the
+	 * organization's name and the town of the connecting place, which is the
+	 * choice the legacy script makes before it sends anything.
+	 *
+	 * The answer names a town and a street; `json/load_member_data_from_ares/1`
+	 * answers with the records they are, so the address fields can be filled
+	 * from it the same way the legacy script fills them through
+	 * update_address().
+	 *
+	 * @param bool $with_person_name  members/add also holds the first and
+	 *                                last name of a person; members/edit does
+	 *                                not, they belong to the user
+	 * @return array
+	 */
+	private static function ares_lookup($with_person_name)
+	{
+		$targets = array(
+			array('field' => 'membername', 'value' => 'name'),
+			array('field' => 'organization_identifier', 'value' => 'organization_identifier'),
+			array('field' => 'vat_organization_identifier', 'value' => 'vat_organization_identifier'),
+			array('field' => 'town_id', 'value' => 'town_id', 'label' => 'town_label'),
+			array('field' => 'street_id', 'value' => 'street_id', 'label' => 'street_label'),
+			array('field' => 'street_number', 'value' => 'street_number'),
+		);
+
+		if ($with_person_name)
+		{
+			$targets[] = array('field' => 'name', 'value' => 'firstname');
+			$targets[] = array('field' => 'surname', 'value' => 'lastname');
+		}
+
+		return array
+		(
+			'url' => 'json/load_member_data_from_ares/1',
+			'title' => __('Load data about member from ARES'),
+			'failure' => __('Item not found'),
+			'params' => array
+			(
+				'organization_identifier' => 'organization_identifier',
+				'name' => 'membername',
+				'town_id' => 'town_id',
+			),
+			'require_any' => array
+			(
+				array('organization_identifier'),
+				array('name', 'town_id'),
+			),
+			// The address that arrives is not the named address point that
+			// was picked before it, nor its coordinates - update_address()
+			// empties the same four.
+			'clears' => array
+			(
+				'named_address_point', 'address_point_name', 'gpsx', 'gpsy'
+			),
+			'targets' => $targets,
+			// update_address() fires the house number's change afterwards,
+			// which moves the coordinates and looks the address point up.
+			'address' => array
+			(
+				'town' => 'town_id',
+				'street' => 'street_id',
+				'street_number' => 'street_number'
+			),
+		);
+	}
+
 	public function add()
 	{
 		// access rights
@@ -2124,6 +2546,8 @@ class Members_Controller extends Controller
 		$enum_types = new Enum_type_Model();
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 		asort($types);
+
+		$ruian = new Ruian();
 		
 		// start entrance date
 		$association = new Member_Model(Member_Model::ASSOCIATION);
@@ -2152,22 +2576,22 @@ class Members_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->input('title1')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('title1')
 				->label('Pre title')
 				->rules('length[3,40]');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required|length[1,30]');
-		
-		$form->input('middle_name')
+
+		$group_basic->input('middle_name')
 				->rules('length[1,30]');
-		
-		$form->input('surname')
+
+		$group_basic->input('surname')
 				->rules('required|length[1,60]');
-		
-		$form->input('title2')
+
+		$group_basic->input('title2')
 				->label('Post title')
 				->rules('length[1,30]');
 
@@ -2179,112 +2603,156 @@ class Members_Controller extends Controller
 			) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
 
-			$form->dropdown('sequence_id')
+			$group_basic->dropdown('sequence_id')
 					->options($sequences)
 					->label('Sequence')
+					->rules_if('required', array(
+						'field' => 'sequence_number',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence'));
 
-			$form->input('sequence_number')
+			// The declarative form of what views/js/__pieces/sequence_number.php
+			// does by hand: the number follows whichever sequence is picked.
+			// The legacy view keeps its own script; this is what the new
+			// frontend reads (BEHAV-05).
+			$group_basic->input('sequence_number')
 					->label('Sequence number')
+					->derive_value(array
+					(
+						'from'  => 'sequence_id',
+						'url'   => 'json/get_sequence_number',
+						'param' => 'sequence_id',
+						// The number this record already has. The endpoint hands
+						// it back rather than treating it as taken, so switching
+						// the sequence away and back keeps it (the legacy script
+						// passes it as original_sequence_number for the same
+						// reason).
+						'original_param' => 'sequence_number',
+						// The legacy script asks again when the number is emptied.
+						'refill_when_emptied' => TRUE
+					))
+					// What views/js/__pieces/sequence_number.php marks by hand:
+					// picking a sequence makes both fields required, and
+					// valid_sequence_number() already enforces it server-side.
+					->rules_if('required', array(
+						'field' => 'sequence_id',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
-		
-		$form->dropdown('type')
+
+		$group_basic->dropdown('type')
 				->options($types)
 				->rules('required')
 				->selected($type_id)
 				->style('width:200px');
-		
-		$form->input('membername')
+
+		$group_basic->input('membername')
 				->label('Name of organization')
 				->help(help::hint('member_name'))
 				->rules('length[1,100]')
 				->style('width: 400px;');
-		
+
 		// access control
 		if ($this->acl_check_new('Members_Controller', 'organization_id'))
 		{
-			$form->input('organization_identifier')
-					->rules('length[3,20]');
+			$group_basic->input('organization_identifier')
+					->rules('length[3,20]')
+					->fill_from(self::ares_lookup(TRUE));
 		}
-		
+
 		// access control
 		if ($this->acl_check_new('Members_Controller', 'vat_organization_identifier'))
 		{
-			$form->input('vat_organization_identifier')
+			$group_basic->input('vat_organization_identifier')
 					->rules('length[3,30]');
 		}
 
-		$form->group('Login data');
-		
-		$form->input('login')
+		$group_login = $form->group('Login data');
+
+		$group_login->input('login')
 				->label('Username')
 				->rules('required|length[5,20]')
 				->callback(array($this, 'valid_username'));
-		
+
 		$pass_min_len = Settings::get('security_password_length');
-		
-		$form->password('password')
+
+		// views/js/__pieces/autogen_password.php disables the pair and drops
+		// their rules while the password is generated; the POST branch below
+		// takes the rules off server-side for the same reason. A disabled
+		// field is left out of the request and out of validation, so the one
+		// declaration covers both (JS-12).
+		$autogen_off = array('field' => 'autogen_pass', 'not_equals' => 1);
+
+		$group_login->password('password')
 				->label('Password')
 				->help(help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
-				->class('main_password');
-		
-		$form->password('confirm_password')
+				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
+				->class('main_password')
+				->strength_checked();
+
+		$group_login->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')
-				->matches($form->password)
+				->matches($group_login->password)
+				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
 				->class('join1');
 
-		$form->checkbox('autogen_pass')
+		$group_login->checkbox('autogen_pass')
 				->label('Generate onetime password')
 				->class('join2')
 				->style('width: initial; margin-left: 15px;');
 
-		$form->group('Address of connecting place');
+		$group_connecting = $form->group('Address of connecting place');
 
-		Address_points_Controller::create_address_point_form($form);
+		Address_points_Controller::create_address_point_form($group_connecting);
 
-		$form->group('Address of domicile');
+		$group_domicile = $form->group('Address of domicile');
 
 		Address_points_Controller::create_address_point_form(
-			$form,
+			$group_domicile,
 			NULL,
 			FALSE,
 			'domicile',
 			__('Address of connecting place is different than address of domicile')
 		);
 
-		$form->group('Contact information');
-		
-		$form->dropdown('phone_prefix')
+		$group_domicile->domicile_use->swap_with(self::toggle_addresses());
+
+		$group_contact = $form->group('Contact information');
+
+		$group_contact->dropdown('phone_prefix')
 				->label('Phone')
 				->rules('required')
 				->options($phone_prefixes)
 				->selected(Settings::get('default_country'))
 				->class('join1')
 				->style('width:70px');
-		
-		$form->input('phone')
+
+		$group_contact->input('phone')
 				->rules('required|length[9,40]')
 				->callback(array($this, 'valid_phone'))
 				->class('join2')
 				->style('width:180px');
-		
-		$form->input('email')
+
+		$group_contact->input('email')
 				->rules('valid_email')
 				->class('join1')
                 ->callback(array($this, 'valid_unique_email'))
 				->style('width:250px');
 
-		$form->checkbox('send_verify_email')
+		$group_contact->checkbox('send_verify_email')
 			->label('Send verify message')
 			->class('join2 checkbox');
-		
+
 		if (Settings::get('finance_enabled'))
 		{
-			$form->group('Account information');
+			$group_account = $form->group('Account information');
 
-			$form->input('variable_symbol')
+			$group_account->input('variable_symbol')
 					->label('Variable symbol')
 					->help(help::hint('variable_symbol'))
 					->rules('length[1,10]')
@@ -2293,51 +2761,57 @@ class Members_Controller extends Controller
 
 			if (Variable_Key_Generator::get_active_driver())
 			{
-				$form->checkbox('variable_symbol_generate')
+				$group_account->checkbox('variable_symbol_generate')
 						->label('Generate automatically')
 						->checked(TRUE)
 						->class('join2')
 						->style('width:auto;margin-left:5px');
+
+				// see members/approve_applicant above - the same pair.
+				$group_account->variable_symbol->enabled_if(array(
+					'field' => 'variable_symbol_generate',
+					'not_equals' => 1
+				));
 			}
 			else
 			{
-				$form->variable_symbol->rules('required|length[1,10]');
+				$group_account->variable_symbol->rules('required|length[1,10]');
 			}
 
-			$form->input('entrance_fee')
+			$group_account->input('entrance_fee')
 					->label('Entrance fee')
 					->help(help::hint('entrance_fee'))
 					->rules('valid_numeric')
 					->value($entrance_fee);
 
-			$form->input('debt_payment_rate')
+			$group_account->input('debt_payment_rate')
 					->label('Monthly instalment of entrance')
 					->help(help::hint('entrance_fee_instalment'))
 					->rules('valid_numeric')
 					->value($entrance_fee);
 		}
-		
-		$form->group('Additional information');
+
+		$group_additional = $form->group('Additional information');
 
 		$empty_birthday = Settings::get('users_birthday_empty_enabled');
 		$min_age = Settings::get('members_age_min_limit');
 
-		$form->date('birthday')
+		$group_additional->date('birthday')
 			->label('Birthday')
 			->years(date('Y') - 100, date('Y'));
 
 		if ($empty_birthday == 0)
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->rules('required');
 		}
 		else
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->value('');
 		}
-		
-		$form->date('entrance_date')
+
+		$group_additional->date('entrance_date')
 				->label('Entrance date')
 				->years($entrace_start_year)
 				->rules('required')
@@ -2345,21 +2819,21 @@ class Members_Controller extends Controller
 
 		if ($this->acl_check_edit('Members_Controller', 'registration'))
 		{
-			$form->dropdown('registration')
+			$group_additional->dropdown('registration')
 					->options(arr::rbool());
 		}
-		
-		$form->textarea('comment')
+
+		$group_additional->textarea('comment')
 				->rules('length[0,250]');
-		
+
 		$form->submit('Add');
 
 		if ($_POST)
 		{
 			if (@$_POST['autogen_pass'] == "1")
 			{
-				$form->inputs['password']->rules('-length['.$pass_min_len.',50]')->rules('-required');
-				$form->inputs['confirm_password']->rules('-length['.$pass_min_len.',50]')->rules('-required');
+				$group_login->password->rules('-length['.$pass_min_len.',50]')->rules('-required');
+				$group_login->confirm_password->rules('-length['.$pass_min_len.',50]')->rules('-required');
 			}
 
 			// posted
@@ -2617,7 +3091,7 @@ class Members_Controller extends Controller
 					$this->session->set('last_added_member_id', $member->id);
 
 					// redirect
-					url::redirect('members/show/' . $member->id);
+					$this->redirect_json_aware('members/show/', $member->id);
 				}
 				catch (Exception $e)
 				{
@@ -2625,7 +3099,7 @@ class Members_Controller extends Controller
 					$member->transaction_rollback();
 					Log::add_exception($e);
 					status::error('Error - cant add new member.', $e);
-					$this->redirect('members/show_all');
+					$this->dialog_redirect_json_aware('members/show_all');
 				}
 			}
 		}
@@ -2645,7 +3119,7 @@ class Members_Controller extends Controller
 		$view->title = $headline;
 		$view->content = new View('form');
 		$view->content->headline = $headline;
-		$view->content->form = $form->html();
+		$view->content->form = $form;
 		$view->content->link_back = '';
 		$view->render(TRUE);
 	} // end of add function
@@ -2694,21 +3168,27 @@ class Members_Controller extends Controller
 				COALESCE(login, '')
 		)";
 		
+		// Despite the name this was never a list of engineers - it was every
+		// user in the database, five thousand of them, serialized into the
+		// form before it opened (WHISPER-01). The new frontend searches
+		// instead and starts with only the one already picked.
 		$arr_engineers = array
 		(
 			NULL => '----- '.__('select user').' -----'
-		) + ORM::factory('user')->select_list('id', $concat);
+		) + whisper::options(
+				ORM::factory('user'), 'id', $concat, $member->user_id
+		);
 
 		$allowed_subnets_count = ($member->allowed_subnets_count) ?
 				$member->allowed_subnets_count->count : 0;
 
 		$form = new Forge('members/edit/'.$member->id);
 
-		$form->group('Basic information');
-		
+		$group_basic = $form->group('Basic information');
+
 		if ($this->acl_check_edit(get_class($this),'name',$member->id))
 		{
-			$form->input('membername')
+			$group_basic->input('membername')
 					->label('Member name')
 					->rules('required|length[1,100]')
 					->value($member->name)
@@ -2723,18 +3203,47 @@ class Members_Controller extends Controller
 			) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
 
-			$form->dropdown('sequence_id')
+			$group_basic->dropdown('sequence_id')
 					->options($sequences)
 					->label('Sequence')
 					->selected($member->sequence_id)
+					->rules_if('required', array(
+						'field' => 'sequence_number',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence'));
 
-			$form->input('sequence_number')
+			// The declarative form of what views/js/__pieces/sequence_number.php
+			// does by hand: the number follows whichever sequence is picked.
+			// The legacy view keeps its own script; this is what the new
+			// frontend reads (BEHAV-05).
+			$group_basic->input('sequence_number')
 					->label('Sequence number')
 					->value($member->sequence_number)
+					->derive_value(array
+					(
+						'from'  => 'sequence_id',
+						'url'   => 'json/get_sequence_number',
+						'param' => 'sequence_id',
+						// The number this record already has. The endpoint hands
+						// it back rather than treating it as taken, so switching
+						// the sequence away and back keeps it (the legacy script
+						// passes it as original_sequence_number for the same
+						// reason).
+						'original_param' => 'sequence_number',
+						// The legacy script asks again when the number is emptied.
+						'refill_when_emptied' => TRUE
+					))
+					// What views/js/__pieces/sequence_number.php marks by hand:
+					// picking a sequence makes both fields required, and
+					// valid_sequence_number() already enforces it server-side.
+					->rules_if('required', array(
+						'field' => 'sequence_id',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
-		
+
 		if ($this->acl_check_edit(get_class($this),'type',$member->id) &&
 			$member->type != Member_Model::TYPE_APPLICANT)
 		{
@@ -2742,54 +3251,57 @@ class Members_Controller extends Controller
 			$types = $enum_type_model->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 			unset($types[Member_Model::TYPE_FORMER]);
 			unset($types[Member_Model::TYPE_APPLICANT]);
-			
-			$form->dropdown('type')
+
+			$group_basic->dropdown('type')
 					->options($types)
 					->selected($member->type)
 					->callback(array($this, 'valid_member_type'))
 					->style('width:200px');
 		}
-		
+
 		// access control
 		if ($this->acl_check_edit('Members_Controller', 'organization_id', $member->id))
 		{
-			$form->input('organization_identifier')
+			$group_basic->input('organization_identifier')
 					->rules('length[3,20]')
-					->value($member->organization_identifier);
+					->value($member->organization_identifier)
+					->fill_from(self::ares_lookup(FALSE));
 		}
-		
+
 		// access control
 		if ($this->acl_check_edit('Members_Controller', 'vat_organization_identifier', $member->id))
 		{
-			$form->input('vat_organization_identifier')
+			$group_basic->input('vat_organization_identifier')
 					->rules('length[3,20]')
 					->value($member->vat_organization_identifier);
 		}
-			
-		if ($this->acl_check_edit(get_class($this), 'address', $member->id))
-		{		
-			$form->group('Address of connecting place');
-			
-			Address_points_Controller::create_address_point_form($form, $member->address_point);
 
-			$form->group('Address of domicile');
-			
+		if ($this->acl_check_edit(get_class($this), 'address', $member->id))
+		{
+			$group_connecting = $form->group('Address of connecting place');
+
+			Address_points_Controller::create_address_point_form($group_connecting, $member->address_point);
+
+			$group_domicile = $form->group('Address of domicile');
+
 			Address_points_Controller::create_address_point_form(
-				$form,
+				$group_domicile,
 				$member->members_domicile->address_point,
 				FALSE,
 				'domicile',
 				__('Address of connecting place is different than address of domicile')
 			);
+
+			$group_domicile->domicile_use->swap_with(self::toggle_addresses());
 		}
-		
+
 		if (Settings::get('finance_enabled'))
 		{
-			$form->group('Account information');
+			$group_account = $form->group('Account information');
 
 			if ($this->acl_check_edit(get_class($this), 'en_fee', $member->id))
 			{
-				$form->input('entrance_fee')
+				$group_account->input('entrance_fee')
 						->label('Entrance fee')
 						->help(help::hint('entrance_fee'))
 						->rules('valid_numeric')
@@ -2797,7 +3309,7 @@ class Members_Controller extends Controller
 			}
 			if ($this->acl_check_edit(get_class($this),'debit', $member->id))
 			{
-				$form->input('debt_payment_rate')
+				$group_account->input('debt_payment_rate')
 						->label('Monthly instalment of entrance')
 						->help(help::hint('entrance_fee_instalment'))
 						->rules('valid_numeric')
@@ -2805,18 +3317,18 @@ class Members_Controller extends Controller
 			}
 		}
 		// additional information
-		$form->group('Additional information');
-		
-		$form->input('allowed_subnets_count')
+		$group_additional = $form->group('Additional information');
+
+		$group_additional->input('allowed_subnets_count')
 				->label('Count of allowed subnets')
 				->help(help::hint('allowed_subnets_count'))
 				->rules('valid_numeric')
 				->value($allowed_subnets_count);
-		
+
 		if ($this->acl_check_edit(get_class($this), 'entrance_date', $member->id) &&
 			$member->type != Member_Model::TYPE_APPLICANT)
 		{
-			$form->date('entrance_date')
+			$group_additional->date('entrance_date')
 					->label('Entrance date')
 					->years($entrace_start_year)
 					->months($entrace_start_month)
@@ -2824,7 +3336,7 @@ class Members_Controller extends Controller
 					->rules('required')
 					->value(strtotime($member->entrance_date));
 		}
-		
+
 		if ($member->id != 1 &&
 			$this->acl_check_edit(get_class($this), 'locked', $member->id))
 		{
@@ -2833,33 +3345,37 @@ class Members_Controller extends Controller
 				'0'=> __('Unlocked'),
 				'1'=> __('Locked')
 			);
-			
-			$form->dropdown('locked')
+
+			$group_additional->dropdown('locked')
 					->label('Access to system')
 					->options($arr_lock)
 					->selected($member->locked);
 		}
-		
+
 		if ($member->id != Member_Model::ASSOCIATION &&
 			$this->acl_check_edit('Members_Controller', 'registration', $member->id))
 		{
-			$form->dropdown('registration')
+			$group_additional->dropdown('registration')
 					->options(arr::rbool())
 					->selected($member->registration);
 		}
-		
+
 		if ($this->acl_check_edit('Members_Controller', 'user_id'))
 		{
-			$form->dropdown('added_by_user_id')
+			$group_additional->dropdown('added_by_user_id')
 					->label('Added by')
 					->options($arr_engineers)
 					->selected($member->user_id)
+					->search_options(
+							'json/member_user_options', 2,
+							__('Search user by name or login')
+					)
 					->style('width:500px');
 		}
-		
+
 		if ($this->acl_check_edit(get_class($this), 'comment', $member->id))
 		{
-			$form->textarea('comment')
+			$group_additional->textarea('comment')
 					->rules('length[0,250]')
 					->value($member->comment)
 					->style('width:500px');
@@ -3116,14 +3632,14 @@ class Members_Controller extends Controller
 			$member->transaction_commit();
 
 			status::success('Member has been successfully removed.');
-			url::redirect('members/show_all');
+			$this->redirect_plain_for_legacy('members/show_all');
 		}
 		catch (Exception $ex)
 		{
 			$member->transaction_rollback();
 			Log::add_exception($ex);
 			status::error('Error - cannot remove member.', $ex);
-			url::redirect('members/show_all');
+			$this->redirect_plain_for_legacy('members/show_all');
 		}
 	}
 
@@ -3264,7 +3780,11 @@ class Members_Controller extends Controller
 		$form->date('leaving_date')
 				->label('Leaving date');
 		
-		$form->submit('End membership');
+		// The declarative form of what views/js/members_end_membership.php does
+		// by hand on the form's submit event. The legacy view keeps its own
+		// script; this is what the new frontend reads (BEHAV-02).
+		$form->submit('End membership')
+				->confirm(__('Do you want to end membership of this member') . '?');
 		
 		// validation
 		if ($form->validate())
@@ -3277,8 +3797,8 @@ class Members_Controller extends Controller
 				
 				$member->leaving_date = date('Y-m-d', $form_data['leaving_date']);
 
-				// leaving date is in past or today
-				if ($member->leaving_date <= date('Y-m-d'))
+				// leaving date (last day of membership) is in past
+				if ($member->leaving_date < date('Y-m-d'))
 				{
 					$member->type = Member_Model::TYPE_FORMER;
 					$member->locked = 1; // lock account
@@ -3286,9 +3806,12 @@ class Members_Controller extends Controller
 				
 				$member->save_throwable();
 				
-				// leaving date is in past or today and deletion of devices is enabled
-				if ($member->leaving_date <= date('Y-m-d') &&
-					Settings::get('former_member_auto_device_remove'))
+				// deletion of devices is enabled and period for keeping devices
+				// after leaving date is over (otherwise scheduler deletes them
+				// when the period ends) (#1307)
+				if ($member->leaving_date < date('Y-m-d') &&
+					Settings::get('former_member_auto_device_remove') &&
+					$member->get_device_remove_deadline($member->leaving_date) < date('Y-m-d'))
 				{
 					$member->delete_members_devices($member_id);
 				}
@@ -3301,9 +3824,9 @@ class Members_Controller extends Controller
 					$member->get_credit_account()->id
 				);
 
-				// leaving date is in past or today
+				// leaving date (last day of membership) is in past
 				if (module::e('notification') &&
-					$member->leaving_date <= date('Y-m-d'))
+					$member->leaving_date < date('Y-m-d'))
 				{
 					// get message
 					$message = ORM::factory('message')->get_message_by_type(
@@ -3318,7 +3841,7 @@ class Members_Controller extends Controller
 					// notify by email
 					Notifications_Controller::notify(
 							$message, array($member_notif), $this->user_id,
-							NULL, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE
+							NULL, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE
 					);
 				}
 				
@@ -3451,9 +3974,9 @@ class Members_Controller extends Controller
 		
 		$form->set_attr('class', 'form nopopup');
 		
-		$form->group('Choose format of export');
-		
-		$form->dropdown('format')
+		$group_format = $form->group('Choose format of export');
+
+		$group_format->dropdown('format')
 				->rules('required')
 				->options(array
 				(
@@ -4031,7 +4554,7 @@ class Members_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		if ($this->input->post('use_domicile') == 1 && $input->value == '')
+		if ($this->input->post('use_domicile') == 1 && $input->value == '' && empty($this->input->post('domicile_simple_address')))
 		{
 			$input->add_error('required', __('This information is required.'));
 		}

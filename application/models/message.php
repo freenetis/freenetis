@@ -26,6 +26,7 @@
  * @property integer $self_cancel
  * @property boolean $ignore_whitelist
  */
+require_once APPPATH.'vendors/vendor/autoload.php';
 class Message_Model extends ORM
 {
 	
@@ -166,6 +167,16 @@ class Message_Model extends ORM
 	 * Content of email for Notification of technicians on new ticket assigned to them
 	 */
 	const TICKET_NOTIF_TECHS											= 24;
+
+	/**
+	 * Content of email for Notification of technicians on new ticket assigned to them
+	 */
+	const TICKET_AUTO_CLOSE												= 25;
+
+	/**
+	 * Content of email for Notification of technicians to remind them the ticket agreed date
+	 */
+	const TICKET_REMINDER												= 26;
 	
 
 	// self-cancel constants
@@ -190,7 +201,7 @@ class Message_Model extends ORM
 	 * Message's types
 	 * 
 	 * @author Michal Kliment
-     * @var type 
+     * @var array 
 	 */
 	private static $types = array
 	(
@@ -220,6 +231,7 @@ class Message_Model extends ORM
 		self::TICKET_EDIT									=> 'Ticket edited notification',
 		self::TICKET_ADD_COMMENT							=> 'New comment to ticket notification',
 		self::TICKET_NOTIF_TECHS							=> 'Ticket assigned to technician notification',
+		self::TICKET_AUTO_CLOSE								=> 'Ticket auto-close report'
 	);
 	
 	/**
@@ -239,7 +251,7 @@ class Message_Model extends ORM
 	 * Returns all message's types
 	 * 
 	 * @author Michal Kliment
-	 * @return type
+	 * @return array
 	 */
 	public static function get_types()
 	{
@@ -397,7 +409,8 @@ class Message_Model extends ORM
 			$type == self::TICKET_NEW ||
 			$type == self::TICKET_EDIT ||
 			$type == self::TICKET_ADD_COMMENT ||
-			$type == self::TICKET_NOTIF_TECHS
+			$type == self::TICKET_NOTIF_TECHS || 
+			$type == self::TICKET_AUTO_CLOSE
 		);
 	}
 	
@@ -997,6 +1010,56 @@ class Message_Model extends ORM
 	}
 	
 	/**
+	 * Converts legacy variable syntax in message text to Twig syntax.
+	 *
+	 * Fixes variables in old format ({member_id} => {{ member_id }}) and
+	 * tags broken by upgrade 1.2.0~alpha26 ({{ % if a % }} => {% if a %}).
+	 *
+	 * @author Michal Kliment <kliment@freenetis.org>
+	 * @param string $text	Message text
+	 * @return string		Message text in Twig syntax
+	 */
+	public static function fix_template_syntax($text)
+	{
+		// tags broken by upgrade
+		$text = preg_replace('/\{\{\s*%(.*?)%\s*\}\}/s', '{%$1%}', $text ?? '');
+
+		// single brace variables
+		return preg_replace(
+			'/(?<!\{)\{\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*\}(?!\})/',
+			'{{ $1 }}', $text
+		);
+	}
+
+	/**
+	 * Renders message text with given variables using Twig
+	 *
+	 * @author Michal Kliment <kliment@freenetis.org>
+	 * @param string $text		Message text (Twig template)
+	 * @param array $variables	Variables to fill
+	 * @return string			Rendered text
+	 */
+	public static function render_template($text, $variables = array())
+	{
+		static $templates = array();
+		
+		// cache compiled templates (mass sending to many contacts)
+		$key = md5($text ?? '');
+		
+		if (!isset($templates[$key]))
+		{
+			$loader = new Twig\Loader\ArrayLoader(array
+			(
+				'index' => self::fix_template_syntax($text)
+			));
+			$twig = new Twig\Environment($loader);
+			$templates[$key] = $twig->load('index');
+		}
+
+		return $templates[$key]->render((array) $variables);
+	}
+
+	/**
 	 * Send emails with redirection message to given contacts
 	 *
 	 * @param Message_Model $message	Message to send
@@ -1008,7 +1071,7 @@ class Message_Model extends ORM
 	public static function send_emails(
 			Message_Model $message, $contacts, $comment = NULL)
 	{
-		$text = htmlspecialchars_decode($message->email_text);	
+		$text = htmlspecialchars_decode($message->email_text ?? '');	
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -1023,10 +1086,6 @@ class Message_Model extends ORM
 		{
 			throw new Exception('Email not configured properly');
 		}
-
-		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-		$loader = new Twig\Loader\ChainLoader([$array_loader]);
-		$twig = new Twig\Environment($loader);
 
 		// continue
 		try
@@ -1048,7 +1107,7 @@ class Message_Model extends ORM
 				$variables = (array) $contacts->current();
 				$variables += ['comment' => $comment];
 
-				$rendered_text = $twig->render('index', $variables);
+				$rendered_text = self::render_template($text, $variables);
 
 				// subject
 				$subject = '';
@@ -1076,6 +1135,7 @@ class Message_Model extends ORM
 				$eq_model->subject = $subject;
 				$eq_model->body = $rendered_text;
 				$eq_model->state = Email_queue_Model::STATE_NEW;
+				$eq_model->hash = sha1($eq_model->id . $eq_model->to . $eq_model->body);
 				$eq_model->save_throwable();
 
 				// add E-mail to counter
@@ -1125,12 +1185,10 @@ class Message_Model extends ORM
 		}
 		
 		$subject = $message->name;
-		$text = htmlspecialchars_decode($message->email_text);	
+		$text = $message->email_text;
+		$text = htmlspecialchars_decode($text ?? "");	
 
-		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-		$loader = new Twig\Loader\ChainLoader([$array_loader]);
-		$twig = new Twig\Environment($loader);
-		$text = $twig->render('index', $variables);
+		$text = self::render_template($text, $variables);
 
 		try
 		{
@@ -1179,7 +1237,7 @@ class Message_Model extends ORM
 	public static function send_sms_messages(
 			Message_Model $message, $contacts, $user_id = NULL, $comment = NULL)
 	{
-		$text = strip_tags(str_replace("<br />", "\n", $message->sms_text));
+		$text = strip_tags(str_replace("<br />", "\n", $message->sms_text ?? ""));
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -1195,7 +1253,7 @@ class Message_Model extends ORM
 		// preparations
 		$datetime = date('Y-m-d H:i:s');
 		$user_id = (intval($user_id)) ? intval($user_id) : 'NULL';
-		$comment = strip_tags($comment);
+		$comment = strip_tags($comment ?? '');
 		
 		// ip count stats
 		$sms_count = 0;
@@ -1209,10 +1267,6 @@ class Message_Model extends ORM
 		{
 			return 0;
 		}
-
-		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-		$loader = new Twig\Loader\ChainLoader([$array_loader]);
-		$twig = new Twig\Environment($loader);
 
 		// continue
 		try
@@ -1232,7 +1286,7 @@ class Message_Model extends ORM
 				$variables = (array) $contact;
 				$variables += ['comment' => $comment];
 
-				$rendered_text = $twig->render('index', $variables);
+				$rendered_text = self::render_template($text, $variables);
 
 				// if empty message or invalid number for sending SMS do not send
 				if (empty($text) || !Phone_operator_Model::is_sms_enabled_for($number))

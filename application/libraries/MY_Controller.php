@@ -134,6 +134,14 @@ class Controller extends KO7_Controller
 			}
 
 			parent::__construct($request, $response);
+			
+			$controller = strtolower($request->controller());
+			$action = strtolower($request->action());
+			$action = $action == 'index' ? '' : $action;
+			$path = preg_replace('/\/+$/', '', $controller.'/'.$action);
+			
+			// init services
+            $this->services = new ServiceFactory();
 
 			// init settings
 			$this->settings = new Settings();
@@ -144,6 +152,12 @@ class Controller extends KO7_Controller
 			// in Settings
 			if ($not_setup)
 			{
+                // protection before loop
+                if ($controller == 'setup_config')
+                    return;
+
+                url::redirect('setup_config');
+			
 				Settings::set_offline_mode(TRUE);
 
 				$this->settings->set('index_page', !file_exists('.htaccess'));
@@ -152,23 +166,80 @@ class Controller extends KO7_Controller
 				$this->settings->set('suffix', '');
 				$this->settings->set('protocol', '');
 			}
+			
+			// test database connection
+            if (!db::test())
+            {
+                self::error(DATABASE);
+            }
+			
+			// db schema version is null or domain not filled => we must run install
+            if (!Version::get_db_version() || !Settings::get('domain'))
+            {
+                if ($controller == 'installation')
+                {
+                    // temporary always store session data in cookie (no database access)
+                    Config::set('session_driver', 'cookie');
+                }
+                else
+                    url::redirect('installation');
+            }
+            // db schema is not up to date => we must run upgrade
+            else if (!Version::is_db_up_to_date())
+            {
+                $this->upgrade_db();
+            }
 
 			// init sessions
 			$this->session = Session::instance();
 
-            // init services
-            $this->services = new ServiceFactory();
+			// Check if user is logged in
+			if(!$this->session->get('user_id', 0))
+			{
+				// Try to authenticate from HTTP header
+				$auth = $request->authorization();
+
+				if($auth)
+				{
+					$user = $auth->authenticate();
+
+					if($user->id) // Successful login, set session data
+					{
+						// Copied from Login_Controller
+						$this->session->set('username', $user->login);
+						$this->session->set('user_id', $user->id);
+						$member_id = $user->member_id;
+						$user_type = $user->type;
+						$this->session->set('member_id', $user->member_id);
+						$this->session->set('user_full_name', $user->get_full_name());
+						$this->session->set('user_name', $user->name);
+						$this->session->set('user_surname', $user->surname);
+						$this->session->set('user_type', $user_type);
+						$user->clear();
+						
+						$user->where(array
+						(
+								'member_id'	=> $member_id,
+								'type!='	=> User_Model::USER
+						))->find();
+						
+						$this->session->set('member_login', $user->login);
+
+						// information about users' last login is saved
+						$login_log = new Login_log_Model();
+						$login_log->user_id = $user->id;
+						$login_log->time = date('Y-m-d H:i:s');
+						$login_log->IP_address = server::remote_addr();
+						$login_log->save();
+					}
+				}
+			}
 
 			// store user ID from session
 			$this->user_id = $this->session->get('user_id', 0);
 
 			// store member ID from session
 			$this->member_id = $this->session->get('member_id', 0);
-
-			$controller = strtolower($request->controller());
-			$action = strtolower($request->action());
-			$action = $action == 'index' ? '' : $action;
-			$path = preg_replace('/\/+$/', '', $controller.'/'.$action);
 			
 			// test if visitor is logged in, or he accesses public
 			// controllers like registration, redirect, installation, etc.
@@ -208,43 +279,10 @@ class Controller extends KO7_Controller
 			// if true, method redirect will not redirect
 			$this->noredirect = ($this->input->get('noredirect') || $this->input->post('noredirect'));
 
-			// config file doesn't exist, we must create it
-			if ($not_setup)
-			{
-				// protection before loop
-				if (url_lang::current(1) == 'setup_config')
-					return;
+           	$this->preprocessor_if_enabled();
 
-				url::redirect('setup_config');
-			}
-
-			// protection before loop
-			if ($controller == 'installation')
-			{
-				return;
-			}
-
-            // test database connection
-            if (!db::test())
-            {
-                self::error(DATABASE);
-            }
-
-            // db schema version is null or domain not filled => we must run install
-            if (!Version::get_db_version() || !Settings::get('domain'))
-            {
-                url::redirect('installation');
-            }
-            // db schema is not up to date => we must run upgrade
-            else if (!Version::is_db_up_to_date())
-            {
-                $this->upgrade_db();
-            }
-
-            	$this->preprocessor_if_enabled();
-
-				// Singleton instance
-				self::$instance = $this;
+			// Singleton instance
+			self::$instance = $this;
 		}
 		else // copy resources from singleton in order to be capable to initiate another controller
 		{
@@ -333,10 +371,10 @@ class Controller extends KO7_Controller
 				$message = url_lang::lang('states.Directory or file is not writable.');
 				$response_code = 500; // Internal server error
 				break;
-			// case READONLY:
-			// 	$message = url_lang::lang('states.Item is read only.');
-			// 	$response_code = 403; // Internal server error
-			// 	break;
+			case READ_ONLY:
+				$message = url_lang::lang('states.Item is read only.');
+				$response_code = 403; // Forbidden
+				break;
 			default:
 				$message = url_lang::lang('states.Unknown error message');
 				$response_code = 500; // Internal server error
@@ -442,7 +480,8 @@ class Controller extends KO7_Controller
 		}
 
 		$view->loading_hide = TRUE;
-		$view->render(TRUE);
+
+		echo $view->render(TRUE);
 
 		// must be die() - else it will be render twice !
 		die();
@@ -462,15 +501,15 @@ class Controller extends KO7_Controller
         {
             self::error(WRITABLE, server::base_dir() . '/upload');
         }
-        catch (NotEnabledDbUpgradeException $neu)
+        catch (freenetis\service\core\NotEnabledDbUpgradeException $neu)
         {
             self::error(DATABASE_UPGRADE_NOT_ENABLED, $neu->getMessage());
         }
-        catch (OldMechanismDbUpgradeException $ome)
+        catch (freenetis\service\core\OldMechanismDbUpgradeException $ome)
         {
             self::error(DATABASE_OLD_MECHANISM);
         }
-        catch (DowngrateDbUpgradeException $dde)
+        catch (freenetis\service\core\DowngrateDbUpgradeException $dde)
         {
             self::error(DATABASE_DOWNGRATE);
         }
@@ -958,6 +997,8 @@ class Controller extends KO7_Controller
 				'users/show_all', __('Users'),
 				'users');
 		}
+                
+		/**************************     TICKET SYSTEM      *****************/
 
 		if(Settings::get('ticket_system_enabled') &&
 				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
@@ -973,7 +1014,22 @@ class Controller extends KO7_Controller
 					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
-
+			
+			// List of all ticket work reports
+			if (Settings::get('works_enabled') &&
+				$this->acl_check_view('Work_reports_Controller', 'work_report'))
+			{
+				$menu->addItem(
+					'work_reports/show_all_ticket_reports/',
+					__('Ticket work reports'), 'ticket');
+			}
+				
+			// Adding new ticket
+			$menu->addItem(
+				'ticket_system/add/',
+				__('Add new ticket'), 'ticket');
+				
+			// Fast adding of new ticket
 			$menu->addItem(
 				'ticket_system/add/0/' . Ticket_system_Controller::T_FAST_TICKET,
 				__('Fast ticket add'), 'ticket'
@@ -1075,6 +1131,14 @@ class Controller extends KO7_Controller
 				));
 		}
 
+		// list of work reports
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Work_reports_Controller', 'material'))
+		{
+			$menu->addItem('work_reports/show_all_material/',
+				__('Material inventory'), 'approval');
+		}
+
 		// list of requests
 		if (Settings::get('approval_enabled') &&
 			$this->acl_check_view('Requests_Controller', 'request'))
@@ -1090,6 +1154,15 @@ class Controller extends KO7_Controller
 		/***********************      NETWORKS       ********************/
 
 		$menu->addGroup('networks', __('Networks'));
+
+		// Network map
+		if (Settings::get('networks_enabled') &&
+			$this->acl_check_view('Network_map_Controller', 'network_map'))
+		{
+			$menu->addItem(
+				'network_map/show', __('Network map'),
+				'networks');
+		}
 
 		// list of connection requests
 		if (Settings::get('connection_request_enable') &&
@@ -1223,6 +1296,15 @@ class Controller extends KO7_Controller
 		{
 			$menu->addItem(
 				'dns', __('DNS'), 'networks');
+		}
+
+		// EON server API
+		if (module::e('networks') && 
+			Settings::get('eon_url') &&
+			Settings::get('eon_token'))
+		{
+			$menu->addItem(
+				'eon',__('Planned electricity outages'), 'networks');
 		}
 
 		/*****************     NOTIFICATIONS      *********************/
@@ -1572,10 +1654,127 @@ class Controller extends KO7_Controller
 				'id' => $id
 			)));
 		}
+		else if ($this->is_modal_request())
+		{
+			header('Content-type: application/json');
+			die(json_encode(array
+			(
+				'_global' => array
+				(
+					'uri' => $url,
+					'status_messages' => status::consume_memory()
+				),
+				'data' => array
+				(
+					'success' => TRUE,
+					'redirect' => $url
+				)
+			)));
+		}
 		else
 		{
 			url::redirect($url);
 		}
 	}
 
+	protected function is_modal_request()
+	{
+		return !empty($_GET['isModal']) || !empty($_POST['isModal']);
+	}
+
+	/**
+	 * Whether this request wants the backend to build a form's generated
+	 * rows, or leaves that to the browser.
+	 *
+	 * Both frontends run against the same controllers, and two forms have
+	 * rows that the legacy page builds in the browser out of a count:
+	 * views/js/devices_add.php makes one row per interface from the chosen
+	 * device template, views/js/device_templates_add.php one per interface
+	 * from the counts typed in. The new frontend has no such generator, so
+	 * the backend builds those rows for it (JS-05, JS-06) - but building
+	 * them for the legacy page too would leave it with two inputs of every
+	 * name, and the browser posts whichever came last.
+	 *
+	 * @return bool
+	 */
+	protected function builds_generated_rows()
+	{
+		return Request::accepts_json();
+	}
+
+	/**
+	 * Like redirect(), but also answers with JSON for any request that
+	 * explicitly asked for it (Request::accepts_json()), not just modal
+	 * ones. A GET-time guard rejection (e.g. "this record can no longer be
+	 * edited") otherwise falls through to a raw HTTP redirect, which the
+	 * frontend's fetch call silently auto-follows, rendering the redirect
+	 * target's content in place of the rejection.
+	 *
+	 * The legacy page gets a plain url::redirect(), which is what these
+	 * places did before the new frontend.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function redirect_json_aware($uri = NULL, $id = NULL, $glue = '/')
+	{
+		$this->url_redirect_legacy_request($uri, $id, $glue);
+		$this->dialog_redirect_json_aware($uri, $id, $glue);
+	}
+
+	/**
+	 * Like redirect_json_aware(), but the legacy page gets redirect(), so a
+	 * legacy dialog (noredirect) is answered as redirect() answers it.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function dialog_redirect_json_aware($uri = NULL, $id = NULL, $glue = '/')
+	{
+		if (!$this->is_modal_request() && Request::accepts_json())
+		{
+			$_GET['isModal'] = 1;
+		}
+
+		$this->redirect($uri, $id, $glue);
+	}
+
+	/**
+	 * Like redirect(), but the legacy page gets a plain url::redirect(),
+	 * which is what these places did before the new frontend.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function redirect_plain_for_legacy($uri = NULL, $id = NULL, $glue = '/')
+	{
+		$this->url_redirect_legacy_request($uri, $id, $glue);
+		$this->redirect($uri, $id, $glue);
+	}
+
+	/**
+	 * Redirects with url::redirect() when the request comes from the legacy
+	 * page, i.e. it neither asks for JSON nor comes from a new frontend modal.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	private function url_redirect_legacy_request($uri, $id, $glue)
+	{
+		if ($this->is_modal_request() || Request::accepts_json())
+		{
+			return;
+		}
+
+		if ($id)
+		{
+			$uri = text::trim($uri, '/') . $glue . $id;
+		}
+
+		url::redirect($uri);
+	}
 }

@@ -375,7 +375,7 @@ class Stats_Controller extends Controller
 				$end_year = $start_year;
 
 			// redirect to this method with correct parameters
-			url::redirect(
+			$this->redirect_json_aware(
 					'stats/incoming_member_payment/' .
 					$start_year . '/' . $end_year
 			);
@@ -390,6 +390,9 @@ class Stats_Controller extends Controller
 		// creates instance of member ID=1 (Association)
 		$association = new Member_Model(Member_Model::ASSOCIATION);
 		$association_entrance_date = date_parse($association->entrance_date);
+
+		$start_year = (int) $start_year;
+		$end_year = (int) $end_year;
 
 		// start year is not set, use date of creation of association
 		if (!$start_year)
@@ -515,7 +518,7 @@ class Stats_Controller extends Controller
 				$end_year = $start_year;
 
 			// redirect to this method with correct parameters
-			url::redirect(
+			$this->redirect_json_aware(
 					'stats/members_fees/' . $start_year . '/' . $end_year
 			);
 		}
@@ -529,6 +532,9 @@ class Stats_Controller extends Controller
 		// creates instance of member ID=1 (Association)
 		$association = new Member_Model(Member_Model::ASSOCIATION);
 		$association_entrance_date = date_parse($association->entrance_date);
+
+		$start_year = (int) $start_year;
+		$end_year = (int) $end_year;
 
 		// start year is not set, use date of creation of association
 		if (!$start_year)

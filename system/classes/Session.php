@@ -158,7 +158,7 @@ class Session extends KO7_Session {
 				$driver = 'Session_' . ucfirst(self::$driver_name) . '_Driver';
 
 				// Load the driver
-				if (!Kohana::auto_load($driver))
+				if (!KO7::auto_load($driver))
 					throw new KO7_Exception('session.driver_not_supported', self::$config['driver']);
 
 				// Initialize the driver
@@ -246,14 +246,49 @@ class Session extends KO7_Session {
 		// Register non-native driver as the session handler
 		if (self::$driver_name != 'native')
 		{
-			session_set_save_handler(
-					array(self::$driver, 'open'),
-					array(self::$driver, 'close'),
-					array(self::$driver, 'read'),
-					array(self::$driver, 'write'),
-					array(self::$driver, 'destroy'),
-					array(self::$driver, 'gc')
-			);
+			// Passing individual callbacks is deprecated since PHP 8.4,
+			// so the driver is wrapped by SessionHandlerInterface
+			session_set_save_handler(new class(self::$driver) implements SessionHandlerInterface
+			{
+				private $driver;
+
+				public function __construct(Session_Driver $driver)
+				{
+					$this->driver = $driver;
+				}
+
+				public function open(string $path, string $name): bool
+				{
+					return (bool) $this->driver->open($path, $name);
+				}
+
+				public function close(): bool
+				{
+					return (bool) $this->driver->close();
+				}
+
+				public function read(string $id): string|false
+				{
+					$data = $this->driver->read($id);
+					return ($data === FALSE) ? FALSE : (string) $data;
+				}
+
+				public function write(string $id, string $data): bool
+				{
+					return (bool) $this->driver->write($id, $data);
+				}
+
+				public function destroy(string $id): bool
+				{
+					return (bool) $this->driver->destroy($id);
+				}
+
+				public function gc(int $max_lifetime): int|false
+				{
+					$result = $this->driver->gc($max_lifetime);
+					return ($result === FALSE) ? FALSE : (int) $result;
+				}
+			});
 		}
 
 		// Start the session!
@@ -270,7 +305,7 @@ class Session extends KO7_Session {
 
 			if (in_array('user_agent', self::$validate))
 			{
-				$_SESSION['user_agent'] = Kohana::$user_agent;
+				$_SESSION['user_agent'] = KO7::$user_agent;
 			}
 
 			if (in_array('ip_address', self::$validate))
@@ -295,7 +330,7 @@ class Session extends KO7_Session {
 				switch ($valid)
 				{
 					case 'user_agent':
-						if ($_SESSION[$valid] !== Kohana::$user_agent)
+						if ($_SESSION[$valid] !== KO7::$user_agent)
 							return $this->create();
 						break;
 					case 'ip_address':
@@ -360,7 +395,7 @@ class Session extends KO7_Session {
 			session_unset();
 
 			// Delete the session cookie
-			Cookie::delete(session_name());
+			cookie::delete(session_name());
 
 			// Destroy the session
 			return session_destroy();
@@ -471,7 +506,7 @@ class Session extends KO7_Session {
 		if (empty($key))
 			return $_SESSION;
 
-		$result = (isset($_SESSION[$key])) ? $_SESSION[$key] : Kohana::key_string($key, $_SESSION);
+		$result = (isset($_SESSION[$key])) ? $_SESSION[$key] : KO7::key_string($key, $_SESSION);
 
 		return ($result === NULL) ? $default : $result;
 	}

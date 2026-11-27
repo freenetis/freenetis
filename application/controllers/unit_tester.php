@@ -29,6 +29,12 @@ function unit_tester_exception_handler($exception)
  */
 function unit_tester_error_handler($errno, $errstr, $errfile, $errline)
 {
+	// respect errors suppressed by error_reporting() or @ operator
+	if (!(error_reporting() & $errno))
+	{
+		return FALSE;
+	}
+
 	throw new Exception($errstr, $errno);
 }
 
@@ -141,7 +147,7 @@ class Unit_tester_Controller extends Controller
 				$results["errors"] = $info_array[1];
 			}
 		}
-		catch (Exception $e)
+		catch (Throwable $e)
 		{
 			die("<pre>" . $e . "</pre>");
 		}
@@ -252,7 +258,7 @@ class Unit_tester_Controller extends Controller
 				$obj = new $class_name;
 				$valids["models"]++;
 			}
-			catch (Exception $e)
+			catch (Throwable $e)
 			{
 				$errors[] = array
 				(
@@ -352,7 +358,7 @@ class Unit_tester_Controller extends Controller
 							);
 						}
 					}
-					catch (Exception $e)
+					catch (Throwable $e)
 					{
 						$errors[] = array
 						(

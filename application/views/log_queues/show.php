@@ -1,13 +1,6 @@
 <h2><?php echo $headline ?></h2><br />
 <?php
 
-$links = array();
-
-if ($this->acl_check_edit('Log_queues_Controller', 'log_queue') && ($log_queue->state != Log_queue_Model::STATE_CLOSED))
-{
-	$links[] = html::anchor('log_queues/close_log/'.$log_queue->id, __('Set state closed'));
-}
-
 echo implode(' | ', $links);
 
 if (count($links))

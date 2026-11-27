@@ -1,0 +1,11 @@
+# Maps historical author identities onto the canonical one.
+#
+# git log, git shortlog and git blame apply this automatically; the commits
+# themselves are left untouched, so no SHA changes and nothing needs a force
+# push. Verify with: git shortlog -sne HEAD
+#
+# jakubjuracka@upol.cz is a typo for jakub.juracka@upol.cz that sat in the
+# global git config until 2026-09-10.
+
+Jakub Juračka <jakub.juracka@upol.cz> <jakubjuracka@upol.cz>
+Jakub Juračka <jakub.juracka55@gmail.com> Jakub Juracka <jakub.juracka55@gmail.com>

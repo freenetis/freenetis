@@ -57,7 +57,7 @@ abstract class KO7_Controller {
 	 *
 	 * @return  void
 	 */
-	public function __construct(Request $request = null, Response $response = null)
+	public function __construct(?Request $request = null, ?Response $response = null)
 	{
 		// Assign the request to the controller
 		$this->request = $request;

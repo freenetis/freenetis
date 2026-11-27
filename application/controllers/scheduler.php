@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Symfony\Component\Mime\Message;
+
+ defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -41,7 +45,11 @@ class Scheduler_Controller extends Controller
 	/** Activation Minute for notification (long action) */
 	const AM_NOTIFICATION		= '10';
     /** Activation Minute for Vtiger synchronization - each hour (long action) */
-    const AM_VTIGER_SYNC        = '30';
+	const AM_VTIGER_SYNC        = '30';
+	/** Activation HOUR for config autobackup - once per day */
+	const AH_AUTOBACKUP			= '22';
+	/** Activation HOUR for check configs on remote server - once per day AFTER autobackup RUN! */
+	const AH_AUTOBACKUP_CHECK	= '03';
 	
 	/**
 	 * Log scheduler error
@@ -87,7 +95,8 @@ class Scheduler_Controller extends Controller
 	{
 		url::redirect(url::base());
 	}
-
+        
+        
 	/**
 	 * This function should be regularly launched by scheduler.
 	 * Scheduler can be bash script run by cron.
@@ -132,6 +141,12 @@ class Scheduler_Controller extends Controller
 		
 		Settings::set('cron_last_active', $this->t);
 
+		// Sends info about new mobile app version 
+		if(Settings::get('last_mobile_app_version_notified') != FREENETIS_MOBILE_VERSION)
+		{
+			$this->notify_about_new_version_app();
+		}
+
 		// daily actions
 		
 		if (date('H:i', $this->t) == '00:00')
@@ -172,6 +187,8 @@ class Scheduler_Controller extends Controller
 			{
 				self::log_error('action_logs_active', $e);
 			}
+
+			$this->auto_close_tickets();
 		}
 		
 		/* Each day at 5:xx */
@@ -184,6 +201,46 @@ class Scheduler_Controller extends Controller
 			catch (Exception $e)
 			{
 				self::log_error('update_applicant_connection_test', $e);
+			}
+		}
+
+		// Make config autobackup once per day - Each day at 23:10
+		if (date('H:i', $this->t) == (self::AH_AUTOBACKUP . ':10'))
+		{
+			try
+			{
+				$this->backup_device_configs();
+			}
+			catch (Exception $e)
+			{
+				self::log_error('update_config_backup', $e);
+			}
+		}
+
+		// Check config autobackup once per day - Each day at 03:xx
+		if (date('H:i', $this->t) == (self::AH_AUTOBACKUP_CHECK . ':10'))
+		{
+			try
+			{
+				$this->check_device_backup_configs();
+			}
+			catch (Exception $e)
+			{
+				self::log_error('check_device_remote_config_backup', $e);
+			}
+		}
+
+		// // Update electricity outages - Each hour at xx:20
+		if (date('i', $this->t) == '20')
+		{
+			try
+			{
+				$this->check_incoming_emails();
+				$this->check_electricity_outages();
+			}
+			catch (Exception $e)
+			{
+				self::log_error('electricity_outages', $e);
 			}
 		}
 		
@@ -200,7 +257,6 @@ class Scheduler_Controller extends Controller
 		}
 
 		// SMS should be down there because they can take a while
-		
 		try
 		{
 			if (Settings::get('sms_enabled') && Sms::enabled())
@@ -262,6 +318,8 @@ class Scheduler_Controller extends Controller
 		
 		// bank statements import
 		$this->bank_statements_import();
+
+		$this->remind_agreed_tickets();
 		
 		// automatic notification messages activation
 		$this->notification_activation();
@@ -277,6 +335,962 @@ class Scheduler_Controller extends Controller
 		
 		// set state of module (last activation time)
 		Settings::set('cron_state', date('Y-m-d H:i:s'));
+	}
+
+	/**
+	 * Remind agreed ticket to technicians
+	 * 
+	 * @author Jakub Juracka
+	 */
+	private function remind_agreed_tickets()
+	{
+		$reminder_model = new Tickets_reminder_Model();
+		$notification_device_model = new Api_account_device_Model();
+
+		$to_notify = $reminder_model->get_tickets_to_remind($this->t, 1);
+
+		foreach($to_notify as $reminder)
+		{
+			$reminder = new Tickets_reminder_Model($reminder->id);
+			try
+			{	
+				$ticket = new Ticket_Model($reminder->ticket_id);
+
+				if($reminder->state !== Tickets_reminder_Model::STATE_PENDING || $ticket->state !== Ticket_Model::STATE_AGREED)
+					continue;
+
+				$reminder_model->transaction_start();
+
+				$ticket_title = !$ticket->title ? ($ticket->name ? $ticket->name : $ticket->member->name) : htmlspecialchars_decode($ticket->title);
+				$email_subject = "#$ticket->id - $ticket_title";
+
+				$message_model = new Message_Model();
+				$message = $message_model->get_message_by_type(Message_Model::TICKET_REMINDER);
+
+				$ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
+							. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
+
+				$techs = arr::from_objects($ticket->get_assigned_users($ticket->id), 'name');
+				$techs_text = implode(', ', $techs);
+
+				$message_data = array
+				(
+					'name'	=> $ticket->name,
+					'title'	=> $ticket->title,
+					'address' => $ap,
+					'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
+					'type'	=> $ticket->get_ticket_type($ticket->type),
+					'comment'	=> $ticket->comment,
+					'priority'	=> $ticket->get_ticket_priority($ticket->priority),
+					'state'	=> $ticket->get_ticket_state($ticket->state),
+					'planned_date_start' => $ticket->planned_date_start ? date('d.m.Y', strtotime($ticket->planned_date_start)) : __('Not set'),
+					'planned_date_end' => $ticket->planned_date_end ? date('d.m.Y', strtotime($ticket->planned_date_end)) : __('Not set'),
+					'agreed_date' => $ticket->agreed_date ? date('d.m.Y H:i', strtotime($ticket->agreed_date)) : __('Not set'),
+					'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
+					'link'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+					'techs'	=> $techs_text
+				);
+
+				$message_text = htmlspecialchars_decode(
+					Message_Model::render_template($message->email_text, $message_data)
+				);
+
+				// Send internal message
+				Mail_message_Model::create(
+					User_Model::ASSOCIATION, $reminder->user_id,
+					htmlspecialchars($email_subject),
+					$message_text
+				);
+
+				// Send mobile notifications
+				// Send mobile notifications
+				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+				{
+					$users = [$reminder->user_id];
+
+					$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_INFORM, $notification_device_model::T_TICKET_OWN]);
+
+					$tokens = array_unique($tokens);
+
+					$notification_model = new Phone_notifications();
+
+					// Define notification body data
+					$data = array
+					(
+						'id' => $ticket->id,
+						'author' => "System FreenetIS" 
+					);
+
+					$notification_model->send_notifications(
+						__('Ticket reminder') . ' [' . $ticket->id . ': ' . $ticket_title . ']', 
+						__('Agreed date') . ': ' . $message_data['agreed_date'], 
+						Phone_notifications::T_TICKET, 
+						$data, 
+						$tokens);
+				}
+
+				$reminder->state = Tickets_reminder_Model::STATE_DONE;
+				$reminder->save_throwable();
+
+				$reminder_model->transaction_commit();
+			}
+			catch(Exception $e)
+			{
+				$reminder_model->transaction_rollback();
+				$reminder->state = $reminder::STATE_ERROR;
+				$reminder->save_throwable();
+				$m = "Cannot send ticket reminder.";
+				self::log_error($m, $e);
+				Log_queue_Model::error($m, $e);
+			}
+		}			
+	}
+
+	/**
+	 * Auto-close tickets, which should be closed
+	 * 
+	 * @author Jakub Juracka
+	 */
+	private function auto_close_tickets()
+	{
+		$ts = new Ticket_Model();
+
+		try
+		{
+			$to_close = $ts->get_closing_tickets();
+
+			foreach($to_close as $ticket)
+			{
+				// Set new state and save
+				$ticket->state = $ts::STATE_DONE;
+				$ticket->done_date = date('Y-m-d');
+				
+				// Get changes
+				$ticket_changes = $ticket->get_ticket_changes();
+				
+				$ticket->save_throwable();
+
+				$ticket_changes_model = new Tickets_change_Model();
+				$ticket_changes_model->ticket_id = $ticket->id;
+				$ticket_changes_model->user_id = NULL;
+				$ticket_changes_model->save_throwable();
+
+				// Save changes detail
+				foreach($ticket_changes as $attr => $values)
+				{
+					$ticket_change_detail = new Tickets_changes_detail_Model();
+
+					$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+					$ticket_change_detail->attribute = $attr;
+					$ticket_change_detail->old_value = $values['old'];
+					$ticket_change_detail->new_value = $values['new'];
+
+					$ticket_change_detail->save_throwable();
+				}
+			}
+
+			// Inform admins about auto-closed tickets
+			if(count($to_close))
+			{
+				$mm = new Message_Model();
+				$message = $mm->get_message_by_type($mm::TICKET_AUTO_CLOSE);
+				$list = [];
+
+				foreach($to_close as $ticket)
+				{
+					$last = $ticket->get_last_update_info();
+
+					$list[] = html::anchor(url_lang::base().'ticket_system/show/'.$ticket->id, $ticket->name ?? $ticket->member->name, ['target'=>'_blank']).
+						": ". $ticket->get_ticket_type($ticket->type).' - [' . __("last update") . ': ' . date('Y-m-d', strtotime($last->create_date)). 
+						'/' .$last->username . ']';
+				}
+
+				$text = htmlspecialchars_decode(Message_Model::render_template(
+					$message->email_text, array
+					(
+						'total'			=> count($to_close),
+						'ticket_list'	=> implode('<br/>', $list)
+					)
+				));
+
+				// Finally, send email
+				$aro = new Aro_group_Model();
+				$users = $aro->get_aros(Settings::get('ticket_watching_aro_group_id'));
+
+				foreach($users as $user)
+				{
+					Mail_message_Model::create(Member_Model::ASSOCIATION, $user->id, __('Auto-closing tickets'), $text);
+				}
+			}
+		}
+		catch(Exception $e)
+		{
+			$m = "Cannot close 'waiting' emails.";
+			self::log_error($m, $e);
+			Log_queue_Model::error($m, $e);
+		}
+	}
+
+	/**
+	 * Autocheck of electricity planned outages
+	 * 
+	 * @author Jakub Juracka
+	 */
+	private function check_electricity_outages()
+	{
+		$ticket_type = Settings::get('ticket_eon_outage_type');
+		$member_name = __('Electricity outage');
+
+		$eon = new Eon();
+
+		if(!Settings::get('ticket_eon_outages') || 
+			!Settings::get("ticket_system_enabled") || 
+			!Settings::get("networks_enabled") || 
+			!Settings::get('ticket_eon_outage_type') || 
+			!Settings::get('default_member_fast_add'))
+		{
+			return;
+		}
+
+		// First, proccess all already saved outages tickets
+		$outages_tickets = ORM::factory('ticket')->where(array
+			(
+				'remote_identifier !=' => "NULL",
+				'member_id' => Settings::get('default_member_fast_add'),
+				'type'		=> Settings::get('ticket_eon_outage_type')
+			))
+			->find_all();
+
+		foreach($outages_tickets as $ticket)
+		{
+			$from = strtotime($ticket->agreed_date);
+			$to = $from;
+			$time = date::parse_time($ticket->duration);
+
+			if($time->hours)
+			{
+				$to = strtotime("+$time->hours hours", $to);
+			}
+			if($time->minutes)
+			{
+				$to = strtotime("+$time->minutes minutes", $to);
+			}
+
+			// Change ticket state by date
+			$now = strtotime('now');
+
+			if($now > $from)
+			{
+				$ticket->state = $now >= $to ? Ticket_Model::STATE_DONE : Ticket_Model::STATE_IN_PROGRESS;
+				$ticket->done_date = $ticket->agreed_date;
+				$ticket->save_throwable();
+			}
+		}
+
+		// Get all device's towns
+		$device_model = new Device_Model();
+		$aps = $device_model->get_all_assigned_towns_streets();
+		$outages = [];
+
+		foreach($aps as $ap)
+		{
+			$filter = new Eon_filter();
+
+			$filter->town($ap->town)
+				->zip_code($ap->zip_code)
+				->street($ap->street)
+				->to(strtotime('+1 months'));
+
+			$data = $eon->get_outages($filter);
+
+			foreach($data as $row)
+			{
+				$outages[] = $row;
+			}
+		}
+
+		$ap_model = new Address_point_Model();
+
+		// Make new tickets for outages
+		foreach($outages as $outage)
+		{
+			foreach($outage->terms as $term)
+			{
+				foreach($outage->address_points as $outage_ap)
+				{
+					// Find address point
+					$ap = $ap_model->get_by_string($outage_ap->town, $outage_ap->district, $outage_ap->street, null, $outage_ap->zip_code);
+					
+					// Update GPS coordinates
+					$gpsx = doubleval($outage_ap->gpsx);
+					$gpsy = doubleval($outage_ap->gpsy);
+
+					if (gps::is_valid_degrees_coordinate($gpsy))
+					{
+						$gpsy = gps::degrees2real($gpsy);
+					}
+
+					if (gps::is_valid_degrees_coordinate($gpsx))
+					{
+						$gpsx = gps::degrees2real($gpsx);
+					}
+
+					// $ap_model->update_gps_coordinates($ap->id, $gpsx, $gpsy);
+
+					// Check if ticket already exists
+					$ticket = ORM::factory('ticket')->where(array
+						(
+							'remote_identifier' => $outage->number,
+							'address_point_id' => $ap->id,
+							'type' => $ticket_type,
+							'name' => $member_name
+						))
+						->find();
+
+					$exists = $ticket->id ? TRUE : FALSE;
+
+					// Update/create record
+					$ticket->remote_identifier = $outage->number;
+					$ticket->state = $ticket->id ? $ticket->state : Ticket_Model::STATE_AGREED;
+					$ticket->type = $ticket_type;
+					$ticket->planned_date_start = date('Y-m-d', $term->from);
+					$ticket->planned_date_end = date('Y-m-d', $term->to);
+					$ticket->agreed_date = date('Y-m-d H:i', $term->from);
+					$ticket->duration = date('H:i', $term->to - $term->from - 3600);
+					$ticket->member_id = Settings::get('default_member_fast_add');
+					$ticket->user_id = NULL;
+					$ticket->address_point_id = $ap->id;
+					$ticket->name = $member_name;
+					$ticket->email = null;
+					$ticket->phone = null;
+					$ticket->priority = Ticket_Model::PRIORITY_HIGH;
+					
+					// Specify comment with outage detail
+					if(date('d.m.Y', $term->from) == date('d.m.Y', $term->to))
+					{
+						$ticket->comment = date('H:i', $term->from) . ' - ' . date('H:i', $term->to);
+					}
+					else
+					{
+						$ticket->comment = date('d.m.Y H:i', $term->from) . ' - ' . date('d.m.Y H:i', $term->to);
+					}
+
+					$ticket->comment .= "\n<br/>" . $outage->description;
+
+					if(count($outage_ap->street_numbers))
+					{
+						$ticket->comment .= "\n<br/><br/>" . __("street numbers") . ': ' . implode(', ', $outage_ap->street_numbers);
+					}
+					
+					$ticket->save_throwable();
+
+					// Send notifications about new ticket
+					if(!$exists)
+					{
+						// Send notif to watchers?
+						if(Settings::get('ticket_watching_enabled') || Settings::get('ticket_notification_technicians'))
+						{
+							$aro_group_id = Settings::get('ticket_watching_aro_group_id');
+
+							$watcher = new Watcher_Model();
+							$message_model = new Message_Model();
+
+							// Set new watching rule
+							$watcher->add_group_to_object($aro_group_id, Watcher_Model::TICKET, $ticket->id);
+
+							$message_data = array
+							(
+								'user'	=> $ticket->user->name . ' ' . $ticket->user->surname,
+								'name'	=> $ticket->name,
+								'address' => $ticket->address_point,
+								'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
+								'type'	=> $ticket->get_ticket_type($ticket->type),
+								'comment'	=> $ticket->comment,
+								'priority'	=> $ticket->get_ticket_priority($ticket->priority),
+								'state'	=> $ticket->get_ticket_state($ticket->state),
+								'planned_date_start' => $ticket->planned_date_start ? date('d.m.Y', strtotime($ticket->planned_date_start)) : __('Not set'),
+								'planned_date_end' => $ticket->planned_date_end ? date('d.m.Y', strtotime($ticket->planned_date_end)) : __('Not set'),
+								'agreed_date' => $ticket->agreed_date ? date('d.m.Y H:i', strtotime($ticket->agreed_date)) : __('Not set'),
+								'done_date' => $ticket->done_date ? date('d.m.Y', strtotime($ticket->done_date)) : __('Not set'),
+								'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
+								'link'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+								'techs'	=> ''
+							);
+
+							// Send info about new ticket if required
+							if(Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_add"))
+							{
+								$message_new = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
+								$tm = new Ticket_Model();
+	
+								$email_subject = "#$ticket->id - " . $tm->get_ticket_type($ticket->type);
+
+								// Send notification about new ticket added
+								$watcher->send_messages_by_object(
+									Watcher_Model::TICKET, 
+									$ticket->id, 
+									$email_subject,
+									$message_new, 
+									$message_data, 
+									True);
+							}
+						}
+
+						// Send phone notifications
+						// if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+						// {
+						// 	$api_account_token_model = new Api_account_device_Model();
+						// 	$notification_model = new Phone_notifications();
+
+						// 	$user_model = new User_Model();
+						// 	$users = $user_model->select_list_to_ticket();
+
+						// 	// Get tokens
+						// 	$all_tokens = $api_account_token_model->get_users_tokens(array_flip($users), $api_account_token_model::T_INFORM);
+
+						// 	// Define notification body data
+						// 	$data = array
+						// 	(
+						// 		'id' => $ticket->id,
+						// 		'author' => __("Planned electricity outage") 
+						// 	);
+
+						// 	$body =  $ticket->get_ticket_type($ticket->type) . ": " . date('d.m.Y H:i', strtotime($ticket->agreed_date));
+
+						// 	$notification_model->send_notifications($ticket->address_point->to_str() . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
+						// }
+					}
+				}
+			}
+		}	
+	}
+
+
+	/**
+	 * Autobackup device configs
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function backup_device_configs()
+	{
+		// Check if is enabled
+		if(!Settings::get('device_autobackup_enabled'))
+		{
+			return;
+		}
+
+		$autobackup = new Device_autobackup();
+
+		if(!$autobackup->is_connected())
+		{
+			throw new Exception('Autobackup server is not reachable.');
+		}
+
+		$autobackup->update_all();
+	}
+
+	/**
+	 * Autobackup device configs CHECK
+	 * 
+	 * @author Jakub Juracka
+	 */
+	private function check_device_backup_configs()
+	{
+		// Check if is enabled
+		if(!Settings::get('device_autobackup_enabled'))
+		{
+			return;
+		}
+
+		$autobackup = new Device_autobackup();
+
+		if(!$autobackup->is_connected())
+		{
+			throw new Exception('Autobackup server is not reachable.');
+		}
+
+		$devices = ORM::factory('device')->where(array
+			(
+				'autobackup_type IS NOT' => NULL,
+			))->select_list();
+
+		foreach($devices as $id => $name)
+		{
+			$d = new Device_Model($id);
+
+			try
+			{
+				$autobackup->is_active($d->id);
+
+				$d->autobackup_state = Device_Model::AB_OK;
+				$d->save_throwable();
+			}
+			catch(Exception $e)
+			{
+				$d->autobackup_state = Device_Model::AB_ERROR;
+				$d->save_throwable();
+			}
+		}
+	}
+
+	/**
+	 * Creates new tickets from incoming emails
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function check_incoming_emails()
+	{
+		if(!Settings::get('imap_enabled') || 
+			!Settings::get('imap_autocreate_ticket') || 
+			!Settings::get('ticket_system_enabled'))
+		{
+			return FALSE;
+		}
+
+		$contact_model = new Contact_Model();
+		$eq_id = NULL;
+
+		try
+		{
+			$contact_model->transaction_start();
+
+			$imap = new imap();
+
+			$imap->open();
+
+			$overview = $imap->fetch_overview();
+
+			$bl = Settings::get('imap_ticket_blacklist');
+
+			$blacklist = $bl ? explode(';', $bl) : [];
+
+			foreach($overview as $t)
+			{
+				$eq_id = NULL;
+				$date = $t->udate;
+
+				if((Settings::get('imap_ticket_from_time') && $date < Settings::get('imap_ticket_from_time')) ||  
+					(Settings::get('imap_ticket_only_unseen') && $t->seen))
+				{
+					continue;
+				}
+
+				// Check if exists
+				$exists = ORM::factory('email_queue')->where(array
+					(
+						'message_id' => $t->message_id
+					))->find();
+
+				if($exists && $exists->id)
+				{
+					continue;
+				}
+
+				$key = $imap->get_msg_index_by_uid($t->uid);
+
+				$email = $imap->get_message($key);
+
+				if(in_array($email->sender_email, $blacklist))
+				{
+					continue;
+				}
+
+				$email_text = $email->get_email_content();
+
+				// Is it VOIP message?
+				if(Settings::get('imap_ticket_voip_enabled') && 
+					Settings::get('imap_ticket_voip_address') == $email->sender_email)
+				{
+					$contact_model = new Contact_Model();
+
+					//Get phone number from subject
+					preg_match('/[\s+\+]\d+\s+/', $email->subject, $matches);
+
+					$phone = $msg_phone = NULL;
+
+					if(!count($matches))
+					{
+						continue; // No phone number found
+					}
+					else
+					{
+						$phone = $msg_phone = text::trim($matches[0]);
+					}
+
+					// try iterably find
+					$limit = (strlen($phone)-7);
+					for($i = 1; $i <= $limit; $i++)
+					{
+						$record_id = $contact_model->find_contact_id(Contact_Model::TYPE_PHONE, $phone);
+
+						if($record_id > 0)
+						{
+							break;
+						}
+						else
+						{
+							$phone = substr($phone,1); // Remove one starting character
+						}
+					}
+
+					$record = new Contact_Model($record_id ? $record_id : NULL);
+					$assigned_users = $record->get_assigned_users();
+					
+					if(!count($assigned_users) && Settings::get('imap_ticket_only_known_hosts'))
+					{
+						continue;
+					}
+
+					if(count($assigned_users))
+					{
+						$member = new Member_Model($assigned_users[0]->member_id);
+					}
+					else
+					{
+						$member = new Member_Model(Settings::get('imap_ticket_voip_default_member'));
+					}
+
+					if(!$member->id)
+					{
+						continue;
+					}
+
+					// Add email to queue
+					$email_queue = new Email_queue_Model();
+
+					$email_queue->prev_email_queue_id = null;
+					$email_queue->message_id = $email->message_id;
+					$email_queue->from = $email->sender_email;
+					$email_queue->from_name = $email->sender_name;
+					$email_queue->to = $email->receiver_email;
+					$email_queue->to_name = $email->receiver_name;
+					$email_queue->subject = $email->subject;
+					$email_queue->body = $email_text;
+					$email_queue->body_plain_text = $email->get_email_content(TRUE, TRUE);
+					$email_queue->state = Email_queue_Model::STATE_RECEIVED;
+					$email_queue->access_time = date('Y-m-d H:i:s', strtotime($email->date ?? ""));
+					$email_queue->create_date = date('Y-m-d H:i:s', strtotime($email->date ?? ""));
+
+					$email_queue->save_throwable();
+
+					$eq_id = $email_queue->id;
+
+					// Save attachments
+					$attach = $email->get_attachments();
+
+					if(count($attach))
+					{
+						$path = 'media/files/emails/' . $email_queue->id . '/';
+						// Check folder structure
+						if(!file_exists($path))
+						{
+							mkdir($path, 0777, TRUE);
+						}
+
+						foreach($attach as $p)
+						{
+							if(!$p->filename)
+							{
+								continue;
+							}
+
+							$filepath = $path . $p->filename;
+
+							// If exists, create new random name
+							if(file_exists($filepath))
+							{
+								$filepath = $path . uniqid("attach_") . "." . pathinfo($p->filename, PATHINFO_EXTENSION);
+							}
+
+							$file = fopen($filepath, 'w');
+							fwrite($file, $p->content);
+							fclose($file);
+							
+							// Make DB file record
+							$file_db = new File_Model();
+
+							$file_db->name = $p->filename;
+							$file_db->mime = $p->mime;
+							$file_db->hash = sha1_file($filepath, true);
+							$file_db->size = $p->bytes;
+							$file_db->path = $filepath;
+							$file_db->file_category_id = File_category_Model::T_EMAIL_ATTACHMENT;
+							$file_db->email_queue_id = $email_queue->id;
+
+							$file_db->save_throwable();
+						}
+					}
+
+					// Update message text
+					$email_queue->body = $email_text;
+					$email_queue->save_throwable();
+
+					// save ticket
+					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br><br>';
+					$comment .= strip_tags(preg_replace("/<([a-z][a-z0-9]*)[^>]*?(\/?)>/si",'<$1$2>', $email_text), '<p><br><br/>');
+
+					$ticket = new Ticket_Model();
+
+					$ticket->state = Ticket_Model::STATE_NEW;
+					$ticket->email_queue_id = $email_queue->id;
+					$ticket->create_date = date('Y-m-d H:i:s', strtotime($email->date ?? ""));
+					$ticket->planned_date_end = NULL;
+					$ticket->planned_date_start = NULL;
+					$ticket->agreed_date = NULL;
+					$ticket->done_date = NULL;
+					$ticket->user_id = 1;
+					$ticket->address_point_id = $member->address_point_id;
+					$ticket->comment =  $comment;
+					$ticket->type = Settings::get('imap_ticket_default_type');
+					$ticket->member_id = $member->id;
+					$ticket->priority = Ticket_Model::PRIORITY_HIGH;
+					$ticket->duration = NULL;
+					$ticket->name = $member->name;
+					$ticket->phone = $msg_phone;
+					$ticket->email = $email->sender_email;
+
+					$ticket->save_throwable();
+
+					continue;
+				} // ELSE process message
+
+				// Reply on message from system?
+				$exists_parent = null;
+				if($email->in_reply_to)
+				{
+					$exists_parent = ORM::factory('email_queue')->where(array
+					(
+						'message_id' => $email->in_reply_to,
+						'create_date !=' => date('Y-m-d H:i:s', strtotime($email->date ?? ""))
+					))->find();
+				}
+
+				// if not exists, check if exists with similar subject
+				if(!$exists_parent || !$exists_parent->id)
+				{
+					$exists_parent = ORM::factory('email_queue')->find_parent_email($email->sender_email, $email->subject, $email->date);
+				}
+
+				$from = $email->sender_email;
+
+				if(!$exists_parent)
+				{
+					// Check, if sender has account
+					$contact_id = $contact_model->find_contact_id(Contact_Model::TYPE_EMAIL, $from);
+					$contact = new Contact_Model($contact_id);
+
+					$users = $contact->get_assigned_users();
+
+					if(!is_countable($users) || !count($users))
+					{
+						continue;
+					}
+				}
+
+				// Add email to queue
+				$email_queue = new Email_queue_Model();
+
+				$email_queue->prev_email_queue_id = $exists_parent && $exists_parent->id ? $exists_parent->id : null;
+				$email_queue->message_id = $email->message_id;
+				$email_queue->from = $email->sender_email;
+				$email_queue->from_name = $email->sender_name;
+				$email_queue->to = $email->receiver_email;
+				$email_queue->to_name = $email->receiver_name;
+				$email_queue->subject = $email->subject;
+				$email_queue->body = $email_text;
+				$email_queue->body_plain_text = $email->get_email_content(TRUE, TRUE);
+				$email_queue->state = Email_queue_Model::STATE_RECEIVED;
+				$email_queue->access_time = date('Y-m-d H:i:s', strtotime($email->date ?? ""));
+				$email_queue->create_date = date('Y-m-d H:i:s', strtotime($email->date ?? ""));
+
+				$email_queue->save_throwable();
+
+				$eq_id = $email_queue->id;
+
+				// Save all inline pictures (text viewed)
+				$pictures = $email->get_parts_by_type(TYPEIMAGE, TRUE);
+
+				if(is_countable($pictures) && count($pictures))
+				{
+					$path = 'media/files/emails/' . $email_queue->id . '/';
+					// Check folder structure
+					if(!file_exists($path))
+					{
+						mkdir($path, 0777, TRUE);
+					}
+
+					foreach($pictures as $p)
+					{
+						$filepath = $path . $p->filename;
+
+						// If exists, create new random name
+						if(file_exists($filepath))
+						{
+							$filepath = $path . uniqid("attach_") . "." . pathinfo($p->filename, PATHINFO_EXTENSION);
+						}
+
+						$file = fopen($filepath, 'w');
+						fwrite($file, $p->content);
+						fclose($file);
+						
+						// Make DB file record
+						$file_db = new File_Model();
+
+						$file_db->name = $p->filename;
+						$file_db->mime = $p->mime;
+						$file_db->hash = sha1_file($filepath, true);
+						$file_db->size = filesize($filepath);
+						$file_db->path = $filepath;
+						$file_db->file_category_id = File_category_Model::T_EMAIL_ATTACHMENT;
+
+						$file_db->save_throwable();
+
+						// Update path in message text if required
+						if($p->id)
+						{
+							$pid = text::trim($p->id, '<>');
+							$email_text = str_replace('src="cid:' . $pid . '"',
+								'src="' . url::base() . $filepath . '"', $email_text);
+						}
+					}
+				}
+
+				// Save attachments
+				$attach = $email->get_attachments();
+
+				if(count($attach))
+				{
+					$path = 'media/files/emails/' . $email_queue->id . '/';
+					// Check folder structure
+					if(!file_exists($path))
+					{
+						mkdir($path, 0777, TRUE);
+					}
+
+					foreach($attach as $p)
+					{
+						if(!$p->filename)
+						{
+							continue;
+						}
+
+						$filepath = $path . $p->filename;
+
+						// If exists, create new random name
+						if(file_exists($filepath))
+						{
+							$filepath = $path . uniqid("attach_") . "." . pathinfo($p->filename, PATHINFO_EXTENSION);
+						}
+
+						$file = fopen($filepath, 'w');
+						fwrite($file, $p->content);
+						fclose($file);
+						
+						// Make DB file record
+						$file_db = new File_Model();
+
+						$file_db->name = $p->filename;
+						$file_db->mime = $p->mime;
+						$file_db->hash = sha1_file($filepath, true);
+						$file_db->size = $p->bytes;
+						$file_db->path = $filepath;
+						$file_db->file_category_id = File_category_Model::T_EMAIL_ATTACHMENT;
+						$file_db->email_queue_id = $email_queue->id;
+
+						$file_db->save_throwable();
+					}
+				}
+
+				// Update message text
+				$email_queue->body = $email_text;
+				$email_queue->save_throwable();
+
+				if(!$exists_parent)
+				{
+					// Assigned ticket to first contact
+					$user = new User_Model($users[0]->id);
+					$member = $user->member;
+
+					// Make new ticket
+					$ticket = new Ticket_Model();
+
+					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br><br>';
+					$comment .= strip_tags(preg_replace("/<([a-z][a-z0-9]*)[^>]*?(\/?)>/si",'<$1$2>', $email_text ?? ""), '<p><br><br/>');
+
+					$ticket->state = Ticket_Model::STATE_NEW;
+					$ticket->email_queue_id = $email_queue->id;
+					$ticket->create_date = date('Y-m-d H:i:s', strtotime($email->date ?? ""));
+					$ticket->planned_date_end = NULL;
+					$ticket->planned_date_start = NULL;
+					$ticket->agreed_date = NULL;
+					$ticket->done_date = NULL;
+					$ticket->user_id = 1;
+					$ticket->address_point_id = $member->address_point_id;
+					$ticket->comment =  $comment;
+					$ticket->type = Settings::get('imap_ticket_default_type');
+					$ticket->member_id = $member->id;
+					$ticket->priority = Ticket_Model::PRIORITY_HIGH;
+					$ticket->duration = NULL;
+					$ticket->name = $member->name;
+					$ticket->phone = NULL;
+					$ticket->email = $from;
+
+					$ticket->save_throwable();
+				}
+			}
+
+			Settings::set('imap_ticket_from_time', strtotime("now"));
+
+			$contact_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			// Delete attachments if exists
+			$path = "media/files/emails/" . $eq_id;
+			if(file_exists($path) && $eq_id)
+			{
+				// Delete folder content
+				array_map('unlink', glob($path . '/*.*', GLOB_BRACE));
+				// Finally, delete folder
+				rmdir($path);
+			}
+
+			$contact_model->transaction_rollback();
+			$m = "Cannot save ticket from incoming email.";
+			self::log_error($m, $e);
+			Log_queue_Model::error($m, $e);
+		}
+	}
+
+	/**
+	 * Sends mobile notifications about new mobile app version
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function notify_about_new_version_app()
+	{
+		Settings::set("last_mobile_app_version_notified", FREENETIS_MOBILE_VERSION);
+		
+		try
+		{
+			$api_account_token_model = new Api_account_device_Model();
+			$notification_model = new Phone_notifications();
+
+			$tokens = $api_account_token_model->get_all_tokens();
+
+			$notification_model->send_notifications(
+				__('New app version'), 
+				__('New app version was just released.'),
+				Phone_notifications::T_MESSAGE, 
+				array(), 
+				$tokens);
+		}
+		catch(Exception $e)
+		{
+			$m = 'Cannot send notification about new mobile app version.';
+			self::log_error($m, $e);
+			Log_queue_Model::error($m, $e);
+		}
 	}
 	
 	/**
@@ -715,7 +1729,7 @@ class Scheduler_Controller extends Controller
 			$text = htmlspecialchars_decode($m->text);
 			
 			// sends SMS
-			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text))
+			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text, $m->id))
 			{
 				$m->state = Sms_message_Model::SENT_OK;
 				$m->message = $sms_drivers[$m->driver]->get_status();
@@ -783,6 +1797,12 @@ class Scheduler_Controller extends Controller
 					$sms_model->type = Sms_message_Model::RECEIVED;
 					$sms_model->state = Sms_message_Model::RECEIVED_UNREAD;
 					$sms_model->save();
+				}
+
+				// messages are stored, gate may forget them
+				if (count($messages))
+				{
+					$sms->confirm_received_messages();
 				}
 			}
 		}
@@ -909,19 +1929,15 @@ class Scheduler_Controller extends Controller
 				$member_model->add_today_former_members();
 				// gets all former members
 				$former_members = $member_model->get_all_former_members();
-				// remove devices of todays members if enabled
+				// remove devices of former members whose period for keeping
+				// devices is over if enabled (#1307)
 				if (Settings::get('former_member_auto_device_remove'))
 				{
 					try
 					{
-						$mids = array();
-						// get member IDs
-						foreach ($today_former_members as $m)
-						{
-							$mids[] = $m->member_id;
-						}
-						// delete
-						$member_model->delete_members_devices($mids);
+						$member_model->delete_members_devices(
+								$member_model->get_former_members_to_remove_devices($this->t)
+						);
 					}
 					catch (Exception $e)
 					{
@@ -939,7 +1955,7 @@ class Scheduler_Controller extends Controller
 					// inform new former members (email and sms)
 					Notifications_Controller::notify(
 							$message, $today_former_members, NULL, NULL,
-							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE
+							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE
 					);
 				}
 			}
@@ -1036,35 +2052,40 @@ class Scheduler_Controller extends Controller
 		$email_queue_model = new Email_queue_Model();
 		
 		$email_queue = $email_queue_model->get_current_queue();
-		
+
 		if (!count($email_queue))
 			return; // do not connect to SMTP server for no reason (fixes #336)
 		
-		$swift = email::connect();
+		$mailer = email::connect();
 		
 		foreach ($email_queue as $email)
 		{
-			// Build recipient lists
-			$recipients = [$email->to];
-			
 			// E-mail hash
 			$hash = sha1($email->id . $email->to . $email->body);
 			$email->hash = $hash;
 			
-			// Build the HTML message
-			$html_message = email::create_preview_link($hash) . $email->body;
-			$message = new Swift_Message($email->subject, $html_message, 'text/html');
-			$message->setFrom($email->from)
-				->setTo($recipients);
-			
 			// Send
-			if (Config::get('unit_tester') || 
-				$swift->send($message))
+			$email->state = Email_queue_Model::STATE_OK;
+
+			try
 			{
-				$email->state = Email_queue_Model::STATE_OK;
+				// Build the HTML message (invalid address throws an exception
+				// here, it must not stop sending of the rest of the queue)
+				$html_message = email::create_preview_link($hash) . $email->body;
+				$message = (new Symfony\Component\Mime\Email())
+					->subject($email->subject)
+					->html($html_message)
+					->from(email::address([$email->from, $email->from_name]))
+					->to(email::address([$email->to, $email->to_name]));
+
+				if (!Config::get('unit_tester'))
+				{
+					$mailer->send($message);
+				}
 			}
-			else
+			catch (Exception $e)
 			{
+				Log::add_exception($e);
 				$email->state = Email_queue_Model::STATE_FAIL;
 			}
 				
@@ -1160,14 +2181,22 @@ class Scheduler_Controller extends Controller
 	 */
 	private function monitoring_notification()
 	{
-		if (module::e('monitoring') && (
-				intval(Settings::get('monitoring_notification_update_last')) +
-				intval(Settings::get('monitoring_notification_interval'))*60
-			) < time())
+		if (module::e('monitoring') &&
+		    Settings::get('monitoring_notification') &&
+			(intval(Settings::get('monitoring_notification_update_last')) + intval(Settings::get('monitoring_notification_interval')) * 60) < time())
 		{
 			// prepare models
 			$monitor_host_model	= new Monitor_host_Model();
 			$message_model		= new Message_Model();
+			$api_account_notif_model = new Api_account_device_Model();
+			$phone_notifications = new Phone_notifications();
+
+			//get tokens for notifications
+			if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+			{
+				$mobile_tokens_online = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_ONLINE);
+				$mobile_tokens_offline = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_OFFLINE);
+			}
 
 			try
 			{
@@ -1190,6 +2219,33 @@ class Scheduler_Controller extends Controller
 						FALSE,
 						array('hosts' => $down_hosts->as_array())
 					);
+
+					// Send notifications to mobile phones if enabled
+					if(count($mobile_tokens_offline))
+					{
+						// Make body
+						$body = '';
+						if(count($down_hosts) > 1)
+						{
+							for($i = 0; $i < 3 && $i < count($down_hosts); $i++)
+							{
+								$body .= $down_hosts[$i]->device_name . ', ';
+							}
+
+							$body = text::rtrim(text::trim($body), ',');
+
+							if(count($down_hosts) > 3)
+							{
+								$body .= ' ' . __('and another') . ' ' . (count($down_hosts) - 3) . ' ' . strtolower(__('devices'));
+							}
+						}
+						else
+						{
+							$body = $down_hosts[0]->device_name;
+						}
+
+						$phone_notifications->send_notifications(__('Device offline'), $body, Phone_notifications::T_MONITORING, array(), $mobile_tokens_offline);
+					}
 				}
 
 				// find message for host up
@@ -1209,6 +2265,33 @@ class Scheduler_Controller extends Controller
 							FALSE,
 							array('hosts' => $up_hosts->as_array())
 					);
+
+					// Send notifications to mobile phones if enabled
+					if(count($mobile_tokens_online))
+					{
+						// Make body
+						$body = '';
+						if(count($up_hosts) > 1)
+						{
+							for($i = 0; $i < 3 && $i < count($up_hosts); $i++)
+							{
+								$body .= $up_hosts[$i]->device_name . ', ';
+							}
+
+							$body = text::rtrim(text::trim($body), ',');
+
+							if(count($up_hosts) > 3)
+							{
+								$body .= ' ' . __('and another') . ' ' . (count($up_hosts) - 3) . ' ' . strtolower(__('devices'));
+							}
+						}
+						else
+						{
+							$body = $up_hosts[0]->device_name;
+						}
+
+						$phone_notifications->send_notifications(__('Device online'), $body, Phone_notifications::T_MONITORING, array(), $mobile_tokens_online);
+					}
 				}
 
 				$monitor_host_model->transaction_start();

@@ -138,10 +138,27 @@ class KO7_Request implements HTTP_Request {
 				Request::$client_ip = $_SERVER['REMOTE_ADDR'];
 			}
 
+			// Process authorization
+			if(isset($_SERVER['PHP_AUTH_USER']) && 
+				isset($_SERVER['PHP_AUTH_PW']))
+			{
+				$auth_type = KO7_HTTP_Autorization::AUTH_BASIC;
+				$auth_data = array
+				(
+					'username' => $_SERVER['PHP_AUTH_USER'],
+					'token'	   => $_SERVER['PHP_AUTH_PW']
+				);
+			}
+
 			if ($method !== HTTP_Request::GET)
 			{
 				// Ensure the raw body is saved for future use
 				$body = file_get_contents('php://input');
+				// Check if JSON -> if yes, parse
+				if(self::is_valid_json($body))
+				{
+					$body = json_decode($body, true);
+				}
 			}
 
 			if ($uri === TRUE)
@@ -175,7 +192,7 @@ class KO7_Request implements HTTP_Request {
 			// Store global GET and POST data in the initial request only
 			$request->protocol($protocol)
 				->query($_GET)
-				->post($_POST);
+				->post(isset($body) && empty($_POST) ? $body : $_POST);
 
 			if (isset($secure))
 			{
@@ -211,13 +228,45 @@ class KO7_Request implements HTTP_Request {
 			{
 				$request->cookie($cookies);
 			}
+
+			if (isset($auth_type))
+			{
+				$request->authorization($auth_type, $auth_data);
+			}
 		}
 		else
 		{
 			$request = new Request($uri, $client_params, $allow_external, $injected_routes);
 		}
 
+		// Set return data type
+		if(($headers = $request->headers()) instanceof KO7_HTTP_Header)
+		{
+			Request::$accept_type = $headers->preferred_accept(array
+			( // Currently supported only HTML and JSON
+				'text/html',
+				'application/json'
+			));
+		}
+
 		return $request;
+	}
+
+	/**
+	 * Checks if string is valid json format
+	 * 
+	 * @param mixed $input
+	 * 
+	 * @return bool
+	 */
+	public static function is_valid_json($input)
+	{
+		if(!is_string($input))
+		{
+			return false;
+		}
+		json_decode($input);
+		return json_last_error() === JSON_ERROR_NONE;
 	}
 
 	/**
@@ -411,7 +460,7 @@ class KO7_Request implements HTTP_Request {
 	 * @param   array    $accepts  Default values
 	 * @return  array
 	 */
-	protected static function _parse_accept( & $header, array $accepts = NULL)
+	protected static function _parse_accept( & $header, ?array $accepts = NULL)
 	{
 		if ( ! empty($header))
 		{
@@ -501,6 +550,11 @@ class KO7_Request implements HTTP_Request {
 	protected $_header;
 
 	/**
+	 * @var  KO7_HTTP_Autorization  authorization sent as part of the request
+	 */
+	protected $_authorization;
+
+	/**
 	 * @var  string the body
 	 */
 	protected $_body;
@@ -565,6 +619,11 @@ class KO7_Request implements HTTP_Request {
 	 * @var KO7_Request_Client
 	 */
 	protected $_client;
+
+	/**
+	 * @var string    preferred return data type - HTML default
+	 */
+	public static $accept_type = 'text/html';
 
 	/**
 	 * Creates a new request object for the given URI. New requests should be
@@ -760,12 +819,32 @@ class KO7_Request implements HTTP_Request {
 	}
 
 	/**
+	 * Sets and gets the authorizayion from the request.
+	 *
+	 * @param   string $referrer
+	 * @return  KO7_HTTP_Autorization|Request
+	 */
+	public function authorization($type = null, $data = [])
+	{
+		if ($type === NULL)
+		{
+			// Act as a getter
+			return $this->_authorization;
+		}
+
+		// Act as a setter
+		$this->_authorization = new KO7_HTTP_Autorization($type, $data);
+
+		return $this;
+	}
+
+	/**
 	 * Sets and gets the route from the request.
 	 *
 	 * @param   string $route
 	 * @return  mixed
 	 */
-	public function route(Route $route = NULL)
+	public function route(?Route $route = NULL)
 	{
 		if ($route === NULL)
 		{
@@ -865,7 +944,7 @@ class KO7_Request implements HTTP_Request {
 	 * @return  Request_Client
 	 * @return  self
 	 */
-	public function client(Request_Client $client = NULL)
+	public function client(?Request_Client $client = NULL)
 	{
 		if ($client === NULL)
 			return $this->_client;
@@ -1203,6 +1282,26 @@ class KO7_Request implements HTTP_Request {
 	public function content_length()
 	{
 		return strlen($this->body());
+	}
+
+	/**
+	 * Cheks, if request accepts json
+	 * 
+	 * @return bool
+	 */
+	public static function accepts_json()
+	{
+		return self::$accept_type == 'application/json';
+	}
+
+	/**
+	 * Cheks, if request accepts json
+	 * 
+	 * @return bool
+	 */
+	public static function accepts_html()
+	{
+		return self::$accept_type == 'text/html';
 	}
 
 	/**

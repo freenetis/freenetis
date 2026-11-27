@@ -11,7 +11,7 @@
  * @copyright  (c) since 2016 Koseven Team
  * @license    https://koseven.dev/LICENSE
  */
-abstract class KO7_View {
+abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 
 	/**
 	 * @var array Global variables
@@ -126,6 +126,7 @@ abstract class KO7_View {
 	/**
 	 * @var string Absolute path to view
 	 */
+	protected $_raw_file;
 	protected $_file;
 	protected $_filetype;
 
@@ -146,8 +147,9 @@ abstract class KO7_View {
 	 * @param   string|null  $file   view filename
 	 * @param   iterable     $data   array of values
 	 */
-	public function __construct($file = NULL, array $data = NULL, $type = NULL)
+	public function __construct($file = NULL, ?array $data = NULL, $type = NULL)
 	{
+		$this->_raw_file = $file;
 		if ($file !== NULL && empty($type))
 		{
 			$this->set_filename($file);
@@ -186,10 +188,16 @@ abstract class KO7_View {
 		{
 			return View::$_global_data[$key];
 		}
-		throw new View_Exception(
-			'Variable is not set: :var',
-			[':var' => $key]
-		);
+
+		if(Request::$accept_type == "text/html")
+		{
+			throw new View_Exception(
+				'Variable is not set: :var',
+				[':var' => $key]
+			);
+		}
+		$t = null;
+		return $t;
 	}
 
 	/**
@@ -360,47 +368,178 @@ abstract class KO7_View {
 			throw new View_Exception('You must set the file to use within your view before rendering');
 		}
 
-		if ($this->_filetype)
+		// Anything other than JSON falls back to the HTML render path below - this
+		// keeps rendering robust if Request::$accept_type ever ends up unset/FALSE
+		// (e.g. an Accept header that matches neither 'text/html', 'application/json'
+		// nor a wildcard), instead of silently leaving $output undefined.
+		$format = Request::$accept_type;
+		if($format != 'application/json')
 		{
-			// Merge global and local data, local overrides global with the same name
-			$data = array_merge(View::$_global_data, $this->_data, ['this' => KO7::instance()]);
+			// // Set response headers
+			// KO7::$response->headers('Content-Type', 'text/html');
 
-			// Load the view in the controller for access to $this
-			$output = $this->capture($this->_file, $data);
-
-			if ($renderer == TRUE AND is_callable($renderer, TRUE))
+			if ($this->_filetype)
 			{
-				// Pass the output through the user defined renderer
-				$output = call_user_func($renderer, $output);
+				// Merge global and local data, local overrides global with the same name
+				$data = array_merge(View::$_global_data, $this->_data, ['this' => KO7::instance()]);
+
+				// Load the view in the controller for access to $this
+				$output = $this->capture($this->_file, $data);
+
+				if ($renderer == TRUE AND is_callable($renderer, TRUE))
+				{
+					// Pass the output through the user defined renderer
+					$output = call_user_func($renderer, $output);
+				}
+
+				if ($print == TRUE)
+				{
+					// Display the output
+					echo $output;
+					return;
+				}
 			}
-
-			if ($print == TRUE)
+			else
 			{
-				// Display the output
-				echo $output;
-				return;
+				// Set the content type and size
+				header('Content-Type: '.$this->kohana_filetype[0]);
+
+				if ($print == TRUE)
+				{
+					if ($file = fopen($this->kohana_filename, 'rb'))
+					{
+						// Display the output
+						fpassthru($file);
+						fclose($file);
+					}
+					return;
+				}
+
+				// Fetch the file contents
+				$output = file_get_contents($this->kohana_filename);
 			}
 		}
 		else
 		{
-			// Set the content type and size
-			header('Content-Type: '.$this->kohana_filetype[0]);
-
-			if ($print == TRUE)
+			// Set response headers
+			if(KO7::$response)
 			{
-				if ($file = fopen($this->kohana_filename, 'rb'))
-				{
-					// Display the output
-					fpassthru($file);
-					fclose($file);
-				}
-				return;
+				KO7::$response->headers('Content-Type', 'application/json');
 			}
 
-			// Fetch the file contents
-			$output = file_get_contents($this->kohana_filename);
+			$output = json_encode($this, JSON_PRETTY_PRINT);
+
+			if ($output === FALSE)
+			{
+				throw new View_Exception(
+						'View cannot be serialized to JSON: :error. A binary or '
+						. 'non-UTF-8 value in the view data is the usual cause; '
+						. 'convert it before assigning it to the view.',
+						array(':error' => json_last_error_msg())
+				);
+			}
 		}
 
+		// Set and return response
+		if(KO7::$response && $print)
+		{
+			KO7::$response->body($output);
+		}
+
+		// Required for fronted access (prevents CORS erros)
 		return $output;
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		// Prepare data separately
+		$data = View::$_global_data;
+
+		$i_data = [$this->_data];
+
+		if($this->content != null)
+		{
+			$i_data[] = $this->content->_data;
+		}
+
+		foreach($i_data as $set)
+		{
+			foreach($set as $key => $row)
+			{
+				if(is_object($row))
+				{
+					$val = ['_instance' => get_class($row), 'data' => $row];
+				}
+				else
+				{
+					$val = $row;
+				}
+
+				$data[$key] = $val;
+			}
+		}
+
+		if(isset($data['content']))
+		{
+			unset($data['content']);
+		}
+
+		$output = array
+		(
+			'data' => $data,
+			'_global' => (array) KO7::instance(),
+			'_view' => array
+			(
+				"name" => $this->content != null ? $this->content->_raw_file : $this->_raw_file
+			)
+		);
+
+		// Current URI must be included for proper parsing!
+		$query = $_GET;
+
+		unset($query['isModal'], $query['path_qsurl']);
+
+		$output['_global']['uri'] = url::current()
+				. (empty($query) ? '' : '?' . http_build_query($query));
+
+		if (class_exists('status'))
+		{
+			$output['_global']['status_messages'] =
+				(!empty($_GET['isModal']) || !empty($_POST['isModal']))
+					? status::consume_memory()
+					: status::consume();
+		}
+		
+        return $output;
+    }
+
+	/**
+	 * Prepare all data to json structure
+	 * 
+	 * @param mixed $obj
+	 * @return array
+	 */
+	public function get_object_vars($obj)
+	{
+		if(is_object($obj) && method_exists($obj, '_toArray')) 
+			$obj = $obj->_toArray();
+		if(is_object($obj) && method_exists($obj, 'as_array')) // Db results
+			$obj = $obj->as_array();
+		else if(is_object($obj)) 
+			$obj = (array) $obj;
+		if(is_array($obj)) 
+		{
+			$new = array();
+			foreach($obj as $key => $val) {
+				$new[$key] = $this->get_object_vars($val);
+			}
+		}
+		else $new = $obj;
+		return $new;
 	}
 }

@@ -106,14 +106,15 @@ class Monitoring_Controller extends Controller
 		
 		$form->dropdown('group_by')
 			->options($group_by_options_values)
-			->selected($group_by);
+			->selected($group_by)
+			->submit_on_change();
 		
 		$form->submit('Group by');
 		
 		// redirect to this method group by option
 		if ($form->validate() &&  $form->group_by->value)
 		{
-			$this->redirect(
+			$this->dialog_redirect_json_aware(
 				'monitoring/show_all/'.$form->group_by->value
 			);
 		}
@@ -234,7 +235,24 @@ class Monitoring_Controller extends Controller
 					->label('Remove device from monitoring')
 					->class('delete_link');
 					
+			$grids[$group]->mobile_layout(array
+			(
+				'title'		=> 'device_id',
+				'badges'	=> array('state'),
+				'meta'		=> array('state_changed_date', 'ip_address')
+			));
+
 			$grids[$group]->datasource($devices[$group]);
+
+			// The new frontend ticks rows in the grid itself and acts on the
+			// selection; the checkbox column and the submit button below are
+			// how the old view does the same thing, and both stay.
+			$grids[$group]->selectable();
+			$grids[$group]->add_bulk_action(
+					'monitoring/bulk_delete',
+					'Remove devices from monitoring',
+					array('class' => 'delete_link')
+			);
 			
 			// adds extra buttons
 			$grids[$group]->form_extra_buttons = array
@@ -268,12 +286,74 @@ class Monitoring_Controller extends Controller
 		$view->content = new View('monitoring/show_all');
 		$view->content->form = $form;
 		$view->content->filter_form = $filter_form;
-		$view->content->grids = $grids;
+		$view->content->tables = $grids;
 		$view->content->labels = $labels;
+		$view->content->headline = $title;
 		$view->content->title = $title;
+		// views/js/monitoring_show_all.php reloads the window every minute:
+		// a monitoring board nobody is typing into is worth nothing once it
+		// is stale.
+		$view->content->auto_refresh = 60;
+
+		$state_counts = $monitor_host_model->count_hosts_by_state();
+
+		$view->content->summary = array
+		(
+			'online'	=> $state_counts[Monitor_host_Model::STATE_UP],
+			'offline'	=> $state_counts[Monitor_host_Model::STATE_DOWN],
+			'unknown'	=> $state_counts[Monitor_host_Model::STATE_UNKNOWN],
+			'total'		=> array_sum($state_counts)
+		);
+
+		$last_check = Settings::get('monitoring_state');
+		$seconds_ago = $last_check ? time() - strtotime($last_check) : NULL;
+
+		$view->content->monitoring_state = array
+		(
+			'last_check'	=> $last_check ? $last_check : NULL,
+			'seconds_ago'	=> $seconds_ago,
+			'active'		=> $seconds_ago !== NULL &&
+					$seconds_ago < Settings::get('module_status_timeout') * 60
+		);
 		$view->render(TRUE);
 	}
 	
+	/**
+	 * Removes every host ticked in the new frontend's grid from monitoring.
+	 *
+	 * The same thing the checkbox column and the Delete button underneath do
+	 * in the old view, which posts them as host_id[<id>]; those stay. A host
+	 * the user may not remove is skipped rather than refused, the way the
+	 * other bulk actions treat a row that is not theirs.
+	 */
+	public function bulk_delete()
+	{
+		$ids = (isset($_GET['ids']) && is_array($_GET['ids']))
+				? $_GET['ids'] : array();
+		$deletable = array();
+
+		foreach ($ids as $id)
+		{
+			$monitor_host = new Monitor_host_Model((int) $id);
+
+			if ($monitor_host->id && $this->acl_check_delete(
+					'Monitoring_Controller', 'monitoring',
+					$monitor_host->device->user->member_id))
+			{
+				$deletable[] = $monitor_host->id;
+			}
+		}
+
+		if (count($deletable))
+		{
+			$monitor_host_model = new Monitor_host_Model();
+			$monitor_host_model->delete_hosts($deletable, 'id');
+			status::success('Monitoring has been successfully deactivated.');
+		}
+
+		$this->redirect_json_aware('monitoring/show_all');
+	}
+
 	/**
 	 * Deletes host from monitoring
 	 * 

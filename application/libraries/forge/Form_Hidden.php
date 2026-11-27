@@ -15,7 +15,7 @@
  */
 class Form_Hidden extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type'  => 'hidden',
 		'class' => 'hidden',
@@ -32,6 +32,11 @@ class Form_Hidden extends Form_Input {
 	public function load_value()
 	{
 		if (is_bool($this->is_valid))
+			return;
+
+		// A rebuild posts the form it replaces, which knows nothing of the
+		// hidden fields the new one adds (JS-05).
+		if ($this->input_value('rebuild_on_change'))
 			return;
 
 		if ($name = $this->name)

@@ -17,7 +17,7 @@
  */
 class Form_Dropdown extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type' => 'dropdown',
 		'class' => 'dropdown',
@@ -51,6 +51,10 @@ class Form_Dropdown extends Form_Input {
 		$add_button_title = arr::remove('add_button_title', $base_data);
 		$filter_button = arr::remove('filter_button', $base_data);
 		$filter_button_title = arr::remove('filter_button_title', $base_data);
+		// only meaningful to the new frontend's async search dropdowns - the
+		// old HTML rendering has no use for it and, left in, its array value
+		// crashes form::attributes()/html::attributes() below.
+		arr::remove('search_options', $base_data);
 
 		$html = form::dropdown($base_data, $options, $selected);
 		
@@ -97,28 +101,6 @@ class Form_Dropdown extends Form_Input {
 	 * @param string $args			Other arguments of controller [optional]
 	 * @return						Form_Dropdown
 	 */
-	public function add_button($controller = NULL, $method = 'add', $args = '')
-	{
-		if (empty($controller))
-		{
-			return;
-		}
-		
-		$url = $controller.'/'.$method;
-		
-		if (!empty($args))
-		{
-			$url .= '/'.$args;
-		}
-		
-		$controller_name = inflector::singular(inflector::humanize($controller));
-		
-		$this->data['add_button'] = $url;
-		$this->data['add_button_title'] = __('Add '.$controller_name);
-		
-		return $this;
-	}
-	
 	/**
 	 * Add button for filtering objects to drobdown.
 	 * Content of dropdown is automatically update after submit by AJAX.
@@ -146,6 +128,50 @@ class Form_Dropdown extends Form_Input {
 		$this->data['filter_button'] = $url;
 		$this->data['filter_button_title'] = __('Filter '.$controller);
 		
+		return $this;
+	}
+
+	/**
+	 * Marks this dropdown as loaded by server-side search on the frontend.
+	 *
+	 * @param string $url JSON endpoint returning grouped option data
+	 * @param integer $minimum_input_length
+	 * @param string $placeholder
+	 * @return Form_Dropdown
+	 */
+	public function search_options($url, $minimum_input_length = 2, $placeholder = NULL, $params = array())
+	{
+		$this->data['search_options'] = array
+		(
+			'url' => $url,
+			'minimum_input_length' => intval($minimum_input_length)
+		);
+
+		if ($placeholder !== NULL)
+		{
+			$this->data['search_options']['placeholder'] = __($placeholder);
+		}
+
+		if (!empty($params))
+		{
+			$this->data['search_options']['params'] = $params;
+		}
+
+		return $this;
+	}
+
+	/**
+	 * Marks this dropdown as asynchronously loaded by the frontend.
+	 *
+	 * @deprecated Use search_options() for searchable remote dropdowns.
+	 * @param string $url JSON endpoint returning grouped option data
+	 * @param integer $minimum_input_length
+	 * @return Form_Dropdown
+	 */
+	public function async_options($url, $minimum_input_length = 2)
+	{
+		$this->search_options($url, $minimum_input_length);
+
 		return $this;
 	}
 
@@ -180,5 +206,51 @@ class Form_Dropdown extends Form_Input {
 
 		return $this->html_element();
 	}
-	
+
+	public function jsonSerialize(): mixed
+	{
+		$json = parent::jsonSerialize();
+
+		if (isset($json['data']['options']) && is_array($json['data']['options']))
+		{
+			$json['data']['options'] = self::listed_options($json['data']['options']);
+		}
+
+		return $json;
+	}
+
+	/**
+	 * The options as a list, so the order they were built in survives.
+	 *
+	 * Keyed by the option's own value, they reach the new frontend as a JSON
+	 * object, and a JavaScript object puts whole-number keys in ascending
+	 * order - the order a list of users sorted by anything but their id is
+	 * lost before it is ever read. A group keeps its name as the key; group
+	 * names are words, which an object leaves alone.
+	 *
+	 * @param array $options
+	 * @return array
+	 */
+	private static function listed_options($options)
+	{
+		$listed = array();
+
+		foreach ($options as $value => $label)
+		{
+			if (is_array($label))
+			{
+				$listed[$value] = self::listed_options($label);
+				continue;
+			}
+
+			$listed[] = array
+			(
+				'id' => (string) $value,
+				'name' => $label
+			);
+		}
+
+		return $listed;
+	}
+
 } // End Form Dropdown

@@ -47,6 +47,19 @@ class Bank_statement_Model extends ORM
 	}
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'bank_account' => $this->bank_account,
+			'user' => $this->user
+		];
+	}
+
+	/**
 	 * Counts bank statements of given bank account.
 	 * @author Jiri Svitak
 	 * @param $ba_id

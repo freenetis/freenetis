@@ -219,7 +219,7 @@ class Export_Controller extends Controller
 					// character encoding
 					if (!$is_utf)
 					{
-						$field = iconv('utf-8', $encoding, $value);
+						$field = iconv('utf-8', $encoding, $field);
 					}
 					// output
 					echo '"' . $field . '";';
@@ -236,7 +236,7 @@ class Export_Controller extends Controller
 						// character encoding
 						if (!$is_utf)
 						{
-							$value = iconv('utf-8', $encoding, $value);
+							$value = iconv('utf-8', $encoding, (string) $value);
 						}
 						// emails body
 						if ($content == 'email_queue_sent' && $key == 'message')

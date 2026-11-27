@@ -248,6 +248,34 @@ class Monitor_host_Model extends ORM
 			ORDER BY state_changed_diff
 		", array($state));
 	}
+
+	/**
+	 * Counts monitored hosts by their state
+	 *
+	 * @return array	state => count, every state present
+	 */
+	public function count_hosts_by_state()
+	{
+		$counts = array
+		(
+			self::STATE_UNKNOWN	=> 0,
+			self::STATE_UP		=> 0,
+			self::STATE_DOWN	=> 0
+		);
+
+		$rows = $this->db->query("
+			SELECT state, COUNT(*) AS total
+			FROM monitor_hosts
+			GROUP BY state
+		");
+
+		foreach ($rows as $row)
+		{
+			$counts[$row->state] = (int) $row->total;
+		}
+
+		return $counts;
+	}
 	
 	/**
 	 * Adds hosts to monitoring
@@ -258,18 +286,29 @@ class Monitor_host_Model extends ORM
 	 */
 	public function insert_hosts($ids = array())
 	{
-		if (!count($ids)){
+		if (!is_array($ids) || !count($ids)){
 			return;
 		}
 		
 		$rows = array();
 		foreach ($ids as $id)
 		{
-			$rows[] = '('.$this->db->escape($id).', NOW(), NOW())';
+			// device IDs only, skip invalid values
+			if (!is_numeric($id) || intval($id) <= 0)
+			{
+				continue;
+			}
+
+			$rows[] = '('.intval($id).', NOW(), NOW(), 0, 0)';
 		}
-		
+
+		if (!count($rows))
+		{
+			return;
+		}
+
 		return $this->db->query("
-			INSERT INTO monitor_hosts (device_id, state_changed_date, last_notification_date) VALUES
+			INSERT INTO monitor_hosts (device_id, state_changed_date, last_notification_date, state, state_changed) VALUES
 			".implode(', ',$rows)
 		);
 	}
@@ -294,7 +333,7 @@ class Monitor_host_Model extends ORM
 			DELETE FROM monitor_hosts
 			WHERE ".$this->db->escape_column($column)." IN
 			(
-				".implode(', ', $ids)."
+				".implode(', ', array_map('intval', $ids))."
 			)
 		");
 	}
@@ -302,7 +341,7 @@ class Monitor_host_Model extends ORM
 	/**
 	 * Function updates host in monitoring_host table
 	 * 
-	 * @param type $host_ips
+	 * @param array $host_ips
 	 * @param type $state
 	 * @return type
 	 * 
@@ -310,10 +349,10 @@ class Monitor_host_Model extends ORM
 	 */
 	public function update_hosts($host_ips, $state)
 	{
-		// check if host_ips is an array
-		if (!is_array($host_ips))
-			return false;
-		
+		// invalid data
+		if (!is_array($host_ips) || !count($host_ips))
+			return FALSE;
+
 		// host is down
 		if ($state != self::STATE_UP)
 		{

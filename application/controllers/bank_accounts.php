@@ -48,7 +48,7 @@ class Bank_accounts_Controller extends Controller
 	 * @param string $order_by_direction
 	 */
 	public function show_all(
-			$limit_results = 500, $order_by = 'id', $order_by_direction = 'ASC',
+			$limit_results = 100, $order_by = 'id', $order_by_direction = 'ASC',
 			$page_word = null, $page = 1)
 	{
 		// access
@@ -61,8 +61,7 @@ class Bank_accounts_Controller extends Controller
 		$bank_account_model = new Bank_account_Model();
 		$baa = $bank_account_model->get_assoc_bank_accounts();
 		
-		$baa_headline = __('Bank accounts of association').'&nbsp;'
-				. help::hint('bank_accounts_of_association');
+		$baa_headline = __('Bank accounts of association');
 		
 		$baa_grid = new Grid('bank_accounts', null, array
 		(
@@ -198,8 +197,8 @@ class Bank_accounts_Controller extends Controller
 			(
 				'separator'		   			=> '<br /><br />',
 				'current'	    			=> $limit_results,
-				'selector_increace'    		=> 500,
-				'selector_min' 				=> 500,
+				'selector_increace'    		=> 100,
+				'selector_min' 				=> 100,
 				'selector_max_multiplier'   => 10,
 				'base_url'    				=> Config::get('lang').'/bank_accounts/show_all/'
 											. $limit_results.'/'.$order_by.'/'.$order_by_direction,
@@ -231,8 +230,8 @@ class Bank_accounts_Controller extends Controller
 			$grid->order_field('bank_nr')
 					->label('Bank code');
 			
-			$grid->order_link_field('member_id')
-					->link('members/show', 'member_name')
+			$grid->order_callback_field('member_id')
+					->callback('callback::member_field')
 					->label('Member name');
 			
 			$actions = $grid->grouped_action_field();
@@ -264,17 +263,25 @@ class Bank_accounts_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('members/show/1', 'Profile of association',
 						$this->acl_check_view('Members_Controller', 'members'))
-				->text('Bank accounts')
-				->html();
+				->text('Bank accounts');
 		
 		// view
 		$view = new View('main');
 		$view->title = __('Bank accounts');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('bank_accounts/show_all');
-		$view->content->baa_headline = $baa_headline;
-		$view->content->baa_grid = $baa_grid;
-		$view->content->grid = $grid;
+		$view->content->headline = __('Bank accounts');
+		$view->content->baa_headline = new Headline($baa_headline, help::hint('bank_accounts_of_association'));
+		$view->content->tables = array
+		(
+			'association' => $baa_grid,
+			'all'         => $grid
+		);
+		$view->content->labels = array
+		(
+			'association' => $baa_headline,
+			'all'         => __('Bank accounts')
+		);
 		$view->render(TRUE);		
 	}
 	
@@ -309,9 +316,13 @@ class Bank_accounts_Controller extends Controller
 			
 			$form->dropdown('member_id')
 					->label('Member name')
-					->options($arr_members)
+					->options(whisper::from_list($arr_members))
 					->rules('required')
 					->filter_button('members')
+					->search_options(
+							'json/bank_account_member_options', 2,
+							__('Search member by name or id')
+					)
 					->style('width:200px');
 		}
 		else
@@ -401,7 +412,7 @@ class Bank_accounts_Controller extends Controller
 				$bank_interests_account->save();
 			}
 			// redirection
-			url::redirect('bank_accounts/show_all');
+			$this->redirect_json_aware('bank_accounts/show_all');
 		}
 		
 		if ($member_id == 1)
@@ -486,41 +497,41 @@ class Bank_accounts_Controller extends Controller
 		// form
 		$form = new Forge();
 		
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('type')
+		$group_basic->dropdown('type')
 				->options(Bank_account_Model::get_type_names())
 				->selected($bank_account->type)
 				->style('width:200px');
-		
-		$form->input('IBAN')
+
+		$group_basic->input('IBAN')
 				->value($bank_account->IBAN);
-		
-		$form->input('SWIFT')
+
+		$group_basic->input('SWIFT')
 				->value($bank_account->SWIFT);
-		
+
 		// bank account settings
 		if ($ba_driver && count($ba_driver->get_column_fields()))
 		{
-			$form->group('Settings');
-			
+			$group_settings = $form->group('Settings');
+
 			$columns = $ba_driver->get_column_fields();
-			
+
 			foreach ($columns as $column => $info)
 			{
 				switch ($info['type'])
 				{
 					case Bank_Account_Settings::FIELD_TYPE_BOOL:
-						$input = $form->checkbox($column)->checked($ba_driver->$column);
+						$input = $group_settings->checkbox($column)->checked($ba_driver->$column);
 						break;
 					case Bank_Account_Settings::FIELD_TYPE_DROPDOWN:
-						$input = $form->dropdown($column)->selected($ba_driver->$column)->options(array());
+						$input = $group_settings->dropdown($column)->selected($ba_driver->$column)->options(array());
 						break;
 					case Bank_Account_Settings::FIELD_TYPE_DATESELECT:
-						$input = $form->dateselect($column)->value($ba_driver->$column)->rules('precise')->minutes(1);
+						$input = $group_settings->dateselect($column)->value($ba_driver->$column)->rules('precise')->minutes(1);
 						break;
 					default:
-						$input = $form->input($column)->value($ba_driver->$column);
+						$input = $group_settings->input($column)->value($ba_driver->$column);
 						break;
 				}
 				
@@ -573,7 +584,7 @@ class Bank_accounts_Controller extends Controller
 			$bank_account->save();
 			
 			// redirection
-			url::redirect('bank_accounts/show_all');
+			$this->redirect_json_aware('bank_accounts/show_all');
 		}
 		
 		$headline = __('Edit bank account');
@@ -614,17 +625,21 @@ class Bank_accounts_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-        $form->input('name')
+        $group_basic->input('name')
                 ->rules('required')
                 ->value($bank_account->name)
 				->style('width:200px');
 
-		$form->dropdown('member_id')
+		$group_basic->dropdown('member_id')
                 ->label('Owner')
-				->options($members)
+				->options(whisper::from_list($members, $bank_account->member_id))
 				->selected($bank_account->member_id)
+				->search_options(
+						'json/bank_account_member_options', 2,
+						__('Search member by name or id')
+				)
 				->style('width:200px');
 
 		// submit button

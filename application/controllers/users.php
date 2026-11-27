@@ -221,9 +221,11 @@ class Users_Controller extends Controller
 			$grid->datasource($query);
 			
 		$view = new View('main');
-		$view->breadcrumbs = __('Users');
+		$view->breadcrumbs = breadcrumbs::add()->text(__('Users'));
 		$view->title = __('List of all users');
-		$view->content = $grid;
+		$view->content = new View('show_all');
+		$view->content->headline = "";
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of show_all function
 	
@@ -353,10 +355,14 @@ class Users_Controller extends Controller
 				)->enable_translation()
 				->text('Users');
 
+		$headline =  __('List of users of member') . ' ' . $member->name;
+
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->title = __('List of users of member') . ' ' . $member->name;
-		$view->content = $grid;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $headline;
+		$view->content = new View("show_all");
+		$view->content->headline = $headline;
+ 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} 
 
@@ -441,7 +447,9 @@ class Users_Controller extends Controller
 		if ($user->type != User_Model::MAIN_USER &&
 			$this->acl_check_edit(get_class($this),'member', $user->member_id))
 		{
-			$arr_members = ORM::factory('member')->select_list('id', 'name');
+			$arr_members = whisper::options(
+					ORM::factory('member'), 'id', 'name', $user->member_id
+			);
 		}
 		else
 		{
@@ -450,61 +458,65 @@ class Users_Controller extends Controller
 			
 		$form = new Forge('users/edit/'.$user_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('member_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('member_id')
 				->label('Member name')
 				->options($arr_members)
 				->selected($user->member_id)
+				->search_options(
+						'json/user_member_options', 2,
+						__('Search member by name or ID')
+				)
 				->style('width:200px');
-		
+
 		if ($this->acl_check_edit(get_class($this),'login',$user->member_id))
 		{
-			$form->input('username')
+			$group_basic->input('username')
 					->rules('required|length[3,50]')
 					->callback(array($this, 'valid_username'))
 					->value($user->login);
 		}
-					 
-		$form->input('pre_title')
+
+		$group_basic->input('pre_title')
 				->rules('length[3,40]')
 				->value($user->pre_title);
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required|length[3,30]')
 				->value($user->name);
-		
-		$form->input('middle_name')
+
+		$group_basic->input('middle_name')
 				->rules('length[3,30]')
 				->value($user->middle_name);
-		
-		$form->input('surname')
+
+		$group_basic->input('surname')
 				->rules('required|length[3,60]')
 				->value($user->surname);
-		
-		$form->input('post_title')
+
+		$group_basic->input('post_title')
 				->rules('length[3,30]')
 				->value($user->post_title);
-		
-		$form->group('Additional information');
-		
+
+		$group_additional = $form->group('Additional information');
+
 		$empty_birthday = Settings::get('users_birthday_empty_enabled');
 		$min_age = Settings::get('members_age_min_limit');
 
-		$form->date('birthday')
+		$group_additional->date('birthday')
 			->label('Birthday')
 			->years(date('Y') - 100, date('Y'))
 			->value($user->birthday === NULL ? '' : strtotime($user->birthday));
 
 		if ($empty_birthday == 0)
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->rules('required');
 		}
 
 		if ($this->acl_check_edit(get_class($this), 'comment', $user->member_id))
 		{
-			$form->textarea('comment')
+			$group_additional->textarea('comment')
 					->rules('length[0,250]')
 					->value($user->comment);
 		}
@@ -549,6 +561,7 @@ class Users_Controller extends Controller
 			{
 				status::error('Error - cant update user.');
 			}
+			
 			$this->redirect('users/show/'.$user_id);
 		}
 		else
@@ -634,7 +647,8 @@ class Users_Controller extends Controller
 			if ($this->acl_check_new('Devices_Controller', 'admin'))
 			{
 				$admin_devices_grid->add_new_button(
-						'device_admins/edit_user/'.$user_id, __('Edit')
+						'device_admins/edit_user/'.$user_id, __('Edit'),
+						html::with_frontend_class(array(), 'popup_link')
 				);
 			}
 
@@ -699,9 +713,10 @@ class Users_Controller extends Controller
 			'use_selector'	   		=> false,
 		));
 		
-		$comments_grid->field('text')
+		$comments_grid->callback_field('text')
 				->label(__('Comment'))
-				->class('comment');
+				->class('comment')
+				->callback('callback::limited_text');
 		
 		$comments_grid->field('datetime')
 				->label(__('Time'));
@@ -715,7 +730,8 @@ class Users_Controller extends Controller
 		$actions->add_conditional_action()
 				->icon_action('edit')
 				->url('comments/edit')
-				->condition('is_own');
+				->condition('is_own')
+				->class(html::frontend_class('popup_link'));
 
 		$actions->add_conditional_action()
 				->icon_action('delete')
@@ -726,7 +742,117 @@ class Users_Controller extends Controller
 		$comments_grid->datasource(
 				ORM::factory('comment')->get_all_comments_by_user($user->id)
 		);
-		
+
+
+		// Contacts grid
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('user_contacts/edit_comment/'. $user->id);
+		}
+
+		if (Settings::get('email_enabled') && $this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if (Settings::get('sms_enabled') && $this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('contacts/edit/'. $user->id);
+		}
+
+		if ($this->acl_check_delete('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('contacts/delete/' . $user->id);
+		}
+
+		if ($this->acl_check_view('Users_Controller','additional_contacts',$user->member_id))
+		{
+			$contacts_grid->add_new_button(
+					'contacts/show_by_user/'.$user->id,
+					__('Administrate additional contacts'),
+					html::with_frontend_class(array(), 'popup_link')
+			);
+		}
+
+		$contacts_grid->datasource($contacts);
+
+
+		// Get phones/emails
+		$us_cont_model = new Users_contacts_Model();
+
+		$main_phone = $us_cont_model->get_main_contact_of_member($user->member->id, Contact_Model::TYPE_PHONE);
+		$main_email = $us_cont_model->get_main_contact_of_member($user->member->id, Contact_Model::TYPE_EMAIL);
+
+		$links = array();
+
+		if ($this->acl_check_edit('Users_Controller','users',$user->member_id))
+			$links[] = html::anchor('users/edit/'.$user->id,__('Edit user'), array('class' => 'popup_link'));
+		if ($this->user_id == $user->id)
+			$links[] = html::anchor('user_favourite_pages/show_all', __('Favourites'));
+		if (Settings::get('networks_enabled') && $this->acl_check_view('Devices_Controller', 'devices', $user->member_id))
+			$links[] = html::anchor('devices/show_by_user/'.$user->id,__('Show devices'));
+		if (Settings::get('works_enabled') && $user->id <> Member_Model::ASSOCIATION &&  $this->acl_check_view('Works_Controller', 'work', $user->member_id))
+		{
+			$links[] = html::anchor('works/show_by_user/'.$user->id,__('Show works'));
+			$links[] = html::anchor('work_reports/show_by_user/'.$user->id,__('Show work reports'));
+		}
+		if ($user->id <> Member_Model::ASSOCIATION && Settings::get('approval_enabled') && $this->acl_check_view('Requests_Controller', 'request', $user->member_id))
+		{
+			$links[] = html::anchor('requests/show_by_user/'.$user->id,__('Show requests'));
+		}
+		if ($this->acl_check_edit('Users_Controller','password',$user->member_id) &&	!($user->is_user_in_aro_group($user->id, Aro_group_Model::ADMINS) && $user->id != $this->user_id	))
+		{
+			$links[] = html::anchor('users/change_password/'.$user->id,__('Change password'), array('class' => 'popup_link'));
+		}
+		if ($this->acl_check_edit('Users_Controller', 'application_password', $user->member_id))
+			$links[] = html::anchor('users/change_application_password/'.$user->id, __('Change application password'), array('class' => 'popup_link'));
+
+		if ($this->acl_check_view('Login_logs_Controller', 'logs', $user->member_id))
+			$links[] = html::anchor('login_logs/show_by_user/'.$user->id, __('Show login logs'));
+
+		if ($this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
+			$links[] = html::anchor('aro_groups/edit_user/'.$user->id, __('Edit access rights'));
 
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -745,18 +871,38 @@ class Users_Controller extends Controller
 						)
 				)->text("$user->name $user->surname ($user->login)");
 
+		if (!$this->acl_check_view('Users_Controller', 'application_password', $user->member->id))
+			$user->application_password = NULL;
+
 		$view = new View('main');
 		$view->title = __('Display user');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($user, $user_id);
 		$view->content = new View('users/show');
 		$view->content->user_data = $user;
+		$view->content->member = $user->member;
+		$view->content->address_point_data = Address_points_Controller::get_address_point_data(
+			$user->member->address_point
+		);
+		$view->content->domicile_address_point_data = Address_points_Controller::get_address_point_data(
+			$user->member->members_domicile->address_point
+		);
+		$view->content->contacts_grid = $contacts_grid;
 		$view->content->contacts = $contacts;
+		$view->content->links = $links;
+		$view->content->main_phone = $main_phone;
+		$view->content->main_email = $main_email;
 		$view->content->contact_types = $arr_contact_types;
 		$view->content->aro_groups = $aro_groups;
 		$view->content->admin_devices_grid = @$admin_devices_grid;
 		$view->content->engineer_devices_grid = @$engineer_devices_grid;
 		$view->content->comments_grid = @$comments_grid;
+		$view->content->ssh_keys = $user->users_keys->as_array();
+		$view->content->acl = array
+		(
+			'can_view_application_password' => $this->acl_check_view('Users_Controller', 'application_password', $user->member->id),
+			'can_view_aro_groups' => $this->acl_check_view('Aro_groups_Controller', 'aro_group')
+		);
 		$view->render(TRUE);
 	} // end of show function
 	
@@ -777,65 +923,66 @@ class Users_Controller extends Controller
 
 		$form = new Forge('users/add/'.$member_id);
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
 		if ($this->acl_check_new(get_class($this), 'login', $member_id))
 		{
-			$form->input('username')
+			$group_basic->input('username')
 					->rules('required|length[3,50]')
 					->callback(array($this, 'valid_username'));
 		}
 
-		$form->input('pre_title')
+		$group_basic->input('pre_title')
 				->rules('length[3,40]');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,30]');
 
-		$form->input('middle_name')
+		$group_basic->input('middle_name')
 				->rules('length[3,30]');
 
-		$form->input('surname')
+		$group_basic->input('surname')
 				->rules('required|length[3,60]');
 
-		$form->input('post_title')
+		$group_basic->input('post_title')
 				->rules('length[3,30]');
 
-		$form->group('Password');
-		
+		$group_password = $form->group('Password');
+
 		$pass_min_len = Settings::get('security_password_length');
-		
-		$form->password('password')
-				->rules('required|length['.$pass_min_len.',50]')
-				->class('main_password');
 
-		$form->password('confirm_password')
+		$group_password->password('password')
 				->rules('required|length['.$pass_min_len.',50]')
-				->matches($form->password);
+				->class('main_password')
+				->strength_checked();
 
-		$form->group('Additional information');
+		$group_password->password('confirm_password')
+				->rules('required|length['.$pass_min_len.',50]')
+				->matches($group_password->password);
+
+		$group_additional = $form->group('Additional information');
 
 		$empty_birthday = Settings::get('users_birthday_empty_enabled');
 		$min_age = Settings::get('members_age_min_limit');
 
-		$form->date('birthday')
+		$group_additional->date('birthday')
 			->label('Birthday')
 			->years(date('Y') - 100, date('Y'));
 
 		if ($empty_birthday == 0)
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->rules('required');
 		}
 		else
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->value('');
 		}
 
 		if ($this->acl_check_new(get_class($this),'comment',$member_id))
 		{
-			$form->textarea('comment')
+			$group_additional->textarea('comment')
 					->rules('length[0,250]')
 					->style('width:350px');
 		}
@@ -890,7 +1037,7 @@ class Users_Controller extends Controller
 			{
 				status::error('Error - cant add new user.');
 			}
-			url::redirect('members/show/'.$member_id);
+			$this->redirect_json_aware('members/show/'.$member_id);
 		}
 		else
 		{
@@ -997,14 +1144,26 @@ class Users_Controller extends Controller
 		
 		$pass_min_len = Settings::get('security_password_length');
 		
+		// views/js/__pieces/autogen_password.php disables the pair and drops
+		// their rules while the password is generated; the POST branch below
+		// takes the rules off server-side for the same reason. A disabled
+		// field is left out of the request and out of validation, so the one
+		// declaration covers both (JS-12).
+		$autogen_off = array('field' => 'autogen_pass', 'not_equals' => 1);
+
 		$form->password('password')
 				->label(__('New password') . ':&nbsp;' . help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
-				->class('main_password');
+				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
+				->class('main_password')
+				->strength_checked();
 		
 		$form->password('confirm_password')
 				->label(__('Confirm new password') . ':')
 				->rules('required|length['.$pass_min_len.',50]')
+				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
 				->class('join1')
 				->matches($form->password);
 
@@ -1195,6 +1354,16 @@ class Users_Controller extends Controller
 			$view->content->user_id = $user_id;
 			$view->content->member_id = $user->member_id;
 			$view->content->password = $user->application_password;
+			$view->content->headline = __('Change application password');
+			$view->content->detail = array('sections' => array(array('rows' => array(
+				array(
+					'label' => __('Current application password is'),
+					'value' => $user->application_password,
+					'condition' => $this->acl_check_view(
+							'Users_Controller', 'application_password', $user->member_id
+					)
+				)
+			))));
 			$view->render(TRUE);
 		}
 	} // end of change password function

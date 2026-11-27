@@ -6,36 +6,6 @@ if (isset($submenu))
 	echo '<div class="submenu">' . $submenu . '</div>';
 }
 
-$links = array();
-
-if ($this->acl_check_edit('Subnets_Controller', 'subnet'))
-{
-	$links[] = html::anchor('subnets/edit/' . $subnet->id, __('Edit'));
-}
-
-if ($this->acl_check_delete('Subnets_Controller', 'subnet'))
-{
-	$links[] = html::anchor('subnets/delete/' . $subnet->id, __('Delete'));
-}
-
-if (module::e('notification') &&
-	$this->acl_check_new('Notifications_Controller', 'subnet'))
-{
-	$links[] = html::anchor('notifications/subnet/' . $subnet->id, __('Notifications'));
-}
-
-if ($this->acl_check_view('Subnets_Controller', 'subnet'))
-{
-	$links[] = html::anchor(
-		'export/csv/subnets/null/' . $subnet->id,
-		__('Export to CSV'),
-		array
-		(
-			'class' => 'popup_link'
-		)
-	);
-}
-
 echo implode(' | ', $links);
 
 ?>
@@ -134,6 +104,3 @@ echo implode(' | ', $links);
 </table>
 <br /><br />
 <?php echo $grid ?>
-				
-
-

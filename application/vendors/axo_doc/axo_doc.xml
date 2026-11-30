@@ -2824,7 +2824,7 @@
     <object name="grid/Order_link_field" type="library"></object>
     <object name="importers/Csv_Fio_Bank_Statement_File_Importer" type="library"></object>
     <object name="importers/Duplicity_Exception" type="library"></object>
-    <object name="importers/Fio/FioCsvParser" type="library"></object>
+    <object name="importers/Fio/FioApiCsvParser" type="library"></object>
     <object name="importers/Fio_Bank_Statement_File_Importer" type="library"></object>
     <object name="importers/Json_Fio_Bank_Statement_File_Importer" type="library"></object>
     <object name="importers/Raiffeisenbank/Parser_Ebanka" type="library"></object>

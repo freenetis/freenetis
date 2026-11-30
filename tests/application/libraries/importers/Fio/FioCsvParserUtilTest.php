@@ -61,9 +61,9 @@ class FioCsvParserUtilTest extends TestCase
      */
     public function testParseDate()
     {
-        $this->assertEquals('2014-11-12', 
+        $this->assertEquals('2014-11-12',
                 FioCsvParserUtil::parseDate('12.11.2014'));
-        $this->assertEquals('1999-01-02', 
+        $this->assertEquals('1999-01-02',
                 FioCsvParserUtil::parseDate('2.1.1999'));
 
         try {

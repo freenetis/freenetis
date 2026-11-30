@@ -111,8 +111,8 @@ class Json_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
         // origin account (existing with assigned member)
         $this->assertEquals(2, $bt1->origin->id);
         $this->assertEquals('2001345678', $bt1->origin->account_nr);
-		$this->assertEquals('0500', $bt1->origin->bank_nr);
-		$this->assertEquals(2, $bt1->origin->member_id);
+        $this->assertEquals('0500', $bt1->origin->bank_nr);
+        $this->assertEquals(2, $bt1->origin->member_id);
         // destination account is FIO
         $this->assertEquals(self::FIO_ACCOUNT_ID, $bt1->destination_id);
         // transfer is identified (MEMBER_FEES -> BANK)

@@ -1766,7 +1766,8 @@ class Member_Model extends ORM
 	
 	/**
 	 * Adds today former members (members that have set leaving date that is less
-	 * or equal than today and their type is not former).
+	 * than today and their type is not former). Leaving date is the last day
+	 * of membership, so member becomes former the day after it.
 	 * 
 	 * @author Ondrej Fibich
 	 */
@@ -1774,7 +1775,7 @@ class Member_Model extends ORM
 	{
 		$this->db->query("
 			UPDATE members SET type = ? , locked = 1
-			WHERE type <> ? AND leaving_date <= ? AND leaving_date IS NOT NULL
+			WHERE type <> ? AND leaving_date < ? AND leaving_date IS NOT NULL
 				AND leaving_date <> '0000-00-00'
 		", self::TYPE_FORMER, self::TYPE_FORMER, date('Y-m-d'));
 	}
@@ -1800,7 +1801,8 @@ class Member_Model extends ORM
 	}
 	
 	/**
-	 * Returns today former members (for auto notification)
+	 * Returns today former members (for auto notification), i.e. members
+	 * whose leaving date (last day of membership) was yesterday.
 	 * 
 	 * @author Ondrej Fibich
 	 * @return Database_Result
@@ -1819,9 +1821,83 @@ class Member_Model extends ORM
 			) w ON w.member_id = m.id
 			WHERE m.leaving_date = ?
 			GROUP BY m.id
-		", date('Y-m-d'));
+		", date('Y-m-d', strtotime('-1 day')));
 	}
 	
+	/**
+	 * Returns last day for which devices of former member with the given
+	 * leaving date are kept (leaving date + delay in months set in settings,
+	 * day is clamped to the end of the month as MySQL does).
+	 * Devices are deleted the day after it.
+	 *
+	 * @param string $leaving_date Leaving date in format Y-m-d
+	 * @return string Date in format Y-m-d
+	 */
+	public function get_device_remove_deadline($leaving_date)
+	{
+		return $this->db->query("
+			SELECT DATE_ADD(?, INTERVAL ? MONTH) AS deadline
+		", $leaving_date, self::get_device_remove_delay())->current()->deadline;
+	}
+
+	/**
+	 * Returns IDs of former members whose devices should be deleted, i.e.
+	 * members whose period for keeping devices (leaving date + delay in months
+	 * set in settings) is over and they still have some devices, IP addresses
+	 * or owned subnets. Members missed by a previous run (e.g. scheduler
+	 * did not run) are therefore returned again (#1307).
+	 *
+	 * @param integer $time Timestamp of the current day [optional]
+	 * @return array Member IDs
+	 */
+	public function get_former_members_to_remove_devices($time = NULL)
+	{
+		if ($time === NULL)
+		{
+			$time = time();
+		}
+
+		$result = $this->db->query("
+			SELECT m.id FROM members m
+			WHERE m.type = ? AND m.leaving_date IS NOT NULL
+				AND m.leaving_date <> '0000-00-00'
+				AND DATE_ADD(m.leaving_date, INTERVAL ? MONTH) < ?
+				AND (
+					EXISTS (
+						SELECT 1 FROM devices d
+						JOIN users u ON u.id = d.user_id
+						WHERE u.member_id = m.id
+					)
+					OR EXISTS (
+						SELECT 1 FROM ip_addresses ip WHERE ip.member_id = m.id
+					)
+					OR EXISTS (
+						SELECT 1 FROM subnets_owners so WHERE so.member_id = m.id
+					)
+				)
+		", self::TYPE_FORMER, self::get_device_remove_delay(),
+				date('Y-m-d', $time));
+
+		$ids = array();
+
+		foreach ($result as $row)
+		{
+			$ids[] = $row->id;
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Returns delay in months for deletion of devices of former members.
+	 *
+	 * @return integer
+	 */
+	private static function get_device_remove_delay()
+	{
+		return max(0, intval(Settings::get('former_member_auto_device_remove_delay')));
+	}
+
 	/**
 	 * Returns all former members (for auto redirection)
 	 * 

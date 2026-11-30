@@ -38,7 +38,7 @@
  * @method Form_Time time(string $name)
  * @method Form_Upload upload(string $name)
  */
-class Forge {
+class Forge implements JsonSerializable {
 
 	// Template variables
 	protected $template = array
@@ -193,6 +193,24 @@ class Forge {
 	}
 
 	/**
+	 * Marks this form as an intentional mid-step of a wizard: a successful
+	 * submit that only redirects (no new form of its own) points to ANOTHER
+	 * form, not to a final page. The new frontend's ModalFormDialog uses
+	 * this to decide whether to follow that redirect within the same modal
+	 * (continuing the wizard) instead of just closing - mirrors what the
+	 * legacy jQuery UI did by rewriting the popup dialog's own href on
+	 * submit (see application/views/js/ifaces_add.php).
+	 *
+	 * @param   boolean  $enabled
+	 * @return  Forge
+	 */
+	public function follow_redirect($enabled = TRUE)
+	{
+		$this->data['follow_redirect'] = $enabled;
+		return $this;
+	}
+
+	/**
 	 * Set a form attribute. This method is chainable.
 	 *
 	 * @param   string|array  attribute name, or an array of attributes
@@ -312,6 +330,47 @@ class Forge {
 	}
 
 	/**
+	 * Returns hidden inputs of the form including those of its groups
+	 *
+	 * @param Forge $object
+	 * @return array
+	 */
+	private function collect_hidden($object)
+	{
+		$hidden = array_values($object->hidden);
+
+		foreach ($object->inputs as $input)
+		{
+			if ($input instanceof Form_Group)
+			{
+				$hidden = array_merge($hidden, $this->collect_hidden($input));
+			}
+		}
+
+		return $hidden;
+	}
+
+	/**
+	 * Checks whether the form or any of its groups contains an upload input
+	 *
+	 * @param Forge $object
+	 * @return boolean
+	 */
+	private function has_upload($object)
+	{
+		foreach ($object->inputs as $input)
+		{
+			if ($input instanceof Form_Upload ||
+				($input instanceof Form_Group && $this->has_upload($input)))
+			{
+				return TRUE;
+			}
+		}
+
+		return FALSE;
+	}
+
+	/**
 	 * Creates the form HTML
 	 *
 	 * @param   string   form view template name
@@ -355,24 +414,13 @@ class Forge {
 
 			$form->set($this->template);
 			$hidden = array();
-			if ( ! empty($this->hidden))
+			foreach ($this->collect_hidden($this) as $input)
 			{
-				foreach($this->hidden as $input)
-				{	
-					$input->validate();
-					$hidden[$input->name] = $input->value;
-				}
+				$input->validate();
+				$hidden[$input->name] = $input->value;
 			}
 
-			$form_type = 'open';
-			// See if we need a multipart form
-			foreach ($this->inputs as $input)
-			{
-				if ($input instanceof Form_Upload)
-				{
-					$form_type = 'open_multipart';
-				}
-			}
+			$form_type = $this->has_upload($this) ? 'open_multipart' : 'open';
 
 			// Set the form open and close
 			$form->open  = form::$form_type(arr::remove('action', $this->attr), $this->attr, $hidden);
@@ -384,49 +432,71 @@ class Forge {
 
 		if(Request::$accept_type == "application/json")
 		{
-			$result = [
-				'inputs' => [],
-				'_instance' => 'Forge'
-			];
-			
-			$result['inputs'] = $this->get_inputs($form);
-			
-			return $result;
-		} 
+			return $this;
+		}
 
 		return $form->render();
 	}
-	
+
 	/**
-	 * Returns the inputs for a form group
-	 * 
-	 * @param Form_Group $group The form group
-	 * @return array The inputs for the form group
+	 * Prepares this form for the JSON API - the same flat, ordered $inputs list
+	 * used for HTML rendering, each entry serialized by its own jsonSerialize().
+	 * Frontend groups consecutive non-group entries under the preceding
+	 * `data.type == "group"` entry itself (see frontend `[...shared]/edit.tsx`).
+	 *
+	 * @return array
 	 */
-	private function get_inputs($group)
+	public function jsonSerialize(): mixed
 	{
-		$inputs = [];
-		
-		foreach($group->inputs as $input)
+		return array
+		(
+			'inputs' => array_values($this->inputs),
+			'hidden' => array_values($this->hidden),
+			'data' => $this->data,
+			'attr' => $this->attr
+		);
+	}
+
+	/**
+	 * Extracts a help image from a label into structured label/help fields.
+	 *
+	 * @param array $data
+	 * @return array
+	 */
+	public static function extract_help_from_label($data)
+	{
+		if (empty($data['label']))
 		{
-		    if (!test::object_has_attribute($input, 'inputs'))
-			{
-				$inputs[] = array
-				(
-					'data' => $input->data,
-					'group' => $group instanceof Form_Group ? $group->label() : null
-				);
-			}
-			else
-			{
-			    $inputs = array_merge(
-					$inputs,
-					$this->get_inputs($input)
-				);
-			}
+			return $data;
 		}
-		
-		return $inputs;
+
+		$label = $data['label'];
+
+		if (preg_match('/<img\b[^>]*>/i', $label, $image_match))
+		{
+			$image = $image_match[0];
+			$help = NULL;
+
+			if (preg_match('/\btitle=(["\'])(.*?)\1/i', $image, $match))
+			{
+				$help = $match[2];
+			}
+			else if (preg_match('/\balt=(["\'])(.*?)\1/i', $image, $match))
+			{
+				$help = $match[2];
+			}
+
+			if ($help !== NULL)
+			{
+				$data['help_text'] = html_entity_decode($help, ENT_QUOTES, 'UTF-8');
+			}
+
+			$label = preg_replace('/<img\b[^>]*>/i', '', $label);
+		}
+
+		$data['label_text'] = trim(strip_tags($label));
+
+		return $data;
 	}
 
 	/**

@@ -11,7 +11,7 @@
 </div>
 <br /><br />
 <?php endif ?>
-<?php foreach ($grids as $i => $grid): ?>
+<?php foreach ($tables as $i => $grid): ?>
 <?php if (isset($labels[$i])): ?>
 <h3>
 	<a name="<?php echo $i ?>"><?php echo $labels[$i] ?></a>

@@ -375,7 +375,7 @@ class Private_phone_contacts_Controller extends Controller
 				if (!$contact->save())
 				{
 					status::error('Error - cant add contacts');
-					url::redirect($_POST['redirect']);
+					$this->redirect_json_aware($_POST['redirect']);
 				}
 				// add country of phone number
 				if ($country != NULL)
@@ -386,7 +386,7 @@ class Private_phone_contacts_Controller extends Controller
 					{
 						$contact->delete();
 						status::error('Error - cant add country contact');
-						url::redirect($_POST['redirect']);
+						$this->redirect_json_aware($_POST['redirect']);
 					}
 				}
 				$contact_id = $contact->id;
@@ -406,7 +406,7 @@ class Private_phone_contacts_Controller extends Controller
 				status::success('Private phone contact has been added');
 			}
 
-			url::redirect($_POST['redirect']);
+			$this->redirect_json_aware($_POST['redirect']);
 		}
 		else
 		{
@@ -441,6 +441,9 @@ class Private_phone_contacts_Controller extends Controller
 		$view->content->title = __('Add private phone number contact');
 		$view->content->form = $form->html();
 		$view->content->number = $number;
+		// the line the view prints above the form, said as data so the new
+		// frontend has it too
+		$view->content->description = array(__('Phone number') . ': ' . $number);
 		$view->render(TRUE);
 	}
 
@@ -489,7 +492,7 @@ class Private_phone_contacts_Controller extends Controller
 			else
 			{
 				status::success('Private phone contact has been updated');
-				url::redirect($_POST['redirect']);
+				$this->redirect_json_aware($_POST['redirect']);
 			}
 		}
 		else
@@ -528,6 +531,9 @@ class Private_phone_contacts_Controller extends Controller
 		$view->content->title = __('Edit private phone number contact');
 		$view->content->form = $form->html();
 		$view->content->number = $pucontact->contact->get_phone_prefix() . $pucontact->contact->value;
+		$view->content->description = array(
+			__('Phone number') . ': ' . $view->content->number
+		);
 		$view->render(TRUE);
 	}
 

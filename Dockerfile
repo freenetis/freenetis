@@ -1,4 +1,4 @@
-FROM php:8.1.16-apache
+FROM php:8.4.28-apache-bookworm
 
 RUN apt-get update && \
 	apt-get install -y --no-install-recommends \
@@ -17,8 +17,11 @@ RUN sed -i 's/^# \(cs_CZ.UTF-8 UTF-8\|en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen &
 	locale-gen
 
 RUN docker-php-ext-configure gd --with-jpeg && \
-    docker-php-ext-configure imap --with-kerberos --with-imap-ssl && \
-	docker-php-ext-install mysqli zip gd snmp imap
+	docker-php-ext-install mysqli zip gd snmp
+
+# imap was moved from PHP core to PECL in PHP 8.4
+RUN PHP_OPENSSL=yes pecl install --configureoptions 'with-kerberos="yes" with-imap-ssl="yes"' imap && \
+	docker-php-ext-enable imap
 
 COPY --from=composer/composer:2.2-bin /composer /usr/bin/composer
 

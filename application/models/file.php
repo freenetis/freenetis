@@ -43,6 +43,27 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class File_Model extends ORM
 {
+	/**
+	 * Prepare data for JSON parser.
+	 *
+	 * The hash column is binary(20) - a raw SHA-1 digest - and json_encode()
+	 * cannot represent it, which used to leave the whole response empty. It
+	 * goes out hex-encoded, the same form callback::hash_field prints.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		$data = $this->as_array();
+
+		if (isset($data['hash']) && $data['hash'] !== NULL)
+		{
+			$data['hash'] = bin2hex($data['hash']);
+		}
+
+		return $data;
+	}
+
 	protected $belongs_to = array
 	(
 		'creator' => 'user',
@@ -191,6 +212,18 @@ class File_Model extends ORM
 			$file_id = $this->id;
 		}
 
+		// only known columns can be used for sorting
+		if (!in_array($order_by, array('id', 'name', 'aro_group_id', 'edit')))
+		{
+			$order_by = 'id';
+		}
+
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+
 		return $this->db->query("
 						SELECT ag.name, fp.aro_group_id, fp.edit, fp.id
 						FROM files_permissions fp
@@ -320,12 +353,15 @@ class File_Model extends ORM
 
 		$thumbnail_category = $file_cat->get_category_id($file_cat::T_IMAGE_THUMBNAILS);
 
+		// file target is the address point's address, not a column of the file
+		$order_by = ($order_by == 'file_target') ? 'file_target' : "f.$order_by";
+
 		return $this->db->query("
 			SELECT f.*, apf.address as file_target
 			FROM
 			(
 				(
-					SELECT 	f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					SELECT 	f.id, f.name, f.size, f.mime, LOWER(HEX(f.hash)) AS hash, f.file_category_id
 					FROM 	files f
 					JOIN 	file_categories_permissions fcp ON f.file_category_id = fcp.file_category_id
 					JOIN 	aro_groups ag ON ag.id = fcp.aro_group_id
@@ -336,7 +372,7 @@ class File_Model extends ORM
 				)
 				UNION
 				(
-					SELECT  f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					SELECT  f.id, f.name, f.size, f.mime, LOWER(HEX(f.hash)) AS hash, f.file_category_id
 					FROM 	files f
 					JOIN 	files_permissions fp ON f.id = fp.file_id	
 					JOIN 	aro_groups ag ON ag.id = fp.aro_group_id
@@ -357,7 +393,7 @@ class File_Model extends ORM
 				) apf 
 
 			$where
-			ORDER BY f.$order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results)
+			ORDER BY $order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results)
 			, array($user_id, $thumbnail_category, $user_id, $thumbnail_category));
 	}
 

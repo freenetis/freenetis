@@ -144,11 +144,11 @@ class Ticket_Model extends ORM
 	
 	private static $attributes_callbacks = array
 	(
-		'type' => 'self::get_ticket_type',
-		'state' => 'self::get_ticket_state',
-		'priority' => 'self::get_ticket_priority',
-		'member_id'	=> 'self::callback_member',
-		'address_point_id'	=> 'self::callback_address_point'
+		'type' => 'Ticket_Model::get_ticket_type',
+		'state' => 'Ticket_Model::get_ticket_state',
+		'priority' => 'Ticket_Model::get_ticket_priority',
+		'member_id'	=> 'Ticket_Model::callback_member',
+		'address_point_id'	=> 'Ticket_Model::callback_address_point'
 	);
 	
 	protected $has_many = array
@@ -170,6 +170,26 @@ class Ticket_Model extends ORM
 		'tickets_users' => 'users',
 		'tickets_files' => 'files'
 	);
+
+	/**
+	 * Prepare data for JSON parser - the default ORM jsonSerialize() only
+	 * exposes this model's own columns, so the relations (and the
+	 * computed type label, matching callback::ticket_type_field()) the new
+	 * frontend's work_reports/show page needs for a ticket-backed report are
+	 * added explicitly here.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		$enum_model = new Enum_type_Model();
+
+		return $this->as_array() + [
+			'member' => $this->member,
+			'address_point' => $this->address_point,
+			'type_value' => $this->type ? $enum_model->get_value($this->type) : NULL,
+		];
+	}
 
 	/**
 	 * Checks ticket type validity
@@ -963,6 +983,246 @@ class Ticket_Model extends ORM
 				WHERE ticket_id = ?
 				', array($ticket_id));
 	}
+
+	/**
+	 * Gets the technicians assigned to each of several tickets, in one query.
+	 *
+	 * get_assigned_users() answers for one ticket, which a calendar month would
+	 * ask a few hundred times over.
+	 *
+	 * @param array $ticket_ids
+	 * @return array ticket id => array of array('id' => , 'name' => )
+	 */
+	public function get_assigned_users_of($ticket_ids)
+	{
+		$ticket_ids = array_values(array_unique(array_map('intval', (array) $ticket_ids)));
+
+		if (!count($ticket_ids))
+		{
+			return array();
+		}
+
+		$placeholders = implode(',', array_fill(0, count($ticket_ids), '?'));
+
+		$rows = $this->db->query('
+				SELECT tu.ticket_id, tu.user_id, CONCAT(u.name, " ", u.surname) AS name
+				FROM tickets_users tu
+				JOIN users u ON u.id = tu.user_id
+				WHERE tu.ticket_id IN (' . $placeholders . ')
+				ORDER BY u.surname, u.name
+				', $ticket_ids);
+
+		$assigned = array();
+
+		foreach ($rows as $row)
+		{
+			$assigned[$row->ticket_id][] = array
+			(
+				'id' => (int) $row->user_id,
+				'name' => $row->name
+			);
+		}
+
+		return $assigned;
+	}
+
+	/**
+	 * Tickets that are waiting to be given a time.
+	 *
+	 * An appointment is agreed_date, so a ticket without one has not been
+	 * arranged with anybody yet, however far along it otherwise is. What is
+	 * finished or gone to invoicing is not waiting for anything.
+	 *
+	 * @param integer $limit
+	 * @param string $states comma separated state ids, or NULL for all
+	 * @param integer $user_id only the tickets this user is assigned to, and
+	 *                         the ones nobody is
+	 * @return Mysql_Result
+	 */
+	public function get_unplanned_tickets($limit = 100, $states = NULL, $user_id = NULL)
+	{
+		list($where, $params) = $this->unplanned_where($states, $user_id);
+
+		return $this->db->query('
+				SELECT t.*
+				FROM tickets t
+				WHERE ' . $where . '
+				ORDER BY t.priority DESC, t.create_date ASC
+				LIMIT ' . (int) $limit, $params);
+	}
+
+	/**
+	 * How many tickets get_unplanned_tickets() would answer with uncapped.
+	 *
+	 * @param string $states comma separated state ids, or NULL for all
+	 * @param integer $user_id only the tickets this user is assigned to, and
+	 *                         the ones nobody is
+	 * @return integer
+	 */
+	public function count_unplanned_tickets($states = NULL, $user_id = NULL)
+	{
+		list($where, $params) = $this->unplanned_where($states, $user_id);
+
+		return (int) $this->db->query('
+				SELECT COUNT(*) AS total
+				FROM tickets t
+				WHERE ' . $where, $params)->current()->total;
+	}
+
+	/**
+	 * The condition of a ticket waiting for a time, with its bound values.
+	 *
+	 * The states are narrowed in the query rather than after the fact: the list
+	 * is capped, and a state picked out of a capped list would come back empty
+	 * whenever its tickets all sat below the cap. They are checked here as well
+	 * as by the caller, because they are put into the statement and the next
+	 * caller will not know that from the signature.
+	 *
+	 * @param string $states
+	 * @param integer $user_id
+	 * @return array (where, params)
+	 */
+	private function unplanned_where($states, $user_id)
+	{
+		$where = 't.agreed_date IS NULL AND t.state NOT IN (?, ?)';
+		$params = array(self::STATE_DONE, self::STATE_FOR_INVOICING);
+
+		if ($states AND preg_match('/^\d+(,\d+)*$/', $states))
+		{
+			$where .= ' AND t.state IN (' . $states . ')';
+		}
+
+		if ($user_id)
+		{
+			$where .= ' AND (
+					EXISTS (
+						SELECT 1 FROM tickets_users tu
+						WHERE tu.ticket_id = t.id AND tu.user_id = ?)
+					OR NOT EXISTS (
+						SELECT 1 FROM tickets_users tu
+						WHERE tu.ticket_id = t.id AND tu.user_id IS NOT NULL))';
+			$params[] = (int) $user_id;
+		}
+
+		return array($where, $params);
+	}
+
+	/**
+	 * Tickets of any state matching what the reader typed, for the new
+	 * frontend's calendar to find work by.
+	 *
+	 * Every word has to be found somewhere - in the ticket's title, contact
+	 * name or comment, or in the name of its member, as typed or as the forms
+	 * store it escaped - and a number is also the ticket's id, which is
+	 * answered with first. Open work comes before finished, the newest before
+	 * the old.
+	 *
+	 * @param string $term
+	 * @param integer $limit
+	 * @return Mysql_Result|array
+	 */
+	public function search_tickets($term, $limit = 20)
+	{
+		$words = array_slice(preg_split('/\s+/u', trim((string) $term), -1, PREG_SPLIT_NO_EMPTY), 0, 5);
+
+		if (!count($words))
+		{
+			return array();
+		}
+
+		$conditions = array();
+		$params = array();
+
+		foreach ($words as $word)
+		{
+			$matches = array();
+
+			// The forms save text escaped, so "->" is stored as "-&gt;".
+			foreach (array_unique(array($word, htmlspecialchars($word, ENT_QUOTES, 'UTF-8'))) as $variant)
+			{
+				$like = '%' . str_replace(
+						array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), $variant
+				) . '%';
+
+				$matches = array_merge($matches, array(
+					't.title LIKE ?', 't.name LIKE ?', 't.comment LIKE ?', 'm.name LIKE ?'
+				));
+				$params = array_merge($params, array($like, $like, $like, $like));
+			}
+
+			if (ctype_digit($word))
+			{
+				$matches[] = 't.id = ?';
+				$params[] = (int) $word;
+			}
+
+			$conditions[] = '(' . implode(' OR ', $matches) . ')';
+		}
+
+		$exact_id = (count($words) == 1 AND ctype_digit($words[0])) ? (int) $words[0] : 0;
+
+		return $this->db->query('
+				SELECT t.*
+				FROM tickets t
+				LEFT JOIN members m ON m.id = t.member_id
+				WHERE ' . implode(' AND ', $conditions) . '
+				ORDER BY t.id = ? DESC,
+					t.state IN (?, ?) ASC,
+					t.create_date DESC
+				LIMIT ' . (int) $limit,
+				array_merge($params, array(
+					$exact_id, self::STATE_DONE, self::STATE_FOR_INVOICING
+				)));
+	}
+
+	/**
+	 * Returns tickets whose planned window touches the given interval
+	 *
+	 * get_tickets_in_interval() matches a planned ticket only when one end of
+	 * the interval falls inside its window, so a window lying wholly inside the
+	 * period - three planned days inside a month - is not among its answers.
+	 * A calendar that draws a plan as a band across its days needs every window
+	 * that touches the period at all.
+	 *
+	 * @param int $from - Timestamp
+	 * @param int $to - Timestamp
+	 * @param string $techs
+	 * @param string $types
+	 *
+	 * @return Mysql_result
+	 */
+	public function get_planned_tickets_in_interval($from, $to, $techs = NULL, $types = NULL)
+	{
+		$techsVal = '1';
+		$typesVal = '1';
+
+		// Put into the statement rather than bound, as get_tickets_in_interval()
+		// does and for the same reason - a list is not one placeholder - so what
+		// reaches here has to be integers already. Checked here as well as by
+		// the caller: the next one will not know that from the signature.
+		if ($techs AND preg_match('/^\d+(,\d+)*$/', $techs))
+		{
+			$techsVal = ' tu.user_id IN (' . $techs . ') ';
+		}
+
+		if ($types AND preg_match('/^\d+(,\d+)*$/', $types))
+		{
+			$typesVal = ' t.type IN (' . $types . ') ';
+		}
+
+		return $this->db->query('
+				SELECT DISTINCT t.*
+				FROM tickets t
+				LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+				WHERE t.state = ?
+					AND t.planned_date_start IS NOT NULL
+					AND t.planned_date_end IS NOT NULL
+					AND t.planned_date_start <= ?
+					AND t.planned_date_end >= ?
+					AND ' . $techsVal . ' AND ' . $typesVal . '
+				ORDER BY t.planned_date_start ASC, t.priority DESC
+		', array(self::STATE_PLANNED, date('Y-m-d', (int) $to), date('Y-m-d', (int) $from)));
+	}
 	
 	/**
 	 * Returns all enum attributes
@@ -1305,7 +1565,7 @@ class Ticket_Model extends ORM
 	 */
 	public static function get_ticket_priority($priority)
 	{
-		if ($priority == null )
+		if ($priority == null || !isset(self::$enum_priorities[$priority]))
 		{
 			return null;
 		}
@@ -1390,7 +1650,7 @@ class Ticket_Model extends ORM
 			return $member_id;
 		}
 		
-		return html::anchor('members/show/' . $member->id, $member->name, array('target' => '_blank'));
+		return html::anchor_html('members/show/' . $member->id, $member->name, array('target' => '_blank'));
 	}
 	
 	/**
@@ -1412,7 +1672,7 @@ class Ticket_Model extends ORM
 		$ap_shortcut = $ap->street->street != '' ? $ap->street->street : $ap->town->quarter;
 		$ap_shortcut .= ' ' . $ap->street_number . ', ' . $ap->town->town;
 		
-		return html::anchor('address_points/show/' . $ap->id, $ap_shortcut, array('class' => 'popup_link'));
+		return html::anchor_html('address_points/show/' . $ap->id, $ap_shortcut, array('class' => 'popup_link'));
 	}
 	
 	/** 
@@ -1458,6 +1718,7 @@ class Ticket_Model extends ORM
 			JOIN files f ON tf.file_id = f.id
 			JOIN users u ON f.creator_id = u.id
 			WHERE tf.ticket_id = ? AND f.file_category_id = ?
+			ORDER BY f.created DESC, f.id DESC
 		", array($ticket_id, File_category_Model::T_TICKET_ATTACHMENTS));
 	}
 

@@ -61,8 +61,48 @@ class Phone_invoices_Controller extends Controller
 				->options(Parser_Phone_Invoice::get_parsers_for_dropdown())
 				->rules('required');
 		
-		$form->textarea('parse')
-				->label('Text to parse');
+		// views/js/phone_invoices_import.php shows the text area for the
+		// parsers that take pasted text and the file fields for the ones that
+		// take uploads, and marks whatever it shows as required. Which parser
+		// is which is a lookup, so the condition lists them (JS-12); the
+		// checks after validate() below stay as they are.
+		$input_types = Parser_Phone_Invoice::get_parser_input_types();
+		$upload_counts = Parser_Phone_Invoice::get_parser_upload_files();
+		$textarea_parsers = array();
+		$upload_parsers = array(1 => array(), 2 => array(), 3 => array());
+
+		foreach ($input_types as $parser => $type)
+		{
+			if ($type == Parser_Phone_Invoice::TYPE_TEXTAREA)
+			{
+				$textarea_parsers[] = $parser;
+			}
+			else if ($type == Parser_Phone_Invoice::TYPE_UPLOAD)
+			{
+				for ($i = 1; $i <= 3; $i++)
+				{
+					if (isset($upload_counts[$parser]) && $upload_counts[$parser] >= $i)
+					{
+						$upload_parsers[$i][] = $parser;
+					}
+				}
+			}
+		}
+
+		$parse = $form->textarea('parse')
+				->label('Text to parse')
+				->visible_if(array('field' => 'parser', 'in' => $textarea_parsers))
+				->rules_if('required', array(
+					'field' => 'parser', 'in' => $textarea_parsers
+				));
+
+		if (Request::accepts_json())
+		{
+			$parse->additional_info(
+					__('Open Vodafone invoice in Adobe Reader') . '. ' .
+					__('Using CTRL+A copy text to input') . '.'
+			);
+		}
 		
 		// directory is writable
 		if (is_writable('upload'))
@@ -70,18 +110,21 @@ class Phone_invoices_Controller extends Controller
 			$form->upload('file1')
 					->label('Phone invoice file')
 					->rules('allow[xml,csv]')
+					->visible_if(array('field' => 'parser', 'in' => $upload_parsers[1]))
 					->new_name('phone_invoice_file_1')
 					->class('files');
 			
 			$form->upload('file2')
 					->label('Detailed listing file')
 					->rules('allow[csv]')
+					->visible_if(array('field' => 'parser', 'in' => $upload_parsers[2]))
 					->new_name('phone_invoice_file_2')
 					->class('files');
 			
 			$form->upload('file3')
 					->label('Phone invoice details file')
 					->rules('allow[csv]')
+					->visible_if(array('field' => 'parser', 'in' => $upload_parsers[3]))
 					->new_name('phone_invoice_file_3')
 					->class('files');
 		}
@@ -176,7 +219,7 @@ class Phone_invoices_Controller extends Controller
 
 					// redirect to edit
 					$phone_invoice->transaction_commit();
-					url::redirect('/phone_invoices/show/' . $phone_invoice->id . '/');
+					$this->redirect_json_aware('/phone_invoices/show/' . $phone_invoice->id . '/');
 				}
 				catch (Exception $e)
 				{
@@ -338,6 +381,12 @@ class Phone_invoices_Controller extends Controller
 		$view->content->content = new View('show_all');
 		$view->content->content->headline = __('Show all invoices');
 		$view->content->content->table = $grid;
+		// The JSON API flattens one level: View::jsonSerialize() reads
+		// $view->content->_data and drops the key `content`, so the nested view
+		// above never reaches the frontend. Hand the grid over directly too -
+		// the PHP template ignores `table`, so the old frontend is untouched.
+		$view->content->headline = __('Show all invoices');
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 
@@ -393,7 +442,7 @@ class Phone_invoices_Controller extends Controller
 				$phone_inv_user_model->save();
 
 				status::success('User has been assigned');
-				url::redirect('phone_invoices/show/' . $phone_invoice_id);
+				$this->redirect_json_aware('phone_invoices/show/' . $phone_invoice_id);
 			}
 
 			$form->submit('Save');
@@ -477,11 +526,11 @@ class Phone_invoices_Controller extends Controller
 		$view->content->is_payed = $is_payed;
 		$view->content->phone_invoice = $phone_invoice;
 		$view->content->total_price = $phone_invoice->total_price + $phone_invoice->tax;
-		$view->content->grid = $grid;
+		$view->content->table = $grid;
 
 		if ($form != NULL)
 		{
-			$view->content->form = $form->html();
+			$view->content->form = $form;
 		}
 
 		$view->render(TRUE);
@@ -850,7 +899,8 @@ class Phone_invoices_Controller extends Controller
 		$view = new View('main');
 		$view->title = __('Phone invoices of user');
 		$view->content = new View('phone_invoices/show_by_user');
-		$view->content->grid = $grid;
+		$view->content->headline = __('Phone invoices of user');
+		$view->content->table = $grid;
 		$view->content->total_prices = $phone_inv_user_model->get_total_prices($user_id);
 		$view->render(TRUE);
 	}
@@ -1237,7 +1287,7 @@ class Phone_invoices_Controller extends Controller
 		$view->content->phone_invoice_user = $phone_inv_user_model;
 		$view->content->phone_invoice_user_lock_enabled = 
 				$phone_inv_user_model->user_id == $_SESSION['user_id'];
-		$view->content->grid = $grid;
+		$view->content->table = $grid;
 		$view->content->heading = $heading;
 		$view->content->tax_rate = $phone_invoice->tax_rate;
 		$view->content->price = $price;
@@ -1246,6 +1296,111 @@ class Phone_invoices_Controller extends Controller
 		$view->content->price_private = $price_private;
 		$view->content->user = $user;
 		$view->content->detail_of = $detail_of;
+		$currency = __(Settings::get('currency'));
+		$money = function ($value)
+		{
+			return number_format($value, 2, ',', ' ');
+		};
+
+		$payment_rows = array
+		(
+			array(
+				'label' => __('Price out of tax'),
+				'value' => $money($price_private) . ' ' . $currency
+			),
+			array('label' => __('Tax rate'), 'value' => $phone_invoice->tax_rate . '%')
+		);
+
+		if ($phone_inv_user_model->transfer_id)
+		{
+			$payment_rows[] = array
+			(
+				'label' => __('Price vat'),
+				'value' => html::anchor(
+						'transfers/show/' . $phone_inv_user_model->transfer_id,
+						$money($phone_inv_user_model->transfer->amount) . ' ' . $currency
+				)
+			);
+		}
+		else
+		{
+			$payment_rows[] = array
+			(
+				'label' => __('Price vat'),
+				'value' => $money($price) . ' ' . $currency
+			);
+		}
+
+		$view->content->detail = array('sections' => array(
+			array(
+				'title' => __('Since') . ' ' . $phone_inv_model->billing_period_from
+						. ' ' . __('until') . ' ' . $phone_inv_model->billing_period_to,
+				'table' => array
+				(
+					'columns' => array(
+						'', __('Calls'), __('Fixed calls'), __('VPN calls'),
+						__('Connections'), __('SMS messages'),
+						__('Roaming SMS messages'), __('Pays'),
+						__('Price out of tax')
+					),
+					'rows' => array
+					(
+						array(
+							__('Company'),
+							$money($prices->phone_calls_company),
+							$money($prices->phone_fixed_calls_company),
+							$money($prices->phone_vpn_calls_company),
+							$money($prices->phone_connections_company),
+							$money($prices->phone_sms_messages_company),
+							$money($prices->phone_roaming_sms_messages_company),
+							$money($prices->phone_pays_company),
+							$money($price_company)
+						),
+						array(
+							__('Private'),
+							$money($prices->phone_calls_private),
+							$money($prices->phone_fixed_calls_private),
+							$money($prices->phone_vpn_calls_private),
+							$money($prices->phone_connections_private),
+							$money($prices->phone_sms_messages_private),
+							$money($prices->phone_roaming_sms_messages_private),
+							$money($prices->phone_pays_private),
+							$money($price_private)
+						)
+					)
+				)
+			),
+			array('title' => __('Payment'), 'rows' => $payment_rows)
+		));
+
+		$categories = array(
+			'calls' => 'Calls', 'fixed_calls' => 'Fixed calls',
+			'vpn_calls' => 'VPN calls', 'connections' => 'Connections',
+			'sms_messages' => 'SMS messages',
+			'roaming_sms_messages' => 'Roaming SMS messages', 'pays' => 'Pays'
+		);
+		$links = array();
+
+		foreach ($categories as $category => $label)
+		{
+			$links[] = html::anchor(
+					'phone_invoices/show_details/' . $phone_inv_user_model->id
+							. '/' . $category,
+					__($label)
+			);
+		}
+
+		if ($user)
+		{
+			$links[] = html::anchor(
+					'users/show/' . $user->id,
+					trim($user->name . ' ' . $user->middle_name . ' ' . $user->surname)
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->headline = __('Details of') . ' '
+				. $phone_inv_user_model->phone_number;
 		$view->content->intelligent_select_on = array_search(
 						$detail_of, $detail_of_arrgs_intelligent_search
 				) !== false;
@@ -1404,6 +1559,20 @@ class Phone_invoices_Controller extends Controller
 		$view->content->grid_fixed_calls = $grid_fixed_calls;
 		$view->content->grid_sms_messages = $grid_sms_messages;
 		$view->content->phone_invoice_user_id = $phone_invoice_user->id;
+		$view->content->headline = __('History of phone services between') . ' ' .
+				$user->name . ' ' . $user->surname . ' ' . __('and') . ' ' . $number;
+		$view->content->tables = array
+		(
+			'calls'			=> $grid_calls,
+			'fixed_calls'	=> $grid_fixed_calls,
+			'sms_messages'	=> $grid_sms_messages
+		);
+		$view->content->labels = array
+		(
+			'calls'			=> __('Calls'),
+			'fixed_calls'	=> __('Fixed calls'),
+			'sms_messages'	=> __('SMS messages')
+		);
 
 		$view->render(TRUE);
 	}

@@ -31,6 +31,7 @@ $lang = array
 	'post title' => 'Title after',
 	'phone' => 'Phone',
 	'email' => 'E-mail',
+	'edit contact information' => 'edit contact information',
 	'reset_filters' => 'Reset filters',
 	'street' => 'Street',
 	'street number' => 'St. number',

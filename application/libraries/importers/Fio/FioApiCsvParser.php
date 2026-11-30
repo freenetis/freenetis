@@ -203,7 +203,7 @@ class FioApiCsvParser
                 $line = preg_replace('/^[\x00-\x1F\x80-\xFF]+/', '', $line);
             }
 
-            $cols = str_getcsv($line, self::CSV_COL_DELIM, self::CSV_COL_WRAPPER);
+            $cols = str_getcsv($line, self::CSV_COL_DELIM, self::CSV_COL_WRAPPER, "\\");
 
             if (count($cols) != 2)
             {
@@ -248,7 +248,7 @@ class FioApiCsvParser
         $expected_header_cols = array_values(self::$fields);
         // extract header
         $header_cols = str_getcsv($header_line, self::CSV_COL_DELIM,
-                self::CSV_COL_WRAPPER);
+                self::CSV_COL_WRAPPER, "\\");
         // check if extracted
         if (empty($header_cols))
         {
@@ -280,7 +280,7 @@ class FioApiCsvParser
      */
     private function parseLine($line, $keys, $parse_date = TRUE)
     {
-        $cols = str_getcsv($line, self::CSV_COL_DELIM, self::CSV_COL_WRAPPER);
+        $cols = str_getcsv($line, self::CSV_COL_DELIM, self::CSV_COL_WRAPPER, "\\");
 
         if (count($cols) != count($keys))
         {

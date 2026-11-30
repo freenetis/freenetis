@@ -24,13 +24,13 @@
 	<?php if (module::e('redirection') && $message->text): ?>
 	<tr>
 		<th><?php echo __('Content of the message for redirection') ?></th>
-		<td class="notification_message_content"><?php echo $message->text ?></td>
+		<td class="notification_message_content"><?php echo html::purify($message->text) ?></td>
 	</tr>
 	<?php endif ?>
 	<?php if (module::e('email') && $message->email_text): ?>
 	<tr>
 		<th><?php echo __('Content of the message for E-mail') ?></th>
-		<td class="notification_message_content"><?php echo $message->email_text ?></td>
+		<td class="notification_message_content"><?php echo html::purify($message->email_text) ?></td>
 	</tr>
 	<?php endif ?>
 	<?php if (module::e('sms') && $message->sms_text): ?>

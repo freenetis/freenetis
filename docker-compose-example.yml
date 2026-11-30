@@ -1,0 +1,82 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    # MySQL 8's default sql_mode is considerably stricter than what this legacy
+    # codebase was built for: ONLY_FULL_GROUP_BY rejects its non-aggregated
+    # GROUP BY queries, and STRICT_TRANS_TABLES rejects INSERTs that rely on
+    # implicit column defaults (e.g. omitted date columns) the way its ORM
+    # layer does. Run with an empty sql_mode to match the permissive behavior
+    # this app assumes.
+    command: --sql-mode=""
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: freenetis
+      MYSQL_USER: freenetis
+      MYSQL_PASSWORD: freenetis
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "1515:80"
+    volumes:
+      - .:/var/www/html
+      - upload_data:/var/www/html/upload
+      - logs_data:/var/www/html/logs
+    # `dev.sh` starts the stack with `--wait`, which only means anything for a
+    # service that reports health. The entrypoint runs `composer install`
+    # before handing over to Apache, so the first start needs a grace period
+    # well past the usual few seconds. `/` answers 302 to the login page, which
+    # curl -f counts as success - it only fails from 400 up.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+
+  # The new frontend as its production image (frontend/Dockerfile,
+  # `node server.js`). Behind the `frontend` profile on purpose: `dev.sh`
+  # starts the whole default stack with `docker compose up`, and local
+  # development keeps `next dev` on the host (see README.md, "Proč frontend
+  # (pro vývoj) neběží v containeru"). Start just this service with
+  # `docker compose up frontend` - for CI or a quick production-like check.
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    profiles: ["frontend"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      # The browser's view of the backend (NEXT_PUBLIC_BACKEND_*) is baked
+      # into the image at build time and points at the published
+      # localhost:1515 - the Dockerfile defaults already match. The Next.js
+      # server itself fetches through the compose network instead, where
+      # localhost would be its own loopback.
+      BACKEND_INTERNAL_URL: http://app:80
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:
+  upload_data:
+  logs_data:

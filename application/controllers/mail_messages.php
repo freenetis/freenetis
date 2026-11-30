@@ -184,7 +184,7 @@ class Mail_messages_Controller extends Controller
 					Mail_message_Model::create(
 							$this->user_id, $user->id,
 							htmlspecialchars($form_data['subject']),
-							$form_data['body']
+							html::purify($form_data['body'])
 					);
 				}
 				
@@ -195,7 +195,7 @@ class Mail_messages_Controller extends Controller
 				$user_model->transaction_rollback();
 			}
 
-			url::redirect('mail/sent');
+			$this->redirect_json_aware('mail/sent');
 		}
 
 		$view = new View('main');

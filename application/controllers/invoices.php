@@ -24,6 +24,9 @@ require_once APPPATH."libraries/dbase/Dbase_Column.php";
  */
 class Invoices_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	/**
 	 * Constructor, only test if finance is enabled
 	 */
@@ -226,7 +229,7 @@ class Invoices_Controller extends Controller
 		if ($_POST)
 		{
 			$item_count = (int) $_POST['item_count'];
-			url::redirect('invoice_items/add/' . $invoice_id . '/' . $item_count);
+			$this->redirect_json_aware('invoice_items/add/' . $invoice_id . '/' . $item_count);
 		}
 
 		// create grid
@@ -299,6 +302,127 @@ class Invoices_Controller extends Controller
 		$view->content->invoice = $invoice;
 		$view->content->partner = $partner;
 		$view->content->grid = $grid;
+		$view->content->links = array
+		(
+			html::anchor('invoices/edit/' . $invoice->id, __('Edit')),
+			html::anchor('invoices/export_single/' . $invoice->id, __('Export')),
+			html::anchor(
+					'invoice_items/add/' . $invoice->id, __('Add new items'),
+					array('class' => 'popup_link')
+			)
+		);
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $invoice->id),
+						array(
+							'label'	=> __('Partner'),
+							'value'	=> !empty($partner)
+									? html::anchor(
+											'members/show/' . $partner->id, $partner->name
+									)
+									: (!empty($invoice->partner_company)
+											? $invoice->partner_company
+											: $invoice->partner_name)
+						),
+						array(
+							'label'		=> __('Sequence'),
+							'value'		=> $invoice->sequence_id
+									? html::anchor(
+											'sequences/show/' . $invoice->sequence_id,
+											$invoice->sequence->name
+									)
+									: NULL,
+							'condition'	=> (bool) $invoice->sequence_id
+						),
+						array(
+							'label' => __('Invoice number'),
+							'value' => $invoice->invoice_nr
+						),
+						array(
+							'label'		=> __('Invoice type'),
+							'callback'	=> 'invoice_type_field',
+							'key'		=> 'invoice_type',
+							'object'	=> array('invoice_type' => $invoice->invoice_type)
+						),
+						array(
+							'label' => __('Account number'),
+							'value' => $invoice->account_nr
+						),
+						array(
+							'label' => __('Variable symbol'),
+							'value' => $invoice->var_sym
+						),
+						array(
+							'label' => __('Constant symbol'),
+							'value' => $invoice->con_sym
+						),
+						array('label' => __('Date of issue'), 'value' => $invoice->date_inv),
+						array('label' => __('Due date'), 'value' => $invoice->date_due),
+						array('label' => __('Date vat'), 'value' => $invoice->date_vat),
+						array(
+							'label' => __('Vat'),
+							'value' => $invoice->vat ? __('Yes') : __('No')
+						),
+						array('label' => __('Order number'), 'value' => $invoice->order_nr),
+						array('label' => __('Currency'), 'value' => $invoice->currency),
+						array(
+							'label'		=> __('Note'),
+							'value'		=> $invoice->note,
+							'condition'	=> (bool) $invoice->note
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Contact information'),
+					// The legacy view shows this table only for an invoice whose
+					// partner is not a member of the association.
+					'condition' => empty($partner),
+					'rows'	=> array
+					(
+						array(
+							'label'		=> __('Company'),
+							'value'		=> $invoice->partner_company,
+							'condition'	=> !empty($invoice->partner_company)
+						),
+						array(
+							'label'		=> __('Name'),
+							'value'		=> $invoice->partner_name,
+							'condition'	=> !empty($invoice->partner_name)
+						),
+						array('label' => __('Street'), 'value' => $invoice->partner_street),
+						array(
+							'label' => __('Street number'),
+							'value' => $invoice->partner_street_number
+						),
+						array('label' => __('Town'), 'value' => $invoice->partner_town),
+						array(
+							'label' => __('Zip code'),
+							'value' => $invoice->partner_zip_code
+						),
+						array(
+							'label' => __('Country'),
+							'value' => $invoice->partner_country
+						),
+						array(
+							'label' => __('Organization identifier'),
+							'value' => $invoice->organization_identifier
+						),
+						array('label' => __('Phone'), 'value' => $invoice->phone_number),
+						array('label' => __('Email'), 'value' => $invoice->email),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('items' => $grid);
+		$view->content->labels = array('items' => __('Invoice items'));
 		$view->render(TRUE);
 	}
 
@@ -379,7 +503,7 @@ class Invoices_Controller extends Controller
 							if (!$file) 
 							{
 								status::error('File not specified');
-								url::redirect('invoices/import/' . $invoice_template->id);
+								$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 							}
 
 							$text = fread($file, filesize($filename));
@@ -441,7 +565,7 @@ class Invoices_Controller extends Controller
 							{
 								unlink($filename);
 								status::error('Error - invoice does not belong to this association');
-								url::redirect('invoices/import/' . $invoice_template->id);
+								$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 							}
 
 						$member_model = new Member_Model();
@@ -498,7 +622,7 @@ class Invoices_Controller extends Controller
 								{
 									unlink($filename);
 									status::error('Error - invoice does not belong to this association');
-									url::redirect('invoices/import/' . $invoice_template->id);
+									$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 								}
 
 								$invoice_type = $supplier_id == 1 ? Invoice_Model::TYPE_ISSUED 
@@ -653,7 +777,7 @@ class Invoices_Controller extends Controller
 								{
 									unlink($filename);
 									status::error('Error - bad file');
-									url::redirect('invoices/import/' . $invoice_template->id);
+									$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 								}
 
 								$invoice_item = new Invoice_item_Model();
@@ -813,7 +937,7 @@ class Invoices_Controller extends Controller
 					}
 
 					unlink($filename);
-					url::redirect('invoices/show/' . $invoice->id);
+					$this->redirect_json_aware('invoices/show/' . $invoice->id);
 
 				}
 				else
@@ -843,9 +967,9 @@ class Invoices_Controller extends Controller
 			
 			$form = new Forge('invoices/import');
 
-			$form->group('Select type');
-			
-			$form->dropdown('type')
+			$group_type = $form->group('Select type');
+
+			$group_type->dropdown('type')
 					->options($types)->rules('required');
 
 			$form->submit('Next');
@@ -853,7 +977,7 @@ class Invoices_Controller extends Controller
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();
-				url::redirect('invoices/import/' . $form_data['type']);
+				$this->redirect_json_aware('invoices/import/' . $form_data['type']);
 			}
 
 			$view = new View('main');
@@ -900,9 +1024,9 @@ class Invoices_Controller extends Controller
 
 		$form = new Forge();
 
-		$form->group('Select type');
+		$group_type = $form->group('Select type');
 
-		$form->dropdown('type')
+		$group_type->dropdown('type')
 				->options($types)->rules('required');
 
 		$form->submit('Do export');
@@ -916,25 +1040,25 @@ class Invoices_Controller extends Controller
 			if (!$invoice_template)
 			{
 				status::error('Error - bad template');
-				url::redirect('invoices/show_all/');
+				$this->redirect_json_aware('invoices/show_all/');
 			}
 
 			switch ($invoice_template->type) {
 				case Invoice_template_Model::TYPE_EFORM:
-					url::redirect('export/eform_invoices/' . $invoice_id . '/'. $form_data['type']);
+					$this->redirect_json_aware('export/eform_invoices/' . $invoice_id . '/'. $form_data['type']);
 					break;
 				case Invoice_template_Model::TYPE_ISDOC:
-					url::redirect('export/isdoc_invoices/' . $invoice_id . '/'. $form_data['type']);
+					$this->redirect_json_aware('export/isdoc_invoices/' . $invoice_id . '/'. $form_data['type']);
 					break;
 				case Invoice_template_Model::TYPE_XML:
-					url::redirect('export/xml_invoices/' . $form_data['type'] . '/'. $invoice_id);
+					$this->redirect_json_aware('export/xml_invoices/' . $form_data['type'] . '/'. $invoice_id);
 					break;
 				case Invoice_template_Model::TYPE_DBASE:
-					url::redirect('export/dbf_invoices/' . $form_data['type'] . '/'. $invoice_id);
+					$this->redirect_json_aware('export/dbf_invoices/' . $form_data['type'] . '/'. $invoice_id);
 					break;
 				default:
 					status::error('Error - bad template');
-					url::redirect('invoices/show_all/');
+					$this->redirect_json_aware('invoices/show_all/');
 					break;
 			}
 		}
@@ -980,9 +1104,9 @@ class Invoices_Controller extends Controller
 
 		$form = new Forge(url::base().url::current(TRUE));
 
-		$form->group('Select type');
+		$group_type = $form->group('Select type');
 
-		$form->dropdown('type')
+		$group_type->dropdown('type')
 				->options($types)->rules('required');
 
 		$form->submit('Do export');
@@ -996,19 +1120,19 @@ class Invoices_Controller extends Controller
 			if (!$invoice_template)
 			{
 				status::error('Error - bad template');
-				url::redirect('invoices/show_all/');
+				$this->redirect_json_aware('invoices/show_all/');
 			}
-			
+
 			switch ($invoice_template->type) {
 				case Invoice_template_Model::TYPE_XML:
-					url::redirect(url_lang::base().'export/xml_invoices/'.$form_data['type'].'//'.server::query_string());
+					$this->redirect_json_aware(url_lang::base().'export/xml_invoices/'.$form_data['type'].'//'.server::query_string());
 					break;
 				case Invoice_template_Model::TYPE_DBASE:
-					url::redirect(url_lang::base().'export/dbf_invoices/'.$form_data['type'].'//'.server::query_string());
+					$this->redirect_json_aware(url_lang::base().'export/dbf_invoices/'.$form_data['type'].'//'.server::query_string());
 					break;
 				default:
 					status::error('Error - bad template');
-					url::redirect('invoices/show_all/');
+					$this->redirect_json_aware('invoices/show_all/');
 					break;
 			}
 		}
@@ -1037,18 +1161,19 @@ class Invoices_Controller extends Controller
 		$arr_members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		) + whisper::options(ORM::factory('member'), 'id', 'name');
 
 		// creates form
 		
 		$this->form = new Forge('invoices/add');
 
-		$this->form->group('')
+		$group_basic = $this->form->group('')
 				->label(__('Basic information'));
-		
-		$this->form->dropdown('invoice_type')
+
+		$group_basic->dropdown('invoice_type')
 				->label('Invoice type')
-				->options(Invoice_Model::types());
+				->options(Invoice_Model::types())
+				->class('dropdown no_bool_switch');
 
 		$sequences = array
 		(
@@ -1056,110 +1181,153 @@ class Invoices_Controller extends Controller
 		) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_INVOICE, TRUE);
 
-		$this->form->dropdown('sequence_id')
+		$group_basic->dropdown('sequence_id')
 				->options($sequences)
 				->label('Sequence')
 				->rules('required');
-		
-		$this->form->input('invoice_nr')
+
+		$group_basic->input('invoice_nr')
 				->label('Invoice number')
-				->rules('required|length[3,40]|valid_numeric');
-		
-		$this->form->input('account_nr')
+				->rules('required|length[3,40]|valid_numeric')
+				->derive_value(self::invoice_number_derivation());
+
+		$group_basic->input('account_nr')
 				->label('Account number')
 				->rules('valid_bank_account');
-		
-		$this->form->input('var_sym')
+
+		$group_basic->input('var_sym')
 				->label('Variable symbol')
 				->rules('required|length[3,40]|valid_numeric');
-		
-		$this->form->input('con_sym')
+
+		$group_basic->input('con_sym')
 				->label('Constant symbol')
 				->rules('length[1,40]|valid_numeric');
-		
-		$this->form->date('date_inv')
+
+		$group_basic->date('date_inv')
 				->label('Date of issue')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required');
-		
-		$this->form->date('date_due')
+
+		$group_basic->date('date_due')
 				->label('Due date')
 				->years(date('Y') - 100)
 				->rules('required');
-		
-		$this->form->date('date_vat')
+
+		$group_basic->date('date_vat')
 				->label('Date vat')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required');
-		
-		$this->form->radio('vat')
+
+		$group_basic->radio('vat')
 				->label('VAT')
 				->options(arr::bool())
 				->default(1);
-		
-		$this->form->input('order_nr')
+
+		$group_basic->input('order_nr')
 				->label('Order number')
 				->rules('required|length[3,40]|valid_numeric');
-		
-		$this->form->input('currency')
+
+		$group_basic->input('currency')
 				->rules('required|length[3,3]');
-		
-		$this->form->input('note')
+
+		$group_basic->input('note')
 				->rules('length[3,240]');
-		
-		$this->form->group('')
+
+		$group_contact = $this->form->group('')
 				->label(__('Contact information'));
-		
-		$this->form->dropdown('member_id')
+
+		$group_contact->dropdown('member_id')
 				->label('Member')
 				->options($arr_members)
+				->search_options(
+						'json/invoice_member_options', 2,
+						__('Search member by name or ID')
+				)
 				->style('width:200px');
-		
-		$this->form->input('partner_company')
+
+		// views/js/__pieces/invoice.php hides the partner's details whenever
+		// the invoice is for a member - they come from the member then. The
+		// same condition partner_field() validates against, so the fields are
+		// visible exactly when they are required (JS-16).
+		$non_member = array('any' => array
+		(
+			array('field' => 'member_id', 'equals' => 0),
+			array('field' => 'member_id', 'empty' => TRUE)
+		));
+
+		$group_contact->input('partner_company')
 				->label('Company')
-				->rules('length[3,100]');
-		
-		$this->form->input('partner_name')
+				->rules('length[3,100]')
+				->visible_if($non_member);
+
+		$group_contact->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_street')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_street')
 				->label('Street')
-				->rules('length[3,30]');
-		
-		$this->form->input('partner_street_number')
+				->rules('length[3,30]')
+				->visible_if($non_member);
+
+		$group_contact->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]')
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_town')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]')
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_zip_code')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]')
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_country')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_country')
 				->label('Country')
 				->rules('length[3,100]')
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('organization_identifier')
-				->rules('length[3,20]');
-		
-		$this->form->input('vat_organization_identifier')
-				->rules('length[3,30]');
-		
-		$this->form->input('phone_number')
-				->rules('valid_phone');
-		
-		$this->form->input('email')
-				->rules('valid_email');
-		
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('organization_identifier')
+				->rules('length[3,20]')
+				->visible_if($non_member)
+				// __pieces/members.php puts its ARES button here too, and
+				// fills the two numbers it finds.
+				->fill_from(array
+				(
+					'url' => 'json/load_member_data_from_ares/1',
+					'title' => __('Load data about member from ARES'),
+					'failure' => __('Item not found'),
+					'params' => array
+					(
+						'organization_identifier' => 'organization_identifier'
+					),
+					'targets' => array
+					(
+						array('field' => 'organization_identifier', 'value' => 'organization_identifier'),
+						array('field' => 'vat_organization_identifier', 'value' => 'vat_organization_identifier')
+					)
+				));
+
+		$group_contact->input('vat_organization_identifier')
+				->rules('length[3,30]')
+				->visible_if($non_member);
+
+		$group_contact->input('phone_number')
+				->rules('valid_phone')
+				->visible_if($non_member);
+
+		$group_contact->input('email')
+				->rules('valid_email')
+				->visible_if($non_member);
+
 		$this->form->submit('Add');
 
 		//if form is validated
@@ -1208,14 +1376,14 @@ class Invoices_Controller extends Controller
 			}
 			if ($this->session->get('ssInvoice_Items'))
 			{
-				url::redirect(
+				$this->redirect_json_aware(
 						'invoice_items/add/' . $invoice->id .
 						'/' . count($this->session->get('ssInvoice_Items'))
 				);
 			}
 			else
 			{
-				url::redirect('invoices/show_all');
+				$this->redirect_json_aware('invoices/show_all');
 			}
 		}
 
@@ -1253,17 +1421,20 @@ class Invoices_Controller extends Controller
 		$arr_members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		) + whisper::options(
+				ORM::factory('member'), 'id', 'name', $invoice->member_id
+		);
 
 		// creates form
 		$this->form = new Forge('invoices/edit/' . $invoice->id);
 
-		$this->form->group('Basic information');
-		
-		$this->form->dropdown('invoice_type')
+		$group_basic = $this->form->group('Basic information');
+
+		$group_basic->dropdown('invoice_type')
 				->label('Invoice type')
 				->options(Invoice_Model::types())
-				->selected($invoice->invoice_type);
+				->selected($invoice->invoice_type)
+				->class('dropdown no_bool_switch');
 
 		$sequences = array
 		(
@@ -1271,132 +1442,155 @@ class Invoices_Controller extends Controller
 		) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_INVOICE, TRUE);
 
-		$this->form->dropdown('sequence_id')
+		$group_basic->dropdown('sequence_id')
 				->options($sequences)
 				->label('Sequence')
 				->rules('required')
 				->selected($invoice->sequence_id);
 
-		$this->form->input('invoice_nr')
+		$group_basic->input('invoice_nr')
 				->label(__('Invoice number') . ':')
 				->rules('required|length[3,40]|valid_numeric')
+				->derive_value(self::invoice_number_derivation())
 				->value($invoice->invoice_nr);
-		
-		$this->form->input('account_nr')
+
+		$group_basic->input('account_nr')
 				->label(__('Account number') . ':')
 				->rules('valid_bank_account')
 				->value($invoice->account_nr);
-		
-		$this->form->input('var_sym')
+
+		$group_basic->input('var_sym')
 				->label(__('Variable symbol') . ':')
 				->rules('required|length[3,40]|valid_numeric')
 				->value($invoice->var_sym);
-		
-		$this->form->input('con_sym')
+
+		$group_basic->input('con_sym')
 				->label(__('Constant symbol') . ':')
 				->rules('length[1,40]|valid_numeric')
 				->value($invoice->con_sym);
-		
-		$this->form->date('date_inv')
+
+		$group_basic->date('date_inv')
 				->label(__('Date of issue') . ':')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required')
 				->value(strtotime($invoice->date_inv));
-		
-		$this->form->date('date_due')
+
+		$group_basic->date('date_due')
 				->label(__('Due date') . ':')
 				->years(date('Y') - 100)
 				->rules('required')
 				->value(strtotime($invoice->date_due));
-		
-		$this->form->date('date_vat')
+
+		$group_basic->date('date_vat')
 				->label(__('Date vat') . ':')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required')
 				->value(strtotime($invoice->date_vat));
-		
-		$this->form->radio('vat')
+
+		$group_basic->radio('vat')
 				->label(__('VAT') . ':')
 				->options(arr::bool())
 				->default($invoice->vat);
-		
-		$this->form->input('order_nr')
+
+		$group_basic->input('order_nr')
 				->label(__('Order number') . ':')
 				->rules('required|length[3,40]|valid_numeric')
 				->value($invoice->order_nr);
-		
-		$this->form->input('currency')
+
+		$group_basic->input('currency')
 				->label(__('Currency') . ':')
 				->rules('required|length[3,3]')
 				->value($invoice->currency);
-		
-		$this->form->input('note')
+
+		$group_basic->input('note')
 				->rules('length[3,240]')
 				->value($invoice->note);
 
-		$this->form->group('Contact information');
-		
-		$this->form->dropdown('member_id')
+		$group_contact = $this->form->group('Contact information');
+
+		$group_contact->dropdown('member_id')
 				->label(__('Member') . ':')
 				->options($arr_members)
-				->selected($invoice->member_id);
-		
-		$this->form->input('partner_company')
+				->selected($invoice->member_id)
+				->search_options(
+						'json/invoice_member_options', 2,
+						__('Search member by name or ID')
+				);
+
+		// see invoices/add - the same pair (JS-16).
+		$non_member = array('any' => array
+		(
+			array('field' => 'member_id', 'equals' => 0),
+			array('field' => 'member_id', 'empty' => TRUE)
+		));
+
+		$group_contact->input('partner_company')
 				->label('Company')
 				->rules('length[3,100]')
-				->value($invoice->partner_company);
-		
-		$this->form->input('partner_name')
+				->value($invoice->partner_company)
+				->visible_if($non_member);
+
+		$group_contact->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
 				->value($invoice->partner_name)
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_street')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_street')
 				->label('Street')
 				->rules('length[3,30]')
-				->value($invoice->partner_street);
-		
-		$this->form->input('partner_street_number')
+				->value($invoice->partner_street)
+				->visible_if($non_member);
+
+		$group_contact->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]')
 				->value($invoice->partner_street_number)
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_town')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]')
 				->value($invoice->partner_town)
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_zip_code')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]')
 				->value($invoice->partner_zip_code)
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_country')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('partner_country')
 				->label('Country')
 				->rules('length[3,100]')
 				->value($invoice->partner_country)
-				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('organization_identifier')
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
+
+		$group_contact->input('organization_identifier')
 				->rules('length[3,20]')
-				->value($invoice->organization_identifier);
-		
-		$this->form->input('vat_organization_identifier')
+				->value($invoice->organization_identifier)
+				->visible_if($non_member);
+
+		$group_contact->input('vat_organization_identifier')
 				->rules('length[3,30]')
-				->value($invoice->vat_organization_identifier);
-		
-		$this->form->input('phone_number')
+				->value($invoice->vat_organization_identifier)
+				->visible_if($non_member);
+
+		$group_contact->input('phone_number')
 				->rules('valid_phone')
-				->value($invoice->phone_number);
-		
-		$this->form->input('email')
+				->value($invoice->phone_number)
+				->visible_if($non_member);
+
+		$group_contact->input('email')
 				->rules('valid_email')
-				->value($invoice->email);
-		
+				->value($invoice->email)
+				->visible_if($non_member);
+
 		$this->form->submit('Edit');
 
 		// if form is validated
@@ -1447,7 +1641,7 @@ class Invoices_Controller extends Controller
 			{
 				status::success('Invoice has been successfully updated.');
 			}
-			url::redirect('invoices/show_all');
+			$this->redirect_json_aware('invoices/show_all');
 		}
 
 		// breadcrumbs
@@ -1482,15 +1676,15 @@ class Invoices_Controller extends Controller
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice_id || !$invoice->id)
-			url::redirect('invoices');
+			$this->redirect_plain_for_legacy('invoices');
 
 		// success
 		if ($invoice->delete())
 		{
 			status::success('Invoice has been successfully deleted.');
 		}
-		
-		url::redirect('invoices/show_all');
+
+		$this->redirect_plain_for_legacy('invoices/show_all');
 	}
 
 	/**
@@ -1616,5 +1810,23 @@ class Invoices_Controller extends Controller
 		{
 			$input->add_error('required', __('This information is required.'));
 		}
+	}
+
+	/**
+	 * views/js/__pieces/invoice.php puts the chosen sequence's next number
+	 * into the invoice number whenever the sequence changes - or nothing, for
+	 * a sequence that has none.
+	 *
+	 * @return array
+	 */
+	private static function invoice_number_derivation()
+	{
+		return array
+		(
+			'from'				=> 'sequence_id',
+			'url'				=> 'json/get_sequence_number',
+			'param'				=> 'sequence_id',
+			'clear_on_empty'	=> TRUE
+		);
 	}
 }

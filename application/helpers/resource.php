@@ -28,7 +28,7 @@ class resource
 				return url::base() . 'media/images/icons/voip-originating.png';
 			case 'terminating':
 				return url::base() . 'media/images/icons/voip-terminating.png';
-			default;
+			default:
 				return '';
 		}
 	}
@@ -43,7 +43,7 @@ class resource
 				return url::base() . 'media/images/states/inactive.png';
 			case 'locked':
 				return url::base() . 'media/images/states/locked.png';
-			default;
+			default:
 				return '';
 		}
 	}
@@ -54,7 +54,7 @@ class resource
 		{
 			case 'cs':
 				return url::base() . 'media/images/icons/flags/cs.png';
-			default;
+			default:
 				return '';
 		}
 	}
@@ -69,7 +69,7 @@ class resource
 			case 'receive':
 			case 'receive-small':
 				return url::base() . 'media/images/icons/sms_receive-small.png';
-			default;
+			default:
 				return '';
 		}
 	}
@@ -80,7 +80,7 @@ class resource
 		{
 			case 'cyrcle':
 				return url::base() . 'media/images/icons/help.png';
-			default;
+			default:
 				return '';
 		}
 	}

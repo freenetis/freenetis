@@ -89,15 +89,23 @@ class Notifications_Controller extends Controller
 				->label('Message')
 				->options($arr_messages)
 				->rules('required')
+				->show_button(
+						'messages/show/:message_id',
+						__('Show selected message')
+				)
 				->add_button('messages');
 		
 		$form->textarea('comment');
+		
+		// whitelisted members are not notified by default
+		$mw_model = new Members_whitelist_Model();
+		$whitelisted = $mw_model->is_whitelisted_now($member->id);
 		
 		if (module::e('redirection'))
 		{
 			$selected = Notifications_Controller::ACTIVATE;
 			
-			if (!$member->notification_by_redirection)
+			if (!$member->notification_by_redirection || $whitelisted)
 			{
 				$selected = Notifications_Controller::KEEP;
 			}
@@ -111,7 +119,7 @@ class Notifications_Controller extends Controller
 		{
 			$selected = Notifications_Controller::ACTIVATE;
 			
-			if (!$member->notification_by_email)
+			if (!$member->notification_by_email || $whitelisted)
 			{
 				$selected = Notifications_Controller::KEEP;
 			}
@@ -126,7 +134,7 @@ class Notifications_Controller extends Controller
 		{
 			$selected = Notifications_Controller::ACTIVATE;
 			
-			if (!$member->notification_by_sms)
+			if (!$member->notification_by_sms || $whitelisted)
 			{
 				$selected = Notifications_Controller::KEEP;
 			}
@@ -190,7 +198,7 @@ class Notifications_Controller extends Controller
 				Log_queue_Model::info($m, implode("\n", $info_messages));
 			}
 			// redirect
-			url::redirect('members/show/' . $member->id);
+			$this->redirect_json_aware('members/show/' . $member->id);
 		}
 		else
 		{
@@ -231,6 +239,11 @@ class Notifications_Controller extends Controller
 			{
 				status::info('This member do not want to be notified by: %s', 
 							 TRUE, implode(', ', $mediums));
+			}
+			
+			if ($whitelisted)
+			{
+				status::minfo('This member is whitelisted, so notification is not activated by default');
 			}
 			
 			// view
@@ -274,6 +287,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');
@@ -283,7 +300,7 @@ class Notifications_Controller extends Controller
 				$form_data = $form->as_array();	
 				
 				$message_id = arr::remove('message_id', $form_data);
-				url::redirect('notifications/members/'.$message_id.'/'.server::query_string());
+				$this->redirect_json_aware('notifications/members/'.$message_id.'/'.server::query_string());
 			}
 
 			$breadcrumbs = breadcrumbs::add()
@@ -400,6 +417,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$breadcrumbs = breadcrumbs::add()
 					->link('members/show_all/'.server::query_string(), 'Members', 
 						$this->acl_check_view('Members_Controller', 'members'))
@@ -461,7 +484,7 @@ class Notifications_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('members/show_all/'.server::query_string());
+				$this->redirect_json_aware('members/show_all/'.server::query_string());
 			}
 		}
 	}
@@ -510,6 +533,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');
@@ -517,7 +544,7 @@ class Notifications_Controller extends Controller
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();	
-				url::redirect('notifications/subnet/'.$subnet_id.'/'.$form_data['message_id']);
+				$this->redirect_json_aware('notifications/subnet/'.$subnet_id.'/'.$form_data['message_id']);
 			}
 
 			$subnet_text = $subnet->name." ($subnet->network_address/"
@@ -643,6 +670,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$subnet_text = $subnet->name." ($subnet->network_address/"
 						.network::netmask2cidr($subnet->netmask) .")";
 
@@ -711,7 +744,7 @@ class Notifications_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('subnets/show/'.$subnet->id);
+				$this->redirect_json_aware('subnets/show/'.$subnet->id);
 			}
 		}
 	}
@@ -756,6 +789,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');
@@ -763,7 +800,7 @@ class Notifications_Controller extends Controller
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();	
-				url::redirect('notifications/cloud/'.$cloud_id.'/'.$form_data['message_id']);
+				$this->redirect_json_aware('notifications/cloud/'.$cloud_id.'/'.$form_data['message_id']);
 			}
 
 			$name = $cloud->name . ' (' . $cloud_id . ')';
@@ -887,6 +924,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$name = $cloud->name . ' (' . $cloud_id . ')';
 
 			// breadcrumbs		
@@ -954,7 +997,7 @@ class Notifications_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('clouds/show/'.$cloud->id);
+				$this->redirect_json_aware('clouds/show/'.$cloud->id);
 			}
 		}
 	}
@@ -998,30 +1041,42 @@ class Notifications_Controller extends Controller
 				->label('Message')
 				->options($arr_messages)
 				->rules('required')
+				->show_button(
+						'messages/show/:message_id',
+						__('Show selected message')
+				)
 				->add_button('messages');
 		
 		$form->textarea('comment');
 		
+		$default_action = Request::accepts_json() ? Notifications_Controller::KEEP : NULL;
+
 		if (module::e('redirection'))
 		{
 			$form->dropdown('redirection')
-					->options(notification::redirection_form_array());
+					->options(notification::redirection_form_array())
+					->class('toggle_switch')
+					->selected($default_action);
 		}
-		
+
 		if (module::e('email'))
 		{
 			$form->dropdown('email')
 					->label('E-mail')
-					->options(notification::redirection_form_array(TRUE));
+					->options(notification::redirection_form_array(TRUE))
+					->class('toggle_switch')
+					->selected($default_action);
 		}
-		
+
 		if (module::e('sms'))
 		{
 			$form->dropdown('sms')
 					->label('SMS message')
-					->options(notification::redirection_form_array(TRUE));
+					->options(notification::redirection_form_array(TRUE))
+					->class('toggle_switch')
+					->selected($default_action);
 		}
-		
+
 		$form->submit('Activate');
 		
 		// form is validate
@@ -1097,7 +1152,7 @@ class Notifications_Controller extends Controller
 			}
 
 			// redirect
-			$this->redirect('devices/show/' . $device->id);
+			$this->dialog_redirect_json_aware('devices/show/' . $device->id);
 		}
 		else
 		{
@@ -1165,6 +1220,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');
@@ -1174,7 +1233,7 @@ class Notifications_Controller extends Controller
 				$form_data = $form->as_array();	
 				
 				$message_id = arr::remove('message_id', $form_data);
-				url::redirect('notifications/devices/'.$message_id.'/'.server::query_string());
+				$this->redirect_json_aware('notifications/devices/'.$message_id.'/'.server::query_string());
 			}
 
 			$breadcrumbs = breadcrumbs::add()
@@ -1355,6 +1414,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$breadcrumbs = breadcrumbs::add()
 					->link('devices/show_all/'.server::query_string(), 'Devices', 
 						$this->acl_check_view('Devices_Controller', 'devices'))
@@ -1418,7 +1483,7 @@ class Notifications_Controller extends Controller
 				}
 				
 				// redirect
-				$this->redirect('devices/show_all'.server::query_string());
+				$this->dialog_redirect_json_aware('devices/show_all'.server::query_string());
 			}
 		}
 	}
@@ -1451,6 +1516,9 @@ class Notifications_Controller extends Controller
 	 *   - notification to members (members arrays contains member IDs) [default]
 	 *   - notification to users (members arrays contains user IDs)
 	 * @param boolean $ignore_member_notif_settings Should be member notification setting ignored?
+	 * @param boolean $ignore_whitelist Should be whitelist ignored? It is used
+	 *								by manual activations, where whitelisted
+	 *								members are selected explicitly [optional]
 	 * @return array stats of count of added (keys redirection, email, sms)
 	 * @throws Exception On any error with translated message
 	 */
@@ -1461,7 +1529,7 @@ class Notifications_Controller extends Controller
 			$remove_redir = FALSE, $notify_former_members = FALSE,
 			$notify_interrupted_members = FALSE,
 			$notification_type = self::TYPE_MEMBER,
-			$ignore_member_notif_settings = FALSE)
+			$ignore_member_notif_settings = FALSE, $ignore_whitelist = FALSE)
 	{
 		// variables
 		$error_prefix = __('Error during automatic activation of notification messages');
@@ -1481,6 +1549,9 @@ class Notifications_Controller extends Controller
 		// member notification settings only enabled for self cancel messages 
 		$ignore_mnotif_settings = $ignore_member_notif_settings || !$message->self_cancel;
 		
+		// whitelist is ignored by message settings or on manual activation
+		$ignore_whitelist = $ignore_whitelist || $message->ignore_whitelist;
+		
 		// get member IDs or user IDS array
 		$member_ids = array();
 		
@@ -1497,7 +1568,7 @@ class Notifications_Controller extends Controller
 			}
 
 			// check whitelist
-			if ($member['whitelisted'] && !$message->ignore_whitelist)
+			if ($member['whitelisted'] && !$ignore_whitelist)
 			{
 				continue;
 			}
@@ -1580,7 +1651,7 @@ class Notifications_Controller extends Controller
 				{
 					$contacts = $uc_model->get_contacts_by_user_and_type(
 							$member_ids, Contact_Model::TYPE_EMAIL,
-							$message->ignore_whitelist, $notify_former_members,
+							$ignore_whitelist, $notify_former_members,
 							$notify_interrupted_members, $ignore_mnotif_settings
 					);
 				}
@@ -1588,7 +1659,7 @@ class Notifications_Controller extends Controller
 				{
 					$contacts = $uc_model->get_contacts_by_member_and_type(
 							$member_ids, Contact_Model::TYPE_EMAIL,
-							$message->ignore_whitelist, $notify_former_members,
+							$ignore_whitelist, $notify_former_members,
 							$notify_interrupted_members, $ignore_mnotif_settings
 					);
 				}
@@ -1614,7 +1685,7 @@ class Notifications_Controller extends Controller
 				{
 					$contacts = $uc_model->get_contacts_by_user_and_type(
 							$member_ids, Contact_Model::TYPE_PHONE,
-							$message->ignore_whitelist, $notify_former_members,
+							$ignore_whitelist, $notify_former_members,
 							$notify_interrupted_members, $ignore_mnotif_settings
 					);
 				}
@@ -1622,7 +1693,7 @@ class Notifications_Controller extends Controller
 				{
 					$contacts = $uc_model->get_contacts_by_member_and_type(
 							$member_ids, Contact_Model::TYPE_PHONE,
-							$message->ignore_whitelist, $notify_former_members,
+							$ignore_whitelist, $notify_former_members,
 							$notify_interrupted_members, $ignore_mnotif_settings
 					);
 				}
@@ -1655,6 +1726,7 @@ class Notifications_Controller extends Controller
 	 * by using notify menthod of this class. 
 	 * 
 	 * This method checks internally if redir/e-mail/sms are enabled.
+	 * Whitelist is ignored, because members are selected explicitly in the form.
 	 * 
 	 * @author Ondrej Fibich
 	 * @see Notifications_Controller#notify
@@ -1694,7 +1766,7 @@ class Notifications_Controller extends Controller
 		$stats[] = self::notify(
 				$message, $dis_redir_assoc, $user_id, $comment,
 				FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE,
-				$notification_type, TRUE
+				$notification_type, TRUE, TRUE
 		);
 		
 		/* make new redirection */
@@ -1706,7 +1778,7 @@ class Notifications_Controller extends Controller
 		$stats[] = self::notify(
 				$message, $en_redir_assoc, $user_id, $comment,
 				TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE,
-				$notification_type, TRUE
+				$notification_type, TRUE, TRUE
 		);
 		
 		/* send email notification */
@@ -1718,7 +1790,7 @@ class Notifications_Controller extends Controller
 		$stats[] = self::notify(
 				$message, $em_notif_assoc, $user_id, $comment,
 				FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE,
-				$notification_type, TRUE
+				$notification_type, TRUE, TRUE
 		);
 		
 		/* send SMS notification */
@@ -1730,7 +1802,7 @@ class Notifications_Controller extends Controller
 		$stats[] = self::notify(
 				$message, $sms_notif_assoc, $user_id, $comment,
 				FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE,
-				$notification_type, TRUE
+				$notification_type, TRUE, TRUE
 		);
 		
 		/* sum stats from all parts */

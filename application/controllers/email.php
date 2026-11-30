@@ -169,7 +169,7 @@ class Email_Controller extends Controller
 				$rep->to = $parent_email->from;
 				$rep->to_name = $parent_email->from_name;
 				$rep->subject = $form_data['subject'];
-				$rep->body = html_entity_decode($form_data['email_content']);
+				$rep->body = html::purify(html_entity_decode($form_data['email_content']));
 				$rep->state = Email_queue_Model::STATE_OK;
 
 				$rep->save_throwable();
@@ -218,6 +218,11 @@ class Email_Controller extends Controller
 		
 		$contact = new Contact_Model($contact_id);
 		
+		if (!$contact->id)
+		{
+			Controller::error(RECORD);
+		}
+		
 		$form = new Forge();
 		
 		$form->input('from')
@@ -247,7 +252,7 @@ class Email_Controller extends Controller
 				$email_queue->from = $form_data['from'];
 				$email_queue->to = 	$form_data['to'];
 				$email_queue->subject = $form_data['subject'];
-				$email_queue->body = $form_data['body'];
+				$email_queue->body = html::purify($form_data['body']);
 				$email_queue->state = Email_queue_Model::STATE_NEW;
 				$email_queue->save_throwable();
 				
@@ -271,7 +276,7 @@ class Email_Controller extends Controller
 				->text('Write email');
 
 			$view = new View('main');
-			$view->content = new View('Form');
+			$view->content = new View('form');
 			$view->breadcrumbs = $breadcrumbs;
 			$view->title = __('Write email');
 			$view->content->headline = __('Write email');
@@ -319,9 +324,9 @@ class Email_Controller extends Controller
 			url::redirect(url::base());
 		}
 		
-		// Use connect() method to load Swiftmailer and connect using the 
+		// Use connect() method to load Mailer and connect using the 
 		// parameters set in the email config file
-		$swift = email::connect();
+		$mailer = email::connect();
 
 		$fn_version = '-';
 		
@@ -347,18 +352,16 @@ class Email_Controller extends Controller
 				'</body></html>';
 		$attachment = text::cs_utf2ascii($attachment);
 		
-		// Build recipient lists
-		$recipients = array(DEVELOPER_EMAIL_ADDRESS);
-
-		// Build the HTML message
-		$message = new Swift_Message($subject);
-		$message->setBody($message_body);
-		$message->attach(new Swift_Attachment($attachment, 'log.html', 'text/html'));
-		$message->setTo($recipients);
-		$message->setFrom($sender_email);
+		// Build the message
+		$message = (new Symfony\Component\Mime\Email())
+			->subject($subject)
+			->text($message_body)
+			->attach($attachment, 'log.html', 'text/html')
+			->to(DEVELOPER_EMAIL_ADDRESS)
+			->from($sender_email);
 
 		// Send
-		$swift->send($message, $recipients, $email);
+		$mailer->send($message);
 
 		// Redirect
 		status::success('Thank you for your error report');
@@ -402,8 +405,44 @@ class Email_Controller extends Controller
 	    $view->title = __('Show e-mail message');
 	    $view->content = new View('email/show');
 		$view->breadcrumbs = $breadcrumbs->html();
-	    $view->content->headline = __('e-mail message');
+	    $view->content->headline = __('Show e-mail message');
+	    $view->content->links = array(html::anchor(
+			'email/show_communication/' . $email->id,
+			__('Show e-mail communication')
+	    ));
 	    $view->content->email = $email;
+	    $view->content->detail = array
+	    (
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('About e-mail message'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $email->id),
+						array('label' => __('Receiver'), 'value' => $email->to),
+						array(
+							'label'		=> __('State'),
+							'callback'	=> 'email_state_field',
+							'key'		=> 'state',
+							'object'	=> array('state' => $email->state)
+						),
+						array(
+							'label' => __('Date and time'),
+							'value' => $email->access_time
+						),
+						array('label' => __('Subject'), 'value' => $email->subject),
+						array('label' => __('Sender'), 'value' => $email->from),
+					)
+				),
+				array
+				(
+					'title'		=> __('Text'),
+					'content'	=> $email->body
+				)
+			)
+	    );
 	    $view->render(true);
 	}
 	

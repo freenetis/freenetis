@@ -77,7 +77,17 @@ class Request_Model extends ORM
 		self::STATE_REJECTED	=> 'rejected',
 		self::STATE_APPROVED	=> 'approved'
 	);
-	
+
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array() + [
+			'user' => $this->user,
+			'approval_template' => $this->approval_template_id
+				? $this->approval_template->as_array()
+				: NULL,
+		];
+	}
+
 	/**
 	 * Gets mane to a type
 	 * 

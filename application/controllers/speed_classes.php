@@ -30,7 +30,7 @@ class Speed_classes_Controller extends Controller
 	}
 	
 	/**
-	 * Show all speedn classes
+	 * Show all speed classes
 	 * 
 	 * @param integer $limit_results
 	 * @param string $order_by
@@ -38,22 +38,61 @@ class Speed_classes_Controller extends Controller
 	 * @param string $page_word
 	 * @param string $page 
 	 */
-	public function show_all()
+	public function show_all(
+			$limit_results = 50, $order_by = 'id',
+			$order_by_direction = 'ASC', $page_word = null, $page = 1)
 	{
 		// access
 		if (!$this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
 			self::error(ACCESS);
 		
+		// get new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+		
+		$filter_form = new Filter_form('sc');
+		
+		$filter_form->add('id')
+			->type('number');
+		
+		$filter_form->add('name');
+		
+		$filter_form->add('ip_addresses_count')
+			->label('IP addresses count')
+			->type('number');
+		
 		$speed_class_model = new Speed_class_Model();
 		
-		$speed_classes = $speed_class_model->get_all_speed_classes();
+		$total_speed_classes = $speed_class_model->count_all_speed_classes(
+				$filter_form->as_sql()
+		);
+		
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_speed_classes)
+			$sql_offset = 0;
+		
+		$speed_classes = $speed_class_model->get_all_speed_classes(
+				$sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_form->as_sql()
+		);
 		
 		$title = __('List of all speed classes');
 		
 		$grid = new Grid('speed_classes', null, array
 		(
-			'use_paginator'	   		=> false,
-			'use_selector'	   		=> false,
+			'current'					=> $limit_results,
+			'selector_increace'			=> 50,
+			'selector_min'				=> 50,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> Config::get('lang').'/speed_classes/show_all/'
+										. $limit_results.'/'.$order_by.'/'.$order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> $total_speed_classes,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'filter'					=> $filter_form
 		));
 		
 		if ($this->acl_check_new('Speed_classes_Controller', 'speed_classes'))
@@ -64,20 +103,24 @@ class Speed_classes_Controller extends Controller
 			);
 		}
 		
-		$grid->field('id')
+		$grid->order_field('id')
 				->label('ID');
 		
-		$grid->field('name');
+		$grid->order_field('name');
 		
-		$grid->callback_field('ceil')
+		$grid->order_callback_field('ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->callback('callback::speed_class_ceil_field');
 		
-		$grid->callback_field('rate')
+		$grid->order_callback_field('rate')
 				->label('QoS rate')
 				->help(help::hint('qos_rate'))
 				->callback('callback::speed_class_rate_field');
+		
+		$grid->order_field('ip_addresses_count')
+				->label('IP addresses count')
+				->class('center');
 		
 		$actions = $grid->grouped_action_field();
 
@@ -93,7 +136,7 @@ class Speed_classes_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('speed_classes/edit')
-					->label('Delete')
+					->label('Edit')
 					->class('popup_link');
 		}
 		
@@ -118,11 +161,18 @@ class Speed_classes_Controller extends Controller
 	}
 
 	/**
-	 * Shows speed class - hack for popup adding
+	 * Shows speed class with its IP addresses
 	 * 
 	 * @param integer $speed_class_id
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param integer $page
 	 */
-	public function show($speed_class_id = NULL)
+	public function show(
+			$speed_class_id = NULL, $limit_results = 50, $order_by = 'ip_address',
+			$order_by_direction = 'ASC', $page_word = null, $page = 1)
 	{
 		// access
 		if (!$this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
@@ -137,6 +187,95 @@ class Speed_classes_Controller extends Controller
 		// record doesn't exis
 		if (!$speed_class->id)
 			Controller::error(RECORD);
+		
+		// get new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+		
+		$filter_form = new Filter_form('ip', url_lang::current(3));
+		
+		$filter_form->add('ip_address')
+			->type('network_address')
+			->class(array
+			(
+				Filter_form::OPER_IS => 'ip_address',
+				Filter_form::OPER_IS_NOT => 'ip_address',
+				Filter_form::OPER_NETWORK_IS_IN => 'cidr',
+				Filter_form::OPER_NETWORK_IS_NOT_IN => 'cidr',
+			));
+		
+		$filter_form->add('subnet_name')
+			->type('combo')
+			->callback('json/subnet_name');
+		
+		$filter_form->add('device_name')
+			->callback('json/device_name');
+		
+		$filter_form->add('member_name')
+			->callback('json/member_name');
+		
+		$total_ip_addresses = $speed_class->count_ip_addresses_of_speed_class(
+				$speed_class->id, $filter_form->as_sql()
+		);
+		
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_ip_addresses)
+			$sql_offset = 0;
+		
+		$ip_addresses = $speed_class->get_ip_addresses_of_speed_class(
+				$speed_class->id, $sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_form->as_sql()
+		);
+		
+		$grid = new Grid('speed_classes', null, array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 50,
+			'selector_min'				=> 50,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> Config::get('lang').'/speed_classes/show/'
+										. $speed_class->id.'/'.$limit_results.'/'
+										. $order_by.'/'.$order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> $total_ip_addresses,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'variables'					=> $speed_class->id . '/',
+			'url_array_ofset'			=> 1,
+			'filter'					=> $filter_form
+		));
+		
+		$grid->order_field('id')
+				->label('ID');
+		
+		$grid->order_field('ip_address')
+				->label('IP address');
+		
+		$grid->order_link_field('subnet_id')
+				->link('subnets/show', 'subnet_name')
+				->label('Subnet');
+		
+		$grid->order_callback_field('device_name')
+				->label('Device name')
+				->callback('callback::device_field');
+		
+		$grid->order_callback_field('member_name')
+				->label('Member')
+				->callback('callback::member_field');
+		
+		if ($this->acl_check_view('Ip_addresses_Controller', 'ip_address'))
+		{
+			$actions = $grid->grouped_action_field();
+			
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('ip_addresses/show')
+					->class('popup_link');
+		}
+		
+		$grid->datasource($ip_addresses);
 
 		$title = __('Detail of speed class') . ' ' . $speed_class->name;
 
@@ -151,7 +290,10 @@ class Speed_classes_Controller extends Controller
 		// access
 		if ($this->acl_check_delete('Speed_classes_Controller', 'speed_classes'))
 		{
-			$links[] = html::anchor('speed_classes/delete/' . $speed_class_id, __('Delete'));
+			$links[] = html::anchor(
+					'speed_classes/delete/' . $speed_class_id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		}
 
 		$breadcrumbs = breadcrumbs::add()
@@ -165,6 +307,7 @@ class Speed_classes_Controller extends Controller
 		$view->content->headline = $title;
 		$view->content->links = $links;
 		$view->content->speed_class = $speed_class;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 	
@@ -180,17 +323,17 @@ class Speed_classes_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required');
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size');
-		
-		$form->input('qos_rate')
+
+		$group_basic->input('qos_rate')
 				->label('QoS rate')
 				->help(help::hint('qos_rate'))
 				->rules('required|valid_speed_size');
@@ -301,19 +444,19 @@ class Speed_classes_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required')
 				->value($sc->name);
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
 				->value($ceil);
-		
-		$form->input('qos_rate')
+
+		$group_basic->input('qos_rate')
 				->label('QoS rate')
 				->help(help::hint('qos_rate'))
 				->rules('required|valid_speed_size')
@@ -422,6 +565,6 @@ class Speed_classes_Controller extends Controller
 			status::error('Error - Cannot delete speed class.', $e);
 		}
 		
-		url::redirect('speed_classes/show_all');
+		$this->redirect_plain_for_legacy('speed_classes/show_all');
 	}
 }

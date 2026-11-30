@@ -397,7 +397,7 @@ class Address_point_Model extends ORM
 		
 		$member_where = '';
 		if ($member_id && is_numeric($member_id))
-			$member_where = "WHERE member_id = ".intval($member_id);
+			$member_where = "WHERE i.member_id = ".intval($member_id);
 		
 		// query
 		return $this->db->query("
@@ -426,17 +426,18 @@ class Address_point_Model extends ORM
 				LEFT JOIN streets s ON ap.street_id = s.id
 				LEFT JOIN
 				(
-					SELECT m.address_point_id, m.id, CONCAT(?, ' ', m.name) AS title
+					SELECT m.address_point_id, m.id, m.id AS member_id, CONCAT(?, ' ', m.name) AS title
 					FROM members m
 					UNION
-					SELECT d.address_point_id, m.id, CONCAT(?, ' ', m.name) AS title
+					SELECT d.address_point_id, m.id, m.id AS member_id, CONCAT(?, ' ', m.name) AS title
 					FROM members m
 					JOIN members_domiciles d ON d.member_id = m.id
 					UNION
-					SELECT d.address_point_id, d.id, CONCAT(?, ' ', d.name) AS title
+					SELECT d.address_point_id, d.id, u.member_id, CONCAT(?, ' ', d.name) AS title
 					FROM devices d
+					JOIN users u ON d.user_id = u.id
 					UNION
-					SELECT t.address_point_id, t.id, CONCAT(?, ' ', t.id) AS title
+					SELECT t.address_point_id, t.id, t.member_id, CONCAT(?, ' ', t.id) AS title
 					FROM tickets t
 				) i ON i.address_point_id = ap.id
 				$member_where
@@ -533,7 +534,7 @@ class Address_point_Model extends ORM
 		$result = $this->db->query("
 				SELECT X(gps) AS gpsx, Y(gps) AS gpsy
 				FROM address_points
-				WHERE id = ? AND gps NOT LIKE ''
+				WHERE id = ? AND gps IS NOT NULL
 		", array($address_point_id));
 
 		return ($result && $result->current()) ? $result->current() : NULL;
@@ -550,6 +551,15 @@ class Address_point_Model extends ORM
 	 */
 	public function update_gps_coordinates($address_point_id, $gpsx, $gpsy)
 	{
+		if ($gpsx === NULL || $gpsy === NULL || $gpsx === '' || $gpsy === '')
+		{
+			return $this->db->query("
+				UPDATE address_points
+				SET gps = NULL
+				WHERE id = ?
+			", array($address_point_id));
+		}
+
 		return $this->db->query("
 			UPDATE address_points
 			SET gps = POINT(?, ?)

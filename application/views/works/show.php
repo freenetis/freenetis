@@ -1,6 +1,6 @@
 <h2><?php echo __('Show work') ?></h2>
 <?php if ($links): ?>
-<?php echo $links ?>
+<?php echo implode(' | ', $links) ?>
 <br />
 <?php endif ?>
 <br />

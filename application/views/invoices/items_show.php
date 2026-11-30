@@ -1,5 +1,5 @@
 <h2><?php echo $headline ?></h2><br />
-<?php echo html::anchor('invoice_items/edit/' . $invoice_item->id, __('Edit')) ?>
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 
 <table class="extended" cellspacing="0">

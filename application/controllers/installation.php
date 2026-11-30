@@ -298,9 +298,9 @@ class Installation_Controller extends Controller
 
 		// login
 
-		$form->group('Login data');
+		$group_login = $form->group('Login data');
 
-		$form->input('login')
+		$group_login->input('login')
 				->label('Username')
 				->rules('required|length[3,50]')
 				->value('admin')
@@ -309,112 +309,112 @@ class Installation_Controller extends Controller
 
 		$pass_min_len = Settings::get('security_password_length');
 
-		$form->password('password')
+		$group_login->password('password')
 				->rules('required|length['.$pass_min_len.',50]')
 				->class('main_password')
 				->title(url_lang::lang('help.password'));
 
-		$form->password('confirm_password')
+		$group_login->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')
-				->matches($form->password);
+				->matches($group_login->password);
 
 		// association
 
-		$form->group('Association information');
+		$group_association = $form->group('Association information');
 
-		$form->input('name')
+		$group_association->input('name')
 				->label('Name of the association')
 				->rules('required|length[3,30]');
 
-		$form->date('foundation')
+		$group_association->date('foundation')
 				->label('Date of foundation')
 				->years(date('Y')-100, date('Y'))
 				->rules('required');
 
-		$form->input('street')
+		$group_association->input('street')
 				->rules('required|length[1,200]');
 
-		$form->input('street_number')
+		$group_association->input('street_number')
 				->rules('length[1,50]');
 
-		$form->input('town')
+		$group_association->input('town')
 				->rules('required|length[1,200]');
 
-		$form->input('quarter')
+		$group_association->input('quarter')
 				->rules('length[1,50]');
 
-		$form->input('zip_code')
+		$group_association->input('zip_code')
 				->rules('required|length[5,10]');
 
-		$form->input('phone')
+		$group_association->input('phone')
 				->rules('required|length[9,9]|valid_phone');
 
-		$form->input('email')
+		$group_association->input('email')
 				->rules('required|valid_email|length[3,50]');
 
 		// bank account
 
-		$form->group(
+		$group_bank_account = $form->group(
 				__('The first bank account information') . ' ' .
 				help::hint('bank_accounts_of_association')
 		);
 
-		$form->input('account_name')
+		$group_bank_account->input('account_name')
 				->rules('required|length[3,50]');
 
-		$form->input('account_nr')
+		$group_bank_account->input('account_nr')
 				->label('Account number')
 				->rules('required|length[3,50]|valid_numeric');
 
-		$form->input('bank_nr')
+		$group_bank_account->input('bank_nr')
 				->label('Bank code')
 				->rules('required|length[3,10]|valid_numeric');
 
-		$form->input('IBAN');
+		$group_bank_account->input('IBAN');
 
-		$form->input('SWIFT');
+		$group_bank_account->input('SWIFT');
 
 		// fees
 
-		$form->group('Fees');
+		$group_fees = $form->group('Fees');
 
-		$form->input('deduct_day')
+		$group_fees->input('deduct_day')
 				->rules('valid_numeric')
 				->help(help::hint('deduct_day'))
 				->rules('required')
 				->value(15);
 
-		$form->input('entrance_fee')
+		$group_fees->input('entrance_fee')
 				->rules('valid_numeric')
 				->help(help::hint('entrance_fee'));
 
-		$form->input('regular_member_fee')
+		$group_fees->input('regular_member_fee')
 				->label('Monthly member fee')
 				->rules('valid_numeric');
 
-		$form->input('transfer_fee')
+		$group_fees->input('transfer_fee')
 				->rules('valid_numeric');
 
-		$form->input('penalty')
+		$group_fees->input('penalty')
 				->rules('valid_numeric');
 
 		// system
 
-		$form->group('System');
+		$group_system = $form->group('System');
 
-		$form->input('title')
+		$group_system->input('title')
 				->label('Page title')
 				->value('Freenetis')
 				->rules('required');
 
-		$form->dropdown('default_country')
+		$group_system->dropdown('default_country')
 				->label('Country')
 				->rules('required')
 				->options(self::$COUNTRIES)
 				->selected($country_id)
 				->style('width:200px');
 
-		$form->input('currency')
+		$group_system->input('currency')
 				->rules('required')
 				->value($currency);
 
@@ -444,7 +444,11 @@ class Installation_Controller extends Controller
                 $setup_service->association($data);
                 // done
                 $view = new View('installation/done');
-                $view->render(TRUE);
+                // View::render()'s JSON branch only returns the body, it does not
+                // echo it (unlike its HTML branch) - since exit() prevents the
+                // normal end-of-request output step from ever running, the body
+                // must be echoed explicitly here.
+                echo $view->render(TRUE);
                 exit();
             }
             catch (Exception $ex)

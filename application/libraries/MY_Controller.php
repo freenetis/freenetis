@@ -371,10 +371,10 @@ class Controller extends KO7_Controller
 				$message = url_lang::lang('states.Directory or file is not writable.');
 				$response_code = 500; // Internal server error
 				break;
-			// case READONLY:
-			// 	$message = url_lang::lang('states.Item is read only.');
-			// 	$response_code = 403; // Internal server error
-			// 	break;
+			case READ_ONLY:
+				$message = url_lang::lang('states.Item is read only.');
+				$response_code = 403; // Forbidden
+				break;
 			default:
 				$message = url_lang::lang('states.Unknown error message');
 				$response_code = 500; // Internal server error
@@ -480,7 +480,8 @@ class Controller extends KO7_Controller
 		}
 
 		$view->loading_hide = TRUE;
-		$view->render(TRUE);
+
+		echo $view->render(TRUE);
 
 		// must be die() - else it will be render twice !
 		die();
@@ -1653,9 +1654,127 @@ class Controller extends KO7_Controller
 				'id' => $id
 			)));
 		}
+		else if ($this->is_modal_request())
+		{
+			header('Content-type: application/json');
+			die(json_encode(array
+			(
+				'_global' => array
+				(
+					'uri' => $url,
+					'status_messages' => status::consume_memory()
+				),
+				'data' => array
+				(
+					'success' => TRUE,
+					'redirect' => $url
+				)
+			)));
+		}
 		else
 		{
 			url::redirect($url);
 		}
+	}
+
+	protected function is_modal_request()
+	{
+		return !empty($_GET['isModal']) || !empty($_POST['isModal']);
+	}
+
+	/**
+	 * Whether this request wants the backend to build a form's generated
+	 * rows, or leaves that to the browser.
+	 *
+	 * Both frontends run against the same controllers, and two forms have
+	 * rows that the legacy page builds in the browser out of a count:
+	 * views/js/devices_add.php makes one row per interface from the chosen
+	 * device template, views/js/device_templates_add.php one per interface
+	 * from the counts typed in. The new frontend has no such generator, so
+	 * the backend builds those rows for it (JS-05, JS-06) - but building
+	 * them for the legacy page too would leave it with two inputs of every
+	 * name, and the browser posts whichever came last.
+	 *
+	 * @return bool
+	 */
+	protected function builds_generated_rows()
+	{
+		return Request::accepts_json();
+	}
+
+	/**
+	 * Like redirect(), but also answers with JSON for any request that
+	 * explicitly asked for it (Request::accepts_json()), not just modal
+	 * ones. A GET-time guard rejection (e.g. "this record can no longer be
+	 * edited") otherwise falls through to a raw HTTP redirect, which the
+	 * frontend's fetch call silently auto-follows, rendering the redirect
+	 * target's content in place of the rejection.
+	 *
+	 * The legacy page gets a plain url::redirect(), which is what these
+	 * places did before the new frontend.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function redirect_json_aware($uri = NULL, $id = NULL, $glue = '/')
+	{
+		$this->url_redirect_legacy_request($uri, $id, $glue);
+		$this->dialog_redirect_json_aware($uri, $id, $glue);
+	}
+
+	/**
+	 * Like redirect_json_aware(), but the legacy page gets redirect(), so a
+	 * legacy dialog (noredirect) is answered as redirect() answers it.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function dialog_redirect_json_aware($uri = NULL, $id = NULL, $glue = '/')
+	{
+		if (!$this->is_modal_request() && Request::accepts_json())
+		{
+			$_GET['isModal'] = 1;
+		}
+
+		$this->redirect($uri, $id, $glue);
+	}
+
+	/**
+	 * Like redirect(), but the legacy page gets a plain url::redirect(),
+	 * which is what these places did before the new frontend.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function redirect_plain_for_legacy($uri = NULL, $id = NULL, $glue = '/')
+	{
+		$this->url_redirect_legacy_request($uri, $id, $glue);
+		$this->redirect($uri, $id, $glue);
+	}
+
+	/**
+	 * Redirects with url::redirect() when the request comes from the legacy
+	 * page, i.e. it neither asks for JSON nor comes from a new frontend modal.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	private function url_redirect_legacy_request($uri, $id, $glue)
+	{
+		if ($this->is_modal_request() || Request::accepts_json())
+		{
+			return;
+		}
+
+		if ($id)
+		{
+			$uri = text::trim($uri, '/') . $glue . $id;
+		}
+
+		url::redirect($uri);
 	}
 }

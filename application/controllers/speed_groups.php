@@ -26,11 +26,11 @@ class Speed_groups_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('speed_groups/show_all');
+		$this->redirect_plain_for_legacy('speed_groups/show_all');
 	}
 	
 	/**
-	 * Show all speedn groups
+	 * Show all speed groups
 	 * 
 	 * @param integer $limit_results
 	 * @param string $order_by
@@ -38,21 +38,68 @@ class Speed_groups_Controller extends Controller
 	 * @param string $page_word
 	 * @param string $page 
 	 */
-	public function show_all()
+	public function show_all(
+			$limit_results = 50, $order_by = 'name',
+			$order_by_direction = 'ASC', $page_word = null, $page = 1)
 	{		
 		// access
 		if (!$this->acl_check_view('Speed_groups_Controller', 'speed_groups'))
 			self::error(ACCESS);
 		
+		// get new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+		
+		$filter_form = new Filter_form('sg');
+		
+		$filter_form->add('id')
+			->type('number');
+		
+		$filter_form->add('name');
+		
+		$filter_form->add('speed_group_name')
+			->label('Parent');
+		
+		$filter_form->add('children_count')
+			->label('Children speed groups count')
+			->type('number');
+		
+		$filter_form->add('subnets_count')
+			->label('Subnet count')
+			->type('number');
+		
 		$speed_group_model = new Speed_group_Model();
-		$speed_groups = $speed_group_model->get_all_speed_groups();
+		
+		$total_speed_groups = $speed_group_model->count_all_speed_groups(
+				$filter_form->as_sql()
+		);
+		
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_speed_groups)
+			$sql_offset = 0;
+		
+		$speed_groups = $speed_group_model->get_all_speed_groups(
+				NULL, $sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_form->as_sql()
+		);
 		
 		$title = __('List of all speed groups');
 		
 		$grid = new Grid('speed_groups', null, array
 		(
-			'use_paginator'	   		=> false,
-			'use_selector'	   		=> false,
+			'current'					=> $limit_results,
+			'selector_increace'			=> 50,
+			'selector_min'				=> 50,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> Config::get('lang').'/speed_groups/show_all/'
+										. $limit_results.'/'.$order_by.'/'.$order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> $total_speed_groups,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'filter'					=> $filter_form
 		));
 		
 		if ($this->acl_check_new('Speed_groups_Controller', 'speed_groups'))
@@ -63,20 +110,27 @@ class Speed_groups_Controller extends Controller
 			);
 		}
 		
-		$grid->field('id')
+		$grid->order_field('id')
 				->label('ID');
 		
-		$grid->field('name');
+		$grid->order_field('name');
 
-		$grid->link_field('speed_group_id')
+		$grid->order_link_field('speed_group_id')
 			->link('speed_groups/show', 'speed_group_name')
 			->label('Parent');
 		
-		
-		$grid->callback_field('ceil')
+		$grid->order_callback_field('ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->callback('callback::speed_class_ceil_field');
+		
+		$grid->order_field('children_count')
+				->label('Children speed groups count')
+				->class('center');
+		
+		$grid->order_field('subnets_count')
+				->label('Subnet count')
+				->class('center');
 		
 		$actions = $grid->grouped_action_field();
 
@@ -92,7 +146,7 @@ class Speed_groups_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('speed_groups/edit')
-					->label('Delete');
+					->label('Edit');
 					// ->class('popup_link');
 		}
 		
@@ -116,11 +170,18 @@ class Speed_groups_Controller extends Controller
 		$view->render(TRUE);
 	}
 	/**
-	 * Shows speed group - hack for popup adding
+	 * Shows speed group with its children speed groups and subnets
 	 * 
 	 * @param integer $speed_group_id
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param integer $page
 	 */
-	public function show($speed_group_id = NULL)
+	public function show(
+			$speed_group_id = NULL, $limit_results = 50, $order_by = 'cidr',
+			$order_by_direction = 'ASC', $page_word = null, $page = 1)
 	{
 		// access
 		if (!$this->acl_check_view('Speed_groups_Controller', 'speed_groups'))
@@ -176,7 +237,7 @@ class Speed_groups_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('speed_groups/edit')
-					->label('Delete')
+					->label('Edit')
 					->class('popup_link');
 		}
 		
@@ -191,12 +252,59 @@ class Speed_groups_Controller extends Controller
 		
 		$grid->datasource($speed_groups);
 
-		$subnets = $speed_group->get_all_subnets($speed_group_id);
+		// get new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+		
+		$filter_form = new Filter_form('s', url_lang::current(3));
+		
+		$filter_form->add('name')
+			->callback('json/subnet_name');
+		
+		$filter_form->add('network_address')
+			->type('network_address')
+			->class(array
+			(
+				Filter_form::OPER_IS => 'ip_address',
+				Filter_form::OPER_IS_NOT => 'ip_address',
+				Filter_form::OPER_NETWORK_IS_IN => 'cidr',
+				Filter_form::OPER_NETWORK_IS_NOT_IN => 'cidr',
+			));
+		
+		$filter_form->add('netmask')
+			->type('network_address');
+		
+		$total_subnets = $speed_group->count_all_subnets(
+				$speed_group->id, $filter_form->as_sql()
+		);
+		
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_subnets)
+			$sql_offset = 0;
+		
+		$subnets = $speed_group->get_all_subnets(
+				$speed_group->id, $sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_form->as_sql()
+		);
 
 		$subnet_grid = new Grid('subnets', null, array
 		(
-			'use_paginator'	   		=> false,
-			'use_selector'	   		=> false,
+			'current'					=> $limit_results,
+			'selector_increace'			=> 50,
+			'selector_min'				=> 50,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> Config::get('lang').'/speed_groups/show/'
+										. $speed_group->id.'/'.$limit_results.'/'
+										. $order_by.'/'.$order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> $total_subnets,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'variables'					=> $speed_group->id . '/',
+			'url_array_ofset'			=> 1,
+			'filter'					=> $filter_form
 		));
 		
 		if ($this->acl_check_new('Subnets_Controller', 'subnet'))
@@ -207,12 +315,12 @@ class Speed_groups_Controller extends Controller
 			);
 		}
 		
-		$subnet_grid->field('id')
+		$subnet_grid->order_field('id')
 				->label('ID');
 		
-		$subnet_grid->field('name');
+		$subnet_grid->order_field('name');
 				
-		$subnet_grid->callback_field('cidr')
+		$subnet_grid->order_callback_field('cidr')
 				->label(__('Network address'))
 				->callback('callback::cidr_field');
 		
@@ -230,7 +338,7 @@ class Speed_groups_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('subnets/edit')
-					->label('Delete')
+					->label('Edit')
 					->class('popup_link');
 		}
 		
@@ -268,7 +376,10 @@ class Speed_groups_Controller extends Controller
 		// access
 		if ($this->acl_check_delete('Speed_groups_Controller', 'speed_groups'))
 		{
-			$links[] = html::anchor('speed_groups/delete/' . $speed_group_id, __('Delete'));
+			$links[] = html::anchor(
+					'speed_groups/delete/' . $speed_group_id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		}
 
 		$breadcrumbs = breadcrumbs::add()
@@ -292,7 +403,95 @@ class Speed_groups_Controller extends Controller
 		$view->content->speed_group = $speed_group;
 		$view->content->grid = $grid;
 		$view->content->subnet_grid = $subnet_grid;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $speed_group->id),
+						array(
+							'label' => __('Parent'),
+							'value' => $speed_group->speed_group->name
+						),
+						array('label' => __('Name'), 'value' => $speed_group->name),
+						array(
+							'label'		=> __('QoS ceil'),
+							'help'		=> help::hint('qos_ceil'),
+							'callback'	=> 'speed_class_ceil_field',
+							'key'		=> 'u_ceil',
+							'object'	=> array(
+								'u_ceil'	=> $speed_group->u_ceil,
+								'd_ceil'	=> $speed_group->d_ceil
+							)
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array
+		(
+			'children'	=> $grid,
+			'subnets'	=> $subnet_grid
+		);
+		$view->content->labels = array
+		(
+			'children'	=> __('Children speed groups'),
+			'subnets'	=> __('Subnets')
+		);
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Describes the speed-class tree for the frontend: a node per class, its
+	 * children nested under it, and its two cells named as the callbacks the
+	 * grids use - so a ceiling reads the same here as in a listing.
+	 *
+	 * @param array $classes Output of Speed_group_Model::get_classes().
+	 * @return array
+	 */
+	private function declare_class_tree($classes, $parent = NULL)
+	{
+		$nodes = array();
+
+		foreach ($classes as $class_id => $class)
+		{
+			if ($class->parent !== $parent)
+			{
+				continue;
+			}
+
+			$object = array
+			(
+				'u_ceil' => $class->u_ceil,
+				'd_ceil' => $class->d_ceil,
+				'u_rate' => $class->u_rate,
+				'd_rate' => $class->d_rate
+			);
+
+			$nodes[] = array
+			(
+				'label'  => $class->name,
+				'values' => array
+				(
+					array(
+						'callback' => 'speed_class_ceil_field',
+						'key'      => 'u_ceil',
+						'object'   => $object
+					),
+					array(
+						'callback' => 'speed_class_rate_field',
+						'key'      => 'u_rate',
+						'object'   => $object
+					)
+				),
+				'children' => $this->declare_class_tree($classes, $class_id)
+			);
+		}
+
+		return $nodes;
 	}
 
 	/**
@@ -355,6 +554,13 @@ class Speed_groups_Controller extends Controller
 		$view->content->speed_group = $speed_group;
 		$view->content->classes = $classes;
 		$view->content->last = $last;
+		$view->content->detail = array('sections' => array(array(
+			'tree' => array
+			(
+				'columns' => array(__('Ceil'), __('Rate')),
+				'nodes'   => $this->declare_class_tree($classes)
+			)
+		)));
 		$view->render(TRUE);
 	
 	}
@@ -385,9 +591,9 @@ class Speed_groups_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('speed_group_id')
+		$group_basic->dropdown('speed_group_id')
 				->options(array
 				(
 					NULL => '----- ' . __('Select speed group') . ' -----'
@@ -395,14 +601,24 @@ class Speed_groups_Controller extends Controller
 				->selected($speed_group_id)
 				->label('Parent')
 				->add_button('speed_groups');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required');
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
+				// views/js/speed_groups.php fills this from whichever parent is
+				// picked, and stops once the user types their own (JS-03).
+				->derive_value(array
+				(
+					'from'			=> 'speed_group_id',
+					'url'			=> 'json/speed_group_ceil',
+					'param'			=> 'speed_group_id',
+					'keep_edited'	=> TRUE,
+					'on_arrival'	=> TRUE
+				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value($speed_group_id ? Speed_group_Model::get_ceil($speed_group) : '');
 
@@ -415,11 +631,17 @@ class Speed_groups_Controller extends Controller
 			}
 		}
 
-		$form->dropdown('subnets[]')
-				->options(ORM::factory('subnet')->select_list())
+		$group_basic->dropdown('subnets[]')
+				->options(whisper::from_list(
+						ORM::factory('subnet')->select_list_by_net(), $subnets
+				))
 				->selected($subnets)
 				->label('Subnets')
 				->multiple('multiple')
+				->search_options(
+						'json/speed_group_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->size(50);
 		
 		$form->submit('Add');
@@ -533,9 +755,9 @@ class Speed_groups_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('speed_group_id')
+		$group_basic->dropdown('speed_group_id')
 				->options(array
 				(
 					NULL => '----- ' . __('Select speed group') . ' -----'
@@ -544,15 +766,25 @@ class Speed_groups_Controller extends Controller
 				->selected($speed_group->speed_group_id)
 				->label('Parent')
 				->add_button('speed_groups');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required')
 				->value($speed_group->name);
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
+				// views/js/speed_groups.php fills this from whichever parent is
+				// picked, and stops once the field holds anything (JS-03).
+				->derive_value(array
+				(
+					'from'			=> 'speed_group_id',
+					'url'			=> 'json/speed_group_ceil',
+					'param'			=> 'speed_group_id',
+					'keep_edited'	=> TRUE,
+					'on_arrival'	=> TRUE
+				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value(Speed_group_Model::get_ceil($speed_group));
 
@@ -562,11 +794,17 @@ class Speed_groups_Controller extends Controller
 			$subnets[] = $subnet->id;
 		}
 
-		$form->dropdown('subnets[]')
-				->options(ORM::factory('subnet')->select_list())
+		$group_basic->dropdown('subnets[]')
+				->options(whisper::from_list(
+						ORM::factory('subnet')->select_list_by_net(), $subnets
+				))
 				->selected($subnets)
 				->label('Subnets')
 				->multiple('multiple')
+				->search_options(
+						'json/speed_group_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->size(50);
 		
 		$form->submit('Update');
@@ -702,7 +940,7 @@ class Speed_groups_Controller extends Controller
 			status::error('Error - Cannot delete speed group.', $e);
 		}
 		
-		url::redirect('speed_groups/show_all');
+		$this->redirect_plain_for_legacy('speed_groups/show_all');
 	}
 
 	/**

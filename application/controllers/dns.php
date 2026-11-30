@@ -105,66 +105,66 @@ class Dns_Controller extends Controller
 			->label('TTL')
 			->value($ttl);
 		
-		$form->group('DNS servers');
-		
-		$form->dropdown('primary')
+		$group_servers = $form->group('DNS servers');
+
+		$group_servers->dropdown('primary')
 			->label('Primary server')
 			->options($dns_servers)
 			->rules('required')
 			->selected($primary_selected);
-		
-		$form->dropdown('secondary[]')
+
+		$group_servers->dropdown('secondary[]')
 			->label('Secondary servers')
 			->options($dns_servers)
 			->selected($secondary_selected)
 			->multiple('multiple');
-		
-		$form->group('SOA record');
-		
-		$form->input('nameserver')
+
+		$group_soa = $form->group('SOA record');
+
+		$group_soa->input('nameserver')
 			->label('Primary name server')
 			->rules('required|length[0,255]')
 			->value($nameserver)
 			->class('domain_name');
-		
-		$form->input('sn')
+
+		$group_soa->input('sn')
 			->label('Zone serial number')
 			->help(__('dns_zone_sn'))
 			->disabled('disabled')
 			->value(date('Ymd')."00");
-		
-		$form->input('email')
+
+		$group_soa->input('email')
 			->label('Zone administrator E-mail')
 			->value($email)
 			->rules('required|length[5,255]')
 			->class('email');
-		
-		$form->input('ref')
+
+		$group_soa->input('ref')
 			->label('Zone refresh time')
 			->value($refresh)
 			->class('ttl')
 			->rules('required');
-		
-		$form->input('ret')
+
+		$group_soa->input('ret')
 			->label('Zone retry update time')
 			->value($retry)
 			->class('ttl')
 			->rules('required');
-		
-		$form->input('exp')
+
+		$group_soa->input('exp')
 			->label('Zone expire time')
 			->value($expire)
 			->class('ttl')
 			->rules('required');
-		
-		$form->input('nxttl')
+
+		$group_soa->input('nxttl')
 			->label('Zone not exists time')
 			->value($nx)
 			->class('ttl')
 			->rules('required');
-		
-		$form->group('DNS records');
-		
+
+		$group_records = $form->group('DNS records');
+
 		$form->submit('Add');
 		
 		if (!$pz)
@@ -265,6 +265,12 @@ class Dns_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form->html();
+
+		if (Request::accepts_json())
+		{
+			$view->content->form_renderer = 'dns_zone';
+		}
+
 		$view->render(TRUE);
 	}
 	
@@ -307,23 +313,23 @@ class Dns_Controller extends Controller
 			->class('ttl')
 			->value($zone->ttl);
 		
-		$form->group('DNS servers');
-		
-		$form->dropdown('primary')
+		$group_servers = $form->group('DNS servers');
+
+		$group_servers->dropdown('primary')
 			->label('Primary server')
 			->options($dns_servers)
 			->rules('required')
 			->selected($zone->ip_address_id);
-		
-		$form->dropdown('secondary[]')
+
+		$group_servers->dropdown('secondary[]')
 			->label('Secondary servers')
 			->options($dns_servers)
 			->selected($dzm->get_secondary_servers_ids($zone->id))
 			->multiple('multiple');
-		
-		$form->group('SOA record');
-		
-		$form->input('nameserver')
+
+		$group_soa = $form->group('SOA record');
+
+		$group_soa->input('nameserver')
 			->label('Primary name server')
 			->rules('required')
 			->value($zone->nameserver)
@@ -339,44 +345,44 @@ class Dns_Controller extends Controller
 			$sn = date('Ymd').'00';
 		}
 		
-		$form->input('sn')
+		$group_soa->input('sn')
 			->label('Zone serial number')
 			->help(__('dns_zone_sn'))
 			->disabled('disabled')
 			->value($sn);
-		
-		$form->input('email')
+
+		$group_soa->input('email')
 			->label('Zone administrator E-mail')
 			->value($zone->email)
 			->rules('required|length[5,255]')
 			->class('email');
-		
-		$form->input('ref')
+
+		$group_soa->input('ref')
 			->label('Zone refresh time')
 			->value($zone->refresh)
 			->rules('required')
 			->class('ttl');
-		
-		$form->input('ret')
+
+		$group_soa->input('ret')
 			->label('Zone retry update time')
 			->value($zone->retry)
 			->rules('required')
 			->class('ttl');
-		
-		$form->input('exp')
+
+		$group_soa->input('exp')
 			->label('Zone expire time')
 			->value($zone->expire)
 			->rules('required')
 			->class('ttl');
-		
-		$form->input('nxttl')
+
+		$group_soa->input('nxttl')
 			->label('Zone not exists time')
 			->value($zone->nx)
 			->rules('required')
 			->class('ttl');
-		
-		$form->group('DNS records');
-		
+
+		$group_records = $form->group('DNS records');
+
 		$form->submit('Edit');
 		
 		if ($form->validate())
@@ -485,6 +491,16 @@ class Dns_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form->html();
+
+		if (Request::accepts_json())
+		{
+			$result = ORM::factory('dns_record')->get_records_in_zone($zone->id);
+
+			$view->content->form_renderer = 'dns_zone';
+			$view->content->dns_zone_id = $zone->id;
+			$view->content->records = $result ? $result->result_array() : array();
+		}
+
 		$view->render(TRUE);
 	}
 	
@@ -540,6 +556,176 @@ class Dns_Controller extends Controller
 		$view->content->ns_records = $record_model->get_fqdn_records_in_zone($zone_id, 'NS');
 		$view->content->mx_records = $record_model->get_fqdn_records_in_zone($zone_id, 'MX');
 		$view->content->secondary_servers = $dzm->get_secondary_servers($zone_id);
+
+		$a_records = $view->content->a_records;
+		$aaaa_records = $view->content->aaaa_records;
+		$cname_records = $view->content->cname_records;
+		$ns_records = $view->content->ns_records;
+		$mx_records = $view->content->mx_records;
+		$secondary_servers = $view->content->secondary_servers;
+
+		$links = array();
+
+		if ($this->acl_check_edit('Dns_Controller', 'zone'))
+		{
+			$links[] = html::anchor('dns/edit/' . $zone->id, __('Edit'));
+		}
+
+		if ($this->acl_check_delete('Dns_Controller', 'zone'))
+		{
+			$links[] = html::anchor(
+					'dns/delete/' . $zone->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		// Each record list is the same four-column table; only the columns of
+		// the last one differ.
+		$record_rows = function ($records, $last_column = NULL)
+		{
+			$rows = array();
+
+			foreach ($records as $r)
+			{
+				$row = array($r->name, $r->ttl, $r->value);
+
+				if ($last_column == 'reverse')
+				{
+					$row[] = ($r->param == 'on') ? __('Yes') : __('No');
+				}
+				else if ($last_column == 'priority')
+				{
+					$row[] = $r->param;
+				}
+
+				$rows[] = $row;
+			}
+
+			return $rows;
+		};
+
+		$secondary_server_links = array();
+
+		foreach ($secondary_servers as $ip)
+		{
+			$secondary_server_links[] = $this->acl_check_view(
+					'Ip_addresses_Controller', 'ip_address',
+					$ip->ip_address->iface->device->user->member->id
+			)
+					? html::anchor(
+							'ip_addresses/show/' . $ip->ip_address_id,
+							(string) $ip->ip_address
+					)
+					: (string) $ip->ip_address;
+		}
+
+		$record_columns = array(__('Name'), __('TTL'), __('Value'));
+
+		$view->content->headline = $headline;
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array('label' => __('Zone ID'), 'value' => $zone->id),
+						array(
+							'label' => __('Zone'),
+							'value' => html::anchor('http://' . $zone->zone, $zone->zone)
+						),
+						array(
+							'label'	=> __('Primary server'),
+							'value'	=> $this->acl_check_view(
+									'Ip_addresses_Controller', 'ip_address',
+									$zone->ip_address->iface->device->user->member->id
+							)
+									? html::anchor(
+											'ip_addresses/show/' . $zone->ip_address_id,
+											(string) $zone->ip_address
+									)
+									: (string) $zone->ip_address
+						),
+						array(
+							'label'		=> __('Secondary servers'),
+							'value'		=> $secondary_server_links,
+							'condition'	=> $secondary_servers->count() > 0
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('SOA record'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Primary name server'),
+							'value' => $zone->nameserver
+						),
+						array(
+							'label' => __('Zone administrator E-mail'),
+							'value' => $zone->email
+						),
+						array('label' => __('Zone serial number'), 'value' => $zone->sn),
+						array('label' => __('Zone refresh time'), 'value' => $zone->refresh),
+						array(
+							'label' => __('Zone retry update time'),
+							'value' => $zone->retry
+						),
+						array('label' => __('Zone expire time'), 'value' => $zone->expire),
+						array('label' => __('Zone not exists time'), 'value' => $zone->nx),
+					)
+				),
+				array
+				(
+					'title'	=> __('A records'),
+					'table'	=> array
+					(
+						'columns'	=> array_merge($record_columns, array(__('Reverse record'))),
+						'rows'		=> $record_rows($a_records, 'reverse')
+					)
+				),
+				array
+				(
+					'title'	=> __('AAAA records'),
+					'table'	=> array
+					(
+						'columns'	=> array_merge($record_columns, array(__('Reverse record'))),
+						'rows'		=> $record_rows($aaaa_records, 'reverse')
+					)
+				),
+				array
+				(
+					'title'	=> __('CNAME records'),
+					'table'	=> array
+					(
+						'columns'	=> $record_columns,
+						'rows'		=> $record_rows($cname_records)
+					)
+				),
+				array
+				(
+					'title'	=> __('NS records'),
+					'table'	=> array
+					(
+						'columns'	=> $record_columns,
+						'rows'		=> $record_rows($ns_records)
+					)
+				),
+				array
+				(
+					'title'	=> __('MX records'),
+					'table'	=> array
+					(
+						'columns'	=> array_merge($record_columns, array(__('Priority'))),
+						'rows'		=> $record_rows($mx_records, 'priority')
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 	
@@ -655,11 +841,11 @@ class Dns_Controller extends Controller
 				->label('ID');
 		
 		$grid->order_callback_field('zone')
-				->callback(array($this, 'zone_link'));
-		
+				->callback('callback::dns_zone_link_field');
+
 		$grid->callback_field('id')
 				->label('Zone records')
-				->callback(array($this, 'zone_records'));
+				->callback('callback::dns_zone_records_field');
 		
 		$grid->order_callback_field('access_time')
 				->callback('callback::dns_servers_last_access_diff_field')
@@ -711,8 +897,7 @@ class Dns_Controller extends Controller
 		
 		// bread crumbs
 		$breadcrumbs = breadcrumbs::add(false)
-				->text('DNS')
-				->html();
+				->text('DNS');
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -722,31 +907,7 @@ class Dns_Controller extends Controller
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of show_all function
-	
-	/**
-	 * Callback function for zone name link
-	 * 
-	 * @param object $item
-	 * @param string $name
-	 */
-	public static function zone_link($item, $name)
-	{
-		echo "<a target='_blank' href='http://".$item->zone."'>".$item->zone."</a>";
-	}
-	
-	/**
-	 * Callback function for zone records
-	 * 
-	 * @param object $item
-	 * @param string $name
-	 */
-	public static function zone_records($item, $name)
-	{
-		$dr = new Dns_record_Model();
-		
-		echo $dr->get_records_types_in_zone($item->id);
-	}
-	
+
 	// TODO: move to web_interface controller
 	/**
 	 * Deletes zone and records
@@ -787,7 +948,7 @@ class Dns_Controller extends Controller
 		}
 
 		// redirect to show all
-		url::redirect('dns/show_all/');
+		$this->redirect_plain_for_legacy('dns/show_all/');
 	}
 	
 	public static function generate_config($ip_address)

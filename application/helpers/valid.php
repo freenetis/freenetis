@@ -171,7 +171,7 @@ class valid {
 		if (($number = preg_replace('/\D+/', '', $number)) === '')
 			return FALSE;
 
-		$cards = Config::item('credit_cards');
+		$cards = KO7::$config->load('credit_cards');
 
 		// Check card type
 		$type = strtolower($type);
@@ -370,6 +370,65 @@ class valid {
 	}
 
 	/**
+	 * How strong a password is, rated the way the legacy
+	 * media/js/jquery.validate.password.js rates it for every `main_password`
+	 * field: 0 too short, 1 very weak, 2 weak, 3 good, 4 strong.
+	 *
+	 * @param string $password
+	 * @return integer
+	 */
+	public static function password_rating($password)
+	{
+		$password = (string) $password;
+		$length = Settings::get('security_password_length');
+
+		if ($password === '' || mb_strlen($password, 'UTF-8') < ($length ? $length : 8))
+		{
+			return 0;
+		}
+
+		if (preg_match('/^(.)\1+$/su', $password))
+		{
+			return 1;
+		}
+
+		$lower = preg_match('/[a-z]/', $password);
+		// The script tests the upper case after lower-casing the first
+		// letter, so a capital at the start does not count.
+		$upper = preg_match('/[A-Z]/', lcfirst($password));
+		$digit = preg_match('/[0-9]/', $password);
+		$digits = preg_match('/[0-9].*[0-9]/s', $password);
+		$special = preg_match('/[^a-zA-Z0-9]/', $password);
+
+		if (($lower && $upper && $digit) || ($lower && $digits) ||
+			($upper && $digits) || $special)
+		{
+			return 4;
+		}
+
+		if (($lower && $upper) || ($lower && $digit) || ($upper && $digit))
+		{
+			return 3;
+		}
+
+		return 2;
+	}
+
+	/**
+	 * Whether a password is as strong as the security settings ask for. The
+	 * legacy form checks this only in the browser.
+	 *
+	 * @param string $password
+	 * @return boolean
+	 */
+	public static function strong_password($password)
+	{
+		$level = Settings::get('security_password_level');
+
+		return self::password_rating($password) >= ($level !== NULL ? $level : 2);
+	}
+
+	/**
 	 * Checks whether a string is valid IP address
 	 *
 	 * @author Michal Kliment
@@ -482,7 +541,7 @@ class valid {
 	}
 	
 	/**
-	 * Checks whether string is valid speed size (eg. in format 2M/8M)
+	 * Checks whether string is valid speed size (eg. in format 2M/8M or 2.5M/8M)
 	 * 
 	 * @author Michal Kliment
 	 * @param string $str
@@ -490,7 +549,7 @@ class valid {
 	 */
 	public static function speed_size ($str)
 	{
-		return preg_match ("/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i", $str ?? "");
+		return preg_match ("/^([0-9]+(\.[0-9]+)?[k|M|G|T]?)(\/[0-9]+(\.[0-9]+)?[k|M|G|T]?)?$/i", $str ?? "");
 	}
 
 	/**

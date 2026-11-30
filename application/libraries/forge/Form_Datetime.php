@@ -63,6 +63,26 @@ class Form_Datetime extends Form_Input {
 		return parent::__call($method, $args);
 	}
 
+	/**
+	 * Gives the new frontend the bounds the legacy datepicker keeps to.
+	 *
+	 * @return mixed
+	 */
+	public function jsonSerialize(): mixed
+	{
+		$json = parent::jsonSerialize();
+
+		foreach (Form_Date::relative_bounds($this->parts) as $key => $date)
+		{
+			if ($date !== NULL && !isset($json['data'][$key]))
+			{
+				$json['data'][$key] = $date;
+			}
+		}
+
+		return $json;
+	}
+
 	public function html_element()
 	{
 		// Import base data
@@ -311,10 +331,15 @@ class Form_Datetime extends Form_Input {
 		if (is_bool($this->valid))
 			return;
 
-		$date = $this->input_value($this->name)[0];
-		$time = $this->input_value($this->name)[1];
-		
-		$this->data['value'] = strtotime($date . ' ' . $time);
+		// Posted value is absent entirely (not just empty) when this field
+		// was hidden by the frontend's own visible_if-driven logic and
+		// therefore left out of the request - the legacy HTML form always
+		// submits both parts (only CSS-hidden), so this never came up before.
+		$input = $this->input_value($this->name);
+		$date = is_array($input) ? ($input[0] ?? '') : '';
+		$time = is_array($input) ? ($input[1] ?? '') : '';
+
+		$this->data['value'] = ($date !== '' || $time !== '') ? strtotime(trim($date . ' ' . $time)) : 0;
 	}
 
 } // End Form Datetime

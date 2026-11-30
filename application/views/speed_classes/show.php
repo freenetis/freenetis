@@ -21,3 +21,6 @@
 		<td><?php echo callback::speed_class_rate_field($speed_class, 'u_rate') ?></td>
 	</tr>
 </table>
+<br /><br />
+<h3><?php echo __('IP addresses') ?></h3>
+<?php echo $grid ?>

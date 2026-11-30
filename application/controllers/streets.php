@@ -159,11 +159,11 @@ class Streets_Controller extends Controller  {
 		$grid->datasource($query);
 
 		$links = array();
-		$links[] =  html::anchor(
+		$links[] =  html::anchor_html(
 				url_lang::base().'address_points',
 				__('Address points')
 		);
-		$links[] = html::anchor(
+		$links[] = html::anchor_html(
 				url_lang::base().'towns',
 				__('Towns')
 		);
@@ -173,7 +173,7 @@ class Streets_Controller extends Controller  {
 		$view->breadcrumbs = __('Streets');
 		$view->title = __('List of all streets');
 		$view->content = new View('show_all');
-		$view->content->submenu = implode(' | ', $links);
+		$view->content->submenu = $links;
 		$view->content->headline = __('List of all streets');
 		$view->content->table = $grid;
 		$view->render(TRUE);
@@ -423,26 +423,34 @@ class Streets_Controller extends Controller  {
 			$name .= $town->quarter ? '-' . $town->quarter : '';
 			$name .= ' ' . $town->zip_code;
 
-			$form->group($name);
+			$group_street = $form->group($name);
 
-			$form->input('town_' . $street->id)
+			$town_input = $group_street->input('town_' . $street->id)
 				->label('town')
 				->rules('required')
 				->class('whisper')
 				->value($town->town);
 
-			$form->input('district_' . $street->id)
+			$district_input = $group_street->input('district_' . $street->id)
 				->label('district')
 				->value($town->quarter);
 
-			$form->input('street_' . $street->id)
+			$street_input = $group_street->input('street_' . $street->id)
 				->label('street')
 				->value($street->street);
 
-			$form->input('zip_code_' . $street->id)
+			$zip_code_input = $group_street->input('zip_code_' . $street->id)
 				->label('zip code')
 				->rules('required')
 				->value($town->zip_code);
+
+			Ruian::add_whisperers(array
+			(
+				'town'		=> $town_input,
+				'district'	=> $district_input,
+				'street'	=> $street_input,
+				'zip_code'	=> $zip_code_input
+			));
 		}
 
 		$form->submit('Verify');
@@ -578,12 +586,50 @@ class Streets_Controller extends Controller  {
 				->disable_translation()
 				->text($street->street);
 
+		$headline = __('Street detail');
+
+		$links = array();
+
+		if ($this->acl_check_edit('Address_points_Controller', 'street'))
+		{
+			$links[] = html::anchor('streets/edit/' . $street->id, __('Edit'));
+		}
+
+		$count_address_points = count($street->address_points);
+
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs->html();
-		$view->title = __('Street detail');
+		$view->title = $headline;
 		$view->content = new View('streets/show');
+		$view->content->headline = $headline;
+		$view->content->links = $links;
 		$view->content->street = $street;
-		$view->content->count_address_points = count($street->address_points);
+		$view->content->count_address_points = $count_address_points;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $street->id),
+						array('label' => __('Street'), 'value' => $street->street),
+						array(
+							'label'		=> __('Town'),
+							'value'		=> $street->town_id
+									? html::anchor('towns/show/' . $street->town_id, (string) $street->town)
+									: NULL,
+							'condition'	=> (bool) $street->town_id
+						),
+						array(
+							'label' => __('Count of address points'),
+							'value' => $count_address_points
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 
 	}
@@ -734,7 +780,7 @@ class Streets_Controller extends Controller  {
 				status::success('Street has been successfully updated.');
 			}
 			
-			url::redirect('streets/show_all');
+			$this->redirect_json_aware('streets/show_all');
 		}
 
 		// breadcrumbs navigation

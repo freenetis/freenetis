@@ -109,8 +109,8 @@ class Scheduler_Controller extends Controller
 		if (server::remote_addr() != server::server_addr() &&
 			server::remote_addr() != "127.0.0.1")
 		{
-			// echo 'access denied';
-			// die();
+			echo 'access denied';
+			die();
 		}
 		
 		// CRON failure detection (#754)
@@ -391,12 +391,9 @@ class Scheduler_Controller extends Controller
 					'techs'	=> $techs_text
 				);
 
-				$message_text = $message->email_text;
-
-				foreach($message_data as $key => $value)
-				{
-					$message_text = str_replace("{{{$key}}}", $value ?? "", $message_text ?? "");
-				}
+				$message_text = htmlspecialchars_decode(
+					Message_Model::render_template($message->email_text, $message_data)
+				);
 
 				// Send internal message
 				Mail_message_Model::create(
@@ -497,9 +494,6 @@ class Scheduler_Controller extends Controller
 			{
 				$mm = new Message_Model();
 				$message = $mm->get_message_by_type($mm::TICKET_AUTO_CLOSE);
-				$text = $message->email_text;
-
-				$text = str_replace('{{total}}', count($to_close), $text);
 				$list = [];
 
 				foreach($to_close as $ticket)
@@ -511,7 +505,13 @@ class Scheduler_Controller extends Controller
 						'/' .$last->username . ']';
 				}
 
-				$text = str_replace('{{ticket_list}}', implode('<br/>', $list), $text);
+				$text = htmlspecialchars_decode(Message_Model::render_template(
+					$message->email_text, array
+					(
+						'total'			=> count($to_close),
+						'ticket_list'	=> implode('<br/>', $list)
+					)
+				));
 
 				// Finally, send email
 				$aro = new Aro_group_Model();
@@ -1729,7 +1729,7 @@ class Scheduler_Controller extends Controller
 			$text = htmlspecialchars_decode($m->text);
 			
 			// sends SMS
-			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text))
+			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text, $m->id))
 			{
 				$m->state = Sms_message_Model::SENT_OK;
 				$m->message = $sms_drivers[$m->driver]->get_status();
@@ -1797,6 +1797,12 @@ class Scheduler_Controller extends Controller
 					$sms_model->type = Sms_message_Model::RECEIVED;
 					$sms_model->state = Sms_message_Model::RECEIVED_UNREAD;
 					$sms_model->save();
+				}
+
+				// messages are stored, gate may forget them
+				if (count($messages))
+				{
+					$sms->confirm_received_messages();
 				}
 			}
 		}
@@ -1923,19 +1929,15 @@ class Scheduler_Controller extends Controller
 				$member_model->add_today_former_members();
 				// gets all former members
 				$former_members = $member_model->get_all_former_members();
-				// remove devices of todays members if enabled
+				// remove devices of former members whose period for keeping
+				// devices is over if enabled (#1307)
 				if (Settings::get('former_member_auto_device_remove'))
 				{
 					try
 					{
-						$mids = array();
-						// get member IDs
-						foreach ($today_former_members as $m)
-						{
-							$mids[] = $m->member_id;
-						}
-						// delete
-						$member_model->delete_members_devices($mids);
+						$member_model->delete_members_devices(
+								$member_model->get_former_members_to_remove_devices($this->t)
+						);
 					}
 					catch (Exception $e)
 					{
@@ -1953,7 +1955,7 @@ class Scheduler_Controller extends Controller
 					// inform new former members (email and sms)
 					Notifications_Controller::notify(
 							$message, $today_former_members, NULL, NULL,
-							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE
+							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE
 					);
 				}
 			}
@@ -2054,31 +2056,36 @@ class Scheduler_Controller extends Controller
 		if (!count($email_queue))
 			return; // do not connect to SMTP server for no reason (fixes #336)
 		
-		$swift = email::connect();
+		$mailer = email::connect();
 		
 		foreach ($email_queue as $email)
 		{
-			// Build recipient lists
-			$recipients = [$email->to];
-			
 			// E-mail hash
 			$hash = sha1($email->id . $email->to . $email->body);
 			$email->hash = $hash;
 			
-			// Build the HTML message
-			$html_message = email::create_preview_link($hash) . $email->body;
-			$message = new Swift_Message($email->subject, $html_message, 'text/html');
-			$message->setFrom($email->from, $email->from_name)
-				->setTo($recipients);
-			
 			// Send
-			if (Config::get('unit_tester') || 
-				$swift->send($message))
+			$email->state = Email_queue_Model::STATE_OK;
+
+			try
 			{
-				$email->state = Email_queue_Model::STATE_OK;
+				// Build the HTML message (invalid address throws an exception
+				// here, it must not stop sending of the rest of the queue)
+				$html_message = email::create_preview_link($hash) . $email->body;
+				$message = (new Symfony\Component\Mime\Email())
+					->subject($email->subject)
+					->html($html_message)
+					->from(email::address([$email->from, $email->from_name]))
+					->to(email::address([$email->to, $email->to_name]));
+
+				if (!Config::get('unit_tester'))
+				{
+					$mailer->send($message);
+				}
 			}
-			else
+			catch (Exception $e)
 			{
+				Log::add_exception($e);
 				$email->state = Email_queue_Model::STATE_FAIL;
 			}
 				

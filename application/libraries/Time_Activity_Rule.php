@@ -290,6 +290,49 @@ abstract class Time_Activity_Rule extends ORM
 	}
 	
 	/**
+	 * What one attribute field of a rule form is for each kind of rule: the
+	 * kinds that have it, and its label and allowed range for each of them.
+	 * views/js/__pieces/time_activity_rule.php relabels the field the same
+	 * way whenever the kind changes.
+	 *
+	 * @param integer $index
+	 * @return array
+	 */
+	public static function get_attribute_field($index)
+	{
+		$field = array
+		(
+			'types'		=> array(),
+			'labels'	=> array(),
+			'help'		=> array()
+		);
+
+		foreach (self::get_attribute_types() as $type => $attributes)
+		{
+			if (!isset($attributes[$index]) || empty($attributes[$index]['type']))
+			{
+				continue;
+			}
+
+			$attribute = $attributes[$index];
+			$field['types'][] = $type;
+
+			if ($attribute['type'] == 'integer')
+			{
+				$field['labels'][$type] = __('Attribute') . ' (' .
+						$attribute['name'] . ')';
+				$field['help'][$type] = $attribute['title'] . ' - ' .
+						__('value in range since', array(), 1) . ' ' .
+						$attribute['range_from'] . ' ' .
+						__('until', array(), 1) . ' ' .
+						$attribute['range_to'];
+			}
+		}
+
+		return $field;
+	}
+
+	/**
 	 * Gets maximal count of attributes of all types of rule.
 	 * 
 	 * @return integer

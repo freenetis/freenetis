@@ -13,7 +13,7 @@
 ?>
 <h2><?php echo $headline ?></h2>
 <br />
-<?php echo html::anchor('files/add_permission/' . $file->id, __('Add new permission'), array('title' => __(' Add new permission'), 'class' => 'popup_link')); ?>
+<?php echo implode(' | ', $links) ?>
 <br/>
 <br/>
 <?php

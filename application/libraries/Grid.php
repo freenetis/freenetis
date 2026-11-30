@@ -22,6 +22,7 @@ require_once dirname(__FILE__) . '/grid/Link_field.php';
 require_once dirname(__FILE__) . '/grid/Order_link_field.php';
 require_once dirname(__FILE__) . '/grid/Form_field.php';
 require_once dirname(__FILE__) . '/grid/Order_form_field.php';
+require_once dirname(__FILE__) . '/grid/Form_Field_Value.php';
 
 /**
  * Grid for display data
@@ -36,6 +37,7 @@ require_once dirname(__FILE__) . '/grid/Order_form_field.php';
  * @method Grouped_Action_Field grouped_action_field(string $column)
  * @method Order_Form_Field order_form_field(string $column)
  */
+#[\AllowDynamicProperties]
 class Grid extends KO7_ArrConverter implements JsonSerializable
 {
 	protected $fields = [];
@@ -71,7 +73,24 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	protected $form = FALSE;
 	protected $form_submit_value = '';
 	protected $form_extra_buttons = array();
+
+	/**
+	 * What the new frontend asks before it submits the grid's form.
+	 *
+	 * @var string|NULL
+	 */
+	protected $form_confirm = NULL;
+
+	/**
+	 * How the new frontend lays this grid out on a phone.
+	 *
+	 * @var array|NULL
+	 */
+	protected $mobile_layout = NULL;
 	protected $buttons = array();
+	protected $selectable = FALSE;
+	protected $bulk_actions = array();
+	protected $leave_confirm = NULL;
 	protected $id = NULL;
 	protected $method = 'post';
 	protected $pagination;
@@ -192,9 +211,54 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	}
 
 	/**
+	 * Asks the new frontend to confirm every link followed from the page, as
+	 * views/js/members_show_all.php does while registrations are edited.
+	 * The legacy HTML render is unaffected.
+	 *
+	 * @param string $message
+	 * @return Grid
+	 */
+	public function leave_confirm($message)
+	{
+		$this->leave_confirm = $message;
+		return $this;
+	}
+
+	/**
+	 * Marks the grid's rows as selectable via checkboxes on the new frontend.
+	 * Purely additive - the legacy HTML render is unaffected.
+	 *
+	 * @param bool $enabled
+	 * @return Grid
+	 */
+	public function selectable($enabled = TRUE)
+	{
+		$this->selectable = $enabled;
+		return $this;
+	}
+
+	/**
+	 * Registers a bulk action, applied by the new frontend to the currently
+	 * selected row IDs (sent as ids[] query params to $uri).
+	 *
+	 * @param string $uri
+	 * @param string $label
+	 * @param array $options
+	 */
+	public function add_bulk_action($uri, $label, $options = array())
+	{
+		$this->bulk_actions[] = (object) array
+		(
+			"uri" => $uri,
+			'label' => __($label),
+			'options' => $options
+		);
+	}
+
+	/**
 	 * Adds back button to the top of grid
 	 *
-	 * @param string $label		Label of button 
+	 * @param string $label		Label of button
 	 */
 	public function add_back_button($label)
 	{
@@ -319,6 +383,32 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	 * 
 	 * @return array
 	 */
+	/**
+	 * json_encode() returns FALSE rather than throwing when it meets something
+	 * it cannot represent - a binary column selected into the grid is the usual
+	 * cause - and json_decode(FALSE) is NULL, which used to travel on to a
+	 * foreach() below and end the request in a fatal error rendered as HTTP 200.
+	 * A grid that cannot be serialized has to say so.
+	 */
+	private static function _reencode($value, $assoc = NULL)
+	{
+		$encoded = json_encode($value);
+
+		if ($encoded === FALSE)
+		{
+			throw new Exception(
+					'Grid datasource cannot be serialized to JSON: ' .
+					json_last_error_msg() .
+					'. A binary or non-UTF-8 column is usually the cause; ' .
+					'convert it in the query (e.g. HEX()) before it reaches the grid.'
+			);
+		}
+
+		return ($assoc === NULL)
+				? json_decode($encoded)
+				: json_decode($encoded, $assoc);
+	}
+
 	public function jsonSerialize() : mixed
 	{
 		return $this->_toArray();
@@ -336,24 +426,32 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 
 		foreach($this->fields as $field)
 		{
-			$data['fields'][] = (array)$field;
+			$f = (array) $field;
+			// What kind of column this is. Casting a field to an array loses
+			// that, and "has a `type`" does not answer it - only a form field
+			// is drawn as a control.
+			$f['field_class'] = get_class($field);
+			$data['fields'][] = $f;
 		}
 
 		$json_format = Request::$accept_type == 'application/json';
 
 		$data['items_per_page'] = $this->record_per_page;
 		$data['buttons'] = $this->buttons;
+		$data['selectable'] = $this->selectable;
+		$data['bulk_actions'] = $this->bulk_actions;
+		$data['leave_confirm'] = $this->leave_confirm;
 		$data['filter'] = $this->filter;
 		$data['action_fields'] = $this->action_fields;
 		$data['paginator'] = ($this->use_paginator) ? ($json_format ? $this->pagination : $this->pagination->create_links('digg')) : '';
 		$data['selector'] = ($this->use_selector) ? ($json_format ? $this->selector : $this->selector->create()) : '';
 
 		if($this->datasource instanceof ORM_Iterator || $this->datasource instanceof Kohana_Mysqli_Result)
-			$data['datasource'] = json_decode(json_encode($this->datasource->as_array()));
+			$data['datasource'] = self::_reencode($this->datasource->as_array());
 		else if(is_array($this->datasource))
-			$data['datasource'] = json_decode(json_encode(array_values($this->datasource)), false);
+			$data['datasource'] = self::_reencode(array_values($this->datasource), false);
 		else
-			$data['datasource'] = json_decode(json_encode($this->datasource), true); 
+			$data['datasource'] = self::_reencode($this->datasource, true);
 		
 		// Preprocess data
 		$t = $data['datasource'];
@@ -378,6 +476,11 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 							continue;
 						}
 
+						if(empty($da[$af->name]))
+						{
+							continue;
+						}
+
 						$url = rtrim($af->url) . '/';
 						if(is_array($da))
 							$url .= $da[$af->name];
@@ -394,7 +497,9 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 			}
 
 			// Apply backend callbacks
-			if(isset($f['callback']) && isset($f['name']) && callback::is_backend_callback($f['callback']))
+			$is_form_field = in_array(@$f['field_class'], array('Form_Field', 'Order_Form_Field'));
+
+			if(!$is_form_field && isset($f['callback']) && isset($f['name']) && callback::is_backend_callback($f['callback']))
 			{
 				foreach($t as $key => $row)
 				{
@@ -404,7 +509,7 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 						$attr = $f['name'];
 						$callback = $f['callback'];
 
-						if(strpos($callback, '::') === false)
+						if(!is_array($callback) && strpos($callback, '::') === false)
 						{
 							$callback = 'callbacks::' . $callback;
 						}
@@ -423,13 +528,197 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 			}
 		}
 
+		$this->add_form_field_values($data);
+
 		$data['separator'] = $this->separator;
 		$data['method'] = $this->method;
 		$data['form'] = $this->form;
+		$data['form_confirm'] = $this->form_confirm;
+		$data['mobile_layout'] = $this->mobile_layout;
 		$data['form_extra_buttons'] = $this->form_extra_buttons;
 		$data['form_submit_value'] = ($this->form_submit_value != '') ? $this->form_submit_value : __('Update');
 		$data['id'] = $this->id;
 		return $data;
+	}
+
+	/**
+	 * Asks before submitting the grid's form.
+	 *
+	 * views/js/__pieces/notification_activate.php puts a confirm() on the
+	 * submit - activating a notification writes to every listed member, and
+	 * there is no undo. Purely additive: the old view keeps asking through
+	 * that script.
+	 *
+	 * @param string $message
+	 * @return Grid
+	 */
+	public function form_confirm($message)
+	{
+		$this->form_confirm = $message;
+
+		return $this;
+	}
+
+	/**
+	 * Says which columns carry the grid on a phone, where a row of ten does
+	 * not fit and the new frontend draws a card instead of a table row.
+	 *
+	 * Four slots, all optional: `title` is the one column a record is
+	 * recognised by, `identifier` the number shown beside it, `badges` the
+	 * columns that read as a state or a type, and `meta` the two or three
+	 * label/value lines worth seeing without opening the record. Everything
+	 * else stays on the card behind a tap.
+	 *
+	 * Each entry is a column name, or an array with that name under `column`
+	 * plus what should differ on a phone - a shorter `label`, or a `callback`
+	 * in place of the column's own.
+	 *
+	 *     $grid->mobile_layout(array
+	 *     (
+	 *         'title'  => 'name',
+	 *         'badges' => array('state', 'type'),
+	 *         'meta'   => array('address_point', 'agreed_date'),
+	 *     ));
+	 *
+	 * Purely additive. Without it the frontend works the slots out from the
+	 * field metadata it already has, and the old HTML view never reads the
+	 * key at all. Columns a grid adds only for some permissions may be named
+	 * here freely - the frontend drops what the response did not bring.
+	 *
+	 * @param array $layout
+	 * @return Grid
+	 */
+	public function mobile_layout($layout)
+	{
+		$slots = array();
+
+		foreach (array('title', 'identifier') as $slot)
+		{
+			if (isset($layout[$slot]))
+			{
+				$slots[$slot] = self::mobile_layout_entry($layout[$slot]);
+			}
+		}
+
+		foreach (array('badges', 'meta') as $slot)
+		{
+			if (!isset($layout[$slot]))
+			{
+				continue;
+			}
+
+			$entries = array();
+
+			foreach ((array) $layout[$slot] as $entry)
+			{
+				$entries[] = self::mobile_layout_entry($entry);
+			}
+
+			$slots[$slot] = $entries;
+		}
+
+		$this->mobile_layout = count($slots) ? $slots : NULL;
+
+		return $this;
+	}
+
+	/**
+	 * One slot of a mobile layout, as the frontend reads it.
+	 *
+	 * @param string|array $entry
+	 * @return array
+	 */
+	private static function mobile_layout_entry($entry)
+	{
+		if (!is_array($entry))
+		{
+			return array('column' => (string) $entry);
+		}
+
+		$normalized = array('column' => (string) @$entry['column']);
+
+		foreach (array('label', 'callback') as $key)
+		{
+			if (isset($entry[$key]))
+			{
+				$normalized[$key] = $entry[$key];
+			}
+		}
+
+		return $normalized;
+	}
+
+	/**
+	 * Fills in what each editable cell of the grid holds.
+	 *
+	 * The old view builds a Form_Input per cell and lets the field's callback
+	 * configure and render it (see views/grid_template.php). The new frontend
+	 * draws the control itself, so the same callback is handed a
+	 * Form_Field_Value instead and what it decided is written into the
+	 * datasource - the value, the options where they are per row, the title,
+	 * and whether the cell has a control at all.
+	 *
+	 * A checkbox column is skipped only where the grid is selectable: the
+	 * selection column supersedes the old bulk-delete checkbox there. On a
+	 * grid without one, that column is a value per row and is filled in like
+	 * any other.
+	 *
+	 * @param array $data  the array being serialized, by reference
+	 */
+	private function add_form_field_values(&$data)
+	{
+		foreach ($data['fields'] as $f_k => $f)
+		{
+			// A checkbox column is left out only where this grid offers a
+			// selection of its own, which supersedes the old bulk-delete
+			// checkbox. Where it does not, that column is a value per row -
+			// whether a member is registered, whether a call was private -
+			// and there is nothing else to set it with (JS-17).
+			if (!in_array(@$f['field_class'], array('Form_Field', 'Order_Form_Field')) ||
+				empty($f['name']) ||
+				(@$f['type'] == 'checkbox' && $this->selectable))
+			{
+				continue;
+			}
+
+			$name = $f['name'];
+			$callback = @$f['callback'];
+			$args = isset($f['args']['callback']) ? $f['args']['callback'] : array();
+
+			foreach ($data['datasource'] as $d_k => $row)
+			{
+				$row_array = (array) $row;
+				$cell = new Form_Field_Value(
+						isset($row_array[$name]) ? $row_array[$name] : NULL,
+						isset($f['options']) ? $f['options'] : array()
+				);
+
+				if ($callback)
+				{
+					// Some of these callbacks return the HTML and some echo
+					// it; neither is wanted here, and an echo in the middle
+					// of serializing would land in the response.
+					ob_start();
+					call_user_func(
+							$callback, (object) $row_array, $name, $cell, $args
+					);
+					ob_end_clean();
+				}
+				else
+				{
+					$cell->html();
+				}
+
+				if (is_object($data['datasource'][$d_k]))
+				{
+					$data['datasource'][$d_k]->$name = $cell->as_array();
+				}
+				else
+				{
+					$data['datasource'][$d_k][$name] = $cell->as_array();
+				}
+			}
+		}
 	}
 
 	/**

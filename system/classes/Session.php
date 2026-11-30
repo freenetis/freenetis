@@ -246,14 +246,49 @@ class Session extends KO7_Session {
 		// Register non-native driver as the session handler
 		if (self::$driver_name != 'native')
 		{
-			session_set_save_handler(
-					array(self::$driver, 'open'),
-					array(self::$driver, 'close'),
-					array(self::$driver, 'read'),
-					array(self::$driver, 'write'),
-					array(self::$driver, 'destroy'),
-					array(self::$driver, 'gc')
-			);
+			// Passing individual callbacks is deprecated since PHP 8.4,
+			// so the driver is wrapped by SessionHandlerInterface
+			session_set_save_handler(new class(self::$driver) implements SessionHandlerInterface
+			{
+				private $driver;
+
+				public function __construct(Session_Driver $driver)
+				{
+					$this->driver = $driver;
+				}
+
+				public function open(string $path, string $name): bool
+				{
+					return (bool) $this->driver->open($path, $name);
+				}
+
+				public function close(): bool
+				{
+					return (bool) $this->driver->close();
+				}
+
+				public function read(string $id): string|false
+				{
+					$data = $this->driver->read($id);
+					return ($data === FALSE) ? FALSE : (string) $data;
+				}
+
+				public function write(string $id, string $data): bool
+				{
+					return (bool) $this->driver->write($id, $data);
+				}
+
+				public function destroy(string $id): bool
+				{
+					return (bool) $this->driver->destroy($id);
+				}
+
+				public function gc(int $max_lifetime): int|false
+				{
+					$result = $this->driver->gc($max_lifetime);
+					return ($result === FALSE) ? FALSE : (int) $result;
+				}
+			});
 		}
 
 		// Start the session!

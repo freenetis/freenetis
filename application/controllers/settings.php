@@ -88,6 +88,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'notification_enabled',
 			'dependencies'	=> array()
 		),
+		'office'				=> array
+		(
+			'name'			=> 'office_enabled',
+			'dependencies'	=> array()
+		),
 		'keys'				=> array
 		(
 			'name'			=> 'keys_enabled',
@@ -329,30 +334,60 @@ class Settings_Controller extends Controller
 			Controller::error(ACCESS);
 
 		$data = array();
+		$info_items = array();
 		
 		if (defined('FREENETIS_VERSION'))
 		{
 			$data['FreenetIS ' . __('version')] = FREENETIS_VERSION;
+			$info_items[] = array
+			(
+				'type'	=> 'text',
+				'label'	=> 'FreenetIS ' . __('version'),
+				'value'	=> FREENETIS_VERSION
+			);
 		}
 		
 		$data[__('DB schema revision')] = Settings::get('db_schema_version');
+		$info_items[] = array
+		(
+			'type'	=> 'text',
+			'label'	=> __('DB schema revision'),
+			'value'	=> Settings::get('db_schema_version')
+		);
+
 		$data[__('CRON state')] = module::get_state('cron');
+		$info_items[] = $this->module_info_item(__('CRON state'), 'cron');
 		
 		// redirection is enabled
 		if (Settings::get('redirection_enabled'))
+		{
 			$data[__('Redirection state')] = module::get_state('redirection');
+			$info_items[] = $this->module_info_item(__('Redirection state'), 'redirection');
+		}
 		
 		if (Settings::get('qos_enabled'))
+		{
 			$data[__('QoS state')] = module::get_state('qos');
+			$info_items[] = $this->module_info_item(__('QoS state'), 'qos');
+		}
 		
 		if (Settings::get('monitoring_enabled'))
+		{
 			$data[__('Monitoring state')] = module::get_state('monitoring');
+			$info_items[] = $this->module_info_item(__('Monitoring state'), 'monitoring');
+		}
 		
 		if (Settings::get('logging_enabled'))
+		{
 			$data[__('Logging state')] = module::get_state('logging');
+			$info_items[] = $this->module_info_item(__('Logging state'), 'logging');
+		}
 		
 		if (Settings::get('allowed_subnets_enabled'))
+		{
 			$data[__('Allowed subnet state')] = module::get_state('allowed_subnets_update');
+			$info_items[] = $this->module_info_item(__('Allowed subnet state'), 'allowed_subnets_update');
+		}
 		
 		ob_start();
 		
@@ -389,8 +424,26 @@ class Settings_Controller extends Controller
 		$view->content->current = 'info';
 		$view->content->headline = __('Info');
 		$view->content->content = $table . $html;
+		$view->content->info_items = $info_items;
 
 		$view->render(TRUE);
+	}
+
+	private function module_info_item($label, $module)
+	{
+		$last_time_text = Settings::get($module . '_state');
+		$last_time_int = strtotime($last_time_text);
+		$timeout = Settings::get('module_status_timeout');
+		$is_active = $last_time_int && ((time() - $last_time_int) / 60) < $timeout;
+
+		return array
+		(
+			'type'		=> 'status',
+			'label'		=> $label,
+			'active'	=> $is_active,
+			'last_seen'	=> $last_time_text,
+			'status'	=> $is_active ? __('active') : __('inactive')
+		);
 	}
 
 	/**
@@ -409,24 +462,24 @@ class Settings_Controller extends Controller
 		
 		$this->form->set_attr('id', 'settings-system-form');
 
-		$this->form->group('System variables');
+		$group_system_variables = $this->form->group('System variables');
 
 		// page title
-		$this->form->input('title')
+		$group_system_variables->input('title')
 				->label('Page title')
 				->rules('length[3,40]|required')
 				->value(Settings::get('title'));
 
 		$countries = ORM::factory('country')->select_list('id', 'country_name');
 
-		$this->form->dropdown('default_country')
+		$group_system_variables->dropdown('default_country')
 				->label('Country')
 				->rules('required')
 				->options($countries)
 				->selected(Settings::get('default_country'))
 				->style('width:200px');
-		
-		$this->form->radio('grid_hide_on_first_load')
+
+		$group_system_variables->radio('grid_hide_on_first_load')
 				->label('Hide grid on its first load')
 				->options(arr::bool())
 				->default(Settings::get('grid_hide_on_first_load'))
@@ -438,8 +491,8 @@ class Settings_Controller extends Controller
 		{
 			$upload_filesize = $post_size;
 		}
-		
-		$this->form->input('upload_max_filesize')
+
+		$group_system_variables->input('upload_max_filesize')
 				->label('Max size of uploaded files')
 				->rules('valid_file_size')
 				->help('upload_max_filesize')
@@ -447,136 +500,142 @@ class Settings_Controller extends Controller
 		
 		$form_modules = array();
                 
-		$this->form->group(__('Modules').' '.help::hint('modules'));
+		$group_modules = $this->form->group(__('Modules').' '.help::hint('modules'));
 
 		// self-registration
-		$form_modules['self_registration'] = $this->form->radio('self_registration')
+		$form_modules['self_registration'] = $group_modules->radio('self_registration')
 				->label('Self-registration')
 				->options(arr::bool())
 				->default(Settings::get('self_registration'));
-		
+
 		// connection requests
-		$form_modules['connection_request'] = $this->form->radio('connection_request_enable')
+		$form_modules['connection_request'] = $group_modules->radio('connection_request_enable')
 				->label('Connection requests')
 				->options(arr::bool())
 				->default(Settings::get('connection_request_enable'));
 
 		// forgotten password
-		$form_modules['forgotten_password'] = $this->form->radio('forgotten_password')
+		$form_modules['forgotten_password'] = $group_modules->radio('forgotten_password')
 				->label('Forgotten password')
 				->options(arr::bool())
 				->default(Settings::get('forgotten_password'));
-		
-		// membership interrupts		
-		$form_modules['membership_interrupt'] = $this->form->radio('membership_interrupt_enabled')
+
+		// membership interrupts
+		$form_modules['membership_interrupt'] = $group_modules->radio('membership_interrupt_enabled')
 				->label('Membership interrupt')
 				->options(arr::bool())
 				->default(Settings::get('membership_interrupt_enabled'));
-		
-		// ticket system		
-		$form_modules['ticket_system'] = $this->form->radio('ticket_system_enabled')
+
+		// ticket system
+		$form_modules['ticket_system'] = $group_modules->radio('ticket_system_enabled')
 				->label('Ticket system')
 				->options(arr::bool())
 				->default(Settings::get('ticket_system_enabled'));
-		
-		// keys		
-		$form_modules['keys'] = $this->form->radio('keys_enabled')
+
+		// keys
+		$form_modules['keys'] = $group_modules->radio('keys_enabled')
 				->label('Keys')
 				->options(arr::bool())
 				->default(Settings::get('keys_enabled'));
-		
+
+		// office
+		$form_modules['office'] = $group_modules->radio('office_enabled')
+				->label('Office')
+				->options(arr::bool())
+				->default(Settings::get('office_enabled'));
+
 		// finance
-		$form_modules['finance'] = $this->form->radio('finance_enabled')
+		$form_modules['finance'] = $group_modules->radio('finance_enabled')
 				->label('Finance')
 				->options(arr::bool())
 				->default(Settings::get('finance_enabled'));
-		
+
 		// approval
-		$form_modules['approval'] = $this->form->radio('approval_enabled')
+		$form_modules['approval'] = $group_modules->radio('approval_enabled')
 				->label('Approval')
 				->options(arr::bool())
 				->default(Settings::get('approval_enabled'));
-		
+
 		// Works
-		$form_modules['works'] = $this->form->radio('works_enabled')
+		$form_modules['works'] = $group_modules->radio('works_enabled')
 				->label('Works')
 				->options(arr::bool())
 				->default(Settings::get('works_enabled'));
-		
+
 		// Phone invoice
-		$form_modules['phone_invoices'] = $this->form->radio('phone_invoices_enabled')
+		$form_modules['phone_invoices'] = $group_modules->radio('phone_invoices_enabled')
 				->label('Phone invoices')
 				->options(arr::bool())
 				->default(Settings::get('phone_invoices_enabled'));
-		
+
 		// e-mail
-		$form_modules['email'] = $this->form->radio('email_enabled')
+		$form_modules['email'] = $group_modules->radio('email_enabled')
 				->label('E-mail')
 				->options(arr::bool())
 				->default(Settings::get('email_enabled'));
-		
+
 		// SMS
-		$form_modules['sms'] = $this->form->radio('sms_enabled')
+		$form_modules['sms'] = $group_modules->radio('sms_enabled')
 				->label('SMS')
 				->options(arr::bool())
 				->default(Settings::get('sms_enabled'));
-		
+
 		// Network
-		$form_modules['networks'] = $this->form->radio('networks_enabled')
+		$form_modules['networks'] = $group_modules->radio('networks_enabled')
 				->label('Networks')
 				->options(arr::bool())
 				->default(Settings::get('networks_enabled'));
-		
+
 		// API
-		$form_modules['api'] = $this->form->radio('api_enabled')
+		$form_modules['api'] = $group_modules->radio('api_enabled')
 				->label('API')
 				->options(arr::bool())
 				->default(Settings::get('api_enabled'));
-		
+
 		// SNMP
-		$form_modules['snmp'] = $this->form->radio('snmp_enabled')
+		$form_modules['snmp'] = $group_modules->radio('snmp_enabled')
 				->label('SNMP')
 				->options(arr::bool())
 				->default(Settings::get('snmp_enabled'));
-		
+
 		// CGI
-		$form_modules['cgi'] = $this->form->radio('cgi_enabled')
+		$form_modules['cgi'] = $group_modules->radio('cgi_enabled')
 				->label('CGI scripts')
 				->options(arr::bool())
 				->default(Settings::get('cgi_enabled'));
-		
+
 		// QoS
-		$form_modules['qos'] = $this->form->radio('qos_enabled')
+		$form_modules['qos'] = $group_modules->radio('qos_enabled')
 				->label('QoS')
 				->options(arr::bool())
 				->default(Settings::get('qos_enabled'));
-		
+
 		// Mobile App
-		$form_modules['mobile_app'] = $this->form->radio('mobile_app')
+		$form_modules['mobile_app'] = $group_modules->radio('mobile_app')
 				->label('Mobile app')
 				->options(arr::bool())
 				->default(Settings::get('mobile_app'));
 
 		// Monitoring
-		$form_modules['monitoring'] = $this->form->radio('monitoring_enabled')
+		$form_modules['monitoring'] = $group_modules->radio('monitoring_enabled')
 				->label('Monitoring')
 				->options(arr::bool())
 				->default(Settings::get('monitoring_enabled'));
-		
+
 		// Redirection
-		$form_modules['redirection'] = $this->form->radio('redirection_enabled')
+		$form_modules['redirection'] = $group_modules->radio('redirection_enabled')
 				->label('Redirection')
 				->options(arr::bool())
 				->default(Settings::get('redirection_enabled'));
-		
+
 		// Notification
-		$form_modules['notification'] = $this->form->radio('notification_enabled')
+		$form_modules['notification'] = $group_modules->radio('notification_enabled')
 				->label('Notifications')
 				->options(arr::bool())
 				->default(Settings::get('notification_enabled'));
 
 		// vtiger CRM integration
-		$form_modules['vtiger'] = $this->form->radio('vtiger_integration')
+		$form_modules['vtiger'] = $group_modules->radio('vtiger_integration')
 				->label('Vtiger integration')
 				->options(arr::bool())
 				->default(Settings::get('vtiger_integration'));
@@ -593,71 +652,95 @@ class Settings_Controller extends Controller
 						'__', self::$modules[$module]['dependencies'])
 					) . '</b>'
 				);
+
+				if (Request::accepts_json())
+				{
+					$form_modules[$module]->additional_info_while_disabled(TRUE);
+				}
+
+				// views/js/settings_system.php disables a module while
+				// anything it requires is off - all of them have to be on
+				// (JS-16). A disabled field is not posted, so the setting
+				// keeps the value it had, same as in the old view.
+				$conditions = array();
+
+				foreach (self::$modules[$module]['dependencies'] as $dependency)
+				{
+					$conditions[] = array
+					(
+						'field' => self::$modules[$dependency]['name'],
+						'equals' => 1
+					);
+				}
+
+				$form_modules[$module]->enabled_if(count($conditions) == 1
+						? $conditions[0]
+						: array('all' => $conditions));
 			}
 		}
 
-		$this->form->group('Module settings');
+		$group_module_settings = $this->form->group('Module settings');
 
 		$timeout = Settings::get('module_status_timeout');
-		
-		$this->form->input('module_status_timeout')
+
+		$group_module_settings->input('module_status_timeout')
 				->rules('required|valid_numeric')
 				->class('increase_decrease_buttons')
 				->value($timeout)
 				->style('width:30px')
 				->help('Time threshold in minutes, before module is shown as inactive');
-		
-		$this->form->group(__('URL settings') . ' ' . help::hint('url_settings'));
 
-		$this->form->dropdown('protocol')
+		$group_url_settings = $this->form->group(__('URL settings') . ' ' . help::hint('url_settings'));
+
+		$group_url_settings->dropdown('protocol')
 				->rules('required|length[3,100]')
 				->options(array
 				(
 					'http' => 'http',
 					'https' => 'https'
 				))->selected(url::protocol());
-		
-		$this->form->input('domain')
+
+		$group_url_settings->input('domain')
 				->rules('required|length[3,100]')
 				->callback(array($this, 'valid_domain'))
 				->value(url::domain());
-		
-		$this->form->input('suffix')
+
+		$group_url_settings->input('suffix')
 				->rules('required')
 				->callback(array($this, 'valid_suffix'))
 				->value(url::suffix());
-		
-		$this->form->group(__('Address points'));
-		
-		$this->form->checkbox('cuzk_whisper_enabled')
+
+		$group_address_points = $this->form->group(__('Address points'));
+
+		$group_address_points->checkbox('cuzk_whisper_enabled')
 				->label('Enable CUZK whisper')
 				->value(1)
 				->checked(Settings::get('cuzk_whisper_enabled'));
 
-		
+
 		$selected_countries = ORM::factory('country')->select('id')->where('enabled', 1)->find_all()->as_array();
-		
-		$this->form->dropdown('enabled_countries[]')
+
+		$group_address_points->dropdown('enabled_countries[]')
 					->label('Enabled countries')
 					->options($countries)
 					->selected($selected_countries)
 					->multiple('multiple')
 					->size(10);
-		
-		$this->form->input('ruian_url')
+
+		$group_address_points->input('ruian_url')
 					->label('Ruian server URL')
 					->value(Settings::get('ruian_url'));
-		
-		$this->form->input('cuzk_whisper_url')
+
+		$group_address_points->input('cuzk_whisper_url')
 					->label('CUZK whisper server URL')
 					->value(Settings::get('cuzk_whisper_url'));
-		
 
-		$this->form->input('mapycz_token')
+
+		$group_address_points->input('mapycz_token')
 				->label('MapyCZ API token')
 				->value(Settings::get('mapycz_token'));
 
-		$this->form->input('mapycz_token')
+		$group_address_points->input('mapycz_token')
 				->label('MapyCZ API token')
 				->value(Settings::get('mapycz_token'));
 
@@ -690,7 +773,7 @@ class Settings_Controller extends Controller
 				$help = __('It\'s not possible to write your htacess file for clean URLS.');
 				$help .= ' ' . __('You must create it manually and paste the following text into it.');
 
-				$this->form->textarea('htaccess')
+				$group_address_points->textarea('htaccess')
 						->label('Content of file htaccess')
 						->value($textarea)
 						->help($help);
@@ -862,7 +945,7 @@ class Settings_Controller extends Controller
 				);
 			}
 
-			url::redirect('settings/system');
+			$this->redirect_json_aware('settings/system');
 		}
 
 		$view = new View('main');
@@ -870,6 +953,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'system';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('System');
 
 		$view->render(TRUE);
@@ -889,46 +973,62 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge();
 		
-		$this->form->group('Members');		
+		$group_members = $this->form->group('Members');
 
-		$this->form->checkbox('former_member_auto_device_remove')
+		$group_members->checkbox('former_member_auto_device_remove')
 				->label('Enable automatical deletion of devices of former members')
 				->checked(Settings::get('former_member_auto_device_remove'));
-        
-        $this->form->checkbox('user_phone_duplicities_enabled')
+
+		$group_members->input('former_member_auto_device_remove_delay')
+				->label('Delay of deletion of devices of former members (months)')
+				->rules('valid_digit')
+				->class('increase_decrease_buttons')
+				->style('width:35px')
+				->help(help::hint('former_member_auto_device_remove_delay'))
+				->visible_if(array(
+						'field' => 'former_member_auto_device_remove',
+						'equals' => 1
+				))
+				->value(Settings::get('former_member_auto_device_remove_delay'));
+
+        $group_members->checkbox('user_phone_duplicities_enabled')
                 ->label('Enable multiple users to have assigned same phone contact')
 				->checked(Settings::get('user_phone_duplicities_enabled'));
 
-        $this->form->checkbox('user_email_duplicities_enabled')
+        $group_members->checkbox('user_email_duplicities_enabled')
                 ->label('Enable multiple users to have assigned same e-mail contact')
 				->checked(Settings::get('user_email_duplicities_enabled'));
 
-		$this->form->checkbox('member_sequence_numbers_enabled')
+		$group_members->checkbox('member_sequence_numbers_enabled')
                 ->label('Enable order numbers of members')
 				->checked(Settings::get('member_sequence_numbers_enabled'));
 
-		$this->form->group('Members - date of born');
+		$group_members_date_of_born = $this->form->group('Members - date of born');
 
-		$this->form->checkbox('users_birthday_empty_enabled')
+		$group_members_date_of_born->checkbox('users_birthday_empty_enabled')
 			->label('Users birthday can be empty')
 			->checked(Settings::get('users_birthday_empty_enabled'));
 
-		$this->form->input('members_age_min_limit')
+		$group_members_date_of_born->input('members_age_min_limit')
 			->label('Minimum age of main user')
 			->rules('valid_digit')
 			->class('increase_decrease_buttons')
 			->style('width:30px')
+			->visible_if(array(
+					'field' => 'users_birthday_empty_enabled',
+					'equals' => 1
+			))
 			->value(Settings::get('members_age_min_limit'));
-		
-		$this->form->group('Security');
-		
-		$this->form->input('security_password_length')
+
+		$group_security = $this->form->group('Security');
+
+		$group_security->input('security_password_length')
 				->label('Minimal password length')
 				->rules('required|valid_digit')
 				->class('increase_decrease_buttons')
 				->style('width:30px')
 				->value(Settings::get('security_password_length'));
-		
+
 		$pass_levels = array
 		(
 			1 => __('very weak'),
@@ -936,104 +1036,104 @@ class Settings_Controller extends Controller
 			3 => __('good'),
 			4 => __('strong'),
 		);
-		
-		$this->form->dropdown('security_password_level')
+
+		$group_security->dropdown('security_password_level')
 				->options($pass_levels)
 				->label('Minimal password level')
 				->rules('required')
 				->selected(Settings::get('security_password_level'));
-		
-		
+
+
 		if (Settings::get('membership_interrupt_enabled'))
 		{
-			$this->form->group('Membership interrupt');
+			$group_membership_interrupt = $this->form->group('Membership interrupt');
 
-			$this->form->input('membership_interrupt_minimum')
+			$group_membership_interrupt->input('membership_interrupt_minimum')
 					->label('Minimum membership interrupt period (months)')
 					->rules('valid_digit')
 					->class('increase_decrease_buttons')
 					->style('width:35px')
 					->value(Settings::get('membership_interrupt_minimum'));
 
-			$this->form->input('membership_interrupt_maximum')
+			$group_membership_interrupt->input('membership_interrupt_maximum')
 					->label('Maximum membership interrupt period (months)')
 					->rules('valid_digit')
 					->class('increase_decrease_buttons')
 					->style('width:35px')
 					->value(Settings::get('membership_interrupt_maximum'));
 		}
-		
+
 		if (Settings::get('self_registration'))
 		{
-			$this->form->group('Applicant for membership');
-			
-			$this->form->checkbox('self_registration_enable_approval_without_registration')
+			$group_applicant_for_membership = $this->form->group('Applicant for membership');
+
+			$group_applicant_for_membership->checkbox('self_registration_enable_approval_without_registration')
 					->label('Enable approval of membership without submited registration')
 					->checked(Settings::get('self_registration_enable_approval_without_registration'));
-			
+
 			if (Settings::get('finance_enabled'))
 			{
-				$this->form->checkbox('self_registration_enable_additional_payment')
+				$group_applicant_for_membership->checkbox('self_registration_enable_additional_payment')
 						->label('Enable additional member fee during the approval of membership')
 						->checked(Settings::get('self_registration_enable_additional_payment'));
 			}
-			
-			$this->form->group('Registration form');
-			
-			$this->form->checkbox('self_registration_applicant_email_not_required')
+
+			$group_registration_form = $this->form->group('Registration form');
+
+			$group_registration_form->checkbox('self_registration_applicant_email_not_required')
 					->label('Applicant e-mail is not required')
 					->checked(Settings::get('self_registration_applicant_email_not_required'));
-			
-			$this->form->html_textarea('registration_form_info')
+
+			$group_registration_form->html_textarea('registration_form_info')
 					->label('Info')
 					->rows(5)
 					->cols(100)
 					->value(Settings::get('registration_form_info'));
 		}
-		
-		$this->form->group('Export of registration');
-		
+
+		$group_export_of_registration = $this->form->group('Export of registration');
+
 		if (Settings::get('finance_enabled'))
 		{
 			$bank_account = new Bank_account_Model();
 			$concat = "CONCAT(account_nr, '/', bank_nr, IF(name IS NULL, '', CONCAT(' - ', name)))";
-		
-			$this->form->dropdown('export_header_bank_account')
+
+			$group_export_of_registration->dropdown('export_header_bank_account')
 					->label('Bank account')
 					->options($bank_account->where('member_id', Member_Model::ASSOCIATION)->select_list('id', $concat))
 					->selected(Settings::get('export_header_bank_account'))
 					->rules('required');
 		}
-		
+
 		// directory is writable
 		if (is_writable('upload'))
 		{
 			$additional_info = '';
 			$logo = Settings::get('registration_logo');
 			$document = Settings::get('registration_document');
-			
+
 			if (file_exists($logo))
 			{
 				$additional_info = '<img src="'. url_lang::base().'export/logo" style="margin-left:10%;height:50px;vertical-align:middle"/>';
 			}
-			
-			$this->form->upload('registration_logo')
+
+			$group_export_of_registration->upload('registration_logo')
 					->label('Logo')
 					->rules('allow[jpg]')
 					->new_name('registration_logo.jpg')
 					->help(help::hint('registration_logo'))
 					->additional_info($additional_info);
-			
+
 			if (file_exists($document))
 			{
 				$additional_info = '<img src="'. url::base().'media/images/icons/activate.png" style="margin-left:10%;vertical-align:middle"/>';
 			}
 			else
-			{	
+			{
 				$additional_info = '';
 			}
-			
-			$this->form->upload('registration_document')
+
+			$group_export_of_registration->upload('registration_document')
 					->label('Attached document')
 					->rules('allow[pdf]')
 					->new_name('registration_document.pdf')
@@ -1041,13 +1141,13 @@ class Settings_Controller extends Controller
 					->additional_info($additional_info);
 		}
 
-		$this->form->html_textarea('registration_info')
+		$group_export_of_registration->html_textarea('registration_info')
 				->label('Info')
 				->rows(5)
 				->cols(100)
 				->value(Settings::get('registration_info'));
-		
-		$this->form->html_textarea('registration_license')
+
+		$group_export_of_registration->html_textarea('registration_license')
 				->label('License')
 				->rows(5)
 				->cols(100)
@@ -1059,19 +1159,27 @@ class Settings_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
+			// HTML from WYSIWYG editor (XSS)
+			foreach (array('registration_form_info', 'registration_info', 'registration_license') as $html_field)
+			{
+				if (isset($form_data[$html_field]))
+				{
+					$form_data[$html_field] = html::purify($form_data[$html_field]);
+				}
+			}
 
 			$issaved = true;
 
 			foreach ($form_data as $name => $value)
 			{
-				if ((is_a($this->form->$name, "Form_Upload") && $value !== '') ||
-					!is_a($this->form->$name, "Form_Upload")
+				if ((is_a($group_export_of_registration->$name, "Form_Upload") && $value !== '') ||
+					!is_a($group_export_of_registration->$name, "Form_Upload")
 					)
 				{
 					$issaved = $issaved && Settings::set($name, $value);
 				}
 			}
-			
+
 			if ($issaved)
 			// if all action were succesfull
 			{
@@ -1083,7 +1191,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/users');
+			$this->redirect_json_aware('settings/users');
 		}
 
 		$view = new View('main');
@@ -1091,6 +1199,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'users';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Users');
 		
 		// directory is not writable
@@ -1120,25 +1229,25 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge();
 		
-		$this->form->group('Finance settings');
-		
-		$this->form->input('currency')
+		$group_finance_settings = $this->form->group('Finance settings');
+
+		$group_finance_settings->input('currency')
 				->rules('length[3,40]|required')
 				->value(Settings::get('currency'));
-		
-		$this->form->group('Automatic actions');
-		
+
+		$group_automatic_actions = $this->form->group('Automatic actions');
+
 		$deduct_day = Settings::get('deduct_day');
-		
-		$this->form->checkbox('deduct_fees_automatically_enabled')
+
+		$group_automatic_actions->checkbox('deduct_fees_automatically_enabled')
 				->value('1')
 				->checked(Settings::get('deduct_fees_automatically_enabled'))
-				->label(__('Deduct fees automatically') . ' ' . 
+				->label(__('Deduct fees automatically') . ' ' .
 						help::hint('deduct_fees_automatically_enabled', $deduct_day));
-		
-		$this->form->group('Variable symbol settings');
-		
-		$this->form->dropdown('variable_key_generator_id')
+
+		$group_variable_symbol_settings = $this->form->group('Variable symbol settings');
+
+		$group_variable_symbol_settings->dropdown('variable_key_generator_id')
 				->options(array(NULL => '') + Variable_Key_Generator::get_drivers_for_dropdown())
 				->label('Algorithm for generation of variable symbols')
 				->selected(Variable_Key_Generator::get_active_driver())
@@ -1169,7 +1278,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/finance');
+			$this->redirect_json_aware('settings/finance');
 		}
 
 		$view = new View('main');
@@ -1177,6 +1286,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'finance';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Finance');
 		
 		$view->render(TRUE);
@@ -1195,22 +1305,22 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/qos');
 		
-		$this->form->group('Variables for QoS');
-		
+		$group_variables_for_qos = $this->form->group('Variables for QoS');
+
 		if (Settings::get('ulogd_enabled'))
 		{
-			$this->form->input('qos_active_speed')
+			$group_variables_for_qos->input('qos_active_speed')
 				->label(__('Speed for active members') . ': '.help::hint('qos_active_speed'))
 				->rules('valid_speed_size')
 				->value(Settings::get('qos_active_speed'));
 		}
-		
-		$this->form->input('qos_high_priority_speed')
+
+		$group_variables_for_qos->input('qos_high_priority_speed')
 				->rules('valid_speed_size')
 				->label(__('Speed for high priority IP addresses') . ': '.help::hint('qos_high_priority_speed'))
 				->value(Settings::get('qos_high_priority_speed'));
-		
-		$this->form->textarea('qos_high_priority_ip_addresses')
+
+		$group_variables_for_qos->textarea('qos_high_priority_ip_addresses')
 				->rules('valid_ip_address')
 				->label(__('High priority IP addresses'). ': '.help::hint('qos_high_priority_ip_addresses'))
 				->value(text::str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
@@ -1220,7 +1330,7 @@ class Settings_Controller extends Controller
 			NULL => '---- ' . __('Select speed group') . ' -----'
 		) + ORM::factory('speed_group')->tree_select_list();
 
-		$this->form->dropdown('default_speed_group')
+		$group_variables_for_qos->dropdown('default_speed_group')
 				->options($speed_groups)
 				->selected(Settings::get('default_speed_group'))
 				->label('Default speed group');
@@ -1230,14 +1340,14 @@ class Settings_Controller extends Controller
 			NULL => '---- ' . __('Select class') . ' -----'
 		) + ORM::factory('speed_class')->select_list();
 
-		$this->form->dropdown('default_regular_member_speed_class')
+		$group_variables_for_qos->dropdown('default_regular_member_speed_class')
 				->options($speed_classes)
 				->selected(Settings::get('default_regular_member_speed_class'))
 				->label('Default speed class for regular members');
 
 		if (Settings::get('self_registration'))
 		{
-				$this->form->dropdown('default_applicant_speed_class')
+				$group_variables_for_qos->dropdown('default_applicant_speed_class')
 						->options($speed_classes)
 						->selected(Settings::get('default_applicant_speed_class'))
 						->label('Default speed class for applicants');
@@ -1289,7 +1399,7 @@ class Settings_Controller extends Controller
 				status::error('QoS variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/qos');
+			$this->redirect_json_aware('settings/qos');
 		}
 
 		$view = new View('main');
@@ -1297,6 +1407,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'qos';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('QoS');
 		$view->content->description = module::get_state('qos', TRUE);
 		
@@ -1320,16 +1431,16 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/email');
 
-		$this->form->group('E-mail settings');
+		$group_email_settings = $this->form->group('E-mail settings');
 
-		$this->form->input('email_default_email')
+		$group_email_settings->input('email_default_email')
 				->label('Default e-mail')
 				->rules('length[3,100]|valid_email')
 				->value(Settings::get('email_default_email'));
-		
-		$this->form->group('E-mail variables');
 
-		$this->form->dropdown('email_driver')
+		$group_email_variables = $this->form->group('E-mail variables');
+
+		$group_email_variables->dropdown('email_driver')
 				->label('Driver')
 				->options(array
 				(
@@ -1338,18 +1449,26 @@ class Settings_Controller extends Controller
 					// 'sendmail'	=> __('Sendmail')
 				))->selected(Settings::get('email_driver'));
 
-		$this->form->input('email_hostname')
+		// views/js/settings_email.php disables the five below whenever the
+		// driver is not SMTP - which is also what their help text says. A
+		// disabled field is not posted, so the setting keeps the value it
+		// had, same as in the old view.
+		$smtp_only = array('field' => 'email_driver', 'equals' => 'smtp');
+
+		$group_email_variables->input('email_hostname')
 				->label('Hostname')
 				->value(Settings::get('email_hostname'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
-		$this->form->input('email_port')
+		$group_email_variables->input('email_port')
 				->label('Port')
 				->rules('valid_numeric')
 				->value(Settings::get('email_port'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
-		$this->form->dropdown('email_encryption')
+		$group_email_variables->dropdown('email_encryption')
 				->label('Connection encryption')
 				->options(array
 				(
@@ -1357,49 +1476,52 @@ class Settings_Controller extends Controller
 					'tsl'	=> __('TLS'),
 					'ssl'	=> __('SSL')
 				))->selected(Settings::get('email_encryption'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
-		$this->form->input('email_username')
+		$group_email_variables->input('email_username')
 				->label('User name')
 				->value(Settings::get('email_username'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
-		$this->form->input('email_password')
+		$group_email_variables->input('email_password')
 				->label('Password')
 				->value(Settings::get('email_password'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
-		$this->form->group('IMAP settings');
+		$group_imap_settings = $this->form->group('IMAP settings');
 
-		$this->form->checkbox('imap_enabled')
+		$group_imap_settings->checkbox('imap_enabled')
 					->label('Enabled')
 					->checked(Settings::get('imap_enabled'));
 
-		$this->form->input('imap_email')
+		$group_imap_settings->input('imap_email')
 					->label('E-mail')
 					->value(Settings::get('imap_email'));
 
-		$this->form->input('imap_password')
+		$group_imap_settings->input('imap_password')
 					->label("Password")
 					->value(Settings::get('imap_password'));
 
-		$this->form->input('imap_server')
+		$group_imap_settings->input('imap_server')
 					->label("Server address")
 					->value(Settings::get('imap_server'));
 
-		$this->form->checkbox('imap_reply_enabled')
+		$group_imap_settings->checkbox('imap_reply_enabled')
 					->label('Enable reply on incoming emails')
 					->checked(Settings::get('imap_reply_enabled'));
 
-		$this->form->input('imap_reply_smtp_server')
+		$group_imap_settings->input('imap_reply_smtp_server')
 					->label('SMTP server')
 					->value(Settings::get('imap_reply_smtp_server'));
 
-		$this->form->input('imap_reply_smtp_port')
+		$group_imap_settings->input('imap_reply_smtp_port')
 					->label('Port')
 					->value(Settings::get('imap_reply_smtp_port'));
 
-		$this->form->dropdown('imap_reply_smtp_encryption')
+		$group_imap_settings->dropdown('imap_reply_smtp_encryption')
 					->label('Connection encryption')
 					->options(array
 					(
@@ -1450,7 +1572,7 @@ class Settings_Controller extends Controller
 				status::error('E-mail variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/email');
+			$this->redirect_json_aware('settings/email');
 		}
 
 		$view = new View('main');
@@ -1458,6 +1580,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'email';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('E-mail');
 		
 		if (!empty($message))
@@ -1488,32 +1611,32 @@ class Settings_Controller extends Controller
 		
 		if (Settings::get('works_enabled'))
 		{
-		    $this->form->group('Work');
-		    
-		    $this->form->dropdown('default_work_approval_template')
+		    $group_work = $this->form->group('Work');
+
+		    $group_work->dropdown('default_work_approval_template')
 				    ->label('Default approval template')
 				    ->options($arr_approval_templates)
 				    ->selected(Settings::get('default_work_approval_template'))
 				    ->rules('required');
 
-		    $this->form->group('Work report');
+		    $group_work_report = $this->form->group('Work report');
 
-		    $this->form->dropdown('default_work_report_approval_template')
+		    $group_work_report->dropdown('default_work_report_approval_template')
 				    ->label('Default approval template')
 				    ->options($arr_approval_templates)
 				    ->selected(Settings::get('default_work_report_approval_template'))
 				    ->rules('required');
 		}
 
-		$this->form->group('Request');
+		$group_request = $this->form->group('Request');
 
-		$this->form->dropdown('default_request_approval_template')
+		$group_request->dropdown('default_request_approval_template')
 				->label('Default approval template for "proposals to association"')
 				->options($arr_approval_templates)
 				->selected(Settings::get('default_request_approval_template'))
 				->rules('required');
 
-		$this->form->dropdown('default_request_support_approval_template')
+		$group_request->dropdown('default_request_support_approval_template')
 				->label('Default approval template for "support requests"')
 				->options($arr_approval_templates)
 				->selected(Settings::get('default_request_support_approval_template'))
@@ -1541,7 +1664,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/approval');
+			$this->redirect_json_aware('settings/approval');
 		}
 
 		$view = new View('main');
@@ -1551,6 +1674,7 @@ class Settings_Controller extends Controller
 		$view->content->headline = __('Approval');
 		$view->content->link_back = $this->links;
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->render(TRUE);
 	}
 	
@@ -1567,48 +1691,48 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge();
 		
-		$this->form->group('Network settings');
+		$group_network_settings = $this->form->group('Network settings');
 
-		$this->form->textarea('address_ranges')
+		$group_network_settings->textarea('address_ranges')
 				->help('address_ranges')
 				->rules('valid_address_ranges')
 				->value(text::str_replace(",","\n", Settings::get('address_ranges')))
 				->class('autosize');
 
-		$this->form->textarea('dns_servers')
+		$group_network_settings->textarea('dns_servers')
 				->help('dns_servers')
 				->rules('valid_ip_address')
 				->value(text::str_replace(",","\n", Settings::get('dns_servers')))
 				->class('autosize');
 
-		$this->form->input('dhcp_server_reload_timeout')
+		$group_network_settings->input('dhcp_server_reload_timeout')
 				->label('DHCP server maximal timeout')
 				->rules('required|valid_numeric')
 				->class('increase_decrease_buttons')
 				->value(Settings::get('dhcp_server_reload_timeout'))
 				->style('width:50px')
 				->help('dhcp_server_reload_timeout');
-		
-		$this->form->input('dns_server_reload_timeout')
+
+		$group_network_settings->input('dns_server_reload_timeout')
 				->label('DNS server maximal timeout')
 				->rules('required|valid_numeric')
 				->class('increase_decrease_buttons')
 				->value(Settings::get('dns_server_reload_timeout'))
 				->style('width:50px')
 				->help('dns_server_reload_timeout');
-		
+
 		if (Settings::get('connection_request_enable'))
 		{
-			$this->form->group('Connection requests');
-			
+			$group_connection_requests = $this->form->group('Connection requests');
+
 			// enum types for device
 			$enum_type_model = new Enum_type_Model();
 			$types = $enum_type_model->get_values(Enum_type_Model::DEVICE_TYPE_ID);
-			
+
 			$allowed_types = explode(':', Settings::get('connection_request_device_types'));
 			$default_types = $types;
-			
-			// throw away unallowed types		
+
+			// throw away unallowed types
 			if (Settings::get('connection_request_device_types'))
 			{
 				foreach ($default_types as $key => $val)
@@ -1619,66 +1743,66 @@ class Settings_Controller extends Controller
 					}
 				}
 			}
-			
+
 			$default_types[NULL] = '--- ' . __('Select type') . ' ---';
 			asort($default_types);
-			
-			$this->form->dropdown('connection_request_device_default_type')
+
+			$group_connection_requests->dropdown('connection_request_device_default_type')
 					->label('Default device type')
 					->options($default_types)
 					->selected(Settings::get('connection_request_device_default_type'))
 					->style('width:200px');
-			
-			$this->form->dropdown('connection_request_device_types[]')
+
+			$group_connection_requests->dropdown('connection_request_device_types[]')
 					->label('Allowed device types')
 					->options($types)
 					->selected($allowed_types)
 					->multiple('multiple')
 					->size(10);
-			
-			$this->form->html_textarea('connection_request_info')
+
+			$group_connection_requests->html_textarea('connection_request_info')
 					->label('Add form information')
 					->help(help::hint('connection_request_info_form'))
 					->rows(5)
 					->cols(100)
 					->value(Settings::get('connection_request_info'));
 		}
-		
-		$this->form->group('Other settings');
-		
-		$this->form->checkbox('device_add_auto_link_enabled')
+
+		$group_other_settings = $this->form->group('Other settings');
+
+		$group_other_settings->checkbox('device_add_auto_link_enabled')
 				->label('Enable automatic loading of "connected to" field during adding of device')
 				->checked(Settings::get('device_add_auto_link_enabled'));
-		
+
 		// CGI scripts
 		if (module::e('cgi'))
 		{
-			$this->form->group('CGI scripts');
-			
-			$this->form->input('cgi_arp_url')
+			$group_cgi_scripts = $this->form->group('CGI scripts');
+
+			$group_cgi_scripts->input('cgi_arp_url')
 				->label('URL for ARP table')
 				->value(Settings::get('cgi_arp_url'))
 				->style('width: 400px');
 		}
 
 		// EON API
-		$this->form->group('EON API');
+		$group_eon_api = $this->form->group('EON API');
 
-		$this->form->input('eon_url')
+		$group_eon_api->input('eon_url')
 			->label('URL')
 			->value(Settings::get('eon_url'));
-		$this->form->input('eon_token')
+		$group_eon_api->input('eon_token')
 			->label('Token')
 			->value(Settings::get('eon_token'));
 
 		// Google maps
-		$this->form->group('Google maps');
+		$group_google_maps = $this->form->group('Google maps');
 
-		$this->form->input('google_maps_token')
+		$group_google_maps->input('google_maps_token')
 			->label('Access token')
 			->value(Settings::get('google_maps_token'));
 
-		$this->form->input('google_maps_center')
+		$group_google_maps->input('google_maps_center')
 			->label('Default center')
 			->help(help::hint('google_maps_center'))
 			->value(Settings::get('google_maps_center'));
@@ -1692,21 +1816,21 @@ class Settings_Controller extends Controller
 			Settings::set('device_autobackup_enabled', 0);
 		}
 
-		$this->form->group('Devices autobackup');
+		$group_devices_autobackup = $this->form->group('Devices autobackup');
 
-		$this->form->checkbox('device_autobackup_enabled')
+		$group_devices_autobackup->checkbox('device_autobackup_enabled')
 			->label('Enable device autobackup')
 			->checked(Settings::get('device_autobackup_enabled'));
 
-		$this->form->input('device_autobackup_address')
+		$group_devices_autobackup->input('device_autobackup_address')
 			->label('Server address')
 			->value(Settings::get('device_autobackup_address'));
 
-		$this->form->input('device_autobackup_username')
+		$group_devices_autobackup->input('device_autobackup_username')
 			->label('Username')
 			->value(Settings::get('device_autobackup_username'));
 
-		$this->form->input('device_autobackup_password')
+		$group_devices_autobackup->input('device_autobackup_password')
 			->label('Password')
 			->value(Settings::get('device_autobackup_password'));
 
@@ -1725,7 +1849,7 @@ class Settings_Controller extends Controller
 
 				foreach($autobackup_types as $t)
 				{
-					$this->form->dropdown('type_' . $t->type . '[]')
+					$group_devices_autobackup->dropdown('type_' . $t->type . '[]')
 						->label(__('Type') . " $t->type")
 						->options($arr_device_templates)
 						->multiple('multiple')
@@ -1734,7 +1858,7 @@ class Settings_Controller extends Controller
 						->help($t->hint);
 				}
 
-				$this->form->checkbox('autobackup_existing')
+				$group_devices_autobackup->checkbox('autobackup_existing')
 						->label('Update settings on existing devices.');
 			}
 			catch(Exception $e)
@@ -1748,6 +1872,14 @@ class Settings_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
+			// HTML from WYSIWYG editor (XSS)
+			foreach (array('connection_request_info') as $html_field)
+			{
+				if (isset($form_data[$html_field]))
+				{
+					$form_data[$html_field] = html::purify($form_data[$html_field]);
+				}
+			}
 			$issaved = true;
 			$saved_templates = [];
 
@@ -1770,7 +1902,7 @@ class Settings_Controller extends Controller
 
 					if(count($vals) < 2 || !$vals[0] || !$vals[1])
 					{
-						$this->form->google_maps_center->add_error('required', __('Invalid GPS coordinates format.'));
+						$group_google_maps->google_maps_center->add_error('required', __('Invalid GPS coordinates format.'));
 						$issaved = false;
 						break;
 					}
@@ -1872,7 +2004,7 @@ class Settings_Controller extends Controller
 								{
 									$template->transaction_rollback();
 									status::error('Some device settings could not be saved on remote server.', $e);
-									url::redirect('settings/networks');
+									$this->redirect_json_aware('settings/networks');
 								}
 							}
 						}
@@ -1886,7 +2018,7 @@ class Settings_Controller extends Controller
 			if ($issaved)
 			{
 				status::success('System variables have been successfully updated.');
-				url::redirect('settings/networks');
+				$this->redirect_json_aware('settings/networks');
 			}
 			else
 			{
@@ -1901,6 +2033,7 @@ class Settings_Controller extends Controller
 		$view->content->headline = __('Networks');
 		$view->content->link_back = $this->links;
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->render(TRUE);
 	}
 
@@ -1925,7 +2058,11 @@ class Settings_Controller extends Controller
 			$view->content->current = 'sms';
 			$view->content->content = new View('sms/not_enabled');
 			$view->content->headline = __('Error - SMS not enabled');
-			$view->render(TRUE);
+			// View::render()'s JSON branch only returns the body, it does not
+			// echo it (unlike its HTML branch) - since exit prevents the normal
+			// end-of-request output step from ever running, the body must be
+			// echoed explicitly here.
+			echo $view->render(TRUE);
 			exit;
 		}
 
@@ -1934,55 +2071,55 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/sms');
 
-		$this->form->group('SMS settings');
+		$group_sms_settings = $this->form->group('SMS settings');
 
 		// page title
-		$this->form->input('sms_sender_number')
+		$group_sms_settings->input('sms_sender_number')
 				->label('Number of the sender')
 				->rules('length[12,12]|required|valid_phone')
 				->value(Settings::get('sms_sender_number'));
-		
-		$this->form->dropdown('sms_driver')
+
+		$group_sms_settings->dropdown('sms_driver')
 				->label('Default driver')
 				->options($drivers)
 				->selected(Settings::get('sms_driver'));
 
 		/* Forms for all drivers */
-		
+
 		$aditional_info = '';
 		$drivers = Sms::get_drivers();
-		
+
 		foreach ($drivers as $driver)
 		{
 			$key = $driver['id'];
-		
-			/* Build form */
-			
-			$this->form->group(Sms::get_driver_name($key, TRUE));
 
-			$this->form->dropdown('sms_driver_state' . $key)
+			/* Build form */
+
+			$group_sms_driver = $this->form->group(Sms::get_driver_name($key, TRUE));
+
+			$group_sms_driver->dropdown('sms_driver_state' . $key)
 					->label('Driver state')
 					->options(array
 					(
 						Sms::DRIVER_INACTIVE	=> __('Inactive'),
 						Sms::DRIVER_ACTIVE		=> __('Active')
 					))->selected(Settings::get('sms_driver_state' . $key));
-		
+
 			// hostname not defined by config driver array?
 			if (!array_key_exists('hostname', $driver))
 			{
-				$this->form->input('sms_hostname' . $key)
+				$group_sms_driver->input('sms_hostname' . $key)
 						->label('Hostname')
-						->rules('length[1,50]')
+						->rules('length[1,255]')
 						->value(Settings::get('sms_hostname' . $key));
 			}
 
-			$this->form->input('sms_user' . $key)
+			$group_sms_driver->input('sms_user' . $key)
 					->label('User')
 					->rules('length[1,50]')
 					->value(Settings::get('sms_user' . $key));
 
-			$this->form->input('sms_password' . $key)
+			$group_sms_driver->input('sms_password' . $key)
 					->label('Password')
 					->rules('length[1,50]')
 					->value(Settings::get('sms_password' . $key));
@@ -1990,7 +2127,7 @@ class Settings_Controller extends Controller
 			// test mode on?
 			if ($driver['test_mode_enabled'])
 			{
-				$this->form->dropdown('sms_test_mode' . $key)
+				$group_sms_driver->dropdown('sms_test_mode' . $key)
 						->label(__('Test mode') . ':')
 						->help(__('SMS will not be send if test mode is enabled, ' .
 								  'driver will only try to send them'))
@@ -2056,11 +2193,11 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 			
-			url::redirect('settings/sms');
+			$this->redirect_json_aware('settings/sms');
 		}
 		
 		// description
-		$description = html::anchor('phone_operators', __(
+		$description = html::anchor_html('phone_operators', __(
 				'Approved phone operators and prefixes'
 		)) . ' ' . help::hint('sms_enabled');
 
@@ -2070,6 +2207,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'sms';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('SMS');
 		$view->content->description = $description;
 		$view->content->link_back = $this->links;
@@ -2091,17 +2229,17 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/mobile_app');
 		
-		$this->form->group('Notifications');
+		$group_notifications = $this->form->group('Notifications');
 
-		$this->form->checkbox('enable_notifications')
+		$group_notifications->checkbox('enable_notifications')
 				->label('Enable notifications')
 				->checked(Settings::get('notification_phone_enabled'));
 
-		$this->form->input('server_url')
+		$group_notifications->input('server_url')
 				->label('Server url')
 				->value(Settings::get("notification_server_url"));
-		
-		$this->form->textarea('auth_server_token')
+
+		$group_notifications->textarea('auth_server_token')
 				->label('Server token')
 				->value(Settings::get("notification_server_token"));
 				
@@ -2136,7 +2274,7 @@ class Settings_Controller extends Controller
 				status::error('Error.', $e);
 			}
 			
-			url::redirect('settings/mobile_app');
+			$this->redirect_json_aware('settings/mobile_app');
 		}
 
 		// create view for this template
@@ -2145,6 +2283,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'mobile_app';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Mobile app');
 		$view->content->link_back = $this->links;
 		$view->render(TRUE);
@@ -2178,7 +2317,10 @@ class Settings_Controller extends Controller
 		$members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		) + whisper::options(
+				ORM::factory('member'), 'id', 'name',
+				Settings::get('default_member_fast_add')
+		);
 
 		// Get all aro groups with access to ticket system
 		$aro_groups = $ticket_model->get_all_aros_with_access();
@@ -2209,97 +2351,101 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/ticket_system');
 
-		$this->form->group('Default values for adding ticket');
-		
-		$this->form->dropdown('default_member')
+		$group_default_values_for_adding_ticket = $this->form->group('Default values for adding ticket');
+
+		$group_default_values_for_adding_ticket->dropdown('default_member')
 				->label('Default ticket for member')
 				->options($types)
 				->selected(Settings::get('default_ticket_member'));
-		
-		$this->form->dropdown('default_device')
+
+		$group_default_values_for_adding_ticket->dropdown('default_device')
 				->label('Default ticket for device')
 				->options($types)
 				->selected(Settings::get('default_ticket_device'));
-		
-		$this->form->dropdown('default_address_point')
+
+		$group_default_values_for_adding_ticket->dropdown('default_address_point')
 				->label('Default ticket for address point')
 				->options($types)
 				->selected(Settings::get('default_ticket_address_point'));
 
-		$this->form->dropdown('default_fast_add')
+		$group_default_values_for_adding_ticket->dropdown('default_fast_add')
 				->label('Default ticket for fast add')
 				->options($types)
 				->selected(Settings::get('default_ticket_fast_add'));
 
-		$this->form->dropdown('default_member_fast_add')
+		$group_default_values_for_adding_ticket->dropdown('default_member_fast_add')
 				->label('Default member for fast add')
 				->options($members)
-				->selected(Settings::get('default_member_fast_add'));
+				->selected(Settings::get('default_member_fast_add'))
+				->search_options(
+						'json/settings_member_options', 2,
+						__('Search member by name or ID')
+				);
 
-		$this->form->dropdown('default_techs_fast_add[]')
+		$group_default_values_for_adding_ticket->dropdown('default_techs_fast_add[]')
 				->label('Default technicians for fast add')
 				->options($techs)
 				->selected(explode(',', Settings::get('default_techs_fast_add')))
 				->multiple('multiple')
 				->size(5);
 
-		$this->form->input('default_ticket_waiting_days')
+		$group_default_values_for_adding_ticket->input('default_ticket_waiting_days')
 				->label('Default `waiting ticket` duration')
 				->value(Settings::get('default_ticket_waiting_days'))
 				->help('default_ticket_waiting_days');
-				
-		$this->form->group('Tickets watching');
 
-		$this->form->checkbox('ticket_watching')
+		$group_tickets_watching = $this->form->group('Tickets watching');
+
+		$group_tickets_watching->checkbox('ticket_watching')
 				->label('Turn on tickets watching')
 				->value('1')
 				->checked(Settings::get('ticket_watching_enabled'))
 				->help(help::hint('tickets_watching'));
-		
-		$this->form->dropdown('watching_group')
+
+		$group_tickets_watching->dropdown('watching_group')
 				->label('Set up group')
 				->options($aro_groups)
 				->selected(Settings::get('ticket_watching_aro_group_id'))
 				->help(help::hint('tickets_watching_group'));
 
-		$this->form->dropdown('watching_types[]')
+		$group_tickets_watching->dropdown('watching_types[]')
 				->label('Set up watching')
 				->options($watching_types)
 				->selected($selected_watching_types)
 				->multiple('multiple')
 				->size(10);
 
-		$this->form->group('Notifications');
+		$group_notifications = $this->form->group('Notifications');
 
-		$this->form->checkbox('tech_notifications')
+		$group_notifications->checkbox('tech_notifications')
 				->label('Turn on notifications for technicians')
 				->value('1')
 				->checked(Settings::get('ticket_notification_technicians'))
 				->help(help::hint('tickets_technicians_notifications'));
 
-		$this->form->checkbox('tech_auto_watcher')
+		$group_notifications->checkbox('tech_auto_watcher')
 				->label('Automatically turn on watching ticket to technician')
 				->value('1')
 				->checked(Settings::get('ticket_technicians_autowatch'));
 
-		$this->form->group('Calendar');
+		$group_calendar = $this->form->group('Calendar');
 
-		$this->form->input('ticket_system_calendar_refresh_timeout')
+		$group_calendar->input('ticket_system_calendar_refresh_timeout')
 				->rules('valid_numeric|length[2,4]')
 				->label('Automatically update when idle [s]')
 				->value(Settings::get("ticket_system_calendar_refresh_timeout"));
 
 		if(Settings::get('networks_enabled'))
 		{
-			$this->form->group('EON');
+			$group_eon = $this->form->group('EON');
 
-			$this->form->checkbox('ticket_eon_outages')
+			$group_eon->checkbox('ticket_eon_outages')
 					->label('Automatically create tickets for EON outages')
 					->value('1')
 					->checked(Settings::get('ticket_eon_outages'))
 					->help(help::hint('ticket_eon_outages'));
 
-			$this->form->dropdown('ticket_eon_outage_type')
+			$group_eon->dropdown('ticket_eon_outage_type')
 					->label('EON outage ticket type')
 					->options($types)
 					->selected(Settings::get('ticket_eon_outage_type'));
@@ -2307,55 +2453,58 @@ class Settings_Controller extends Controller
 
 		if(Settings::get('imap_enabled') && Settings::get('ticket_system_enabled'))
 		{
-			$this->form->group('IMAP');
+			$group_imap = $this->form->group('IMAP');
 
-			$this->form->checkbox('imap_autocreate_ticket')
+			$group_imap->checkbox('imap_autocreate_ticket')
 					->label('Create tickets from incoming emails')
 					->help('imap_autocreate_ticket')
 					->checked(Settings::get('imap_autocreate_ticket'));
 
-			$this->form->input('imap_ticket_blacklist')
+			$group_imap->input('imap_ticket_blacklist')
 					->label("Ignore address")
 					->help('imap_ticket_blacklist')
 					->value(Settings::get('imap_ticket_blacklist'));
 
-			$this->form->dropdown('imap_ticket_default_type')
+			$group_imap->dropdown('imap_ticket_default_type')
 					->label(__('Default ticket type'))
 					->options($types)
 					->selected(Settings::get('imap_ticket_default_type'));
 
-			$this->form->date('imap_ticket_from_time')
+			$group_imap->date('imap_ticket_from_time')
 					->label('Process emails from date')
 					->value(Settings::get('imap_ticket_from_time'));
 
-			$this->form->checkbox('imap_ticket_only_unseen')
+			$group_imap->checkbox('imap_ticket_only_unseen')
 					->label('Process only unseen emails')
 					->help('imap_ticket_only_unseen')
 					->checked(Settings::get('imap_ticket_only_unseen'));
 
-			$this->form->checkbox('imap_ticket_voip_enabled')
+			$group_imap->checkbox('imap_ticket_voip_enabled')
 					->label('Enable creating tickets from missed call emails')
 					->checked(Settings::get('imap_ticket_voip_enabled'));
 
-			$this->form->input('imap_ticket_voip_address')
+			$group_imap->input('imap_ticket_voip_address')
 					->label('E-mail')
 					->help('imap_ticket_voip_address')
 					->value(Settings::get('imap_ticket_voip_address'));
 
-			$this->form->dropdown('imap_ticket_voip_type')
+			$group_imap->dropdown('imap_ticket_voip_type')
 					->label(__('Default ticket type'))
 					->options($types)
 					->selected(Settings::get('imap_ticket_voip_type'));
 
-			$this->form->checkbox('imap_ticket_voip_only_known_hosts')
+			$group_imap->checkbox('imap_ticket_voip_only_known_hosts')
 				->label('Create tickets only for known phone numbers')
 				->help('imap_ticket_only_known_hosts')
 				->checked(Settings::get('imap_ticket_voip_only_known_hosts'));
 
-			$this->form->dropdown('imap_ticket_voip_default_member')
+			$group_imap->dropdown('imap_ticket_voip_default_member')
 				->label('Default member')
 				->help('imap_ticket_voip_default_member')
-				->options($members)
+				->options(whisper::from_list(
+						$members, Settings::get('imap_ticket_voip_default_member')
+				))
+				->search_options('json/settings_member_options', 2, __('Search member by name or id'))
 				->selected(Settings::get('imap_ticket_voip_default_member'));
 		}
 
@@ -2460,7 +2609,7 @@ class Settings_Controller extends Controller
 					if(empty($watching_types))
 					{
 						status::warning(__('Ticket watching was not set up. You must set some watching type.'));
-						$this->redirect('settings/ticket_system');
+						$this->dialog_redirect_json_aware('settings/ticket_system');
 					}
 
 					Settings::set('ticket_watching_enabled', "1");
@@ -2568,7 +2717,7 @@ class Settings_Controller extends Controller
 				status::error('Error during saving ticket watching settings.', $ex);
 			}
 
-			url::redirect('settings/ticket_system');
+			$this->dialog_redirect_json_aware('settings/ticket_system');
 		}
 
 		// create view for this template
@@ -2577,6 +2726,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'ticket_system';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Ticket system');
 		$view->content->link_back = $this->links;
 		$view->render(TRUE);
@@ -2597,60 +2747,62 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/notifications');
 		
-		$this->form->group('General settings');
-		
-		$this->form->input('payment_notice_boundary')
+		$group_general_settings = $this->form->group('General settings');
+
+		$group_general_settings->input('payment_notice_boundary')
 				->label(__('Payment notice boundary')." (".
 						Settings::get('currency')."):&nbsp;".
 						help::hint('payment_notice_boundary'))
 				->rules('valid_numeric')
 				->value(Settings::get('payment_notice_boundary'));
-		
-		$this->form->input('debtor_boundary')
+
+		$group_general_settings->input('debtor_boundary')
 				->label(__('Debtor boundary')." (".
 						Settings::get('currency')."):&nbsp;".
 						help::hint('debtor_boundary'))
 				->rules('valid_numeric')
 				->value(Settings::get('debtor_boundary'));
 
-		$this->form->input('big_debtor_boundary')
+		$group_general_settings->input('big_debtor_boundary')
 				->label(__('Big debtor boundary')." (".
 						Settings::get('currency')."):&nbsp;".
 						help::hint('big_debtor_boundary'))
 				->rules('valid_numeric')
 				->value(Settings::get('big_debtor_boundary'));
-		
-		$this->form->input('initial_immunity')
+
+		$group_general_settings->input('initial_immunity')
 				->label(__('Initial immunity').': '.
 					help::hint('initial_immunity'))
 				->rules('required|valid_numeric')
 				->value(Settings::get('initial_immunity'));
-		
-		$this->form->input('initial_debtor_immunity')
+
+		$group_general_settings->input('initial_debtor_immunity')
 				->label(__('Initial debtor immunity').': '.
 					help::hint('initial_debtor_immunity'))
 				->rules('required|valid_numeric')
 				->value(Settings::get('initial_debtor_immunity'));
-		
+
 		if (Settings::get('self_registration'))
 		{
-			$this->form->input('applicant_connection_test_duration')
+			$group_general_settings->input('applicant_connection_test_duration')
 					->label('Test connection duration')
 					->help(help::hint('applicant_connection_test_duration'))
 					->rules('valid_numeric')
 					->value(Settings::get('applicant_connection_test_duration'));
 		}
-		
+
 		// redirection is enabled
+		$group_redirection = $this->form;
+
 		if (Settings::get('redirection_enabled'))
 		{
-			$this->form->group('Redirection');
+			$group_redirection = $this->form->group('Redirection');
 
-			$this->form->input('gateway')
+			$group_redirection->input('gateway')
 					->label(__('Gateway IP address').":")
 					->value(Settings::get('gateway'));
 
-			$this->form->input('redirection_port_self_cancel')
+			$group_redirection->input('redirection_port_self_cancel')
 					->label(__('Port for self-canceling').": ".help::hint('redirection_port_self_cancel'))
 					->rules('valid_numeric')
 					->value(Settings::get('redirection_port_self_cancel'));
@@ -2666,7 +2818,7 @@ class Settings_Controller extends Controller
 					$additional_info = '<img src="'. url_lang::base().'redirect/logo" style="margin-left:10%;height:49px;vertical-align:middle"/>';
 				}
 
-				$this->form->upload('redirection_logo_url')
+				$group_redirection->upload('redirection_logo_url')
 						->label('Redirection logo URL')
 						->rules('allow[jpg,png]')
 						->new_name('redirection_logo.jpg')
@@ -2674,42 +2826,42 @@ class Settings_Controller extends Controller
 						->additional_info($additional_info);
 			}
 
-			$this->form->input('self_cancel_text')
+			$group_redirection->input('self_cancel_text')
 					->label(__('Text for self cancel anchor').":&nbsp;".
 							help::hint('self_cancel_text'))
 					->value(Settings::get('self_cancel_text'));
-		
+
 			// allowed subnets
-			$this->form->group(__('Allowed subnets') . ' ' . help::hint('allowed_subnets'));
-			
-			$this->form->checkbox('allowed_subnets_enabled')
+			$group_allowed_subnets = $this->form->group(__('Allowed subnets') . ' ' . help::hint('allowed_subnets'));
+
+			$group_allowed_subnets->checkbox('allowed_subnets_enabled')
 				->value('1')
 				->checked(Settings::get('allowed_subnets_enabled'))
 				->label('Enable allowed subnets');
-			
+
 			if (Settings::get('allowed_subnets_enabled'))
 			{
-				$this->form->input('allowed_subnets_default_count')
+				$group_allowed_subnets->input('allowed_subnets_default_count')
 						->label('Default allowed subnets count')
 						->help(help::hint('allowed_subnets_default_count'))
 						->rules('required_with_zero|valid_digit')
 						->value(Settings::get('allowed_subnets_default_count'));
 
-				$this->form->input('allowed_subnets_update_interval')
+				$group_allowed_subnets->input('allowed_subnets_update_interval')
 						->label('Interval of update')
 						->help(help::hint('allowed_subnets_update_interval'))
 						->rules('required|valid_numeric')
 						->value(Settings::get('allowed_subnets_update_interval'));
 			}
 		}
-		
-		$this->form->group('E-mail');
-		
-		$this->form->input('email_subject_prefix')
+
+		$group_email = $this->form->group('E-mail');
+
+		$group_email->input('email_subject_prefix')
 				->label(__('E-mail subject prefix').':')
 				->value(Settings::get('email_subject_prefix'));
 
-		$this->form->checkbox('notification_email_message_name_in_subject')
+		$group_email->checkbox('notification_email_message_name_in_subject')
 				->label(__('Append notification message name to e-mail message subject'))
 				->checked(Settings::get('notification_email_message_name_in_subject'));
 		
@@ -2723,8 +2875,8 @@ class Settings_Controller extends Controller
 			
 			foreach ($form_data as $name => $value)
 			{
-				if ((is_a($this->form->$name, "Form_Upload") && $value !== '') ||
-					!is_a($this->form->$name, "Form_Upload")
+				if ((is_a($group_redirection->$name, "Form_Upload") && $value !== '') ||
+					!is_a($group_redirection->$name, "Form_Upload")
 					)
 				{
 					$issaved = $issaved && Settings::set($name, $value);
@@ -2740,7 +2892,7 @@ class Settings_Controller extends Controller
 				status::error('Notification settings have not been updated.');
 			}
 
-			url::redirect('settings/notifications');
+			$this->redirect_json_aware('settings/notifications');
 		}
 		
 		// states of modules
@@ -2758,6 +2910,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'notifications';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Notification settings');
 		$view->content->description = implode('<br />', $states);
 		
@@ -2781,40 +2934,40 @@ class Settings_Controller extends Controller
 		$this->form = new Forge('settings/logging');
 		
 		$this->form->group('Centralized logging');
-		
-		$this->form->group('ulogd ' . help::hint('ulogd'))
-				->message();
-		
-		$this->form->checkbox('ulogd_enabled')
+
+		$group_ulogd = $this->form->group('ulogd ' . help::hint('ulogd'));
+		$group_ulogd->message();
+
+		$group_ulogd->checkbox('ulogd_enabled')
 				->value('1')
 				->label('Enable ulogd');
-		
+
 		if (version_compare($user_model->get_mysql_version(), '5.1.0', '<'))
 		{
-			$this->form->ulogd_enabled->label(
+			$group_ulogd->ulogd_enabled->label(
 					__('Enable ulogd') . ' - <span class="error">' .
 					__('require MySQL %s and higher', array('5.1')) . '</span>')
 					->disabled('disabled');
 		}
 		else
 		{
-			$this->form->input('ulogd_update_interval')
+			$group_ulogd->input('ulogd_update_interval')
 					->label(__('Interval of update') . ': ' .
 							help::hint('ulogd_update_interval'))
 					->rules('required|valid_numeric')
 					->value(Settings::get('ulogd_update_interval'));
 
-			$this->form->group('')
+			$group_active_members = $this->form->group('')
 					->label(__('Active members') . ' ' .
 							help::hint('ulogd_active'));
 
-			$this->form->input('ulogd_active_count')
+			$group_active_members->input('ulogd_active_count')
 					->label(__('Base') . ': ' .
 							help::hint('ulogd_active_count'))
 					->rules('required|valid_ulogd_active_count')
 					->value(Settings::get('ulogd_active_count'));
 
-			$this->form->dropdown('ulogd_active_type')
+			$group_active_members->dropdown('ulogd_active_type')
 					->label(__('Type of traffic') . ': ' .
 							help::hint('ulogd_active_type'))
 					->rules('required')
@@ -2827,30 +2980,30 @@ class Settings_Controller extends Controller
 					))->selected(Settings::get('ulogd_active_type'))
 					->style('width:200px');
 
-			$this->form->input('ulogd_active_min')
+			$group_active_members->input('ulogd_active_min')
 					->label(__('Minimum of traffic') . ': ' .
 							help::hint('ulogd_active_min'))
 					->rules('valid_byte_size')
 					->value(Settings::get('ulogd_active_min'));
 		}
-		
-		$this->form->group(__('Syslog NG MySQL API').' '.help::hint('syslog_ng_mysql_api'));
-		
-		$this->form->checkbox('syslog_ng_mysql_api_enabled')
+
+		$group_syslog_ng_mysql_api = $this->form->group(__('Syslog NG MySQL API').' '.help::hint('syslog_ng_mysql_api'));
+
+		$group_syslog_ng_mysql_api->checkbox('syslog_ng_mysql_api_enabled')
 				->value('1')
 				->label('Turn on');
-		
+
 		if (Settings::get('syslog_ng_mysql_api_enabled') == 1)
-			$this->form->syslog_ng_mysql_api_enabled->checked('checked');
-		
-		$this->form->input('syslog_ng_mysql_api_url')
+			$group_syslog_ng_mysql_api->syslog_ng_mysql_api_enabled->checked('checked');
+
+		$group_syslog_ng_mysql_api->input('syslog_ng_mysql_api_url')
 				->label(__('API URL').': '.help::hint('syslog_ng_mysql_api_url'))
 				->value(Settings::get('syslog_ng_mysql_api_url'))
 				->style('width: 500px;');
-		
-		$this->form->group(__('Action logs') . ' ' . help::hint('action_logs_active'));
-		
-		$this->form->checkbox('action_logs_active')
+
+		$group_action_logs = $this->form->group(__('Action logs') . ' ' . help::hint('action_logs_active'));
+
+		$group_action_logs->checkbox('action_logs_active')
 				->value('1')
 				->label('Enable action logs');
 		
@@ -2858,33 +3011,33 @@ class Settings_Controller extends Controller
 		
 		if (version_compare($user_model->get_mysql_version(), '5.1.0', '<'))
 		{
-			$this->form->action_logs_active->label(
+			$group_action_logs->action_logs_active->label(
 					__('Enable action logs') . ' - <span class="error">' .
 					__('require MySQL %s and higher', array('5.1')) . '</span>'
 			);
-			$this->form->action_logs_active->disabled('disabled');
+			$group_action_logs->action_logs_active->disabled('disabled');
 		}
 		else if (Settings::get('action_logs_active') == 1)
 		{
-			$this->form->action_logs_active->checked('checked');
+			$group_action_logs->action_logs_active->checked('checked');
 		}
 
 		$ulog2_ct_model = new Ulog2_ct_Model();
-		
+
 		if (!$ulog2_ct_model->check_pre_requirements() &&
 			!$user_model->check_permission('CREATE ROUTINE'))
 		{
-			$this->form->ulogd_enabled->label(
+			$group_ulogd->ulogd_enabled->label(
 					__('Enable ulogd') . ' - <span class="error">' .
 					__('it requires already created functions for '.
 							'ulogd or MySQL permission CREATE ROUTINE for create them'
 					) . '</span>');
-			
-			$this->form->ulogd_enabled->disabled('disabled');
+
+			$group_ulogd->ulogd_enabled->disabled('disabled');
 		}
 		else if (Settings::get('ulogd_enabled') == 1)
 		{
-			$this->form->ulogd_enabled->checked('checked');
+			$group_ulogd->ulogd_enabled->checked('checked');
 		}
 
 		// form validate
@@ -3000,7 +3153,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 			
-			url::redirect(url::base().url::current());
+			$this->redirect_json_aware(url::base().url::current());
 		}
 		// create view for this template
 		$view = new View('main');
@@ -3008,6 +3161,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'logging';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Logging');
 		$view->content->description = module::get_state('logging', TRUE);
 		$view->render(TRUE);
@@ -3028,49 +3182,74 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge();
 
-		$this->form->group('Variables for monitoring');
-		
-		$this->form->input('monitoring_server_ip_address')
+		$group_variables_for_monitoring = $this->form->group('Variables for monitoring');
+
+		$group_variables_for_monitoring->input('monitoring_server_ip_address')
 				->rules('valid_ip_address')
 				->value(Settings::get('monitoring_server_ip_address'))
 				->label('IP address of monitoring server')
 				->help('monitoring_server_ip_address');
-		
-		$this->form->group('Notifications');
-		
-		$this->form->checkbox('monitoring_notification')
+
+		$group_notifications = $this->form->group('Notifications');
+
+		$group_notifications->checkbox('monitoring_notification')
 				->checked(Settings::get('monitoring_notification'))
 				->label('Send notifications');
-		
-		$this->form->input('monitoring_email_to')
+
+		$group_notifications->input('monitoring_email_to')
 				->rules('valid_email')
 				->value(Settings::get('monitoring_email_to'))
 				->label('Send to e-mail address')
-				->help('monitoring_email_to');
-		
-		$this->form->input('monitoring_notification_interval')
+				->help('monitoring_email_to')
+				->reveal_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
+
+		$group_notifications->input('monitoring_notification_interval')
 				->label('Interval of loop')
 				->value(Settings::get('monitoring_notification_interval'))
 				->help('monitoring_notification_interval')
-				->class('number increase_decrease_buttons');
-		
-		$this->form->input('monitoring_notification_down_host_interval')
+				->class('number increase_decrease_buttons')
+				// The legacy form checks the number in the browser only.
+				->rules('valid_numeric')
+				->reveal_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
+
+		$group_notifications->input('monitoring_notification_down_host_interval')
 				->label('Maximum period of notification from host failure')
 				->value(Settings::get('monitoring_notification_down_host_interval'))
 				->help('monitoring_notification_down_host_interval')
-				->class('number increase_decrease_buttons');
-		
-		$this->form->input('monitoring_notification_up_host_interval')
+				->class('number increase_decrease_buttons')
+				->rules('valid_numeric')
+				->reveal_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
+
+		$group_notifications->input('monitoring_notification_up_host_interval')
 				->label('Maximum period of notification from host functionality again')
 				->value(Settings::get('monitoring_notification_up_host_interval'))
 				->help('monitoring_notification_up_host_interval')
-				->class('number increase_decrease_buttons');
-		
-		$this->form->input('monitoring_notification_minimum_down_host_time')
+				->class('number increase_decrease_buttons')
+				->rules('valid_numeric')
+				->reveal_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
+
+		$group_notifications->input('monitoring_notification_minimum_down_host_time')
 				->label('Minimum period of notification from host failure')
 				->value(Settings::get('monitoring_notification_minimum_down_host_time'))
 				->help('monitoring_notification_minimum_down_host_time')
-				->class('number increase_decrease_buttons');
+				->class('number increase_decrease_buttons')
+				->rules('valid_numeric')
+				->reveal_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
 
 		$this->form->submit('Save');
 
@@ -3089,7 +3268,7 @@ class Settings_Controller extends Controller
 			else
 				status::error('System variables havent been successfully updated.');
 			
-			$this->redirect($this->url());
+			$this->dialog_redirect_json_aware($this->url());
 		}
 
 		$view = new View('main');
@@ -3097,6 +3276,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'monitoring';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Monitoring');
 		$view->content->description = module::get_state('monitoring', TRUE);		
 		$view->render(TRUE);
@@ -3117,9 +3297,9 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge();
 
-		$this->form->group('Key repository');
-		
-		$this->form->input('keys_grid_size')
+		$group_key_repository = $this->form->group('Key repository');
+
+		$group_key_repository->input('keys_grid_size')
 			->rules('required')
 			->value(Settings::get('keys_grid_size'))
 			->label('Grid size')
@@ -3156,7 +3336,7 @@ class Settings_Controller extends Controller
 			else
 				status::error('System variables havent been successfully updated.');
 			
-			$this->redirect($this->url());
+			$this->dialog_redirect_json_aware($this->url());
 		}
 
 		$view = new View('main');
@@ -3164,6 +3344,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'keys';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Keys');
 		$view->render(TRUE);
 	}
@@ -3186,237 +3367,237 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge();
 		
-		$this->form->group('Vtiger integration');
+		$group_vtiger_integration = $this->form->group('Vtiger integration');
 
-		$this->form->input('vtiger_domain')
+		$group_vtiger_integration->input('vtiger_domain')
 				->label('Domain')
 				->rules('valid_url|required')
 				->value(Settings::get('vtiger_domain'));
 
-		$this->form->input('vtiger_username')
+		$group_vtiger_integration->input('vtiger_username')
 				->label('Username')
 				->rules('required')
 				->value(Settings::get('vtiger_username'));
 
-		$this->form->input('vtiger_user_access_key')
+		$group_vtiger_integration->input('vtiger_user_access_key')
 				->label('User access key')
 				->rules('required')
 				->value(Settings::get('vtiger_user_access_key'));
-		
-		$this->form->group(__('Vtiger field names').' - '.__('Accounts'));
-		
-		$this->form->input('member_id')
+
+		$group_vtiger_field_names_accounts = $this->form->group(__('Vtiger field names').' - '.__('Accounts'));
+
+		$group_vtiger_field_names_accounts->input('member_id')
 				->label('FreenetIS ID')
 				->rules('required')
 				->value($values_member['id']);
-		
-		$this->form->input('member_name')
+
+		$group_vtiger_field_names_accounts->input('member_name')
 				->rules('required')
 				->value($values_member['name']);
-		
-		$this->form->input('member_acc_type')
+
+		$group_vtiger_field_names_accounts->input('member_acc_type')
 				->label('Account type')
 				->rules('required')
 				->value($values_member['acc_type']);
-		
-		$this->form->input('member_employees')
+
+		$group_vtiger_field_names_accounts->input('member_employees')
 				->label('Employees')
 				->rules('required')
 				->value($values_member['employees']);
-		
-		$this->form->input('member_type')
+
+		$group_vtiger_field_names_accounts->input('member_type')
 				->label('Type')
 				->rules('required')
 				->value($values_member['type']);
-		
-		$this->form->input('member_entrance_date')
+
+		$group_vtiger_field_names_accounts->input('member_entrance_date')
 				->label('Entrance date')
 				->rules('required')
 				->value($values_member['entrance_date']);
-		
-		$this->form->input('member_var_sym')
+
+		$group_vtiger_field_names_accounts->input('member_var_sym')
 				->label('Variable symbol')
 				->rules('required')
 				->value($values_member['var_sym']);
-		
-		$this->form->input('member_organization_identifier')
+
+		$group_vtiger_field_names_accounts->input('member_organization_identifier')
 				->label('Organization identifier')
 				->rules('required')
 				->value($values_member['organization_identifier']);
-		
-		$this->form->input('member_do_not_send_emails')
+
+		$group_vtiger_field_names_accounts->input('member_do_not_send_emails')
 				->label('Do not send emails')
 				->rules('required')
 				->value($values_member['do_not_send_emails']);
-		
-		$this->form->input('member_notify_owner')
+
+		$group_vtiger_field_names_accounts->input('member_notify_owner')
 				->label('notify owner')
 				->rules('required')
 				->value($values_member['notify_owner']);
-		
-		$this->form->input('member_phone1')
+
+		$group_vtiger_field_names_accounts->input('member_phone1')
 				->label('Phone')
 				->rules('required')
 				->value($values_member['phone1']);
-		
-		$this->form->input('member_phone2')
+
+		$group_vtiger_field_names_accounts->input('member_phone2')
 				->label(__('Phone').' 2')
 				->rules('required')
 				->value($values_member['phone2']);
-		
-		$this->form->input('member_phone3')
+
+		$group_vtiger_field_names_accounts->input('member_phone3')
 				->label(__('Phone').' 3')
 				->rules('required')
 				->value($values_member['phone3']);
-		
-		$this->form->input('member_email1')
+
+		$group_vtiger_field_names_accounts->input('member_email1')
 				->label('Email')
 				->rules('required')
 				->value($values_member['email1']);
-		
-		$this->form->input('member_email2')
+
+		$group_vtiger_field_names_accounts->input('member_email2')
 				->label(__('Email').' 2')
 				->rules('required')
 				->value($values_member['email2']);
-		
-		$this->form->input('member_email3')
+
+		$group_vtiger_field_names_accounts->input('member_email3')
 				->label(__('Email').' 3')
 				->rules('required')
 				->value($values_member['email3']);
-		
-		$this->form->input('member_street')
+
+		$group_vtiger_field_names_accounts->input('member_street')
 				->label('Street')
 				->rules('required')
 				->value($values_member['street']);
-		
-		$this->form->input('member_town')
+
+		$group_vtiger_field_names_accounts->input('member_town')
 				->label('Town')
 				->rules('required')
 				->value($values_member['town']);
-		
-		$this->form->input('member_country')
+
+		$group_vtiger_field_names_accounts->input('member_country')
 				->label('Country')
 				->rules('required')
 				->value($values_member['country']);
-		
-		$this->form->input('member_zip_code')
+
+		$group_vtiger_field_names_accounts->input('member_zip_code')
 				->label('Zip code')
 				->rules('required')
 				->value($values_member['zip_code']);
-		
-		$this->form->input('member_comment')
+
+		$group_vtiger_field_names_accounts->input('member_comment')
 				->label('Comment')
 				->rules('required')
 				->value($values_member['comment']);
-		
-		$this->form->group(__('Vtiger field names').' - '.__('Contacts'));
-		
-		$this->form->input('user_id')
+
+		$group_vtiger_field_names_contacts = $this->form->group(__('Vtiger field names').' - '.__('Contacts'));
+
+		$group_vtiger_field_names_contacts->input('user_id')
 				->label('FreenetIS ID')
 				->rules('required')
 				->value($values_user['id']);
-		
-		$this->form->input('user_name')
+
+		$group_vtiger_field_names_contacts->input('user_name')
 				->label('Name')
 				->rules('required')
 				->value($values_user['name']);
-		
-		$this->form->input('user_middle_name')
+
+		$group_vtiger_field_names_contacts->input('user_middle_name')
 				->label('Middle name')
 				->rules('required')
 				->value($values_user['middle_name']);
-		
-		$this->form->input('user_surname')
+
+		$group_vtiger_field_names_contacts->input('user_surname')
 				->label('surname')
 				->rules('required')
 				->value($values_user['surname']);
-		
-		$this->form->input('user_pre_title')
+
+		$group_vtiger_field_names_contacts->input('user_pre_title')
 				->label('Pre title')
 				->rules('required')
 				->value($values_user['pre_title']);
-		
-		$this->form->input('user_post_title')
+
+		$group_vtiger_field_names_contacts->input('user_post_title')
 				->label('Post title')
 				->rules('required')
 				->value($values_user['post_title']);
-		
-		$this->form->input('user_member_id')
+
+		$group_vtiger_field_names_contacts->input('user_member_id')
 				->label('Member ID')
 				->rules('required')
 				->value($values_user['member_id']);
-		
-		$this->form->input('user_birthday')
+
+		$group_vtiger_field_names_contacts->input('user_birthday')
 				->label('Birthday')
 				->rules('required')
 				->value($values_user['birthday']);
-		
-		$this->form->input('user_do_not_call')
+
+		$group_vtiger_field_names_contacts->input('user_do_not_call')
 				->label('Do not call')
 				->rules('required')
 				->value($values_user['do_not_call']);
-		
-		$this->form->input('user_do_not_send_emails')
+
+		$group_vtiger_field_names_contacts->input('user_do_not_send_emails')
 				->label('Do not send emails')
 				->rules('required')
 				->value($values_user['do_not_send_emails']);
-		
-		$this->form->input('user_notify_owner')
+
+		$group_vtiger_field_names_contacts->input('user_notify_owner')
 				->label('Notify owner')
 				->rules('required')
 				->value($values_user['notify_owner']);
-		
-		$this->form->input('user_phone1')
+
+		$group_vtiger_field_names_contacts->input('user_phone1')
 				->label('Phone')
 				->rules('required')
 				->value($values_user['phone1']);
-		
-		$this->form->input('user_phone2')
+
+		$group_vtiger_field_names_contacts->input('user_phone2')
 				->label(__('Phone').' 2')
 				->rules('required')
 				->value($values_user['phone2']);
-		
-		$this->form->input('user_phone3')
+
+		$group_vtiger_field_names_contacts->input('user_phone3')
 				->label(__('Phone').' 3')
 				->rules('required')
 				->value($values_user['phone3']);
-		
-		$this->form->input('user_email1')
+
+		$group_vtiger_field_names_contacts->input('user_email1')
 				->label('Email')
 				->rules('required')
 				->value($values_user['email1']);
-		
-		$this->form->input('user_email2')
+
+		$group_vtiger_field_names_contacts->input('user_email2')
 				->label(__('Email').' 2')
 				->rules('required')
 				->value($values_user['email2']);
-		
-		$this->form->input('user_email3')
+
+		$group_vtiger_field_names_contacts->input('user_email3')
 				->label(__('Email').' 3')
 				->rules('required')
 				->value($values_user['email3']);
-		
-		$this->form->input('user_street')
+
+		$group_vtiger_field_names_contacts->input('user_street')
 				->label('Street')
 				->rules('required')
 				->value($values_user['street']);
-		
-		$this->form->input('user_town')
+
+		$group_vtiger_field_names_contacts->input('user_town')
 				->label('Town')
 				->rules('required')
 				->value($values_user['town']);
-		
-		$this->form->input('user_country')
+
+		$group_vtiger_field_names_contacts->input('user_country')
 				->label('Country')
 				->rules('required')
 				->value($values_user['country']);
-		
-		$this->form->input('user_zip_code')
+
+		$group_vtiger_field_names_contacts->input('user_zip_code')
 				->label('Zip code')
 				->rules('required')
 				->value($values_user['zip_code']);
-		
-		$this->form->input('user_comment')
+
+		$group_vtiger_field_names_contacts->input('user_comment')
 				->label('Comment')
 				->rules('required')
 				->value($values_user['comment']);
@@ -3492,7 +3673,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/vtiger');
+			$this->redirect_json_aware('settings/vtiger');
 		}
 
 		$view = new View('main');
@@ -3500,6 +3681,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'vtiger';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Vtiger integration');
 		
 		$view->render(TRUE);

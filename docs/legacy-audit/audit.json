@@ -1,0 +1,4655 @@
+{
+  "files": [
+    {
+      "path": "application/bootstrap.php",
+      "area": "core",
+      "name": "bootstrap.php",
+      "lines": 300,
+      "verdict": "zaniká",
+      "reason": "bootstrap frameworku",
+      "source": "8.4"
+    },
+    {
+      "path": "application/config/database.php",
+      "area": "config",
+      "name": "database.php",
+      "lines": 62,
+      "verdict": "zaniká",
+      "reason": "nahrazuje konfigurace Laravelu",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/API_request.php",
+      "area": "libraries",
+      "name": "API_request.php",
+      "lines": 139,
+      "verdict": "zaniká",
+      "reason": "nahrazuje HTTP klient frameworku",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/Bank_Account_Settings.php",
+      "area": "libraries",
+      "name": "Bank_Account_Settings.php",
+      "lines": 277,
+      "verdict": "port",
+      "reason": "doménová logika financí",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/Bank_Statement_File_Importer.php",
+      "area": "libraries",
+      "name": "Bank_Statement_File_Importer.php",
+      "lines": 813,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/Curl_HTTP_Client.php",
+      "area": "libraries",
+      "name": "Curl_HTTP_Client.php",
+      "lines": 520,
+      "verdict": "zaniká",
+      "reason": "nahrazuje HTTP klient frameworku",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/Device_autobackup.php",
+      "area": "libraries",
+      "name": "Device_autobackup.php",
+      "lines": 443,
+      "verdict": "zahodit",
+      "reason": "ruší se",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/Eon.php",
+      "area": "libraries",
+      "name": "Eon.php",
+      "lines": 391,
+      "verdict": "zahodit",
+      "reason": "ruší se",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/ExcelWriterXML.php",
+      "area": "libraries",
+      "name": "ExcelWriterXML.php",
+      "lines": 527,
+      "verdict": "zaniká",
+      "reason": "nahrazuje knihovna frameworku",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/Filter.php",
+      "area": "libraries",
+      "name": "Filter.php",
+      "lines": 124,
+      "verdict": "zaniká",
+      "reason": "deklarace filtrovaného sloupce → app/Ui/ vedle Forge a Grid",
+      "source": "8.5, 5.2"
+    },
+    {
+      "path": "application/libraries/Filter_form.php",
+      "area": "libraries",
+      "name": "Filter_form.php",
+      "lines": 1030,
+      "verdict": "přepsat",
+      "reason": "do app/Ui/, ale novou implementací — uložené dotazy nahrazuje grid_views",
+      "source": "8.5, 5.2.4"
+    },
+    {
+      "path": "application/libraries/Forge.php",
+      "area": "libraries",
+      "name": "Forge.php",
+      "lines": 510,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/Grid.php",
+      "area": "libraries",
+      "name": "Grid.php",
+      "lines": 733,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/Headline.php",
+      "area": "libraries",
+      "name": "Headline.php",
+      "lines": 45,
+      "verdict": "zaniká",
+      "reason": "nadpis stránky je metadata odpovědi → app/Ui/",
+      "source": "8.5, 5.2"
+    },
+    {
+      "path": "application/libraries/Image.php",
+      "area": "libraries",
+      "name": "Image.php",
+      "lines": 433,
+      "verdict": "zaniká",
+      "reason": "nahrazuje knihovna frameworku",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/MY_Controller.php",
+      "area": "libraries",
+      "name": "MY_Controller.php",
+      "lines": 1780,
+      "verdict": "zaniká",
+      "reason": "nahrazují controllery Laravelu",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/MY_ORM.php",
+      "area": "libraries",
+      "name": "MY_ORM.php",
+      "lines": 22,
+      "verdict": "zaniká",
+      "reason": "nahrazuje Eloquent",
+      "source": "3.4, 8.4"
+    },
+    {
+      "path": "application/libraries/Menu_builder.php",
+      "area": "libraries",
+      "name": "Menu_builder.php",
+      "lines": 133,
+      "verdict": "přepsat",
+      "reason": "zaniká třída, ne odpovědnost — menu dál chodí jako metadata, nově z app/Ui/",
+      "source": "8.5, 5.2"
+    },
+    {
+      "path": "application/libraries/Parser_ED_Invoice.php",
+      "area": "libraries",
+      "name": "Parser_ED_Invoice.php",
+      "lines": 149,
+      "verdict": "zahodit",
+      "reason": "import faktur se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/Parser_Phone_Invoice.php",
+      "area": "libraries",
+      "name": "Parser_Phone_Invoice.php",
+      "lines": 223,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/Parser_Pohoda_Invoice.php",
+      "area": "libraries",
+      "name": "Parser_Pohoda_Invoice.php",
+      "lines": 229,
+      "verdict": "zahodit",
+      "reason": "import faktur se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/Path.php",
+      "area": "libraries",
+      "name": "Path.php",
+      "lines": 134,
+      "verdict": "zaniká",
+      "reason": "nahrazuje routing Laravelu; volá ho 45 souborů, takže je to práce rozprostřená do portu",
+      "source": "8.5"
+    },
+    {
+      "path": "application/libraries/Phone_notifications.php",
+      "area": "libraries",
+      "name": "Phone_notifications.php",
+      "lines": 141,
+      "verdict": "zahodit",
+      "reason": "mobilní aplikace skončila",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/Ruian.php",
+      "area": "libraries",
+      "name": "Ruian.php",
+      "lines": 695,
+      "verdict": "port",
+      "reason": "RÚIAN/ČÚZK zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/Selector.php",
+      "area": "libraries",
+      "name": "Selector.php",
+      "lines": 107,
+      "verdict": "zaniká",
+      "reason": "volba počtu řádků je metadata gridu → app/Ui/",
+      "source": "8.5, 5.2"
+    },
+    {
+      "path": "application/libraries/Settings.php",
+      "area": "libraries",
+      "name": "Settings.php",
+      "lines": 456,
+      "verdict": "zaniká",
+      "reason": "nahrazuje typovaná settings třída",
+      "source": "8.4, 5.5"
+    },
+    {
+      "path": "application/libraries/Sms.php",
+      "area": "libraries",
+      "name": "Sms.php",
+      "lines": 326,
+      "verdict": "port",
+      "reason": "zjednodušit na jednu službu (Sms_operator)",
+      "source": "12, 5.7"
+    },
+    {
+      "path": "application/libraries/Sms_Klikniavolej.php",
+      "area": "libraries",
+      "name": "Sms_Klikniavolej.php",
+      "lines": 297,
+      "verdict": "zahodit",
+      "reason": "driver se neportuje",
+      "source": "12"
+    },
+    {
+      "path": "application/libraries/Sms_Soudvinv100.php",
+      "area": "libraries",
+      "name": "Sms_Soudvinv100.php",
+      "lines": 255,
+      "verdict": "zahodit",
+      "reason": "driver se neportuje",
+      "source": "12"
+    },
+    {
+      "path": "application/libraries/Snmp_Factory.php",
+      "area": "libraries",
+      "name": "Snmp_Factory.php",
+      "lines": 125,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/SqlScriptParser.php",
+      "area": "libraries",
+      "name": "SqlScriptParser.php",
+      "lines": 139,
+      "verdict": "zaniká",
+      "reason": "nahrazují migrace",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/Ssh.php",
+      "area": "libraries",
+      "name": "Ssh.php",
+      "lines": 231,
+      "verdict": "zahodit",
+      "reason": "nepoužívá se a v kontejneru nefunguje",
+      "source": "8.2, 5.13"
+    },
+    {
+      "path": "application/libraries/Ssh_ubiquiti.php",
+      "area": "libraries",
+      "name": "Ssh_ubiquiti.php",
+      "lines": 101,
+      "verdict": "zahodit",
+      "reason": "nepoužívá se a v kontejneru nefunguje",
+      "source": "8.2, 5.13"
+    },
+    {
+      "path": "application/libraries/TextEditor.php",
+      "area": "libraries",
+      "name": "TextEditor.php",
+      "lines": 232,
+      "verdict": "zaniká",
+      "reason": "editor je věc frontendu",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/Time_Activity_Rule.php",
+      "area": "libraries",
+      "name": "Time_Activity_Rule.php",
+      "lines": 483,
+      "verdict": "port",
+      "reason": "doménová logika prací a výkazů",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/Variable_Key_Generator.php",
+      "area": "libraries",
+      "name": "Variable_Key_Generator.php",
+      "lines": 234,
+      "verdict": "port",
+      "reason": "variabilní symboly zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/Version.php",
+      "area": "libraries",
+      "name": "Version.php",
+      "lines": 189,
+      "verdict": "zaniká",
+      "reason": "nahrazuje /version",
+      "source": "8.4, 5.3"
+    },
+    {
+      "path": "application/libraries/variable_key_generators/Checksum_Variable_Key_Generator.php",
+      "area": "libraries",
+      "name": "Checksum_Variable_Key_Generator.php",
+      "lines": 194,
+      "verdict": "port",
+      "reason": "variabilní symboly zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/variable_key_generators/Member_Id_Variable_Key_Generator.php",
+      "area": "libraries",
+      "name": "Member_Id_Variable_Key_Generator.php",
+      "lines": 49,
+      "verdict": "port",
+      "reason": "variabilní symboly zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/variable_key_generators/Pvfree_Variable_Key_Generator.php",
+      "area": "libraries",
+      "name": "Pvfree_Variable_Key_Generator.php",
+      "lines": 61,
+      "verdict": "port",
+      "reason": "variabilní symboly zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/ExcelWriterXML/ExcelWriterXML_Sheet.php",
+      "area": "libraries",
+      "name": "ExcelWriterXML_Sheet.php",
+      "lines": 451,
+      "verdict": "zaniká",
+      "reason": "nahrazuje knihovna frameworku",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/ExcelWriterXML/ExcelWriterXML_Style.php",
+      "area": "libraries",
+      "name": "ExcelWriterXML_Style.php",
+      "lines": 805,
+      "verdict": "zaniká",
+      "reason": "nahrazuje knihovna frameworku",
+      "source": "8.4"
+    },
+    {
+      "path": "application/libraries/bank_account_settings/Fio_Bank_Account_Settings.php",
+      "area": "libraries",
+      "name": "Fio_Bank_Account_Settings.php",
+      "lines": 94,
+      "verdict": "port",
+      "reason": "doménová logika financí",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/bank_account_settings/Raiffeisenbank_Bank_Account_Settings.php",
+      "area": "libraries",
+      "name": "Raiffeisenbank_Bank_Account_Settings.php",
+      "lines": 42,
+      "verdict": "port",
+      "reason": "doménová logika financí",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/bank_account_settings/Tatrabanka_Bank_Account_Settings.php",
+      "area": "libraries",
+      "name": "Tatrabanka_Bank_Account_Settings.php",
+      "lines": 155,
+      "verdict": "port",
+      "reason": "doménová logika financí",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/bank_account_settings/Unicredit_Bank_Account_Settings.php",
+      "area": "libraries",
+      "name": "Unicredit_Bank_Account_Settings.php",
+      "lines": 42,
+      "verdict": "port",
+      "reason": "doménová logika financí",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/Abstract_Snmp.php",
+      "area": "libraries",
+      "name": "Abstract_Snmp.php",
+      "lines": 287,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/Edgecore_Snmp.php",
+      "area": "libraries",
+      "name": "Edgecore_Snmp.php",
+      "lines": 263,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/HP_Snmp.php",
+      "area": "libraries",
+      "name": "HP_Snmp.php",
+      "lines": 323,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/Juniper_Snmp.php",
+      "area": "libraries",
+      "name": "Juniper_Snmp.php",
+      "lines": 297,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/Linux_Snmp.php",
+      "area": "libraries",
+      "name": "Linux_Snmp.php",
+      "lines": 318,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/Mikrotik_Snmp.php",
+      "area": "libraries",
+      "name": "Mikrotik_Snmp.php",
+      "lines": 377,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/SignamaxOld_Snmp.php",
+      "area": "libraries",
+      "name": "SignamaxOld_Snmp.php",
+      "lines": 263,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/Signamax_Snmp.php",
+      "area": "libraries",
+      "name": "Signamax_Snmp.php",
+      "lines": 252,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/snmp/UBNT_Snmp.php",
+      "area": "libraries",
+      "name": "UBNT_Snmp.php",
+      "lines": 329,
+      "verdict": "port",
+      "reason": "modul snmp zůstává",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Csv_Fio_Bank_Statement_File_Importer.php",
+      "area": "libraries",
+      "name": "Csv_Fio_Bank_Statement_File_Importer.php",
+      "lines": 156,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Duplicity_Exception.php",
+      "area": "libraries",
+      "name": "Duplicity_Exception.php",
+      "lines": 20,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Fio_Bank_Statement_File_Importer.php",
+      "area": "libraries",
+      "name": "Fio_Bank_Statement_File_Importer.php",
+      "lines": 439,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Json_Fio_Bank_Statement_File_Importer.php",
+      "area": "libraries",
+      "name": "Json_Fio_Bank_Statement_File_Importer.php",
+      "lines": 181,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Tatra_Banka_Statement_File_Importer.php",
+      "area": "libraries",
+      "name": "Tatra_Banka_Statement_File_Importer.php",
+      "lines": 328,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Txt_Tatra_Banka_Statement_File_Importer.php",
+      "area": "libraries",
+      "name": "Txt_Tatra_Banka_Statement_File_Importer.php",
+      "lines": 309,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Raiffeisenbank/Parser_RB.php",
+      "area": "libraries",
+      "name": "Parser_RB.php",
+      "lines": 307,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Raiffeisenbank/RB_Exception.php",
+      "area": "libraries",
+      "name": "RB_Exception.php",
+      "lines": 18,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Raiffeisenbank/RB_Saver.php",
+      "area": "libraries",
+      "name": "RB_Saver.php",
+      "lines": 262,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Fio/FioCsvParser.php",
+      "area": "libraries",
+      "name": "FioCsvParser.php",
+      "lines": 333,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Fio/FioCsvParserUtil.php",
+      "area": "libraries",
+      "name": "FioCsvParserUtil.php",
+      "lines": 93,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Fio/FioCsvStatement.php",
+      "area": "libraries",
+      "name": "FioCsvStatement.php",
+      "lines": 106,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Fio/NewFioCsvParser.php",
+      "area": "libraries",
+      "name": "NewFioCsvParser.php",
+      "lines": 278,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Unicredit/UnicreditException.php",
+      "area": "libraries",
+      "name": "UnicreditException.php",
+      "lines": 18,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Unicredit/UnicreditImport.php",
+      "area": "libraries",
+      "name": "UnicreditImport.php",
+      "lines": 104,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Unicredit/UnicreditParser.php",
+      "area": "libraries",
+      "name": "UnicreditParser.php",
+      "lines": 256,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/importers/Unicredit/UnicreditSaver.php",
+      "area": "libraries",
+      "name": "UnicreditSaver.php",
+      "lines": 265,
+      "verdict": "port",
+      "reason": "bankovní importy zůstávají",
+      "source": "8.1"
+    },
+    {
+      "path": "application/libraries/dbase/Dbase_Column.php",
+      "area": "libraries",
+      "name": "Dbase_Column.php",
+      "lines": 176,
+      "verdict": "zahodit",
+      "reason": "import dBase se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/dbase/Dbase_Table.php",
+      "area": "libraries",
+      "name": "Dbase_Table.php",
+      "lines": 380,
+      "verdict": "zahodit",
+      "reason": "import dBase se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Bill_Data.php",
+      "area": "libraries",
+      "name": "Bill_Data.php",
+      "lines": 187,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Call_Service.php",
+      "area": "libraries",
+      "name": "Call_Service.php",
+      "lines": 62,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Fixed_Call_Service.php",
+      "area": "libraries",
+      "name": "Fixed_Call_Service.php",
+      "lines": 36,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Internet_Service.php",
+      "area": "libraries",
+      "name": "Internet_Service.php",
+      "lines": 65,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Object.php",
+      "area": "libraries",
+      "name": "Object.php",
+      "lines": 75,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Pay_Service.php",
+      "area": "libraries",
+      "name": "Pay_Service.php",
+      "lines": 40,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/RoamingSms_Service.php",
+      "area": "libraries",
+      "name": "RoamingSms_Service.php",
+      "lines": 32,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Service.php",
+      "area": "libraries",
+      "name": "Service.php",
+      "lines": 56,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Services.php",
+      "area": "libraries",
+      "name": "Services.php",
+      "lines": 152,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Sms_Service.php",
+      "area": "libraries",
+      "name": "Sms_Service.php",
+      "lines": 58,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/parser_vodafone_invoice_models/Vpn_Call_Service.php",
+      "area": "libraries",
+      "name": "Vpn_Call_Service.php",
+      "lines": 37,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Checkbox.php",
+      "area": "libraries",
+      "name": "Form_Checkbox.php",
+      "lines": 69,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Checklist.php",
+      "area": "libraries",
+      "name": "Form_Checklist.php",
+      "lines": 98,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Date.php",
+      "area": "libraries",
+      "name": "Form_Date.php",
+      "lines": 368,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Dateselect.php",
+      "area": "libraries",
+      "name": "Form_Dateselect.php",
+      "lines": 165,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Datetime.php",
+      "area": "libraries",
+      "name": "Form_Datetime.php",
+      "lines": 345,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Dropdown.php",
+      "area": "libraries",
+      "name": "Form_Dropdown.php",
+      "lines": 210,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Group.php",
+      "area": "libraries",
+      "name": "Form_Group.php",
+      "lines": 143,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Hidden.php",
+      "area": "libraries",
+      "name": "Form_Hidden.php",
+      "lines": 60,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Html_textarea.php",
+      "area": "libraries",
+      "name": "Form_Html_textarea.php",
+      "lines": 82,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Input.php",
+      "area": "libraries",
+      "name": "Form_Input.php",
+      "lines": 1262,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Password.php",
+      "area": "libraries",
+      "name": "Form_Password.php",
+      "lines": 53,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Radio.php",
+      "area": "libraries",
+      "name": "Form_Radio.php",
+      "lines": 120,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Submit.php",
+      "area": "libraries",
+      "name": "Form_Submit.php",
+      "lines": 44,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Textarea.php",
+      "area": "libraries",
+      "name": "Form_Textarea.php",
+      "lines": 83,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Time.php",
+      "area": "libraries",
+      "name": "Form_Time.php",
+      "lines": 201,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/forge/Form_Upload.php",
+      "area": "libraries",
+      "name": "Form_Upload.php",
+      "lines": 342,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/Vtiger/WSClient.php",
+      "area": "libraries",
+      "name": "WSClient.php",
+      "lines": 510,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/Vtiger/WSVersion.php",
+      "area": "libraries",
+      "name": "WSVersion.php",
+      "lines": 3,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/Vtiger/Net/HTTP_Client.php",
+      "area": "libraries",
+      "name": "HTTP_Client.php",
+      "lines": 49,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/third-party/Zend/Exception.php",
+      "area": "libraries",
+      "name": "Exception.php",
+      "lines": 30,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/third-party/Zend/Json.php",
+      "area": "libraries",
+      "name": "Json.php",
+      "lines": 91,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/third-party/Zend/Json/Decoder.php",
+      "area": "libraries",
+      "name": "Decoder.php",
+      "lines": 457,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/third-party/Zend/Json/Encoder.php",
+      "area": "libraries",
+      "name": "Encoder.php",
+      "lines": 414,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/vtwsclib/third-party/Zend/Json/Exception.php",
+      "area": "libraries",
+      "name": "Exception.php",
+      "lines": 36,
+      "verdict": "zahodit",
+      "reason": "vtiger se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/phone_invoice_parsers/Parser_Phone_Invoice_Vodafone.php",
+      "area": "libraries",
+      "name": "Parser_Phone_Invoice_Vodafone.php",
+      "lines": 914,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/phone_invoice_parsers/Parser_Phone_Invoice_Vodafone2.php",
+      "area": "libraries",
+      "name": "Parser_Phone_Invoice_Vodafone2.php",
+      "lines": 970,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/phone_invoice_parsers/Vodafone_Onenet_Csv_Ge_8_2012.php",
+      "area": "libraries",
+      "name": "Vodafone_Onenet_Csv_Ge_8_2012.php",
+      "lines": 493,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/phone_invoice_parsers/Vodafone_Onenet_Csv_Le_7_2012.php",
+      "area": "libraries",
+      "name": "Vodafone_Onenet_Csv_Le_7_2012.php",
+      "lines": 477,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/phone_invoice_parsers/Vodafone_Onenet_Xml.php",
+      "area": "libraries",
+      "name": "Vodafone_Onenet_Xml.php",
+      "lines": 660,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/libraries/grid/Action_conditional_field.php",
+      "area": "libraries",
+      "name": "Action_conditional_field.php",
+      "lines": 31,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Action_field.php",
+      "area": "libraries",
+      "name": "Action_field.php",
+      "lines": 171,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Callback_field.php",
+      "area": "libraries",
+      "name": "Callback_field.php",
+      "lines": 27,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Field.php",
+      "area": "libraries",
+      "name": "Field.php",
+      "lines": 151,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Form_Field_Value.php",
+      "area": "libraries",
+      "name": "Form_Field_Value.php",
+      "lines": 116,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Form_field.php",
+      "area": "libraries",
+      "name": "Form_field.php",
+      "lines": 67,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Grouped_action_field.php",
+      "area": "libraries",
+      "name": "Grouped_action_field.php",
+      "lines": 95,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Link_field.php",
+      "area": "libraries",
+      "name": "Link_field.php",
+      "lines": 121,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Order_callback_field.php",
+      "area": "libraries",
+      "name": "Order_callback_field.php",
+      "lines": 27,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Order_field.php",
+      "area": "libraries",
+      "name": "Order_field.php",
+      "lines": 142,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Order_form_field.php",
+      "area": "libraries",
+      "name": "Order_form_field.php",
+      "lines": 27,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/libraries/grid/Order_link_field.php",
+      "area": "libraries",
+      "name": "Order_link_field.php",
+      "lines": 104,
+      "verdict": "zaniká",
+      "reason": "přechází do app/Ui/",
+      "source": "8.4, 5.2"
+    },
+    {
+      "path": "application/models/account.php",
+      "area": "models",
+      "name": "account.php",
+      "lines": 856,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/account_attribute.php",
+      "area": "models",
+      "name": "account_attribute.php",
+      "lines": 157,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/acl.php",
+      "area": "models",
+      "name": "acl.php",
+      "lines": 282,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/models/aco.php",
+      "area": "models",
+      "name": "aco.php",
+      "lines": 102,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/models/address_point.php",
+      "area": "models",
+      "name": "address_point.php",
+      "lines": 810,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/address_points_contact.php",
+      "area": "models",
+      "name": "address_points_contact.php",
+      "lines": 72,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/allowed_subnet.php",
+      "area": "models",
+      "name": "allowed_subnet.php",
+      "lines": 139,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/allowed_subnets_count.php",
+      "area": "models",
+      "name": "allowed_subnets_count.php",
+      "lines": 28,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/api_account.php",
+      "area": "models",
+      "name": "api_account.php",
+      "lines": 168,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/api_account_device.php",
+      "area": "models",
+      "name": "api_account_device.php",
+      "lines": 285,
+      "verdict": "zahodit",
+      "reason": "mobilní aplikace skončila",
+      "source": "8.2, 8.3"
+    },
+    {
+      "path": "application/models/api_account_log.php",
+      "area": "models",
+      "name": "api_account_log.php",
+      "lines": 224,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/approval_template.php",
+      "area": "models",
+      "name": "approval_template.php",
+      "lines": 106,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/approval_template_item.php",
+      "area": "models",
+      "name": "approval_template_item.php",
+      "lines": 306,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/approval_type.php",
+      "area": "models",
+      "name": "approval_type.php",
+      "lines": 147,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/aro_group.php",
+      "area": "models",
+      "name": "aro_group.php",
+      "lines": 466,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/models/axo.php",
+      "area": "models",
+      "name": "axo.php",
+      "lines": 143,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/models/bank_account.php",
+      "area": "models",
+      "name": "bank_account.php",
+      "lines": 278,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/bank_accounts_automatical_download.php",
+      "area": "models",
+      "name": "bank_accounts_automatical_download.php",
+      "lines": 65,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/bank_statement.php",
+      "area": "models",
+      "name": "bank_statement.php",
+      "lines": 125,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/bank_transfer.php",
+      "area": "models",
+      "name": "bank_transfer.php",
+      "lines": 591,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/cloud.php",
+      "area": "models",
+      "name": "cloud.php",
+      "lines": 227,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/comment.php",
+      "area": "models",
+      "name": "comment.php",
+      "lines": 73,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/comments_thread.php",
+      "area": "models",
+      "name": "comments_thread.php",
+      "lines": 57,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/config.php",
+      "area": "models",
+      "name": "config.php",
+      "lines": 126,
+      "verdict": "zaniká",
+      "reason": "nahrazuje typovaná settings třída",
+      "source": "8.4, 5.5"
+    },
+    {
+      "path": "application/models/connection_request.php",
+      "area": "models",
+      "name": "connection_request.php",
+      "lines": 283,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/contact.php",
+      "area": "models",
+      "name": "contact.php",
+      "lines": 358,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/country.php",
+      "area": "models",
+      "name": "country.php",
+      "lines": 195,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/device.php",
+      "area": "models",
+      "name": "device.php",
+      "lines": 2031,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/device_active_link.php",
+      "area": "models",
+      "name": "device_active_link.php",
+      "lines": 246,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/device_admin.php",
+      "area": "models",
+      "name": "device_admin.php",
+      "lines": 311,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/device_engineer.php",
+      "area": "models",
+      "name": "device_engineer.php",
+      "lines": 103,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/device_template.php",
+      "area": "models",
+      "name": "device_template.php",
+      "lines": 90,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/dhcp_lease.php",
+      "area": "models",
+      "name": "dhcp_lease.php",
+      "lines": 226,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/dns_record.php",
+      "area": "models",
+      "name": "dns_record.php",
+      "lines": 165,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/dns_zone.php",
+      "area": "models",
+      "name": "dns_zone.php",
+      "lines": 184,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/dns_zones_map.php",
+      "area": "models",
+      "name": "dns_zones_map.php",
+      "lines": 130,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/email_queue.php",
+      "area": "models",
+      "name": "email_queue.php",
+      "lines": 487,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/enum_type.php",
+      "area": "models",
+      "name": "enum_type.php",
+      "lines": 228,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/enum_type_name.php",
+      "area": "models",
+      "name": "enum_type_name.php",
+      "lines": 26,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/fee.php",
+      "area": "models",
+      "name": "fee.php",
+      "lines": 359,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/file.php",
+      "area": "models",
+      "name": "file.php",
+      "lines": 466,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/file_categories_permission.php",
+      "area": "models",
+      "name": "file_categories_permission.php",
+      "lines": 80,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/file_category.php",
+      "area": "models",
+      "name": "file_category.php",
+      "lines": 694,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/files_permission.php",
+      "area": "models",
+      "name": "files_permission.php",
+      "lines": 92,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/filter_query.php",
+      "area": "models",
+      "name": "filter_query.php",
+      "lines": 111,
+      "verdict": "podmíněně",
+      "reason": "data se převedou do grid_views",
+      "source": "8.1, 5.2.4"
+    },
+    {
+      "path": "application/models/groups_aro_map.php",
+      "area": "models",
+      "name": "groups_aro_map.php",
+      "lines": 232,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/models/iface.php",
+      "area": "models",
+      "name": "iface.php",
+      "lines": 1306,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/ifaces_relationship.php",
+      "area": "models",
+      "name": "ifaces_relationship.php",
+      "lines": 60,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/ifaces_vlan.php",
+      "area": "models",
+      "name": "ifaces_vlan.php",
+      "lines": 142,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/index.html",
+      "area": "models",
+      "name": "index.html",
+      "lines": 15,
+      "verdict": "zaniká",
+      "reason": "zástupný soubor",
+      "source": "-"
+    },
+    {
+      "path": "application/models/invoice.php",
+      "area": "models",
+      "name": "invoice.php",
+      "lines": 854,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/invoice_item.php",
+      "area": "models",
+      "name": "invoice_item.php",
+      "lines": 74,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/invoice_template.php",
+      "area": "models",
+      "name": "invoice_template.php",
+      "lines": 129,
+      "verdict": "zahodit",
+      "reason": "šablony faktur se ruší (6 řádků dat)",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/ip_address.php",
+      "area": "models",
+      "name": "ip_address.php",
+      "lines": 920,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/ip_addresses_traffic.php",
+      "area": "models",
+      "name": "ip_addresses_traffic.php",
+      "lines": 180,
+      "verdict": "zahodit",
+      "reason": "ulogd se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/job.php",
+      "area": "models",
+      "name": "job.php",
+      "lines": 633,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/job_report.php",
+      "area": "models",
+      "name": "job_report.php",
+      "lines": 831,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/job_report_material.php",
+      "area": "models",
+      "name": "job_report_material.php",
+      "lines": 131,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/key.php",
+      "area": "models",
+      "name": "key.php",
+      "lines": 308,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/key_borrowing.php",
+      "area": "models",
+      "name": "key_borrowing.php",
+      "lines": 120,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/link.php",
+      "area": "models",
+      "name": "link.php",
+      "lines": 491,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/local_subnet.php",
+      "area": "models",
+      "name": "local_subnet.php",
+      "lines": 79,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/log.php",
+      "area": "models",
+      "name": "log.php",
+      "lines": 256,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/log_queue.php",
+      "area": "models",
+      "name": "log_queue.php",
+      "lines": 384,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/login_log.php",
+      "area": "models",
+      "name": "login_log.php",
+      "lines": 204,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/mail_message.php",
+      "area": "models",
+      "name": "mail_message.php",
+      "lines": 242,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/material.php",
+      "area": "models",
+      "name": "material.php",
+      "lines": 162,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/member.php",
+      "area": "models",
+      "name": "member.php",
+      "lines": 1962,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/members_domicile.php",
+      "area": "models",
+      "name": "members_domicile.php",
+      "lines": 29,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/members_fee.php",
+      "area": "models",
+      "name": "members_fee.php",
+      "lines": 181,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/members_traffic.php",
+      "area": "models",
+      "name": "members_traffic.php",
+      "lines": 828,
+      "verdict": "zahodit",
+      "reason": "ulogd se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/members_whitelist.php",
+      "area": "models",
+      "name": "members_whitelist.php",
+      "lines": 207,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/membership_interrupt.php",
+      "area": "models",
+      "name": "membership_interrupt.php",
+      "lines": 195,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/membership_transfer.php",
+      "area": "models",
+      "name": "membership_transfer.php",
+      "lines": 174,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/message.php",
+      "area": "models",
+      "name": "message.php",
+      "lines": 1289,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/messages_automatical_activation.php",
+      "area": "models",
+      "name": "messages_automatical_activation.php",
+      "lines": 67,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/messages_ip_addresses.php",
+      "area": "models",
+      "name": "messages_ip_addresses.php",
+      "lines": 124,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/monitor_host.php",
+      "area": "models",
+      "name": "monitor_host.php",
+      "lines": 360,
+      "verdict": "zahodit",
+      "reason": "monitoring_hosts se ruší, sonda je nová",
+      "source": "5.12"
+    },
+    {
+      "path": "application/models/phone_call.php",
+      "area": "models",
+      "name": "phone_call.php",
+      "lines": 125,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_connection.php",
+      "area": "models",
+      "name": "phone_connection.php",
+      "lines": 81,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_fixed_call.php",
+      "area": "models",
+      "name": "phone_fixed_call.php",
+      "lines": 123,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_invoice.php",
+      "area": "models",
+      "name": "phone_invoice.php",
+      "lines": 117,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_invoice_user.php",
+      "area": "models",
+      "name": "phone_invoice_user.php",
+      "lines": 462,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_operator.php",
+      "area": "models",
+      "name": "phone_operator.php",
+      "lines": 125,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_operator_prefix.php",
+      "area": "models",
+      "name": "phone_operator_prefix.php",
+      "lines": 51,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_pay.php",
+      "area": "models",
+      "name": "phone_pay.php",
+      "lines": 81,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_roaming_sms_message.php",
+      "area": "models",
+      "name": "phone_roaming_sms_message.php",
+      "lines": 102,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_sms_message.php",
+      "area": "models",
+      "name": "phone_sms_message.php",
+      "lines": 120,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/phone_vpn_call.php",
+      "area": "models",
+      "name": "phone_vpn_call.php",
+      "lines": 80,
+      "verdict": "zahodit",
+      "reason": "telefonní faktury se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/preprocessor.php",
+      "area": "models",
+      "name": "preprocessor.php",
+      "lines": 476,
+      "verdict": "zaniká",
+      "reason": "mechanika MY_Controller kvůli paměti; v Eloquentu je to eager loading, metody se rozpadnou do domén",
+      "source": "8.5, 3.4"
+    },
+    {
+      "path": "application/models/private_users_contact.php",
+      "area": "models",
+      "name": "private_users_contact.php",
+      "lines": 67,
+      "verdict": "zahodit",
+      "reason": "soukromé telefonní kontakty se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/request.php",
+      "area": "models",
+      "name": "request.php",
+      "lines": 373,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/search.php",
+      "area": "models",
+      "name": "search.php",
+      "lines": 1090,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/sequence.php",
+      "area": "models",
+      "name": "sequence.php",
+      "lines": 237,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/sms_message.php",
+      "area": "models",
+      "name": "sms_message.php",
+      "lines": 239,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/speed_class.php",
+      "area": "models",
+      "name": "speed_class.php",
+      "lines": 147,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/speed_group.php",
+      "area": "models",
+      "name": "speed_group.php",
+      "lines": 372,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/street.php",
+      "area": "models",
+      "name": "street.php",
+      "lines": 185,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/subnet.php",
+      "area": "models",
+      "name": "subnet.php",
+      "lines": 832,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/subnets_owner.php",
+      "area": "models",
+      "name": "subnets_owner.php",
+      "lines": 84,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/ticket.php",
+      "area": "models",
+      "name": "ticket.php",
+      "lines": 1510,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/tickets_change.php",
+      "area": "models",
+      "name": "tickets_change.php",
+      "lines": 134,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/tickets_changes_detail.php",
+      "area": "models",
+      "name": "tickets_changes_detail.php",
+      "lines": 32,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/tickets_comment.php",
+      "area": "models",
+      "name": "tickets_comment.php",
+      "lines": 139,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/tickets_reminder.php",
+      "area": "models",
+      "name": "tickets_reminder.php",
+      "lines": 250,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/town.php",
+      "area": "models",
+      "name": "town.php",
+      "lines": 248,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/transfer.php",
+      "area": "models",
+      "name": "transfer.php",
+      "lines": 772,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/translation.php",
+      "area": "models",
+      "name": "translation.php",
+      "lines": 47,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/ulog2_ct.php",
+      "area": "models",
+      "name": "ulog2_ct.php",
+      "lines": 168,
+      "verdict": "zahodit",
+      "reason": "ulogd se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/models/user.php",
+      "area": "models",
+      "name": "user.php",
+      "lines": 1232,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/user_favourite_pages.php",
+      "area": "models",
+      "name": "user_favourite_pages.php",
+      "lines": 206,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/users_contacts.php",
+      "area": "models",
+      "name": "users_contacts.php",
+      "lines": 306,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/users_key.php",
+      "area": "models",
+      "name": "users_key.php",
+      "lines": 54,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/variable_symbol.php",
+      "area": "models",
+      "name": "variable_symbol.php",
+      "lines": 134,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/vlan.php",
+      "area": "models",
+      "name": "vlan.php",
+      "lines": 194,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/vote.php",
+      "area": "models",
+      "name": "vote.php",
+      "lines": 596,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/models/watcher.php",
+      "area": "models",
+      "name": "watcher.php",
+      "lines": 304,
+      "verdict": "port",
+      "reason": "port do Eloquentu",
+      "source": "3.4, fáze 3"
+    },
+    {
+      "path": "application/hooks/err404.php",
+      "area": "hooks",
+      "name": "err404.php",
+      "lines": 29,
+      "verdict": "zaniká",
+      "reason": "chyby řeší framework",
+      "source": "8.4"
+    },
+    {
+      "path": "application/hooks/site_lang.php",
+      "area": "hooks",
+      "name": "site_lang.php",
+      "lines": 91,
+      "verdict": "zaniká",
+      "reason": "jazyk přes Accept-Language",
+      "source": "4.2"
+    },
+    {
+      "path": "application/i18n/en_US/errors.php",
+      "area": "i18n",
+      "name": "errors.php",
+      "lines": 35,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/en_US/grid.php",
+      "area": "i18n",
+      "name": "grid.php",
+      "lines": 18,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/en_US/help.php",
+      "area": "i18n",
+      "name": "help.php",
+      "lines": 178,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/en_US/mail.php",
+      "area": "i18n",
+      "name": "mail.php",
+      "lines": 88,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/en_US/pagination.php",
+      "area": "i18n",
+      "name": "pagination.php",
+      "lines": 25,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/en_US/texts.php",
+      "area": "i18n",
+      "name": "texts.php",
+      "lines": 52,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/core.php",
+      "area": "i18n",
+      "name": "core.php",
+      "lines": 29,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/database.php",
+      "area": "i18n",
+      "name": "database.php",
+      "lines": 17,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/errors.php",
+      "area": "i18n",
+      "name": "errors.php",
+      "lines": 35,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/help.php",
+      "area": "i18n",
+      "name": "help.php",
+      "lines": 220,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/mail.php",
+      "area": "i18n",
+      "name": "mail.php",
+      "lines": 88,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/pagination.php",
+      "area": "i18n",
+      "name": "pagination.php",
+      "lines": 25,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/states.php",
+      "area": "i18n",
+      "name": "states.php",
+      "lines": 31,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/texts.php",
+      "area": "i18n",
+      "name": "texts.php",
+      "lines": 3772,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/i18n/cs_CZ/validation.php",
+      "area": "i18n",
+      "name": "validation.php",
+      "lines": 63,
+      "verdict": "port",
+      "reason": "překlady zůstávají, nově přes Accept-Language",
+      "source": "4.2, 8.1"
+    },
+    {
+      "path": "application/controllers/accounts.php",
+      "area": "controllers",
+      "name": "accounts.php",
+      "lines": 823,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/acl.php",
+      "area": "controllers",
+      "name": "acl.php",
+      "lines": 618,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie + Policies",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/controllers/address_points.php",
+      "area": "controllers",
+      "name": "address_points.php",
+      "lines": 2083,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/address_points_contacts.php",
+      "area": "controllers",
+      "name": "address_points_contacts.php",
+      "lines": 506,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/allowed_subnets.php",
+      "area": "controllers",
+      "name": "allowed_subnets.php",
+      "lines": 423,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/allowed_subnets_counts.php",
+      "area": "controllers",
+      "name": "allowed_subnets_counts.php",
+      "lines": 134,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/api.php",
+      "area": "controllers",
+      "name": "api.php",
+      "lines": 338,
+      "verdict": "podmíněně",
+      "reason": "portovat po vyčištění",
+      "source": "8.1"
+    },
+    {
+      "path": "application/controllers/api_accounts.php",
+      "area": "controllers",
+      "name": "api_accounts.php",
+      "lines": 900,
+      "verdict": "podmíněně",
+      "reason": "účty zůstávají, správa po vyčištění",
+      "source": "8.1, 8.3"
+    },
+    {
+      "path": "application/controllers/approval_template_items.php",
+      "area": "controllers",
+      "name": "approval_template_items.php",
+      "lines": 417,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/approval_templates.php",
+      "area": "controllers",
+      "name": "approval_templates.php",
+      "lines": 507,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/approval_types.php",
+      "area": "controllers",
+      "name": "approval_types.php",
+      "lines": 742,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/aro_groups.php",
+      "area": "controllers",
+      "name": "aro_groups.php",
+      "lines": 734,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie + Policies",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/controllers/bank_accounts.php",
+      "area": "controllers",
+      "name": "bank_accounts.php",
+      "lines": 687,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/bank_accounts_auto_down_settings.php",
+      "area": "controllers",
+      "name": "bank_accounts_auto_down_settings.php",
+      "lines": 393,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/bank_statements.php",
+      "area": "controllers",
+      "name": "bank_statements.php",
+      "lines": 376,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/bank_transfers.php",
+      "area": "controllers",
+      "name": "bank_transfers.php",
+      "lines": 1507,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/clouds.php",
+      "area": "controllers",
+      "name": "clouds.php",
+      "lines": 1047,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/comments.php",
+      "area": "controllers",
+      "name": "comments.php",
+      "lines": 769,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/connection_requests.php",
+      "area": "controllers",
+      "name": "connection_requests.php",
+      "lines": 1226,
+      "verdict": "podmíněně",
+      "reason": "jen pokud nebude moc práce",
+      "source": "8.1"
+    },
+    {
+      "path": "application/controllers/contacts.php",
+      "area": "controllers",
+      "name": "contacts.php",
+      "lines": 1027,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/device_active_links.php",
+      "area": "controllers",
+      "name": "device_active_links.php",
+      "lines": 695,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/device_admins.php",
+      "area": "controllers",
+      "name": "device_admins.php",
+      "lines": 396,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/device_engineers.php",
+      "area": "controllers",
+      "name": "device_engineers.php",
+      "lines": 189,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/device_logs.php",
+      "area": "controllers",
+      "name": "device_logs.php",
+      "lines": 371,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/device_templates.php",
+      "area": "controllers",
+      "name": "device_templates.php",
+      "lines": 1336,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/devices.php",
+      "area": "controllers",
+      "name": "devices.php",
+      "lines": 6883,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/dhcp_leases.php",
+      "area": "controllers",
+      "name": "dhcp_leases.php",
+      "lines": 302,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/dns.php",
+      "area": "controllers",
+      "name": "dns.php",
+      "lines": 1233,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/email.php",
+      "area": "controllers",
+      "name": "email.php",
+      "lines": 534,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/email_queues.php",
+      "area": "controllers",
+      "name": "email_queues.php",
+      "lines": 572,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/enum_types.php",
+      "area": "controllers",
+      "name": "enum_types.php",
+      "lines": 330,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/eon.php",
+      "area": "controllers",
+      "name": "eon.php",
+      "lines": 106,
+      "verdict": "zahodit",
+      "reason": "token vypršel 2022",
+      "source": "8.2"
+    },
+    {
+      "path": "application/controllers/errors.php",
+      "area": "controllers",
+      "name": "errors.php",
+      "lines": 33,
+      "verdict": "zaniká",
+      "reason": "chybové stránky řeší framework",
+      "source": "8.4"
+    },
+    {
+      "path": "application/controllers/export.php",
+      "area": "controllers",
+      "name": "export.php",
+      "lines": 1014,
+      "verdict": "podmíněně",
+      "reason": "zůstává CSV a vCard, exporty faktur se ruší",
+      "source": "8.1, 8.2"
+    },
+    {
+      "path": "application/controllers/fees.php",
+      "area": "controllers",
+      "name": "fees.php",
+      "lines": 485,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/file_categories.php",
+      "area": "controllers",
+      "name": "file_categories.php",
+      "lines": 1449,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/files.php",
+      "area": "controllers",
+      "name": "files.php",
+      "lines": 1272,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/filter_queries.php",
+      "area": "controllers",
+      "name": "filter_queries.php",
+      "lines": 300,
+      "verdict": "podmíněně",
+      "reason": "nahrazuje grid_views, data se převedou",
+      "source": "8.1, 5.2.4"
+    },
+    {
+      "path": "application/controllers/forgotten_password.php",
+      "area": "controllers",
+      "name": "forgotten_password.php",
+      "lines": 266,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/frontend.php",
+      "area": "controllers",
+      "name": "frontend.php",
+      "lines": 215,
+      "verdict": "zaniká",
+      "reason": "most pro dnešní frontend; v nové verzi je /app/v1",
+      "source": "4.1"
+    },
+    {
+      "path": "application/controllers/ifaces.php",
+      "area": "controllers",
+      "name": "ifaces.php",
+      "lines": 3102,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/import.php",
+      "area": "controllers",
+      "name": "import.php",
+      "lines": 531,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/index.html",
+      "area": "controllers",
+      "name": "index.html",
+      "lines": 15,
+      "verdict": "zaniká",
+      "reason": "zástupný soubor",
+      "source": "-"
+    },
+    {
+      "path": "application/controllers/installation.php",
+      "area": "controllers",
+      "name": "installation.php",
+      "lines": 502,
+      "verdict": "zaniká",
+      "reason": "nahrazuje /install/status a freenetis:install",
+      "source": "8.4, 5.9"
+    },
+    {
+      "path": "application/controllers/invoice_items.php",
+      "area": "controllers",
+      "name": "invoice_items.php",
+      "lines": 465,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/invoices.php",
+      "area": "controllers",
+      "name": "invoices.php",
+      "lines": 1827,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/ip_addresses.php",
+      "area": "controllers",
+      "name": "ip_addresses.php",
+      "lines": 1176,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/js.php",
+      "area": "controllers",
+      "name": "js.php",
+      "lines": 819,
+      "verdict": "zaniká",
+      "reason": "legacy JS mizí s frontendem",
+      "source": "8.4"
+    },
+    {
+      "path": "application/controllers/json.php",
+      "area": "controllers",
+      "name": "json.php",
+      "lines": 5417,
+      "verdict": "zaniká",
+      "reason": "nahrazuje /app/v1",
+      "source": "8.4"
+    },
+    {
+      "path": "application/controllers/keys.php",
+      "area": "controllers",
+      "name": "keys.php",
+      "lines": 1195,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/languages.php",
+      "area": "controllers",
+      "name": "languages.php",
+      "lines": 73,
+      "verdict": "zaniká",
+      "reason": "jazyk přes Accept-Language",
+      "source": "8.4, 4.2"
+    },
+    {
+      "path": "application/controllers/links.php",
+      "area": "controllers",
+      "name": "links.php",
+      "lines": 934,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/log_queues.php",
+      "area": "controllers",
+      "name": "log_queues.php",
+      "lines": 474,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/login.php",
+      "area": "controllers",
+      "name": "login.php",
+      "lines": 348,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/login_logs.php",
+      "area": "controllers",
+      "name": "login_logs.php",
+      "lines": 237,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/logs.php",
+      "area": "controllers",
+      "name": "logs.php",
+      "lines": 349,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/mail.php",
+      "area": "controllers",
+      "name": "mail.php",
+      "lines": 828,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/mail_messages.php",
+      "area": "controllers",
+      "name": "mail_messages.php",
+      "lines": 265,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/members.php",
+      "area": "controllers",
+      "name": "members.php",
+      "lines": 5510,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/members_fees.php",
+      "area": "controllers",
+      "name": "members_fees.php",
+      "lines": 956,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/members_whitelists.php",
+      "area": "controllers",
+      "name": "members_whitelists.php",
+      "lines": 659,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/membership_interrupts.php",
+      "area": "controllers",
+      "name": "membership_interrupts.php",
+      "lines": 706,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/membership_transfers.php",
+      "area": "controllers",
+      "name": "membership_transfers.php",
+      "lines": 578,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/messages.php",
+      "area": "controllers",
+      "name": "messages.php",
+      "lines": 1183,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/messages_auto_settings.php",
+      "area": "controllers",
+      "name": "messages_auto_settings.php",
+      "lines": 551,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/monitoring.php",
+      "area": "controllers",
+      "name": "monitoring.php",
+      "lines": 470,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/network_map.php",
+      "area": "controllers",
+      "name": "network_map.php",
+      "lines": 134,
+      "verdict": "přepsat",
+      "reason": "přepsat na Leaflet",
+      "source": "8.1"
+    },
+    {
+      "path": "application/controllers/notifications.php",
+      "area": "controllers",
+      "name": "notifications.php",
+      "lines": 1840,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/office.php",
+      "area": "controllers",
+      "name": "office.php",
+      "lines": 1443,
+      "verdict": "podmíněně",
+      "reason": "projít proti keys, zbytek zahodit",
+      "source": "8.1"
+    },
+    {
+      "path": "application/controllers/phone_invoices.php",
+      "area": "controllers",
+      "name": "phone_invoices.php",
+      "lines": 1972,
+      "verdict": "zahodit",
+      "reason": "modul se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/controllers/phone_operators.php",
+      "area": "controllers",
+      "name": "phone_operators.php",
+      "lines": 489,
+      "verdict": "zahodit",
+      "reason": "modul se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/controllers/private_phone_contacts.php",
+      "area": "controllers",
+      "name": "private_phone_contacts.php",
+      "lines": 616,
+      "verdict": "zahodit",
+      "reason": "modul se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/controllers/redirect.php",
+      "area": "controllers",
+      "name": "redirect.php",
+      "lines": 573,
+      "verdict": "port",
+      "reason": "captive portal zůstává, jako route s minimem middleware",
+      "source": "P1, 8.1"
+    },
+    {
+      "path": "application/controllers/registration.php",
+      "area": "controllers",
+      "name": "registration.php",
+      "lines": 422,
+      "verdict": "podmíněně",
+      "reason": "self_registration je v produkci vypnuté",
+      "source": "8.1"
+    },
+    {
+      "path": "application/controllers/requests.php",
+      "area": "controllers",
+      "name": "requests.php",
+      "lines": 1747,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/scheduler.php",
+      "area": "controllers",
+      "name": "scheduler.php",
+      "lines": 2323,
+      "verdict": "zaniká",
+      "reason": "nahrazuje scheduler Laravelu",
+      "source": "8.4, 5.6"
+    },
+    {
+      "path": "application/controllers/search.php",
+      "area": "controllers",
+      "name": "search.php",
+      "lines": 369,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/sequences.php",
+      "area": "controllers",
+      "name": "sequences.php",
+      "lines": 571,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/settings.php",
+      "area": "controllers",
+      "name": "settings.php",
+      "lines": 3699,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/setup_config.php",
+      "area": "controllers",
+      "name": "setup_config.php",
+      "lines": 421,
+      "verdict": "zaniká",
+      "reason": "nahrazuje .env a nastavení",
+      "source": "8.4, 5.9"
+    },
+    {
+      "path": "application/controllers/sms.php",
+      "area": "controllers",
+      "name": "sms.php",
+      "lines": 753,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/speed_classes.php",
+      "area": "controllers",
+      "name": "speed_classes.php",
+      "lines": 430,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/speed_groups.php",
+      "area": "controllers",
+      "name": "speed_groups.php",
+      "lines": 886,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/stats.php",
+      "area": "controllers",
+      "name": "stats.php",
+      "lines": 630,
+      "verdict": "přepsat",
+      "reason": "dnes Google Charts",
+      "source": "8.1"
+    },
+    {
+      "path": "application/controllers/streets.php",
+      "area": "controllers",
+      "name": "streets.php",
+      "lines": 880,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/subnets.php",
+      "area": "controllers",
+      "name": "subnets.php",
+      "lines": 1381,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/ticket_system.php",
+      "area": "controllers",
+      "name": "ticket_system.php",
+      "lines": 4473,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/tools.php",
+      "area": "controllers",
+      "name": "tools.php",
+      "lines": 120,
+      "verdict": "podmíněně",
+      "reason": "ssh a whois se ruší; co zbyde z tools/index, musí někdo říct",
+      "source": "8.2"
+    },
+    {
+      "path": "application/controllers/towns.php",
+      "area": "controllers",
+      "name": "towns.php",
+      "lines": 856,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/traffic.php",
+      "area": "controllers",
+      "name": "traffic.php",
+      "lines": 1138,
+      "verdict": "zahodit",
+      "reason": "ulogd se ruší, data se nepřenáší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/controllers/transfers.php",
+      "area": "controllers",
+      "name": "transfers.php",
+      "lines": 2535,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/translations.php",
+      "area": "controllers",
+      "name": "translations.php",
+      "lines": 318,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/unit_tester.php",
+      "area": "controllers",
+      "name": "unit_tester.php",
+      "lines": 417,
+      "verdict": "zaniká",
+      "reason": "nahrazuje Pest",
+      "source": "8.4, 5.10"
+    },
+    {
+      "path": "application/controllers/user_contacts.php",
+      "area": "controllers",
+      "name": "user_contacts.php",
+      "lines": 107,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/user_favourite_pages.php",
+      "area": "controllers",
+      "name": "user_favourite_pages.php",
+      "lines": 423,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/users.php",
+      "area": "controllers",
+      "name": "users.php",
+      "lines": 1475,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/users_keys.php",
+      "area": "controllers",
+      "name": "users_keys.php",
+      "lines": 247,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/variable_symbols.php",
+      "area": "controllers",
+      "name": "variable_symbols.php",
+      "lines": 477,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/vlans.php",
+      "area": "controllers",
+      "name": "vlans.php",
+      "lines": 543,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/votes.php",
+      "area": "controllers",
+      "name": "votes.php",
+      "lines": 939,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/web_interface.php",
+      "area": "controllers",
+      "name": "web_interface.php",
+      "lines": 720,
+      "verdict": "port",
+      "reason": "stroje, nově /machine/v1",
+      "source": "5.4, 8.3"
+    },
+    {
+      "path": "application/controllers/work_reports.php",
+      "area": "controllers",
+      "name": "work_reports.php",
+      "lines": 3569,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/works.php",
+      "area": "controllers",
+      "name": "works.php",
+      "lines": 2013,
+      "verdict": "port",
+      "reason": "doména zůstává, port po doménách",
+      "source": "8.1, fáze 5"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Access.php",
+      "area": "controllers/api_endpoints",
+      "name": "Access.php",
+      "lines": 277,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/AddressPoint.php",
+      "area": "controllers/api_endpoints",
+      "name": "AddressPoint.php",
+      "lines": 275,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Contacts.php",
+      "area": "controllers/api_endpoints",
+      "name": "Contacts.php",
+      "lines": 470,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Devices.php",
+      "area": "controllers/api_endpoints",
+      "name": "Devices.php",
+      "lines": 896,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Export_Member.php",
+      "area": "controllers/api_endpoints",
+      "name": "Export_Member.php",
+      "lines": 123,
+      "verdict": "port",
+      "reason": "integrace profreenetis",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Files.php",
+      "area": "controllers/api_endpoints",
+      "name": "Files.php",
+      "lines": 267,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Keys.php",
+      "area": "controllers/api_endpoints",
+      "name": "Keys.php",
+      "lines": 406,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Members.php",
+      "area": "controllers/api_endpoints",
+      "name": "Members.php",
+      "lines": 213,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Monitoring.php",
+      "area": "controllers/api_endpoints",
+      "name": "Monitoring.php",
+      "lines": 197,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Monitoring_Status.php",
+      "area": "controllers/api_endpoints",
+      "name": "Monitoring_Status.php",
+      "lines": 94,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Network_Link.php",
+      "area": "controllers/api_endpoints",
+      "name": "Network_Link.php",
+      "lines": 265,
+      "verdict": "port",
+      "reason": "volá brána pilot-gw1",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Office.php",
+      "area": "controllers/api_endpoints",
+      "name": "Office.php",
+      "lines": 603,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Qos.php",
+      "area": "controllers/api_endpoints",
+      "name": "Qos.php",
+      "lines": 48,
+      "verdict": "port",
+      "reason": "volá brána pilot-gw1",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Redirection.php",
+      "area": "controllers/api_endpoints",
+      "name": "Redirection.php",
+      "lines": 112,
+      "verdict": "port",
+      "reason": "volá brána pilot-gw1",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Tickets.php",
+      "area": "controllers/api_endpoints",
+      "name": "Tickets.php",
+      "lines": 2211,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/controllers/api_endpoints/Work_Report.php",
+      "area": "controllers/api_endpoints",
+      "name": "Work_Report.php",
+      "lines": 525,
+      "verdict": "zahodit",
+      "reason": "volala jen ukončená mobilní aplikace",
+      "source": "8.3"
+    },
+    {
+      "path": "application/helpers/action_logs.php",
+      "area": "helpers",
+      "name": "action_logs.php",
+      "lines": 97,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/address.php",
+      "area": "helpers",
+      "name": "address.php",
+      "lines": 72,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/bank.php",
+      "area": "helpers",
+      "name": "bank.php",
+      "lines": 139,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/breadcrumbs.php",
+      "area": "helpers",
+      "name": "breadcrumbs.php",
+      "lines": 216,
+      "verdict": "zaniká",
+      "reason": "drobečky jsou metadata odpovědi",
+      "source": "5.2, 5.14"
+    },
+    {
+      "path": "application/helpers/callback.php",
+      "area": "helpers",
+      "name": "callback.php",
+      "lines": 5063,
+      "verdict": "zaniká",
+      "reason": "5063 ř. renderování gridů → app/Ui/ a doména",
+      "source": "8.4, 5.14"
+    },
+    {
+      "path": "application/helpers/condition.php",
+      "area": "helpers",
+      "name": "condition.php",
+      "lines": 397,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/date.php",
+      "area": "helpers",
+      "name": "date.php",
+      "lines": 1213,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/db.php",
+      "area": "helpers",
+      "name": "db.php",
+      "lines": 46,
+      "verdict": "zaniká",
+      "reason": "nahrazuje Eloquent a query objekty",
+      "source": "3.4, 5.14"
+    },
+    {
+      "path": "application/helpers/dns.php",
+      "area": "helpers",
+      "name": "dns.php",
+      "lines": 91,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/download.php",
+      "area": "helpers",
+      "name": "download.php",
+      "lines": 102,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/email.php",
+      "area": "helpers",
+      "name": "email.php",
+      "lines": 231,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/expires.php",
+      "area": "helpers",
+      "name": "expires.php",
+      "lines": 112,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/feed.php",
+      "area": "helpers",
+      "name": "feed.php",
+      "lines": 56,
+      "verdict": "zahodit",
+      "reason": "nikdo ho nevolá (ověřeno hledáním feed:: v application/)",
+      "source": "-"
+    },
+    {
+      "path": "application/helpers/file.php",
+      "area": "helpers",
+      "name": "file.php",
+      "lines": 178,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/form.php",
+      "area": "helpers",
+      "name": "form.php",
+      "lines": 589,
+      "verdict": "zaniká",
+      "reason": "renderování formulářů → app/Ui/",
+      "source": "8.4, 5.14"
+    },
+    {
+      "path": "application/helpers/gps.php",
+      "area": "helpers",
+      "name": "gps.php",
+      "lines": 172,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/guid.php",
+      "area": "helpers",
+      "name": "guid.php",
+      "lines": 34,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/help.php",
+      "area": "helpers",
+      "name": "help.php",
+      "lines": 78,
+      "verdict": "zaniká",
+      "reason": "nápověda je metadata odpovědi",
+      "source": "5.2, 5.14"
+    },
+    {
+      "path": "application/helpers/html.php",
+      "area": "helpers",
+      "name": "html.php",
+      "lines": 489,
+      "verdict": "zaniká",
+      "reason": "generování HTML backend přestává dělat",
+      "source": "8.4, 5.14"
+    },
+    {
+      "path": "application/helpers/imap.php",
+      "area": "helpers",
+      "name": "imap.php",
+      "lines": 246,
+      "verdict": "zahodit",
+      "reason": "IMAP → tikety se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/helpers/imap_message.php",
+      "area": "helpers",
+      "name": "imap_message.php",
+      "lines": 516,
+      "verdict": "zahodit",
+      "reason": "IMAP → tikety se ruší",
+      "source": "8.2"
+    },
+    {
+      "path": "application/helpers/inflector.php",
+      "area": "helpers",
+      "name": "inflector.php",
+      "lines": 196,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/mail_message.php",
+      "area": "helpers",
+      "name": "mail_message.php",
+      "lines": 90,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/module.php",
+      "area": "helpers",
+      "name": "module.php",
+      "lines": 113,
+      "verdict": "port",
+      "reason": "přepínače modulů zůstávají, nově Support/Modules",
+      "source": "5.5"
+    },
+    {
+      "path": "application/helpers/money.php",
+      "area": "helpers",
+      "name": "money.php",
+      "lines": 68,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/network.php",
+      "area": "helpers",
+      "name": "network.php",
+      "lines": 460,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/notification.php",
+      "area": "helpers",
+      "name": "notification.php",
+      "lines": 88,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/num.php",
+      "area": "helpers",
+      "name": "num.php",
+      "lines": 99,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/period.php",
+      "area": "helpers",
+      "name": "period.php",
+      "lines": 107,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/resource.php",
+      "area": "helpers",
+      "name": "resource.php",
+      "lines": 90,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/server.php",
+      "area": "helpers",
+      "name": "server.php",
+      "lines": 167,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/special.php",
+      "area": "helpers",
+      "name": "special.php",
+      "lines": 185,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/status.php",
+      "area": "helpers",
+      "name": "status.php",
+      "lines": 361,
+      "verdict": "zaniká",
+      "reason": "stavové hlášky jsou součást obálky odpovědi",
+      "source": "5.2"
+    },
+    {
+      "path": "application/helpers/test.php",
+      "area": "helpers",
+      "name": "test.php",
+      "lines": 55,
+      "verdict": "zaniká",
+      "reason": "dvě metody nad dynamickými objekty; s typovaným kódem zanikají",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/text.php",
+      "area": "helpers",
+      "name": "text.php",
+      "lines": 681,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/upload.php",
+      "area": "helpers",
+      "name": "upload.php",
+      "lines": 293,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/url.php",
+      "area": "helpers",
+      "name": "url.php",
+      "lines": 356,
+      "verdict": "zaniká",
+      "reason": "nahrazuje routing frameworku",
+      "source": "8.4, 5.14"
+    },
+    {
+      "path": "application/helpers/url_lang.php",
+      "area": "helpers",
+      "name": "url_lang.php",
+      "lines": 217,
+      "verdict": "zaniká",
+      "reason": "jazyk mizí z URL",
+      "source": "4.2, 8.4"
+    },
+    {
+      "path": "application/helpers/url_tpath.php",
+      "area": "helpers",
+      "name": "url_tpath.php",
+      "lines": 170,
+      "verdict": "zaniká",
+      "reason": "jazyk mizí z URL",
+      "source": "4.2, 8.4"
+    },
+    {
+      "path": "application/helpers/valid.php",
+      "area": "helpers",
+      "name": "valid.php",
+      "lines": 591,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/variable_symbol.php",
+      "area": "helpers",
+      "name": "variable_symbol.php",
+      "lines": 68,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/helpers/whisper.php",
+      "area": "helpers",
+      "name": "whisper.php",
+      "lines": 154,
+      "verdict": "port",
+      "reason": "rozpad podle 5.14, ne přenos jedna ku jedné",
+      "source": "5.14"
+    },
+    {
+      "path": "application/services/core/AclService.php",
+      "area": "services",
+      "name": "AclService.php",
+      "lines": 181,
+      "verdict": "zahodit",
+      "reason": "nahrazuje spatie + Policies",
+      "source": "8.2, 5.5"
+    },
+    {
+      "path": "application/services/core/DatabaseInitService.php",
+      "area": "services",
+      "name": "DatabaseInitService.php",
+      "lines": 498,
+      "verdict": "zaniká",
+      "reason": "nahrazují migrace a freenetis:install",
+      "source": "8.4, 5.9"
+    },
+    {
+      "path": "application/services/core/DatabaseService.php",
+      "area": "services",
+      "name": "DatabaseService.php",
+      "lines": 144,
+      "verdict": "zaniká",
+      "reason": "nahrazují migrace",
+      "source": "8.4"
+    },
+    {
+      "path": "application/services/core/SetupService.php",
+      "area": "services",
+      "name": "SetupService.php",
+      "lines": 589,
+      "verdict": "zaniká",
+      "reason": "nahrazuje freenetis:install",
+      "source": "8.4, 5.9"
+    },
+    {
+      "path": "application/services/member/ExpirationCalcService.php",
+      "area": "services",
+      "name": "ExpirationCalcService.php",
+      "lines": 264,
+      "verdict": "port",
+      "reason": "výpočet expirace členství, charakterizační testy",
+      "source": "7"
+    },
+    {
+      "path": "application/vendors/php-http-auth-server/",
+      "area": "vendors",
+      "name": "php-http-auth-server/",
+      "lines": 516,
+      "verdict": "zaniká",
+      "reason": "nahrazuje Sanctum",
+      "source": "8.4, 5.4",
+      "files": 6
+    },
+    {
+      "path": "application/vendors/phpax-rs/",
+      "area": "vendors",
+      "name": "phpax-rs/",
+      "lines": 1689,
+      "verdict": "zaniká",
+      "reason": "nahrazuje routing Laravelu",
+      "source": "8.4",
+      "files": 12
+    },
+    {
+      "path": "application/vendors/proj4php/",
+      "area": "vendors",
+      "name": "proj4php/",
+      "lines": 10177,
+      "verdict": "zahodit",
+      "reason": "jediné použití je Ruian::transform_coordinates (WGS84 ↔ Křovák); umí to PostGIS přes ST_Transform",
+      "source": "8.5, K12",
+      "files": 92
+    },
+    {
+      "path": "application/views/filter_form_template.php/",
+      "area": "views",
+      "name": "filter_form_template.php/",
+      "lines": 306,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/forge_template.php/",
+      "area": "views",
+      "name": "forge_template.php/",
+      "lines": 175,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/form.php/",
+      "area": "views",
+      "name": "form.php/",
+      "lines": 28,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/grid_template.php/",
+      "area": "views",
+      "name": "grid_template.php/",
+      "lines": 291,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/main.php/",
+      "area": "views",
+      "name": "main.php/",
+      "lines": 300,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/main_statesbox.php/",
+      "area": "views",
+      "name": "main_statesbox.php/",
+      "lines": 40,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/menu.php/",
+      "area": "views",
+      "name": "menu.php/",
+      "lines": 17,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/selector.php/",
+      "area": "views",
+      "name": "selector.php/",
+      "lines": 5,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/show_all.php/",
+      "area": "views",
+      "name": "show_all.php/",
+      "lines": 36,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/statesbox.php/",
+      "area": "views",
+      "name": "statesbox.php/",
+      "lines": 16,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/table.php/",
+      "area": "views",
+      "name": "table.php/",
+      "lines": 3,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/table_2_columns.php/",
+      "area": "views",
+      "name": "table_2_columns.php/",
+      "lines": 6,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/table_n_columns.php/",
+      "area": "views",
+      "name": "table_n_columns.php/",
+      "lines": 19,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/template.php/",
+      "area": "views",
+      "name": "template.php/",
+      "lines": 3,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/traffic/",
+      "area": "views",
+      "name": "traffic/",
+      "lines": 107,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/settings/",
+      "area": "views",
+      "name": "settings/",
+      "lines": 29,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/unit_tester/",
+      "area": "views",
+      "name": "unit_tester/",
+      "lines": 101,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/registration/",
+      "area": "views",
+      "name": "registration/",
+      "lines": 93,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/work_reports/",
+      "area": "views",
+      "name": "work_reports/",
+      "lines": 1273,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 7
+    },
+    {
+      "path": "application/views/vlans/",
+      "area": "views",
+      "name": "vlans/",
+      "lines": 33,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/tools/",
+      "area": "views",
+      "name": "tools/",
+      "lines": 56,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/messages/",
+      "area": "views",
+      "name": "messages/",
+      "lines": 42,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/variable_symbols/",
+      "area": "views",
+      "name": "variable_symbols/",
+      "lines": 9,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/fees/",
+      "area": "views",
+      "name": "fees/",
+      "lines": 37,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/invoices/",
+      "area": "views",
+      "name": "invoices/",
+      "lines": 215,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/office/",
+      "area": "views",
+      "name": "office/",
+      "lines": 159,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/sms/",
+      "area": "views",
+      "name": "sms/",
+      "lines": 78,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/setup_config/",
+      "area": "views",
+      "name": "setup_config/",
+      "lines": 64,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/ip_addresses/",
+      "area": "views",
+      "name": "ip_addresses/",
+      "lines": 108,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/js/",
+      "area": "views",
+      "name": "js/",
+      "lines": 12438,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 67
+    },
+    {
+      "path": "application/views/mail/",
+      "area": "views",
+      "name": "mail/",
+      "lines": 71,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/bank_transfers/",
+      "area": "views",
+      "name": "bank_transfers/",
+      "lines": 119,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/speed_classes/",
+      "area": "views",
+      "name": "speed_classes/",
+      "lines": 23,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/contacts/",
+      "area": "views",
+      "name": "contacts/",
+      "lines": 61,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/bank_accounts/",
+      "area": "views",
+      "name": "bank_accounts/",
+      "lines": 11,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/email_templates/",
+      "area": "views",
+      "name": "email_templates/",
+      "lines": 60,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/speed_groups/",
+      "area": "views",
+      "name": "speed_groups/",
+      "lines": 74,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/installation/",
+      "area": "views",
+      "name": "installation/",
+      "lines": 129,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/log_queues/",
+      "area": "views",
+      "name": "log_queues/",
+      "lines": 55,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/transfers/",
+      "area": "views",
+      "name": "transfers/",
+      "lines": 379,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/device_active_links/",
+      "area": "views",
+      "name": "device_active_links/",
+      "lines": 57,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/clouds/",
+      "area": "views",
+      "name": "clouds/",
+      "lines": 14,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/requests/",
+      "area": "views",
+      "name": "requests/",
+      "lines": 75,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/ifaces/",
+      "area": "views",
+      "name": "ifaces/",
+      "lines": 240,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/languages/",
+      "area": "views",
+      "name": "languages/",
+      "lines": 20,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/search/",
+      "area": "views",
+      "name": "search/",
+      "lines": 20,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/connection_requests/",
+      "area": "views",
+      "name": "connection_requests/",
+      "lines": 110,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/streets/",
+      "area": "views",
+      "name": "streets/",
+      "lines": 23,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/works/",
+      "area": "views",
+      "name": "works/",
+      "lines": 112,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/links/",
+      "area": "views",
+      "name": "links/",
+      "lines": 86,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/forgotten_password/",
+      "area": "views",
+      "name": "forgotten_password/",
+      "lines": 65,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/device_export_templates/",
+      "area": "views",
+      "name": "device_export_templates/",
+      "lines": 355,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 8
+    },
+    {
+      "path": "application/views/sequences/",
+      "area": "views",
+      "name": "sequences/",
+      "lines": 38,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/users/",
+      "area": "views",
+      "name": "users/",
+      "lines": 514,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 4
+    },
+    {
+      "path": "application/views/ticket_system/",
+      "area": "views",
+      "name": "ticket_system/",
+      "lines": 2090,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 5
+    },
+    {
+      "path": "application/views/files/",
+      "area": "views",
+      "name": "files/",
+      "lines": 141,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/keys/",
+      "area": "views",
+      "name": "keys/",
+      "lines": 151,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/members/",
+      "area": "views",
+      "name": "members/",
+      "lines": 455,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/network_map/",
+      "area": "views",
+      "name": "network_map/",
+      "lines": 10,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/allowed_subnets/",
+      "area": "views",
+      "name": "allowed_subnets/",
+      "lines": 7,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/address_points/",
+      "area": "views",
+      "name": "address_points/",
+      "lines": 215,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/device_templates/",
+      "area": "views",
+      "name": "device_templates/",
+      "lines": 121,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/towns/",
+      "area": "views",
+      "name": "towns/",
+      "lines": 34,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/export/",
+      "area": "views",
+      "name": "export/",
+      "lines": 606,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/monitoring/",
+      "area": "views",
+      "name": "monitoring/",
+      "lines": 34,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/dhcp_leases/",
+      "area": "views",
+      "name": "dhcp_leases/",
+      "lines": 71,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/dns/",
+      "area": "views",
+      "name": "dns/",
+      "lines": 191,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/api_accounts/",
+      "area": "views",
+      "name": "api_accounts/",
+      "lines": 70,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/file_categories/",
+      "area": "views",
+      "name": "file_categories/",
+      "lines": 133,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 4
+    },
+    {
+      "path": "application/views/login/",
+      "area": "views",
+      "name": "login/",
+      "lines": 144,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/email/",
+      "area": "views",
+      "name": "email/",
+      "lines": 281,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/subnets/",
+      "area": "views",
+      "name": "subnets/",
+      "lines": 190,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 2
+    },
+    {
+      "path": "application/views/stats/",
+      "area": "views",
+      "name": "stats/",
+      "lines": 77,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/eon/",
+      "area": "views",
+      "name": "eon/",
+      "lines": 353,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 1
+    },
+    {
+      "path": "application/views/access_rights/",
+      "area": "views",
+      "name": "access_rights/",
+      "lines": 115,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/approval/",
+      "area": "views",
+      "name": "approval/",
+      "lines": 77,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 3
+    },
+    {
+      "path": "application/views/devices/",
+      "area": "views",
+      "name": "devices/",
+      "lines": 703,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 8
+    },
+    {
+      "path": "application/views/phone_invoices/",
+      "area": "views",
+      "name": "phone_invoices/",
+      "lines": 421,
+      "verdict": "zaniká",
+      "reason": "backend přestává posílat HTML",
+      "source": "8.4",
+      "files": 6
+    }
+  ],
+  "summary": {
+    "zaniká": 157,
+    "port": 254,
+    "zahodit": 83,
+    "přepsat": 4,
+    "podmíněně": 9
+  }
+}

@@ -108,6 +108,25 @@ class url_lang
 		return url::site($index_page . $lang . '/' . text::trim($uri, '/'), $protocol);
 	}
 
+	/**
+	 * Creates a URL pointing at the new Next.js frontend (see
+	 * url::frontend_base()) instead of this backend's own host, with the
+	 * language segment automatically prepended.
+	 *
+	 * @param string $uri
+	 * @param mixed $lang
+	 * @return string
+	 */
+	public static function frontend_site($uri = '', $lang = FALSE)
+	{
+		if ($lang === FALSE)
+		{
+			$lang = Config::get('lang');
+		}
+
+		return url::frontend_base() . $lang . '/' . text::trim($uri, '/');
+	}
+
 	/*
 	 * Method: current
 	 *

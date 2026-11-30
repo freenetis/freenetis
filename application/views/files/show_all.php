@@ -14,5 +14,5 @@
 <h2><?php echo $headline ?></h2>
 <?php echo $links ?>
 
-<?php echo $files_grid ?>
+<?php echo $table ?>
 

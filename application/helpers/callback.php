@@ -29,6 +29,16 @@ class callback
 	 */
 	public static function is_backend_callback($callback)
 	{
+		// Array-style [instance/class, method] callables (e.g. a Grid field
+		// registered via ->callback(array($this, 'method'))) can't be
+		// described by a bare string name - always evaluate these on the
+		// backend, matching their pre-JSON-API behavior (they were always
+		// server-rendered before the JSON API existed).
+		if (is_array($callback))
+		{
+			return TRUE;
+		}
+
 		$callback = preg_replace('/^callback::/', '', $callback);
 
 		return in_array($callback, array
@@ -36,7 +46,28 @@ class callback
 			'address_point',
 			'member_type_field',
 			'round',
-			'ticket_type_field'
+			'ticket_type_field',
+			'dns_zone_link_field',
+			'dns_zone_records_field',
+			'fees_name_field',
+			'sms_type_field',
+			'sms_state_field',
+			'votes_of_voter',
+			'member_approve_avaiable',
+			// These three cannot be said as a row plus a name. phone_number_field
+			// and phone_private_checkbox read the session's member and two
+			// controller-level caches to decide what a number even is, and
+			// phone_private_checkbox renders a form input besides;
+			// device_active_links queries a table per row and fills a URL
+			// pattern from the device. The frontend has none of that, so the
+			// backend keeps rendering them.
+			'phone_number_field',
+			'phone_private_checkbox',
+			'device_active_links',
+			// Renders the cell's own form control, and decides its value from
+			// the message being sent, the big-debtor boundary and the member's
+			// balance - none of which travels with the row.
+			'notification_form_field'
 		));
 	}
 	
@@ -307,8 +338,9 @@ class callback
 		if (mb_strlen($text) > $limit)
 		{
 			// Prevent having too long tooltips
-			$title = text::limit_chars(htmlspecialchars_decode($text), 450); 
-			$text = text::limit_chars(htmlspecialchars_decode($text), $limit);
+			// decoded to not cut entities in half, so escape it again
+			$title = html::specialchars(text::limit_chars(htmlspecialchars_decode($text), 450));
+			$text = html::specialchars(text::limit_chars(htmlspecialchars_decode($text), $limit));
 			
 			return '<div class="tooltip">' . $text . '<span class="big">'.$title.'</span></div>';
 		}
@@ -1365,10 +1397,135 @@ class callback
 			return self::datetime_diff($item, $name);
 		}
 	}
-	
+
+	/**
+	 * Link to the DNS zone's own hostname.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function dns_zone_link_field($item, $name)
+	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, 'zone'))
+			return;
+
+		return "<a target='_blank' href='http://" . $item->zone . "'>" . $item->zone . "</a>";
+	}
+
+	/**
+	 * List of record types present in a DNS zone.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function dns_zone_records_field($item, $name)
+	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, 'id'))
+			return;
+
+		$dr = new Dns_record_Model();
+
+		return $dr->get_records_types_in_zone($item->id);
+	}
+
+	/**
+	 * Callback function to print name of a fee (translated when it's a
+	 * read-only, predefined fee).
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function fees_name_field($item, $name)
+	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readonly', 'name')))
+			return;
+
+		return $item->readonly ? __('' . $item->name) : $item->name;
+	}
+
+	/**
+	 * Callback function to print an icon for the type of an SMS message.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function sms_type_field($item, $name)
+	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+
+		if ($item->type == Sms_message_Model::RECEIVED)
+		{
+			return html::image(array
+			(
+				'src'	=> resource::sms('receive'),
+				'alt'	=> __('Received message'),
+				'title'	=> __('Received message')
+			));
+		}
+		else if ($item->type == Sms_message_Model::SENT)
+		{
+			return html::image(array
+			(
+				'src'	=> resource::sms('send'),
+				'alt'	=> __('Sent message'),
+				'title'	=> __('Sent message')
+			));
+		}
+	}
+
+	/**
+	 * Callback function to print the state of an SMS message.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function sms_state_field($item, $name)
+	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('type', 'state')))
+			return;
+
+		if ($item->type == Sms_message_Model::RECEIVED)
+		{
+			if ($item->state == Sms_message_Model::RECEIVED_READ)
+			{
+				return '<div style="color:black;">' . __('Read') . '</div>';
+			}
+			else if ($item->state == Sms_message_Model::RECEIVED_UNREAD)
+			{
+				return '<b style="color:black;">' . __('Unread') . '</b>';
+			}
+		}
+		else if ($item->type == Sms_message_Model::SENT)
+		{
+			if ($item->state == Sms_message_Model::SENT_OK)
+			{
+				return '<div style="color:green;">' . __('Sent') . '</div>';
+			}
+			else if ($item->state == Sms_message_Model::SENT_UNSENT)
+			{
+				return '<div style="color:grey;">' . __('Unsent') . '</div>';
+			}
+			else if ($item->state == Sms_message_Model::SENT_FAILED)
+			{
+				return '<b style="color:red;">' . __('Failed') . '</b>';
+			}
+		}
+	}
+
 	/**
 	 * Callback function to print e-mail From address
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -1479,8 +1636,161 @@ class callback
 	}
 	
 	/**
+	 * Passthrough callback - the actual relative-time formatting ("5 days
+	 * ago", ...) happens on the new frontend (see
+	 * components/helpers/callbacks.tsx's relative_datetime_field), this is
+	 * only here so the legacy HTML grid still has a callback to call and
+	 * keeps showing the raw value instead of erroring.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function relative_datetime_field($item, $name)
+	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, $name))
+			return;
+
+		return $item->$name;
+	}
+
+	/**
+	 * Callback function to return sender as link, marks unread message.
+	 * Passthrough on the new frontend - the actual bold/unread styling is
+	 * done by mail_from_field in components/helpers/callbacks.tsx, this is
+	 * only here so the legacy HTML grid still has a callback to call.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_from_field($item, $name)
+	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'user_name', 'from_id', 'member_id')))
+			return;
+
+		if (!$item->readed)	echo '<b>';
+
+		$user_name = $item->user_name;
+
+		if ($item->from_id == Member_Model::ASSOCIATION)
+		{
+			$user_name = __('System message');
+		}
+
+		// access conntrol
+		if (Controller::instance()->acl_check_view(
+				'Users_Controller', 'users', $item->member_id
+			))
+		{
+			echo html::anchor('users/show/'.$item->from_id, $user_name, array
+			(
+				'title' => __('Show user')
+			));
+		}
+		else
+		{
+			echo $user_name;
+		}
+
+		if (!$item->readed) echo '</b>';
+	}
+
+	/**
+	 * Callback function to return recipient as link, marks unread message.
+	 * Passthrough on the new frontend, see mail_from_field.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_to_field($item, $name)
+	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'user_name', 'to_id', 'member_id')))
+			return;
+
+		if (!$item->readed) echo '<b>';
+
+		// access conntrol
+		if (Controller::instance()->acl_check_view(
+				'Users_Controller', 'users', $item->member_id
+			))
+		{
+			echo html::anchor('users/show/' . $item->to_id, $item->user_name, array
+			(
+				'title' => __('Show user')
+			));
+		}
+		else
+		{
+			echo $item->user_name;
+		}
+
+		if (!$item->readed) echo '</b>';
+	}
+
+	/**
+	 * Callback function to return subject as link, marks unread message.
+	 * Passthrough on the new frontend, see mail_from_field.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_subject_field($item, $name)
+	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'subject', 'id')))
+			return;
+
+		$subject = $item->subject;
+
+		if (mail_message::is_formated($subject))
+		{
+			$subject = mail_message::printf($subject);
+		}
+
+		if (!$item->readed) echo '<b>';
+		{
+			echo html::anchor('mail/show_message/'.$item->id, $subject, array
+			(
+				'title' => __('Read message')
+			));
+		}
+
+		if (!$item->readed)
+			echo '</b> ('.strtolower(__('unread')).')';
+	}
+
+	/**
+	 * Callback function to print time in human format (Google style).
+	 * Passthrough on the new frontend, see mail_from_field.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_time_field($item, $name)
+	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'time')))
+			return;
+
+		if (!$item->readed)
+			echo '<b>';
+
+		echo date::mail_time($item->time);
+
+		if (!$item->readed)
+			echo '</b>';
+	}
+
+	/**
 	 * Callback function to print connection request state
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -1981,7 +2291,11 @@ class callback
 		if ($message instanceof Message_Model && $message && $message->id)
 		{
 			// check object has required attributes
-			if (!test::object_has_attributes($item, array('interrupt', 'type', 'whitelisted', 'ignore_whitelist')))
+			// `ignore_whitelist` is a column of the message, which is the
+			// thing already checked above - asking the listed member for it
+			// meant this returned for every row, and the cells that let you
+			// activate anything have been empty ever since.
+			if (!test::object_has_attributes($item, array('interrupt', 'type', 'whitelisted')))
 				return;
 			
 			switch ($message->type)
@@ -2084,7 +2398,7 @@ class callback
 			}
 
 			$input->selected($selected);
-			return $input->html();
+			echo $input->html();
 		}
 	}
 

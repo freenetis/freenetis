@@ -243,35 +243,35 @@ class Messages_Controller extends Controller
 		
 		$form = new Forge('messages/add');
 		
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->label('Message name')
 				->rules('required|length[3,200]')
 				->style('width: 600px');
-		
-		$form->dropdown('self_cancel')
+
+		$group_basic->dropdown('self_cancel')
 				->label('User-cancelable')
 				->options(Message_Model::get_self_cancel_messages())
 				->selected(Message_Model::SELF_CANCEL_MEMBER)
 				->style('width: 600px');
-		
-		$form->dropdown('ignore_whitelist')
+
+		$group_basic->dropdown('ignore_whitelist')
 				->options(arr::rbool())
 				->selected(0);
-		
+
 		if (module::e('redirection'))
 		{
-			$form->html_textarea('text')
+			$group_basic->html_textarea('text')
 					->label(__('Content of the message for redirection').':&nbsp;'.
 							help::hint('content_of_message'))
 					->rows(5)
 					->cols(100);
 		}
-	
+
 		if (module::e('email'))
 		{
-			$form->html_textarea('email_text')
+			$group_basic->html_textarea('email_text')
 				->label(__('Content of the message for E-mail').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rows(5)
@@ -280,7 +280,7 @@ class Messages_Controller extends Controller
 
 		if (module::e('sms'))
 		{
-			$form->textarea('sms_text')
+			$group_basic->textarea('sms_text')
 				->label(__('Content of the message for SMS').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rules('length[1,760]')
@@ -453,6 +453,48 @@ class Messages_Controller extends Controller
 		$view->content = new View('messages/show');
 		$view->content->headline = $headline;
 		$view->content->message = $message;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('About notification message'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Message name'),
+							'value' => $message->name
+						),
+						array(
+							'label' => __('User-cancelable'),
+							'value' => callback::boolean($message, 'self_cancel')
+						),
+						array(
+							'label' => __('Ignore whitelist'),
+							'value' => callback::boolean($message, 'ignore_whitelist')
+						),
+						array(
+							'label'		=> __('Content of the message for redirection'),
+							'value'		=> $message->text,
+							'html'		=> TRUE,
+							'condition'	=> module::e('redirection') && $message->text
+						),
+						array(
+							'label'		=> __('Content of the message for E-mail'),
+							'value'		=> $message->email_text,
+							'html'		=> TRUE,
+							'condition'	=> module::e('email') && $message->email_text
+						),
+						array(
+							'label'		=> __('Content of the message for SMS'),
+							'value'		=> $message->sms_text,
+							'condition'	=> module::e('sms') && $message->sms_text
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 
@@ -484,70 +526,72 @@ class Messages_Controller extends Controller
 		
 		$form = new Forge('messages/edit/'.$message_id);
 		
-		$form->group('Basic information');
-		
+		$group_basic = $form->group('Basic information');
+
 		if ($message->type == Message_Model::USER_MESSAGE)
 		{
-			$form->input('name')
+			$group_basic->input('name')
 					->label('Message name')
 					->rules('required|length[3,200]')
 					->value($message->name)
 					->style('width: 600px');
 		}
-		
+
 		if (Message_Model::is_self_cancable($message->type))
 		{
-			$form->dropdown('self_cancel')
+			$group_basic->dropdown('self_cancel')
 					->label(__('User-cancelable').':&nbsp;'.help::hint('self_cancel'))
 					->options(Message_Model::get_self_cancel_messages())
 					->selected($message->self_cancel)
 					->style('width: 600px');
 		}
-		
+
 		if (Message_Model::is_white_list_ignorable($message->type) &&
 			Message_Model::USER_MESSAGE == $message->type)
 		{
-			$form->dropdown('ignore_whitelist')
+			$group_basic->dropdown('ignore_whitelist')
 					->label(__('Ignore whitelist').':&nbsp;'.help::hint('ignore_whitelist'))
 					->options(arr::rbool())
 					->selected($message->ignore_whitelist);
 		}
-		
+
 		if (module::e('redirection') &&
 			Message_Model::has_redirection_content($message->type))
 		{
-			$form->html_textarea('text')
+			$group_basic->html_textarea('text')
 					->label(__('Content of the message for redirection').':&nbsp;'.
 							help::hint('content_of_message'))
 					->rows(5)
 					->cols(100)
 					->value($message->text);
 		}
-		
+
 		if (module::e('email') &&
 			Message_Model::has_email_content($message->type))
 		{
-			$form->html_textarea('email_text')
+			$group_basic->html_textarea('email_text')
 				->label(__('Content of the message for E-mail').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rows(5)
 				->cols(100)
 				->value($message->email_text);
 		}
-		
+
 		if (module::e('sms') &&
 			Message_Model::has_sms_content($message->type))
 		{
-			$form->textarea('sms_text')
+			$group_basic->textarea('sms_text')
 				->label(__('Content of the message for SMS').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rules('length[1,760]')
 				->style('width: 100%; max-width: 633px; height: 150px')
 				->value($message->sms_text);
-			
-			$form->input('counter')
+
+			// Same sizes as sms/send - see the note there.
+			$group_basic->input('counter')
 				->style('width:100%; max-width: 633px;')
-				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
+				->label('<span></span>')	//use empty span element to prevent adding ":" after empty label
+				->character_counter('sms_text', 152, 5);
 		}
 		
 		$form->submit('Edit');
@@ -652,7 +696,7 @@ class Messages_Controller extends Controller
 
 				status::success("Message was successfully edited.");
 				
-				url::redirect('messages/show_all');
+				$this->redirect_json_aware('messages/show_all');
 			}
 			catch (Exception $e)
 			{
@@ -820,6 +864,12 @@ class Messages_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$grid->datasource($members);
 
 				$headline = __('Activate message for all members');
@@ -896,7 +946,7 @@ class Messages_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('messages/show_all');
+				$this->redirect_json_aware('messages/show_all');
 			}
 		}
 		// user message will be activate right now
@@ -982,13 +1032,13 @@ class Messages_Controller extends Controller
 						Log_queue_Model::info($m, implode("\n", $info_messages));
 					}
 					// redirect
-					url::redirect('messages/show_all');
+					$this->redirect_json_aware('messages/show_all');
 				}
 				catch (Exception $e)
 				{
 					$em = __('Error - cant set redirection.') . '<br>' . $e->getMessage();
 					status::error($em, $e, FALSE);
-					url::redirect('messages/show_all');
+					$this->redirect_json_aware('messages/show_all');
 				}
 
 			}

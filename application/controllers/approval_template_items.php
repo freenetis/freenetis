@@ -87,16 +87,16 @@ class Approval_template_items_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_template_items/add/' . $approval_template_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('approval_type_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('approval_type_id')
 				->label(__('Approval type').':')
 				->rules('required')
 				->options($arr_approval_types)
 				->callback(array($this, 'valid_approval_type'))
 				->add_button('approval_types');
-		
-		$form->input('priority')
+
+		$group_basic->input('priority')
 				->rules('valid_numeric')
 				->value(0)
 				->help(help::hint('approval_priority'));
@@ -130,7 +130,7 @@ class Approval_template_items_Controller extends Controller
 				status::error('Error - Cannot add approval template item.');
 			}
 
-			url::redirect('approval_templates/show/'.$this->approval_template->id);
+			$this->redirect_json_aware('approval_templates/show/'.$this->approval_template->id);
 		}
 
 		// headline
@@ -197,17 +197,17 @@ class Approval_template_items_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_template_items/edit/'.$approval_template_item_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('approval_type_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('approval_type_id')
 				->label(__('Approval type').':')
 				->rules('required')
 				->options($arr_approval_types)
 				->selected($this->ati->approval_type_id)
 				->callback(array($this, 'valid_approval_type'))
 				->add_button('approval_types');
-		
-		$form->input('priority')
+
+		$group_basic->input('priority')
 				->rules('valid_numeric')
 				->value($this->ati->priority);
 
@@ -224,7 +224,7 @@ class Approval_template_items_Controller extends Controller
 			$approval_template_item->save();
 
 			status::success('Approval template item has been successfully updated.');
-			url::redirect('approval_templates/show/'.$this->approval_template->id);
+			$this->redirect_json_aware('approval_templates/show/'.$this->approval_template->id);
 		}
 
 		// breadcrums
@@ -365,14 +365,14 @@ class Approval_template_items_Controller extends Controller
 		if ($ati->approval_template->state > 1)
 		{
 			status::warning('It is not possible edit used template.');
-			
-			url::redirect('approval_templates/show/'.$ati->approval_template_id);
+
+			$this->redirect_plain_for_legacy('approval_templates/show/'.$ati->approval_template_id);
 		}
 
 		$ati->delete();
-		
+
 		status::success('Approval template item has been successfully deleted.');
-		url::redirect('approval_templates/show/'.$approval_template_id);
+		$this->redirect_plain_for_legacy('approval_templates/show/'.$approval_template_id);
 	}
 
 	/* CALLBACK FUNCTIONS */

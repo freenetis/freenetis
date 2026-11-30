@@ -72,8 +72,29 @@ class Connection_request_Model extends ORM
 		'comments_thread', 'subnet', 'device_type' => 'enum_type',
 		'added_user' => 'user', 'decided_user' => 'user'
 	);
-	
+
 	// functions
+
+	/**
+	 * Prepare data for JSON parser - the default ORM jsonSerialize() only
+	 * exposes this model's own columns, so the relations the new frontend's
+	 * connection_requests/show page needs are added explicitly here.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array() + [
+			'member' => $this->member,
+			'added_user' => $this->added_user,
+			'decided_user' => $this->decided_user,
+			'device' => $this->device,
+			'device_type' => $this->device_type,
+			'device_type_value' => $this->device_type_id ? $this->device_type->get_value() : NULL,
+			'device_template' => $this->device_template,
+			'subnet' => $this->subnet,
+		];
+	}
 
 	/**
 	 * Gets states messages

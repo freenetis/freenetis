@@ -103,7 +103,7 @@ class KO7_Cookie {
 	 * @return  boolean
 	 * @uses    Cookie::salt
 	 */
-	public static function set(string $name, string $value, int $lifetime = NULL)
+	public static function set(string $name, string $value, ?int $lifetime = NULL)
 	{
 		if ($lifetime === NULL)
 		{

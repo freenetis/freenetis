@@ -209,18 +209,18 @@ class Redirect_Controller extends Controller
 		if (empty($message_array))
 		{
 			status::warning('No redirection is possible to set for this IP address.');
-			url::redirect('ip_addresses/show/'.$ip_address_id);
+			$this->redirect_plain_for_legacy('ip_addresses/show/'.$ip_address_id);
 		}
 		// form
 		$form = new Forge('redirect/activate_to_ip_address/'.$ip_address_id);
 		
-		$form->group('Redirection of IP address');
-		
-		$form->dropdown('message_id')
+		$group_redirection = $form->group('Redirection of IP address');
+
+		$group_redirection->dropdown('message_id')
 				->label('Redirection')
 				->options($message_array);
-		
-		$form->textarea('comment')
+
+		$group_redirection->textarea('comment')
 				->label('Comment of admin shown to user');
 		
 		$form->submit('Activate');
@@ -242,7 +242,7 @@ class Redirect_Controller extends Controller
 				'message_id'	=> $form_data['message_id'],
 				'ip_address_id'	=> $ip->id,
 				'user_id'		=> $this->session->get('user_id'),
-				'comment'		=> $form_data['comment'],
+				'comment'		=> htmlspecialchars($form_data['comment']),
 				'datetime'		=> date('Y-m-d H:i:s')
 			));
 			// set flash message
@@ -396,12 +396,12 @@ class Redirect_Controller extends Controller
 			{
 				$member_id = $ip->member_id;
 			}
-			
-			url::redirect('members/show/'.$member_id);			
+
+			$this->redirect_plain_for_legacy('members/show/'.$member_id);
 		}
 		else
 		{
-			url::redirect('ip_addresses/show/'.$ip_address_id);		
+			$this->redirect_plain_for_legacy('ip_addresses/show/'.$ip_address_id);
 		}
 	}
 	
@@ -454,13 +454,13 @@ class Redirect_Controller extends Controller
 		// form
 		$form = new Forge('redirect/activate_to_member/'.$member_id);
 		
-		$form->group('Redirection');
-		
-		$form->dropdown('message_id')
+		$group_redirection = $form->group('Redirection');
+
+		$group_redirection->dropdown('message_id')
 				->label('Message')
 				->options($message_array);
-		
-		$form->textarea('comment')
+
+		$group_redirection->textarea('comment')
 				->label('Comment of admin shown to user');
 		
 		$form->submit('Activate');
@@ -485,13 +485,13 @@ class Redirect_Controller extends Controller
 					'message_id'	=> $form_data['message_id'],
 					'ip_address_id'	=> $ip->id,
 					'user_id'		=> $this->session->get('user_id'),
-					'comment'		=> $form_data['comment'],
+					'comment'		=> htmlspecialchars($form_data['comment']),
 					'datetime'		=> date('Y-m-d H:i:s')
 				));
 			}
 			// set flash message
 			status::success('Redirection has been successfully set.');
-			url::redirect('members/show/'.$member_id);
+			$this->redirect_json_aware('members/show/'.$member_id);
 		}
 		else
 		{

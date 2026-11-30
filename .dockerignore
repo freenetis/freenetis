@@ -4,3 +4,20 @@ config.php
 /logs/
 /media/upload/
 *.sql
+/address_points_photos/
+/device_photos/
+
+# The backend image is the legacy PHP app only; the new frontend builds from
+# frontend/Dockerfile with frontend/ as its own context. Sending frontend's
+# installed packages and its dev build cache along with every backend build
+# meant a 29 GB context (.next alone reaches tens of gigabytes once the dev
+# server has been running), which docker spends longer uploading than the
+# build itself takes.
+/frontend/node_modules/
+/frontend/.next/
+/node_modules/
+
+# Local database dumps - the gzipped ones slipped past the *.sql rule above.
+*.sql.gz
+
+/.phpunit.cache/

@@ -118,7 +118,7 @@ class Order_Field extends Field
 		
 		if ($this->use_paginator)
 		{
-			$pre_url .= $url_array[3 + $url_array_ofset] . '/';
+			$pre_url .= ($url_array[3 + $url_array_ofset] ?? $record_per_page) . '/';
 		}
 		
 		if ($new_order_by == $order_by)
@@ -131,7 +131,13 @@ class Order_Field extends Field
 		}
 		
 		$this->return_link = url_lang::base() . $pre_url . $new_order_by . '/' . $order_by_direction . '/';
-		$this->return_link .= ($this->use_paginator) ? $url_array[6 + $url_array_ofset] . '/' . $url_array[7 + $url_array_ofset] : '';
+		
+		if ($this->use_paginator)
+		{
+			// page word and page may be missing in URL (e.g. .../show/1/50/id/asc)
+			$this->return_link .= ($url_array[6 + $url_array_ofset] ?? 'page') . '/'
+					. ($url_array[7 + $url_array_ofset] ?? 1);
+		}
 		
 		if (server::query_string() != '')
 		{

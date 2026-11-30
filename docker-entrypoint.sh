@@ -24,13 +24,13 @@ then
 	grep -v "php_value" $FREENETIS_HTACCESS_SAMPLE > $FREENETIS_HTACCESS
 fi
 
-echo "Updating composer packages"
-composer update -d application/vendors/
+echo "Installing composer packages"
+composer install -d application/vendors/
 
 ip_address=$(hostname -I)
 echo "IP address: $ip_address"
 
-echo "RemoteIPHeader X-Real-IP" > /etc/apache2/conf-enabled/remoteip.conf
+echo "RemoteIPHeader X-Forwarded-For" > /etc/apache2/conf-enabled/remoteip.conf
 echo "RemoteIPInternalProxy ${ip_address%.*}.0/24" >> /etc/apache2/conf-enabled/remoteip.conf
 
 # convert env variables to keys (eg. FREENETIS_DB_HOST => db_host

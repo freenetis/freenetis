@@ -157,7 +157,7 @@ class Towns_Controller extends Controller
 		$view->breadcrumbs = __('Towns');
 		$view->title = __('List of all towns');
 		$view->content = new View('show_all');
-		$view->content->submenu = implode(' | ', $links);
+		$view->content->submenu = $links;
 		$view->content->headline = __('List of all towns');
 		$view->content->table = $grid;
 		$view->render(TRUE);
@@ -359,24 +359,31 @@ class Towns_Controller extends Controller
 			$name .= $town->quarter ? '-' . $town->quarter : '';
 			$name .= ' ' . $town->zip_code;
 
-			$form->group($name);
+			$group_town = $form->group($name);
 
-			$form->input('town_' . $town->id)
+			$town_input = $group_town->input('town_' . $town->id)
 				->label('town')
 				->rules('required')
 				->class('whisper')
 				->value($town->town);
 
-			$form->input('district_' . $town->id)
+			$district_input = $group_town->input('district_' . $town->id)
 				->label('district')
 				->value($town->quarter);
 
-			$form->input('zip_code_' . $town->id)
+			$zip_code_input = $group_town->input('zip_code_' . $town->id)
 				->label('zip code')
 				->rules('required')
 				->value($town->zip_code);
 
-			$form->dropdown('country_' . $town->id)
+			Ruian::add_whisperers(array
+			(
+				'town'		=> $town_input,
+				'district'	=> $district_input,
+				'zip_code'	=> $zip_code_input
+			));
+
+			$group_town->dropdown('country_' . $town->id)
 				->label('Country')
 				->rules('required')
 				->options(ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name'))
@@ -553,13 +560,52 @@ class Towns_Controller extends Controller
 				->disable_translation()
 				->text($town->__toString());
 
+		$headline = __('Town detail');
+
+		$links = array();
+
+		if ($this->acl_check_edit('Address_points_Controller', 'town'))
+		{
+			$links[] = html::anchor('towns/edit/' . $town->id, __('Edit'));
+		}
+
+		$count_address_points = $town->address_points->count();
+
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs->html();
-		$view->title = __('Town detail');
+		$view->title = $headline;
 		$view->content = new View('towns/show');
+		$view->content->headline = $headline;
+		$view->content->links = $links;
 		$view->content->town = $town;
 		$view->content->grid_streets = $grid_streets;
-		$view->content->count_address_points = $town->address_points->count();
+		$view->content->count_address_points = $count_address_points;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $town->id),
+						array('label' => __('Town'), 'value' => $town->town),
+						array(
+							'label'		=> __('Quarter'),
+							'value'		=> $town->quarter,
+							'condition'	=> $town->quarter != ''
+						),
+						array('label' => __('ZIP code'), 'value' => $town->zip_code),
+						array(
+							'label' => __('Count of address points'),
+							'value' => $count_address_points
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('streets' => $grid_streets);
+		$view->content->labels = array('streets' => __('Streets'));
 		$view->render(TRUE);
 	}
 
@@ -661,21 +707,28 @@ class Towns_Controller extends Controller
 		// creates new form
 		$form = new Forge('towns/edit/' . $town_id);
 
-		$form->input('town')
+		$town_input = $form->input('town')
 				->label(__('Town') . ':')
 				->rules('required|length[1,50]')
 				->value($town->town)
 				->callback(array($this, 'check_town'));
 		
-		$form->input('district')
+		$district_input = $form->input('district')
 				->label(__('Quarter') . ':')
 				->rules('length[1,50]')
 				->value($town->quarter);
 		
-		$form->input('zip_code')
+		$zip_code_input = $form->input('zip_code')
 				->label(__('Zip code') . ':')
 				->rules('required|length[5,5]|valid_numeric')
 				->value($town->zip_code);
+
+		Ruian::add_whisperers(array
+		(
+			'town'		=> $town_input,
+			'district'	=> $district_input,
+			'zip_code'	=> $zip_code_input
+		));
 
 		$form->submit('Edit');
 
@@ -694,7 +747,7 @@ class Towns_Controller extends Controller
 			{
 				status::success('Town has been successfully updated.');
 			}
-			url::redirect('towns/show_all');
+			$this->redirect_json_aware('towns/show_all');
 		}
 
 		$name = $town->town;

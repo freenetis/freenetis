@@ -57,8 +57,22 @@ $upgrade_sql['1.2.0~alpha21'] = array
 	SET s.applicant_speed_class_id = sc.id
 	WHERE sc.applicant_default = 1 AND s.qos = 1;",
 
+	// The FK constraint's actual auto-generated name (e.g. `members_ibfk_3`) does not
+	// match the `speed_class_id_fk` index name added above, which only names the index,
+	// not the constraint - so it must be looked up dynamically before being dropped.
+	"SET @speed_class_id_fk_name = (SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE
+	WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'members'
+	AND COLUMN_NAME = 'speed_class_id' AND REFERENCED_TABLE_NAME = 'speed_classes' LIMIT 1);",
+
+	"SET @speed_class_id_fk_drop_sql = CONCAT('ALTER TABLE members DROP FOREIGN KEY `', @speed_class_id_fk_name, '`');",
+
+	"PREPARE speed_class_id_fk_drop_stmt FROM @speed_class_id_fk_drop_sql;",
+
+	"EXECUTE speed_class_id_fk_drop_stmt;",
+
+	"DEALLOCATE PREPARE speed_class_id_fk_drop_stmt;",
+
 	"ALTER TABLE members
-	DROP FOREIGN KEY speed_class_id_fk,
 	DROP `speed_class_id`;",
 
 	"INSERT INTO config

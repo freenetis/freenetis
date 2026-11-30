@@ -28,8 +28,18 @@ class User_favourite_pages_Controller extends Controller
 	public function toggle()
 	{
 		// get page title and address
-		$title = @$_GET['title'];
-		$page = @$_GET['page'];
+		$title = $this->input->get('title');
+		$page = $this->input->get('page');
+		
+		if (!$title)
+		{
+			$title = $this->input->post('title');
+		}
+		
+		if (!$page)
+		{
+			$page = $this->input->post('page');
+		}
 		
 		// stop if not set
 		if (!$title || !$page)
@@ -43,6 +53,12 @@ class User_favourite_pages_Controller extends Controller
 		// create new form
 		$form = new Forge();
 		$form->set_attr('class', 'form nopopup');
+		
+		$form->hidden('title')
+				->value($title);
+		
+		$form->hidden('page')
+				->value($page);
 		
 		$input = $form->input('name')
 				->value(substr(htmlspecialchars_decode($title), 0, 50))
@@ -87,28 +103,42 @@ class User_favourite_pages_Controller extends Controller
 			$id = @$form_data['id'];
 			
 			// remove or edit
+			$is_modal_json_request = $this->is_modal_json_request();
+			
 			if ($favourite->is_users_favourite($this->user_id, $page))
 			{
 				if ($remove)	// remove from favourites
 				{
 					if ($favourite->remove_page_from_favourites($id))
 					{
-						status::success('Page has been removed from favourites.');
+						$this->status_success(
+								'Page has been removed from favourites.',
+								$is_modal_json_request
+						);
 					}
 					else
 					{
-						status::warning('Page has not been removed from favourites.');
+						$this->status_warning(
+								'Page has not been removed from favourites.',
+								$is_modal_json_request
+						);
 					}
 				}
 				else			// edit favourites
 				{
 					if ($favourite->edit_favourites($this->user_id, $id, $title, $default))
 					{
-						status::success('Favourite page has been saved.');
+						$this->status_success(
+								'Favourite page has been saved.',
+								$is_modal_json_request
+						);
 					}
 					else
 					{
-						status::warning('Favourite page has not been saved.');
+						$this->status_warning(
+								'Favourite page has not been saved.',
+								$is_modal_json_request
+						);
 					}
 				}
 			}
@@ -116,15 +146,30 @@ class User_favourite_pages_Controller extends Controller
 			{
 				if ($favourite->add_page_to_favourite($this->user_id, $page, $title, $default))
 				{
-					status::success('Page has been added to favourites.');
+					$this->status_success(
+							'Page has been added to favourites.',
+							$is_modal_json_request
+					);
 				}
 				else
 				{
-					status::warning('Page has not been added to favourites.');
+					$this->status_warning(
+							'Page has not been added to favourites.',
+							$is_modal_json_request
+					);
 				}
 			}
 			
-			url::redirect($page);
+			if ($is_modal_json_request)
+			{
+				$view = new View('main');
+				$view->title = $title;
+				$view->success = TRUE;
+				$view->render(TRUE);
+				return;
+			}
+			
+			$this->redirect_json_aware($page);
 		}
 
 		// show form
@@ -134,6 +179,52 @@ class User_favourite_pages_Controller extends Controller
 		$view->content->headline = $title;
 		$view->content->form = $form;
 		$view->render(TRUE);
+	}
+	
+	/**
+	 * Checks if favourite form is rendered/submitted by the new frontend modal.
+	 *
+	 * @return boolean
+	 */
+	private function is_modal_json_request()
+	{
+		return Request::$accept_type == 'application/json' ||
+				$this->input->get('isModal') ||
+				$this->input->post('isModal');
+	}
+	
+	/**
+	 * Adds success message either to current JSON response or old flash queue.
+	 *
+	 * @param string $message
+	 * @param boolean $memory
+	 */
+	private function status_success($message, $memory = FALSE)
+	{
+		if ($memory)
+		{
+			status::msuccess($message);
+			return;
+		}
+		
+		status::success($message);
+	}
+	
+	/**
+	 * Adds warning message either to current JSON response or old flash queue.
+	 *
+	 * @param string $message
+	 * @param boolean $memory
+	 */
+	private function status_warning($message, $memory = FALSE)
+	{
+		if ($memory)
+		{
+			status::mwarning($message);
+			return;
+		}
+		
+		status::warning($message);
 	}
 	
 	/**
@@ -214,7 +305,7 @@ class User_favourite_pages_Controller extends Controller
 		$actions->add_action('id')
 					->icon_action('edit')
 					->url('user_favourite_pages/edit')
-					->class('edit_link');
+					->class(html::frontend_class('edit_link popup_link', 'edit_link'));
 		
 		$actions->add_action('id')
 					->icon_action('delete')

@@ -70,7 +70,7 @@ class Address_points_contacts_Controller extends Controller
 			$address_points_contact_model->set_comment_for_contact($address_point_id, $contact_id, $comment);
 
 			status::success('Comment for contact has been successfully edited');
-			url::redirect("address_points/show/" . $address_point_id);
+			$this->redirect_json_aware("address_points/show/" . $address_point_id);
 
 		}
 		$breadcrumbs = breadcrumbs::add()
@@ -145,10 +145,26 @@ class Address_points_contacts_Controller extends Controller
 				->options($countries_list)
 				->id('country_code_dropdown')
 				->selected($this->settings->get('default_country'))
+				->visible_if(array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_PHONE
+				))
 				->style('width:200px');
 
 		$form->input('value')
 				->rules('required')
+				// The edit form knows the type up front and puts these in
+				// rules() directly; here the type is a live dropdown, so the
+				// rule follows it (JS-12). valid_value() checks the same thing
+				// server-side either way.
+				->rules_if('valid_email', array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_EMAIL
+				))
+				->rules_if('valid_phone', array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_PHONE
+				))
 				->callback(array($this, 'valid_value'));
 		
 		$form->textarea('comment');
@@ -443,6 +459,18 @@ class Address_points_contacts_Controller extends Controller
 					$contact_model->type
 			);
 			$view->content->country_code = $country_code;
+			$view->content->headline = __('Edit contact');
+			$view->content->detail = array('sections' => array(array('rows' => array(
+				array(
+					'label' => __('Type'),
+					'value' => $enum_type_model->get_value($contact_model->type)
+				),
+				array(
+					'label' => __('Country code'),
+					'value' => $country_code,
+					'condition' => !empty($country_code)
+				)
+			))));
 			$view->content->form = $form->html();
 			$view->render(TRUE);
 		}

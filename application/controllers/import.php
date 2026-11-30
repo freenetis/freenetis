@@ -100,9 +100,9 @@ class Import_Controller extends Controller
 		// form
 		$form = new Forge('import/upload_bank_file/' . $id);
 
-		$form->group(__('File') . ' - ' . self::$file_types[$bank_acc_model->type]);
+		$group_file = $form->group(__('File') . ' - ' . self::$file_types[$bank_acc_model->type]);
 
-		$form->upload('listing', TRUE)
+		$group_file->upload('listing', TRUE)
 				->label('File with bank transfer listing')
 				->rules('required');
 
@@ -110,12 +110,12 @@ class Import_Controller extends Controller
 		{
 			if (Settings::get('email_enabled') || Settings::get('sms_enabled'))
 			{
-				$form->group('Notifications');
+				$group_notifications = $form->group('Notifications');
 			}
 
 			if (Settings::get('email_enabled'))
 			{
-				$form->checkbox('send_email_notice')
+				$group_notifications->checkbox('send_email_notice')
 						->value('1')
 						->label('Send e-mail notice about received payment to member')
 						->checked('checked');
@@ -123,7 +123,7 @@ class Import_Controller extends Controller
 
 			if (Settings::get('sms_enabled'))
 			{
-				$form->checkbox('send_sms_notice')
+				$group_notifications->checkbox('send_sms_notice')
 						->value('1')
 						->label('Send SMS notice about received payment to member');
 			}
@@ -131,13 +131,13 @@ class Import_Controller extends Controller
 			if (module::e('redirection') &&
 				$this->acl_check_edit('Messages_Controller', 'message'))
 			{
-				$form->group('Redirection');
+				$group_redirection = $form->group('Redirection');
 
-				$form->checkbox('reactivate_debtor_redir')
+				$group_redirection->checkbox('reactivate_debtor_redir')
 						->value('1')
 						->label('Reactivate debtor redirection after importing');
 
-				$form->checkbox('reactivate_payment_notice_redir')
+				$group_redirection->checkbox('reactivate_payment_notice_redir')
 						->value('1')
 						->label('Reactivate payment notice redirection after importing');
 			}
@@ -154,7 +154,7 @@ class Import_Controller extends Controller
 			{
 					case Bank_account_Model::TYPE_RAIFFEISENBANK:
 						$this->import_raiffeisenbank(
-								$id, $form->listing->value,
+								$id, $group_file->listing->value,
 								Settings::get('email_enabled') &&
 								@$form_data['send_email_notice'] == 1,
 								Settings::get('sms_enabled') &&
@@ -165,7 +165,7 @@ class Import_Controller extends Controller
 						break;
 					case Bank_account_Model::TYPE_FIO:
 						$this->import_fio(
-								$id, $form->listing->value,
+								$id, $group_file->listing->value,
 								Settings::get('email_enabled') &&
 								@$form_data['send_email_notice'] == 1,
 								Settings::get('sms_enabled') &&
@@ -176,7 +176,7 @@ class Import_Controller extends Controller
 						break;
 					case Bank_account_Model::TYPE_UNICREDIT:
 						$this->import_unicredit(
-								$id, $form->listing->value,
+								$id, $group_file->listing->value,
 								Settings::get('email_enabled') &&
 								@$form_data['send_email_notice'] == 1,
 								Settings::get('sms_enabled') &&

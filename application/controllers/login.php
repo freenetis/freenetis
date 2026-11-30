@@ -78,6 +78,23 @@ class Login_Controller extends Controller
 						$this->session->set('onetime_username', $this->input->post('username'));
 						$this->session->set('onetime_logintime', time());
 
+						// For the new frontend (JSON requests) say in the response where
+						// to go next: fetch would follow the redirect silently, so the
+						// one-time session is announced instead of redirected to. The
+						// session itself stays as it is - it has no user_id, so it is NOT
+						// a logged-in user, only a permission to change the password.
+						if (Request::$accept_type == 'application/json')
+						{
+							// Just return response about required password change
+							echo json_encode(array
+							(
+								'success' => TRUE,
+								'redirect' => 'login/change_password',
+								'password_change_required' => TRUE
+							));
+							die;
+						}
+
 						url::redirect('login/change_password');
 					}
 					else
@@ -220,6 +237,19 @@ class Login_Controller extends Controller
 			@$_SESSION['onetime_logintime'] == NULL ||
 			@$_SESSION['onetime_logintime'] < time() - 60*60)
 		{
+			// For the new frontend (JSON requests) the same message as the old
+			// frontend gets via err_message is returned in the response instead
+			// of the silent redirect, which fetch would follow.
+			if (Request::$accept_type == 'application/json')
+			{
+				echo json_encode(array
+				(
+					'success' => FALSE,
+					'error' => __('Error - cant change password').' '.url_lang::lang('states.Access denied')
+				));
+				die;
+			}
+
 			$this->session->set('err_message', __('Error - cant change password').' <br/> '.url_lang::lang('states.Access denied'));
 			url::redirect('login');
 		}
@@ -231,6 +261,18 @@ class Login_Controller extends Controller
 
 		if ($user_model->password_is_onetime != 1)
 		{
+			// For the new frontend (JSON requests) the refusal is returned in the
+			// response, the old frontend keeps the silent redirect.
+			if (Request::$accept_type == 'application/json')
+			{
+				echo json_encode(array
+				(
+					'success' => FALSE,
+					'error' => url_lang::lang('states.Access denied')
+				));
+				die;
+			}
+
 			url::redirect('login');
 		}
 
@@ -255,6 +297,21 @@ class Login_Controller extends Controller
 					// Clean up $_POST data
 					$_POST = array();
 
+					// For the new frontend (JSON requests) return an instruction to
+					// log in again with the new password. The one-time session is gone
+					// and never becomes a logged-in user, so there is nothing to sign
+					// the user in with - the plain login screen is the next stop.
+					if (Request::$accept_type == 'application/json')
+					{
+						echo json_encode(array
+						(
+							'success' => TRUE,
+							'redirect' => 'login',
+							'message' => __('Password has been successfully changed')
+						));
+						die;
+					}
+
 					$this->index(FALSE, __('Password has been successfully changed'));
 					die;
 				}
@@ -268,6 +325,18 @@ class Login_Controller extends Controller
 			else
 			{
 				$error = url_lang::lang('validation.matches', array(__('Password'), __('Confirm password')));
+
+				// For the new frontend (JSON requests) the validation message is
+				// returned in the response instead of being rendered into the view.
+				if (Request::$accept_type == 'application/json')
+				{
+					echo json_encode(array
+					(
+						'success' => FALSE,
+						'error' => $error
+					));
+					die;
+				}
 			}
 		}
 

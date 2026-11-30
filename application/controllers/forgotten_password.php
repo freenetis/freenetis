@@ -39,8 +39,12 @@ class Forgotten_password_Controller extends Controller
 			exit();
 		}
 		
-		$message = __('New password into the information system can be obtained via e-mail') . '.<br />';
-		$message .= __('Please insert username or e-mail which you had filled in previously in FreenetIS or which you filled in your application').'.';
+		$message_lines = array
+		(
+			__('New password into the information system can be obtained via e-mail') . '.',
+			__('Please insert username or e-mail which you had filled in previously in FreenetIS or which you filled in your application') . '.'
+		);
+		$message = implode('<br />', $message_lines);
 		$message_error = NULL; 
 		
 		$form = new Forge();
@@ -146,10 +150,13 @@ class Forgotten_password_Controller extends Controller
 
 				if ($sended)
 				{
-					$message = '<b>'.__('The request has been sent to your e-mail').' (';
-					$message .= implode(', ', $to) . ').</b><br />';
-					$message .= __('Please check your e-mail box').'. ';
-					$message .= __('If message does not arrive in 20 minutes, please contact support').'.';
+					$message_lines = array
+					(
+						__('The request has been sent to your e-mail') . ' (' . implode(', ', $to) . ').',
+						__('Please check your e-mail box') . '. ' .
+						__('If message does not arrive in 20 minutes, please contact support') . '.'
+					);
+					$message = '<b>' . $message_lines[0] . '</b><br />' . $message_lines[1];
 				}
 				else
 				{
@@ -164,6 +171,13 @@ class Forgotten_password_Controller extends Controller
 		$view->title = __('Forgotten password');
 		$view->message = $message . ($message_error ? '<br /><br /><b class="error">' . $message_error . '</b>' : '');
 		$view->form = $form_html;
+		// The same three things said as data. The legacy view above is a whole
+		// HTML document of its own and keeps its strings; the new frontend gets
+		// the form to render and the message a line at a time, so neither side
+		// has to take markup apart.
+		$view->description = $message_lines;
+		$view->error = $message_error;
+		$view->form_data = $form_html === '' ? NULL : $form;
 		$view->render(TRUE);
 	}
 
@@ -193,7 +207,8 @@ class Forgotten_password_Controller extends Controller
 			$form->password('password')
 					->label(__('New password') . ':&nbsp;' . help::hint('password'))
 					->rules('required|length['.$pass_min_len.',50]')
-					->class('main_password');
+					->class('main_password')
+					->strength_checked();
 			
 			$form->password('confirm_password')
 					->label('Confirm new password')

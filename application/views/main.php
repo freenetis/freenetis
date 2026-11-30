@@ -42,7 +42,6 @@
 <?php echo html::script('media/js/jquery.jstree.js', FALSE) ?>
 <?php echo html::script('media/js/messages_cs', FALSE) ?>
 <?php echo html::script('media/js/php.min', FALSE) ?>
-<?php echo html::script('media/js/JsBarcode.all.min', FALSE) ?>
 <?php echo html::script('media/js/markerclusterer.js', FALSE) ?>
 <?php if (isset($google_jsapi_enabled)): ?><script type="text/javascript" src="https://www.google.com/jsapi"></script><?php endif ?>
 <?php if (isset($mapycz_enabled)): ?>
@@ -194,6 +193,10 @@
 			}
 			
 			?>
+			
+			<?php if ($this->user_id && Config::get('allowed_frontend_domain')): ?>
+			<a href="<?php echo html::specialchars(url_lang::frontend_site(url_lang::current()) . server::query_string(), FALSE) ?>"><?php echo __('New interface') ?></a>
+			<?php endif ?>
 			
 			<table>
 				<tr>

@@ -47,9 +47,10 @@ class Contacts_Controller extends Controller
 		}
 
 		$contact_model = new Contact_Model($contact_id);
+		$user_name = trim("$user->name $user->surname");
 
 		$view = new View('main');
-		$view->title = __('Administration of additional contacts');
+		$view->title = $user_name . ' - ' . __('Edit contact information');
 
 		// rights
 		if (!$this->acl_check_view(
@@ -182,10 +183,17 @@ class Contacts_Controller extends Controller
 
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('contacts/show_by_user');
-		$view->content->grid_contacts = $grid_contacts;
-		$view->content->grid_private_contacts = $grid_private_contacts;
+		$view->content->tables = array('contacts' => $grid_contacts);
+		$view->content->labels = array('contacts' => __('User contacts'));
+
+		if (Settings::get('phone_invoices_enabled') && !empty($grid_private_contacts))
+		{
+			$view->content->tables['private'] = $grid_private_contacts;
+			$view->content->labels['private'] = __('Private user contacts');
+		}
 		$view->content->user_id = $user_id;
-		$view->content->phone_invoices_enabled = Settings::get('phone_invoices_enabled');
+		$view->content->user_name = $user_name;
+		$view->content->phone_invoices_enabled = (bool) Settings::get('phone_invoices_enabled');
 		$view->render(TRUE);
 	} // end of additional_contacts function
 
@@ -282,10 +290,26 @@ class Contacts_Controller extends Controller
 				->options($countries_list)
 				->id('country_code_dropdown')
 				->selected($this->settings->get('default_country'))
+				->visible_if(array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_PHONE
+				))
 				->style('width:200px');
 
 		$form->input('value')
 				->rules('required')
+				// The edit form knows the type up front and puts these in
+				// rules() directly; here the type is a live dropdown, so the
+				// rule follows it (JS-12). valid_value() checks the same thing
+				// server-side either way.
+				->rules_if('valid_email', array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_EMAIL
+				))
+				->rules_if('valid_phone', array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_PHONE
+				))
 				->callback(array($this, 'valid_value'));
 		
 		$form->textarea('comment');
@@ -293,6 +317,10 @@ class Contacts_Controller extends Controller
 		if (Settings::get('email_enabled'))
 		{
 			$form->checkbox('mail_redirection')
+				->visible_if(array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_EMAIL
+				))
 				->label(__('Inner mail redirection enabled to this e-mail box') . '?');
 		}
 
@@ -627,6 +655,18 @@ class Contacts_Controller extends Controller
 			);
 			$view->content->country_code = $country_code;
 			$view->content->user_id = $user_id;
+			$view->content->headline = __('Edit contact');
+			$view->content->detail = array('sections' => array(array('rows' => array(
+				array(
+					'label' => __('Type'),
+					'value' => $enum_type_model->get_value($contact_model->type)
+				),
+				array(
+					'label' => __('Country code'),
+					'value' => $country_code,
+					'condition' => !empty($country_code)
+				)
+			))));
 			$view->content->form = $form->html();
 			$view->render(TRUE);
 		}

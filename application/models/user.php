@@ -111,6 +111,7 @@ class User_Model extends ORM
 			'pre_title' => $this->pre_title,
 			'post_title' => $this->post_title,
 			'login' => $this->login,
+			'birthday' => $this->birthday,
 			'type' => $this->type,
 			'comment' => $this->comment,
 			'application_password' => $this->application_password,

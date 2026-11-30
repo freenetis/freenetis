@@ -136,13 +136,13 @@ echo implode(' | ', $links)
 	<?php endif ?>
 	<tr>
 		<th><?php echo __('Comment') ?></th>
-		<td><?php echo $device->comment ?></td>
+		<td><?php echo html::purify($device->comment) ?></td>
 	</tr>
 	<?php if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links') && $active_links):?>
 	<tr>
 	<th><?php echo __('Device active links') ?></th>
 		<td>
-		<?php callback::device_active_links($device, 'device_show') ?>
+		<?php echo callback::device_active_links($device, 'device_show') ?>
 		</td>
 	</tr>
 	<?php endif; ?>
@@ -152,7 +152,7 @@ echo implode(' | ', $links)
 			<?php echo __('Monitoring')?>
 		</th>
 		<td>
-			<?php callback::device_monitoring_state($device);?>
+			<?php echo callback::device_monitoring_state($device);?>
 		</td>
 	</tr>
 	<?php endif;?>

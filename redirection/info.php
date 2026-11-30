@@ -100,6 +100,13 @@ $loader = new Twig\Loader\ArrayLoader(['index' => $contact]);
 $twig = new Twig\Environment($loader);
 $contact = $twig->render('index', $message);
 
+// sanitize HTML of messages (XSS), see #1232
+$purifier_config = HTMLPurifier_Config::createDefault();
+$purifier_config->set('Core.Encoding', 'UTF-8');
+$purifier_config->set('Cache.DefinitionImpl', NULL);
+$purifier = new HTMLPurifier($purifier_config);
+$contact = $purifier->purify($contact);
+
 // redirection logo url
 $suffix_query = "SELECT name, value FROM config WHERE name = 'suffix'";
 $suffix_result = mysqli_query($link, $suffix_query) or die(mysqli_error($link));

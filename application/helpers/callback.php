@@ -338,8 +338,9 @@ class callback
 		if (mb_strlen($text) > $limit)
 		{
 			// Prevent having too long tooltips
-			$title = text::limit_chars(htmlspecialchars_decode($text), 450); 
-			$text = text::limit_chars(htmlspecialchars_decode($text), $limit);
+			// decoded to not cut entities in half, so escape it again
+			$title = html::specialchars(text::limit_chars(htmlspecialchars_decode($text), 450));
+			$text = html::specialchars(text::limit_chars(htmlspecialchars_decode($text), $limit));
 			
 			return '<div class="tooltip">' . $text . '<span class="big">'.$title.'</span></div>';
 		}

@@ -2274,18 +2274,19 @@ class Json_Controller extends Controller
 		echo json_encode(array
 		(
 			'id' 	=> $email->id,
-			'from' 	=> $email->from,
-			'to'	=> $email->to,
-			'subject' => $email->subject,
-			'body'	=> $email->body,
+			// values are inserted into the page as HTML by JS
+			'from' 	=> html::specialchars($email->from),
+			'to'	=> html::specialchars($email->to),
+			'subject' => html::specialchars($email->subject),
+			'body'	=> html::purify($email->body),
 			'respond_body' => email::make_history_text(
-				$email->body, 
-				$email->from, 
-				$email->from_name,
-				$email->to, 
-				$email->to_name,
+				html::purify($email->body),
+				$email->from,
+				html::specialchars($email->from_name ?: $email->from),
+				$email->to,
+				html::specialchars($email->to_name ?: $email->to),
 				$email->create_date,
-				$email->subject)
+				html::specialchars($email->subject))
 		));
 	}
 

@@ -829,7 +829,7 @@ class Connection_Requests_Controller extends Controller
 		// set uped info
 		else
 		{
-			$info = Settings::get('connection_request_info');
+			$info = html::purify(Settings::get('connection_request_info'));
 		}
 
 		// view

@@ -169,7 +169,7 @@ class Email_Controller extends Controller
 				$rep->to = $parent_email->from;
 				$rep->to_name = $parent_email->from_name;
 				$rep->subject = $form_data['subject'];
-				$rep->body = html_entity_decode($form_data['email_content']);
+				$rep->body = html::purify(html_entity_decode($form_data['email_content']));
 				$rep->state = Email_queue_Model::STATE_OK;
 
 				$rep->save_throwable();
@@ -252,7 +252,7 @@ class Email_Controller extends Controller
 				$email_queue->from = $form_data['from'];
 				$email_queue->to = 	$form_data['to'];
 				$email_queue->subject = $form_data['subject'];
-				$email_queue->body = $form_data['body'];
+				$email_queue->body = html::purify($form_data['body']);
 				$email_queue->state = Email_queue_Model::STATE_NEW;
 				$email_queue->save_throwable();
 				

@@ -55,7 +55,7 @@
 
 	<tr>
 	    <td colspan="2" style="padding: 15px;">
-		<?php echo (mail_message::is_formated($message->body) ? mail_message::printf($message->body) : $message->body) ?></td>
+		<?php echo html::purify(mail_message::is_formated($message->body) ? mail_message::printf($message->body) : $message->body) ?></td>
 	</tr>
 
 </table>

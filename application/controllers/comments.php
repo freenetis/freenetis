@@ -268,7 +268,7 @@ class Comments_Controller extends Controller
 				$comment->comments_thread_id = $comments_thread_id;
 				$comment->user_id = $this->user_id;
 				$comment->datetime = date('Y-m-d H:i:s');
-				$comment->text = $form_data['text'];
+				$comment->text = htmlspecialchars($form_data['text']);
 
 				$comment->save_throwable();
 				
@@ -575,7 +575,7 @@ class Comments_Controller extends Controller
 
 		$form->textarea('text')
 				->rules('required')
-				->value($comment->text);
+				->value(htmlspecialchars_decode($comment->text ?? ''));
 		
 		$form->submit('Save');
 
@@ -589,7 +589,7 @@ class Comments_Controller extends Controller
 				$comment->transaction_start();
 			
 				$comment->datetime = date('Y-m-d H:i:s');
-				$comment->text = $form_data['text'];
+				$comment->text = htmlspecialchars($form_data['text']);
 
 				$comment->save_throwable();
 				

@@ -211,7 +211,7 @@ class Members_fees_Controller extends Controller
 		// The view prints this only when the member has no tariff of their own,
 		// which is also the only time it says anything - a member with tariffs
 		// is described by the tables themselves.
-		if (!count($arr_fee_types) && $default_fee !== NULL)
+		if (!count($arr_fee_types))
 		{
 			$view->content->description = array(__(
 					'This member has default system member fee %d %s.',
@@ -411,6 +411,7 @@ class Members_fees_Controller extends Controller
 						'json/members_fee_member_options', 2,
 						__('Search member by name or id')
 				)
+				->class('dropdown span_full')
 				->style('width: 620px');
 		
 		$form->dropdown('fee_type_id')
@@ -636,12 +637,14 @@ class Members_fees_Controller extends Controller
 				->label('Member')
 				->options($arr_members)
 				->rules('required')
+				->class('dropdown span_full')
 				->style('width: 620px');
 		
 		$form->dropdown('fee_id')
 				->label('Fee')
 				->options($arr_fees)
 				->rules('required')
+				->class('dropdown span_full')
 				->style('width: 620px');
 
 		$form->date('from')

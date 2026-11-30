@@ -172,7 +172,7 @@ class Search_Provider_Ticket extends Search_Provider
 			'title' => $title !== '' ? $title : '#' . $row['id'],
 			'subtitle' => implode(' · ', array_filter(array
 			(
-				'#' . $row['id'],
+				$title !== '' ? '#' . $row['id'] : '',
 				$row['member_name'] ? $row['member_name'] : (string) $row['name'],
 			), 'strlen')),
 			'badge' => Ticket_Model::get_ticket_state($row['state']),

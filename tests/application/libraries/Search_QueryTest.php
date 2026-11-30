@@ -1,0 +1,158 @@
+<?php
+
+/*
+ *  This file is part of open source system FreenetIS
+ *  and it is release under GPLv3 licence.
+ *
+ *  More info about licence can be found:
+ *  http://www.gnu.org/licenses/gpl-3.0.html
+ *
+ *  More info about project can be found:
+ *  http://www.freenetis.org/
+ */
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * What a query of the global search is read as (Search_Query).
+ *
+ * @author Jakub Juračka
+ */
+class Search_QueryTest extends TestCase
+{
+
+	public function test_a_bare_number_is_an_id_a_house_number_and_words()
+	{
+		$query = new Search_Query('123');
+
+		$this->assertSame('123', $query->number);
+		$this->assertNull($query->phone);
+		$this->assertTrue($query->text_search);
+		$this->assertSame(array('123'), $query->words);
+	}
+
+	public function test_a_long_number_can_be_a_phone_too()
+	{
+		$query = new Search_Query('776417154');
+
+		$this->assertSame('776417154', $query->number);
+		$this->assertSame('776417154', $query->phone);
+		$this->assertTrue($query->text_search);
+	}
+
+	public function test_a_written_phone_is_its_national_digits_and_not_words()
+	{
+		foreach (array('+420 776 417 154', '00420776417154', '420776417154', '776 417 154') as $text)
+		{
+			$query = new Search_Query($text);
+
+			$this->assertSame('776417154', $query->phone, $text);
+			$this->assertFalse($query->text_search && $query->number === NULL, $text);
+		}
+	}
+
+	public function test_a_short_written_number_is_not_a_phone()
+	{
+		$query = new Search_Query('12 34');
+
+		$this->assertNull($query->phone);
+		$this->assertTrue($query->text_search);
+	}
+
+	public function test_an_ip_address_whole_or_in_part()
+	{
+		$whole = new Search_Query('10.143.102.6');
+		$this->assertSame('10.143.102.6', $whole->ip);
+		$this->assertTrue($whole->ip_whole);
+		$this->assertFalse($whole->text_search);
+
+		$part = new Search_Query('10.143.102.');
+		$this->assertSame('10.143.102', $part->ip);
+		$this->assertFalse($part->ip_whole);
+
+		$this->assertNull((new Search_Query('10.300.1.1'))->ip);
+	}
+
+	public function test_a_subnet_written_with_its_prefix()
+	{
+		$query = new Search_Query('10.143.102.0/24');
+
+		$this->assertSame('10.143.102.0/24', $query->cidr);
+		$this->assertFalse($query->text_search);
+	}
+
+	public function test_a_mac_address_in_any_notation()
+	{
+		foreach (array('50:3D:D1', '50-3d-d1', '503dd1e53dbf', '50:3d:d1:e5:3d:bf') as $text)
+		{
+			$query = new Search_Query($text);
+
+			$this->assertSame(strtolower(preg_replace('/[^0-9a-f]/i', '', $text)), $query->mac, $text);
+		}
+
+		$this->assertFalse((new Search_Query('50:3D:D1'))->text_search);
+		$this->assertNull((new Search_Query('cafe'))->mac);
+		$this->assertNull((new Search_Query('123456'))->mac);
+	}
+
+	public function test_an_email_is_looked_for_only_as_an_email()
+	{
+		$query = new Search_Query('Jan.Novak@Example.cz');
+
+		$this->assertSame('jan.novak@example.cz', $query->email);
+		$this->assertFalse($query->text_search);
+	}
+
+	public function test_a_ticket_written_with_a_hash()
+	{
+		$query = new Search_Query('#120');
+
+		$this->assertSame(120, $query->ticket);
+		$this->assertNull($query->number);
+		$this->assertFalse($query->text_search);
+	}
+
+	public function test_a_vat_identifier()
+	{
+		$this->assertSame('CZ12345678', (new Search_Query('cz 12345678'))->vat);
+	}
+
+	public function test_words_without_diacritics_case_and_punctuation()
+	{
+		$query = new Search_Query('  Jan   NOVÁK, Šanov-Hrádek ');
+
+		$this->assertSame(array('jan', 'novak', 'sanov', 'hradek'), $query->words);
+		$this->assertSame('Jan NOVÁK, Šanov-Hrádek', $query->text);
+	}
+
+	public function test_tags_limit_the_kinds_of_records()
+	{
+		$query = new Search_Query('@mk novak');
+
+		$this->assertSame(array('member', 'ticket'), $query->types);
+		$this->assertSame('novak', $query->text);
+		$this->assertTrue($query->wants('member'));
+		$this->assertFalse($query->wants('device'));
+		$this->assertFalse($query->only('member'));
+		$this->assertTrue((new Search_Query('@d 12'))->only('device'));
+	}
+
+	public function test_an_unknown_tag_is_part_of_the_query()
+	{
+		$query = new Search_Query('@xz novak');
+
+		$this->assertSame(array(), $query->types);
+		$this->assertSame('@xz novak', $query->text);
+	}
+
+	public function test_the_last_word_can_be_left_out()
+	{
+		$relaxed = (new Search_Query('jan novak slavicin'))->without_last_word();
+
+		$this->assertSame(array('jan', 'novak'), $relaxed->words);
+		$this->assertSame('jan novak', $relaxed->text);
+		$this->assertNull($relaxed->without_last_word()->without_last_word());
+		$this->assertNull((new Search_Query('10.143.1.1'))->without_last_word());
+	}
+
+}

@@ -1,0 +1,320 @@
+<?php
+
+/*
+ *  This file is part of open source system FreenetIS
+ *  and it is release under GPLv3 licence.
+ *
+ *  More info about licence can be found:
+ *  http://www.gnu.org/licenses/gpl-3.0.html
+ *
+ *  More info about project can be found:
+ *  http://www.freenetis.org/
+ */
+
+/**
+ * The reference queries of the global search of the new frontend
+ * (Search_Engine): what each kind of query finds and in which order. The
+ * same cases are listed in the frontend's docs/SEARCH.md and are to hold for
+ * the Laravel backend too.
+ *
+ * @author Jakub Juračka
+ */
+class Search_EngineTest extends AbstractModelItCase
+{
+
+	/** Base of IDs of fixtures (not used by test data) */
+	const ID = 910000;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		self::fixtures();
+	}
+
+	private static function insert($table, $row)
+	{
+		self::$connection->query(
+				'INSERT INTO ' . $table . ' (' . implode(', ', array_keys($row)) . ')
+				VALUES (' . implode(', ', array_fill(0, count($row), '?')) . ')',
+				array_values($row)
+		);
+	}
+
+	private static function town($n, $town, $quarter = NULL)
+	{
+		self::insert('towns', array('id' => self::ID + $n, 'town' => $town,
+			'quarter' => $quarter, 'zip_code' => '76321'));
+	}
+
+	private static function address_point($n, $town, $number, $name = NULL)
+	{
+		self::insert('address_points', array('id' => self::ID + $n, 'name' => $name,
+			'country_id' => 55, 'town_id' => self::ID + $town, 'street_number' => $number));
+	}
+
+	private static function member($id, $name, $address_point, $type = Member_Model::TYPE_REGULAR, $comment = NULL)
+	{
+		self::insert('members', array('id' => $id, 'registration' => 0, 'name' => $name,
+			'address_point_id' => self::ID + $address_point, 'type' => $type,
+			'entrance_date' => '2020-01-01',
+			'leaving_date' => $type == Member_Model::TYPE_FORMER ? '2021-01-01' : '0000-00-00',
+			'comment' => $comment));
+
+		list($first, $last) = array_pad(explode(' ', $name, 2), 2, '');
+
+		self::insert('users', array('id' => $id, 'member_id' => $id, 'name' => $first,
+			'surname' => $last, 'login' => 'u' . $id, 'password_is_onetime' => 0,
+			'type' => User_Model::MAIN_USER, 'application_password' => '', 'settings' => ''));
+	}
+
+	private static function contact($user, $type, $value)
+	{
+		static $n = 0;
+		$n++;
+
+		self::insert('contacts', array('id' => self::ID + $n, 'type' => $type, 'value' => $value));
+		self::insert('users_contacts', array('user_id' => $user, 'contact_id' => self::ID + $n));
+	}
+
+	private static function ticket($n, $title, $state, $member = NULL, $phone = NULL)
+	{
+		self::insert('tickets', array('id' => self::ID + $n, 'type' => 1, 'title' => $title,
+			'name' => 'Radim Novák', 'phone' => $phone, 'email' => '', 'comment' => '',
+			'state' => $state, 'priority' => 1, 'member_id' => $member,
+			'create_date' => '2026-01-01 10:00:00'));
+	}
+
+	private static function fixtures()
+	{
+		self::town(1, 'Šanov');
+		self::town(2, 'Slavičín', 'Hrádek');
+
+		self::address_point(1, 1, '134');
+		self::address_point(2, 2, '115', 'Slavičín Charita');
+		self::address_point(3, 2, '12');
+		self::address_point(4, 1, '7');
+		self::address_point(5, 1, '910101');
+
+		self::member(910001, 'Radim Novák', 1);
+		self::contact(910001, Contact_Model::TYPE_PHONE, '776417154');
+		self::contact(910001, Contact_Model::TYPE_EMAIL, 'radim.novak@example.cz');
+
+		self::member(910002, 'Jana Nováková', 3);
+		self::member(910003, 'Petr Novák', 3, Member_Model::TYPE_FORMER);
+		self::member(910004, 'Petr Novák', 3);
+
+		self::member(910101, 'Číselný Člen', 4);
+		self::member(910102, 'Domovní Člen', 5);
+		self::member(910103, 'Telefonní Člen', 4);
+		self::contact(910103, Contact_Model::TYPE_PHONE, '776910101');
+		self::member(910104, 'Komentářový Člen', 4, Member_Model::TYPE_REGULAR,
+				'router 10.143.250.7 u souseda');
+
+		self::insert('accounts', array('id' => self::ID + 1, 'member_id' => 910102,
+			'account_attribute_id' => Account_attribute_Model::CREDIT));
+		self::insert('variable_symbols', array('account_id' => self::ID + 1,
+			'variable_symbol' => '5550001'));
+
+		self::insert('devices', array('id' => self::ID + 1, 'user_id' => 910001,
+			'name' => 'Šanov 134 router', 'type' => 1));
+		self::insert('ifaces', array('id' => self::ID + 1, 'device_id' => self::ID + 1,
+			'type' => Iface_Model::TYPE_ETHERNET, 'mac' => '50:3d:d1:e5:3d:bf'));
+		self::insert('subnets', array('id' => self::ID + 1, 'name' => 'Šanov páteř',
+			'network_address' => '10.143.250.0', 'netmask' => '255.255.255.0'));
+		self::insert('ip_addresses', array('id' => self::ID + 1, 'iface_id' => self::ID + 1,
+			'subnet_id' => self::ID + 1, 'ip_address' => '10.143.250.6'));
+
+		self::ticket(1, 'Výměna routeru', Ticket_Model::STATE_NEW, 910001, '+420 776 417 154');
+		self::ticket(2, 'Výměna routeru', Ticket_Model::STATE_DONE);
+	}
+
+	/**
+	 * @return array Groups keyed by type, each a list of "id:field:tier"
+	 */
+	private static function search($text, $allowed = NULL, $engine = NULL)
+	{
+		$engine = $engine ? $engine : new Search_Engine($allowed);
+		$found = array();
+
+		foreach ($engine->search(new Search_Query($text), 20) as $group)
+		{
+			$found[$group['type']] = array_map(function ($record)
+			{
+				return $record['id'] . ':' . $record['field'] . ':' . $record['tier'];
+			}, $group['records']);
+		}
+
+		return $found;
+	}
+
+	private static function ids($records)
+	{
+		return array_map(function ($record)
+		{
+			return (int) $record;
+		}, $records);
+	}
+
+	public function test_a_number_is_an_id_then_a_house_number_then_a_phone()
+	{
+		$found = self::search('910101');
+
+		$this->assertSame(array(
+			'910101:id:6',
+			'910102:street_number:5',
+			'910103:phone:2',
+		), $found['member']);
+		$this->assertSame('member', key($found));
+	}
+
+	public function test_a_number_is_a_variable_symbol()
+	{
+		$this->assertSame(array('910102:variable_symbol:6'), self::search('5550001')['member']);
+	}
+
+	public function test_a_written_phone_finds_the_member_and_the_ticket()
+	{
+		$found = self::search('+420 776 417 154');
+
+		$this->assertSame(array('910001:phone:6'), $found['member']);
+		$this->assertSame(array((self::ID + 1) . ':phone:6'), $found['ticket']);
+	}
+
+	public function test_an_email_finds_the_member()
+	{
+		$this->assertSame(array('910001:email:6'), self::search('Radim.Novak@example.cz')['member']);
+		$this->assertSame(array('910001:email:2'), self::search('radim.novak@')['member']);
+	}
+
+	public function test_the_whole_name_goes_first()
+	{
+		$found = self::search('radim novak');
+
+		$this->assertSame('910001:name:5', $found['member'][0]);
+		$this->assertSame('member', key($found));
+	}
+
+	public function test_words_starting_words_of_a_name_without_diacritics()
+	{
+		// Equally good records go by the shorter name, a former member last
+		$this->assertSame(
+				array(910004, 910001, 910002, 910003),
+				self::ids(self::search('novak')['member'])
+		);
+	}
+
+	public function test_a_former_member_ranks_below_an_active_one()
+	{
+		$this->assertSame(
+				array('910004:name:5', '910003:name:5'),
+				self::search('petr novak')['member']
+		);
+	}
+
+	public function test_every_word_has_to_match_across_name_and_address()
+	{
+		$this->assertSame(array('910001:address:3'), self::search('novak sanov')['member']);
+	}
+
+	public function test_a_house_number_with_its_town()
+	{
+		$this->assertSame(array('910001:address:3'), self::search('Šanov 134')['member']);
+	}
+
+	public function test_words_finding_nothing_are_left_out_from_the_end()
+	{
+		$engine = new Search_Engine();
+		$found = self::search('radim novak neexistujici', NULL, $engine);
+
+		$this->assertSame(array('neexistujici'), $engine->dropped);
+		$this->assertSame('910001:name:5', $found['member'][0]);
+	}
+
+	public function test_a_named_address_point()
+	{
+		$this->assertSame(
+				array((self::ID + 2) . ':name:4'),
+				self::search('charita')['address_point']
+		);
+	}
+
+	public function test_an_address_point_without_a_name_is_not_found()
+	{
+		$this->assertArrayNotHasKey('address_point', self::search('Šanov 134'));
+	}
+
+	public function test_a_ticket_by_its_number_and_a_closed_one_lower()
+	{
+		$this->assertSame(
+				array((self::ID + 1) . ':id:6'),
+				self::search('#' . (self::ID + 1))['ticket']
+		);
+		$this->assertSame(
+				array((self::ID + 1) . ':title:5', (self::ID + 2) . ':title:5'),
+				self::search('vymena routeru')['ticket']
+		);
+	}
+
+	public function test_a_mac_address_in_any_notation()
+	{
+		$device = self::ID + 1;
+
+		$this->assertSame(array("$device:mac:6"), self::search('50-3D-D1-E5-3D-BF')['device']);
+		$this->assertSame(array("$device:mac:6"), self::search('503dd1e53dbf')['device']);
+		$this->assertSame(array("$device:mac:2"), self::search('50:3d:d1')['device']);
+	}
+
+	public function test_a_whole_ip_address()
+	{
+		$id = self::ID + 1;
+		$found = self::search('10.143.250.6');
+
+		$this->assertSame(array("$id:ip_address:6"), $found['device']);
+		$this->assertSame(array("$id:ip_address:6"), $found['ip_address']);
+		$this->assertSame(array("$id:network:4"), $found['subnet']);
+	}
+
+	public function test_a_part_of_an_ip_address()
+	{
+		$id = self::ID + 1;
+		$found = self::search('10.143.250');
+
+		$this->assertSame(array("$id:ip_address:2"), $found['device']);
+		$this->assertSame(array("$id:network:2"), $found['subnet']);
+		$this->assertArrayNotHasKey('ip_address', $found);
+	}
+
+	public function test_an_ip_address_in_a_comment()
+	{
+		$this->assertSame(array('910104:comment:1'), self::search('10.143.250.7')['member']);
+	}
+
+	public function test_a_subnet_with_its_prefix()
+	{
+		$this->assertSame(
+				array((self::ID + 1) . ':network:6'),
+				self::search('10.143.250.0/24')['subnet']
+		);
+	}
+
+	public function test_tags_limit_the_kinds()
+	{
+		$this->assertSame(array('ticket'), array_keys(self::search('@k novak')));
+		$this->assertSame(
+				array((self::ID + 1) . ':id:6'),
+				self::search('@d ' . (self::ID + 1))['device']
+		);
+	}
+
+	public function test_kinds_the_reader_may_not_see_are_left_out()
+	{
+		$found = self::search('novak', function ($access)
+		{
+			return $access[0] != 'Members_Controller';
+		});
+
+		$this->assertArrayNotHasKey('member', $found);
+		$this->assertArrayHasKey('user', $found);
+	}
+
+}

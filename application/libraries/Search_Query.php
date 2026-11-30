@@ -1,0 +1,287 @@
+<?php defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+ *
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ *
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ *
+ */
+
+/**
+ * What the reader typed into the global search, read before anything is
+ * searched: a number is an ID, a house number or a phone, "10.143.1" is
+ * a part of an IP address, "#120" a ticket, "aa:bb" a part of a MAC address
+ * and anything else is words. Each shape decides where it is looked for.
+ *
+ * Used by the global search of the new frontend (Search_Engine).
+ *
+ * @author Jakub Juračka
+ */
+class Search_Query
+{
+	/** How long a query is read at most */
+	const MAX_LENGTH = 100;
+
+	/** How many words of a query are searched at most */
+	const MAX_WORDS = 6;
+
+	/** Shortest part of a phone number that is looked for */
+	const MIN_PHONE_DIGITS = 6;
+
+	/**
+	 * Tags limiting the search to some kinds of records, written before the
+	 * query: "@md novak" searches only members and devices.
+	 *
+	 * @var array
+	 */
+	public static $tags = array
+	(
+		'm' => 'member',
+		'u' => 'user',
+		'a' => 'address_point',
+		'd' => 'device',
+		'i' => 'ip_address',
+		's' => 'subnet',
+		'l' => 'link',
+		't' => 'town',
+		'k' => 'ticket',
+	);
+
+	/** @var string What was typed, tags left out */
+	public $text = '';
+
+	/** @var array Kinds of records the tags limit the search to */
+	public $types = array();
+
+	/** @var array Normalized words of the query, for searching in text */
+	public $words = array();
+
+	/** @var string|NULL The query is a whole number (digits only) */
+	public $number = NULL;
+
+	/** @var string|NULL National digits of a phone number, if it can be one */
+	public $phone = NULL;
+
+	/** @var string|NULL Whole IPv4 address or its beginning */
+	public $ip = NULL;
+
+	/** @var boolean The IP address is whole (four parts) */
+	public $ip_whole = FALSE;
+
+	/** @var string|NULL Subnet written as address/prefix */
+	public $cidr = NULL;
+
+	/** @var string|NULL Hex digits of a whole or partial MAC address */
+	public $mac = NULL;
+
+	/** @var string|NULL E-mail address or its part */
+	public $email = NULL;
+
+	/** @var integer|NULL Ticket written as #number */
+	public $ticket = NULL;
+
+	/** @var string|NULL VAT identifier with its country letters (CZ12345678) */
+	public $vat = NULL;
+
+	/** @var boolean The words of the query are searched in names and text */
+	public $text_search = TRUE;
+
+	/**
+	 * @param string $raw What the reader typed
+	 */
+	public function __construct($raw)
+	{
+		$text = trim(preg_replace('/\s+/u', ' ', (string) $raw));
+		$text = mb_substr($text, 0, self::MAX_LENGTH, 'UTF-8');
+
+		if (preg_match('/^@([a-z]+)(?:\s+|$)/i', $text, $matches))
+		{
+			$letters = str_split(strtolower($matches[1]));
+			$known = array_intersect($letters, array_keys(self::$tags));
+
+			if (count($known) == count($letters))
+			{
+				foreach (array_unique($letters) as $letter)
+				{
+					$this->types[] = self::$tags[$letter];
+				}
+
+				$text = trim(substr($text, strlen($matches[0])));
+			}
+		}
+
+		$this->text = $text;
+		$this->words = array_slice(Search_Text::words($text), 0, self::MAX_WORDS);
+		$this->read_shape($text);
+	}
+
+	/**
+	 * Whether records of the given kind are searched.
+	 *
+	 * @param string $type
+	 * @return boolean
+	 */
+	public function wants($type)
+	{
+		return !count($this->types) || in_array($type, $this->types);
+	}
+
+	/**
+	 * Whether only the given kind of records is searched, by a tag.
+	 *
+	 * @param string $type
+	 * @return boolean
+	 */
+	public function only($type)
+	{
+		return count($this->types) == 1 && $this->types[0] == $type;
+	}
+
+	/**
+	 * The same words but the last one, for a search that found nothing with
+	 * all of them.
+	 *
+	 * @return Search_Query|NULL NULL when there is one word or none
+	 */
+	public function without_last_word()
+	{
+		if (!$this->text_search || count($this->words) < 2)
+		{
+			return NULL;
+		}
+
+		$relaxed = clone $this;
+		array_pop($relaxed->words);
+		$relaxed->text = implode(' ', $relaxed->words);
+		$relaxed->number = NULL;
+		$relaxed->phone = NULL;
+		$relaxed->mac = NULL;
+		$relaxed->vat = NULL;
+
+		return $relaxed;
+	}
+
+	/**
+	 * Whether there is anything to search for.
+	 *
+	 * @return boolean
+	 */
+	public function is_empty()
+	{
+		return $this->text === '';
+	}
+
+	/**
+	 * Reads what the query looks like. A shape that cannot be a name (an IP
+	 * address, an e-mail, a ticket number, a written phone number) is looked
+	 * for only where it can be; a number and a part of a MAC address are
+	 * searched as words too.
+	 *
+	 * @param string $text
+	 */
+	private function read_shape($text)
+	{
+		if ($text === '')
+		{
+			$this->text_search = FALSE;
+			return;
+		}
+
+		if (preg_match('/^#\s*(\d{1,9})$/', $text, $matches))
+		{
+			$this->ticket = (int) $matches[1];
+			$this->text_search = FALSE;
+			return;
+		}
+
+		if (preg_match('/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/', $text, $matches) &&
+			$this->valid_ip($matches[1]) && (int) $matches[2] <= 32)
+		{
+			$this->cidr = $matches[1] . '/' . (int) $matches[2];
+			$this->ip = $matches[1];
+			$this->ip_whole = TRUE;
+			$this->text_search = FALSE;
+			return;
+		}
+
+		if (preg_match('/^\d{1,3}(?:\.\d{1,3}){1,3}\.?$/', $text) &&
+			$this->valid_ip(rtrim($text, '.')))
+		{
+			$this->ip = rtrim($text, '.');
+			$this->ip_whole = substr_count($this->ip, '.') == 3;
+			$this->text_search = FALSE;
+			return;
+		}
+
+		if (strpos($text, '@') !== FALSE && strpos($text, ' ') === FALSE)
+		{
+			$this->email = mb_strtolower($text, 'UTF-8');
+			$this->text_search = FALSE;
+			return;
+		}
+
+		if (preg_match('/^[a-z]{2}\s?\d{6,10}$/i', $text))
+		{
+			$this->vat = strtoupper(str_replace(' ', '', $text));
+		}
+
+		if (ctype_digit($text))
+		{
+			$this->number = ltrim($text, '0') === '' ? '0' : $text;
+		}
+
+		$digits = Search_Text::digits($text);
+
+		if (preg_match('/^\+?[\d\s\-\/().]+$/', $text) &&
+			strlen($digits) >= self::MIN_PHONE_DIGITS)
+		{
+			$this->phone = Search_Text::national_phone($text);
+
+			// A number written the way phones are written is not a name
+			if ($this->number === NULL)
+			{
+				$this->text_search = FALSE;
+			}
+		}
+
+		$hex = strtolower(preg_replace('/[\s:.\-]+/', '', $text));
+
+		if (preg_match('/^[0-9a-f]{2}(?:[:\-.][0-9a-f]{2})+$/i', $text) ||
+			preg_match('/^[0-9a-f]{12}$/i', $text) ||
+			preg_match('/^(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{6,12}$/i', $text))
+		{
+			if (strlen($hex) <= 12)
+			{
+				$this->mac = $hex;
+
+				// Written with separators it is a MAC and not a name
+				if (preg_match('/[:\-.]/', $text))
+				{
+					$this->text_search = FALSE;
+				}
+			}
+		}
+	}
+
+	/**
+	 * @param string $ip Whole or partial IPv4 address
+	 * @return boolean
+	 */
+	private function valid_ip($ip)
+	{
+		foreach (explode('.', $ip) as $part)
+		{
+			if ($part === '' || (int) $part > 255)
+			{
+				return FALSE;
+			}
+		}
+
+		return TRUE;
+	}
+
+}

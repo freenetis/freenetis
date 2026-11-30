@@ -84,7 +84,7 @@ class Search_Provider_Ticket extends Search_Provider
 			), $params);
 			$order = self::likely_first('t.title', $query, $params);
 
-			foreach ($this->tickets($where, $params, $order, TRUE) as $row)
+			foreach ($this->tickets($where, $params, $order) as $row)
 			{
 				list($tier, $field) = Search_Text::tier(
 						$query->words,
@@ -109,7 +109,7 @@ class Search_Provider_Ticket extends Search_Provider
 				$hits[] = $this->ticket_hit($row, $tier, $field, $values[$field]);
 			}
 		}
-		else if ($query->ticket === NULL)
+		else if (self::searches_comments($query))
 		{
 			$params = array();
 			$where = self::comment_condition('t.comment', $query, $params);
@@ -128,10 +128,9 @@ class Search_Provider_Ticket extends Search_Provider
 	 * @param string $where
 	 * @param array $params
 	 * @param string $order
-	 * @param boolean $limited
 	 * @return array
 	 */
-	private function tickets($where, $params, $order = 't.id DESC', $limited = FALSE)
+	private function tickets($where, $params, $order = 't.id DESC')
 	{
 		$sql = "
 				SELECT t.id, t.title, t.name, t.phone, t.email, t.comment, t.state,
@@ -141,12 +140,7 @@ class Search_Provider_Ticket extends Search_Provider
 				WHERE $where
 				ORDER BY $order";
 
-		if ($limited)
-		{
-			return $this->rows($sql, $params);
-		}
-
-		return $this->db->query($sql . ' LIMIT ' . self::CANDIDATES, $params)->result_array(FALSE);
+		return $this->rows($sql, $params);
 	}
 
 	/**
@@ -164,10 +158,9 @@ class Search_Provider_Ticket extends Search_Provider
 			Ticket_Model::STATE_FOR_INVOICING
 		));
 
-		$title = html_entity_decode((string) $row['title'], ENT_QUOTES, 'UTF-8');
+		$title = trim((string) $row['title']);
 
-		return $this->hit($row['id'], $tier, $field,
-				$field == 'comment' ? $value : html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8'), array
+		return $this->hit($row['id'], $tier, $field, $value, array
 		(
 			'title' => $title !== '' ? $title : '#' . $row['id'],
 			'subtitle' => implode(' · ', array_filter(array

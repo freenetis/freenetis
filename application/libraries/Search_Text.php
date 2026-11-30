@@ -22,7 +22,7 @@
  */
 class Search_Text
 {
-	/** The query is the record's identifier: ID, phone, VS, MAC, IP, login, e-mail */
+	/** The query is the record's identifier: ID, phone, VS, MAC, IP, e-mail */
 	const TIER_IDENTIFIER = 6;
 
 	/** The query is the whole main value of the record (its name) */

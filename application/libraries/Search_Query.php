@@ -72,6 +72,9 @@ class Search_Query
 	/** @var boolean The IP address is whole (four parts) */
 	public $ip_whole = FALSE;
 
+	/** @var string|NULL Beginning of IP addresses to look for, a typed dot kept */
+	public $ip_start = NULL;
+
 	/** @var string|NULL Subnet written as address/prefix */
 	public $cidr = NULL;
 
@@ -86,6 +89,9 @@ class Search_Query
 
 	/** @var string|NULL VAT identifier with its country letters (CZ12345678) */
 	public $vat = NULL;
+
+	/** @var string|NULL ZIP code, five digits */
+	public $zip = NULL;
 
 	/** @var boolean The words of the query are searched in names and text */
 	public $text_search = TRUE;
@@ -103,6 +109,8 @@ class Search_Query
 			$letters = str_split(strtolower($matches[1]));
 			$known = array_intersect($letters, array_keys(self::$tags));
 
+			$rest = trim(substr($text, strlen($matches[0])));
+
 			if (count($known) == count($letters))
 			{
 				foreach (array_unique($letters) as $letter)
@@ -110,7 +118,13 @@ class Search_Query
 					$this->types[] = self::$tags[$letter];
 				}
 
-				$text = trim(substr($text, strlen($matches[0])));
+				$text = $rest;
+			}
+			// An unknown tag before a query is left out rather than searched
+			// as a word; alone, "@seznam" is a part of an e-mail
+			else if ($rest !== '')
+			{
+				$text = $rest;
 			}
 		}
 
@@ -201,9 +215,10 @@ class Search_Query
 		if (preg_match('/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/', $text, $matches) &&
 			$this->valid_ip($matches[1]) && (int) $matches[2] <= 32)
 		{
-			$this->cidr = $matches[1] . '/' . (int) $matches[2];
-			$this->ip = $matches[1];
-			$this->ip_whole = TRUE;
+			// The address of the subnet, also when a host's was written
+			$prefix = (int) $matches[2];
+			$mask = $prefix ? (~0 << (32 - $prefix)) & 0xffffffff : 0;
+			$this->cidr = long2ip(ip2long($matches[1]) & $mask) . '/' . $prefix;
 			$this->text_search = FALSE;
 			return;
 		}
@@ -213,6 +228,7 @@ class Search_Query
 		{
 			$this->ip = rtrim($text, '.');
 			$this->ip_whole = substr_count($this->ip, '.') == 3;
+			$this->ip_start = $this->ip_whole ? $this->ip : $text;
 			$this->text_search = FALSE;
 			return;
 		}
@@ -227,6 +243,11 @@ class Search_Query
 		if (preg_match('/^[a-z]{2}\s?\d{6,10}$/i', $text))
 		{
 			$this->vat = strtoupper(str_replace(' ', '', $text));
+		}
+
+		if (preg_match('/^\d{3}\s?\d{2}$/', $text))
+		{
+			$this->zip = str_replace(' ', '', $text);
 		}
 
 		if (ctype_digit($text))
@@ -251,6 +272,7 @@ class Search_Query
 		$hex = strtolower(preg_replace('/[\s:.\-]+/', '', $text));
 
 		if (preg_match('/^[0-9a-f]{2}(?:[:\-.][0-9a-f]{2})+$/i', $text) ||
+			preg_match('/^[0-9a-f]{4}(?:\.[0-9a-f]{4}){1,2}$/i', $text) ||
 			preg_match('/^[0-9a-f]{12}$/i', $text) ||
 			preg_match('/^(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{6,12}$/i', $text))
 		{

@@ -57,7 +57,7 @@ class Search_Provider_Device extends Search_Provider
 			$rows = $this->devices(
 					"d.id IN (SELECT i.device_id FROM ifaces i
 						WHERE REPLACE(REPLACE(REPLACE(LOWER(i.mac), ':', ''), '-', ''), '.', '') LIKE ?)",
-					array(self::like($query->mac)), 'd.id', TRUE, 'mac'
+					array(self::like($query->mac)), 'd.id', 'mac'
 			);
 
 			foreach ($rows as $row)
@@ -66,7 +66,7 @@ class Search_Provider_Device extends Search_Provider
 				{
 					$hex = strtolower(preg_replace('/[^0-9a-f]/i', '', $mac));
 
-					if ($hex === '' || strpos($hex, $query->mac) === FALSE)
+					if (!self::within_octets($hex, $query->mac))
 					{
 						continue;
 					}
@@ -83,15 +83,16 @@ class Search_Provider_Device extends Search_Provider
 			$rows = $this->devices(
 					"d.id IN (SELECT i.device_id FROM ifaces i
 						JOIN ip_addresses ip ON ip.iface_id = i.id
-						WHERE ip.ip_address LIKE ?)",
-					array(self::like_start($query->ip)), 'd.id', TRUE, 'ip'
+						WHERE " . ($query->ip_whole ? 'ip.ip_address = ?' : 'ip.ip_address LIKE ?') . ")",
+					array($query->ip_whole ? $query->ip : self::like_start($query->ip_start)),
+					'd.id', 'ip'
 			);
 
 			foreach ($rows as $row)
 			{
 				foreach (explode(',', (string) $row['matched']) as $ip)
 				{
-					if (strpos($ip, $query->ip) !== 0)
+					if ($query->ip_whole ? $ip !== $query->ip : strpos($ip, $query->ip_start) !== 0)
 					{
 						continue;
 					}
@@ -115,7 +116,7 @@ class Search_Provider_Device extends Search_Provider
 			), $params);
 			$order = self::likely_first('d.name', $query, $params);
 
-			foreach ($this->devices($where, $params, $order, TRUE, 'ssid') as $row)
+			foreach ($this->devices($where, $params, $order, 'ssid') as $row)
 			{
 				list($tier, $field) = Search_Text::tier(
 						$query->words,
@@ -139,7 +140,7 @@ class Search_Provider_Device extends Search_Provider
 				$hits[] = $this->device_hit($row, $tier, $field, $values[$field]);
 			}
 		}
-		else
+		else if (self::searches_comments($query))
 		{
 			$params = array();
 			$where = self::comment_condition('d.comment', $query, $params);
@@ -155,17 +156,37 @@ class Search_Provider_Device extends Search_Provider
 	}
 
 	/**
+	 * Whether a part of a MAC address is in an address, starting at a byte
+	 * ("50:3d" is not in "a5:03:d0").
+	 *
+	 * @param string $hex Hex digits of the address
+	 * @param string $part Hex digits looked for
+	 * @return boolean
+	 */
+	private static function within_octets($hex, $part)
+	{
+		for ($at = strpos($hex, $part); $at !== FALSE; $at = strpos($hex, $part, $at + 1))
+		{
+			if ($at % 2 == 0)
+			{
+				return TRUE;
+			}
+		}
+
+		return FALSE;
+	}
+
+	/**
 	 * Devices with their owner and the values of their interfaces the hit
 	 * may show (matched).
 	 *
 	 * @param string $where
 	 * @param array $params
 	 * @param string $order
-	 * @param boolean $limited
 	 * @param string $matched mac, ip or ssid
 	 * @return array
 	 */
-	private function devices($where, $params, $order = 'd.id', $limited = FALSE, $matched = NULL)
+	private function devices($where, $params, $order = 'd.id', $matched = NULL)
 	{
 		$columns = array
 		(
@@ -188,12 +209,7 @@ class Search_Provider_Device extends Search_Provider
 				WHERE $where
 				ORDER BY $order";
 
-		if ($limited)
-		{
-			return $this->rows($sql, $params);
-		}
-
-		return $this->db->query($sql . ' LIMIT ' . self::CANDIDATES, $params)->result_array(FALSE);
+		return $this->rows($sql, $params);
 	}
 
 	/**

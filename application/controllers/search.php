@@ -391,10 +391,10 @@ class Search_Controller extends Controller
 
 		foreach (array
 		(
-			'ticket' => $query->ticket, 'cidr' => $query->cidr,
-			'ip' => $query->cidr === NULL ? $query->ip : NULL,
+			'ticket' => $query->ticket, 'cidr' => $query->cidr, 'ip' => $query->ip,
 			'email' => $query->email, 'number' => $query->number,
 			'phone' => $query->phone, 'mac' => $query->mac, 'vat' => $query->vat,
+			'zip' => $query->zip,
 		) as $shape => $value)
 		{
 			if ($value !== NULL)

@@ -42,8 +42,7 @@ class Search_Provider_Ip_address extends Search_Provider
 
 	public function search(Search_Query $query)
 	{
-		if ($query->ip === NULL || $query->cidr !== NULL ||
-			(!$query->ip_whole && !$query->only('ip_address')))
+		if ($query->ip === NULL || (!$query->ip_whole && !$query->only('ip_address')))
 		{
 			return array();
 		}
@@ -58,14 +57,16 @@ class Search_Provider_Ip_address extends Search_Provider
 				LEFT JOIN users u ON u.id = d.user_id
 				LEFT JOIN members m ON m.id = u.member_id
 				LEFT JOIN members im ON im.id = ip.member_id
-				WHERE ip.ip_address LIKE ?
-				ORDER BY INET_ATON(ip.ip_address)", array(self::like_start($query->ip)));
+				WHERE " . ($query->ip_whole ? 'ip.ip_address = ?' : 'ip.ip_address LIKE ?') . "
+				ORDER BY INET_ATON(ip.ip_address)",
+				array($query->ip_whole ? $query->ip : self::like_start($query->ip_start)));
 
 		$hits = array();
 
 		foreach ($rows as $row)
 		{
-			if (strpos($row['ip_address'], $query->ip) !== 0)
+			if ($query->ip_whole ? $row['ip_address'] !== $query->ip
+					: strpos($row['ip_address'], $query->ip_start) !== 0)
 			{
 				continue;
 			}

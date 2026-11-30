@@ -37,14 +37,13 @@ class Search_Provider_Town extends Search_Provider
 	{
 		$hits = array();
 
-		if ($query->number !== NULL && strlen($query->number) == 5)
+		if ($query->zip !== NULL)
 		{
-			$rows = $this->db->query("
+			$rows = $this->rows("
 					SELECT tw.id, tw.town, tw.quarter, tw.zip_code
 					FROM towns tw
 					WHERE REPLACE(tw.zip_code, ' ', '') = ?
-					ORDER BY tw.town, tw.quarter
-					LIMIT " . self::CANDIDATES, array($query->number))->result_array(FALSE);
+					ORDER BY tw.town, tw.quarter", array($query->zip));
 
 			foreach ($rows as $row)
 			{

@@ -65,7 +65,7 @@ class Search_Provider_Subnet extends Search_Provider
 		}
 		else if ($query->ip !== NULL)
 		{
-			foreach ($this->subnets('s.network_address LIKE ?', array(self::like_start($query->ip))) as $row)
+			foreach ($this->subnets('s.network_address LIKE ?', array(self::like_start($query->ip_start))) as $row)
 			{
 				$hits[] = $this->subnet_hit($row, Search_Text::TIER_PARTIAL, 'network', $row['cidr']);
 			}
@@ -77,7 +77,7 @@ class Search_Provider_Subnet extends Search_Provider
 			$where = self::words_condition($query->words, array('s.name'), $params);
 			$order = self::likely_first('s.name', $query, $params);
 
-			foreach ($this->subnets($where, $params, $order, TRUE) as $row)
+			foreach ($this->subnets($where, $params, $order) as $row)
 			{
 				list($tier, $field) = Search_Text::tier($query->words, array('name' => $row['name']));
 
@@ -98,10 +98,9 @@ class Search_Provider_Subnet extends Search_Provider
 	 * @param string $where
 	 * @param array $params
 	 * @param string $order
-	 * @param boolean $limited
 	 * @return array
 	 */
-	private function subnets($where, $params, $order = 'INET_ATON(s.network_address)', $limited = FALSE)
+	private function subnets($where, $params, $order = 'INET_ATON(s.network_address)')
 	{
 		$sql = "
 				SELECT s.id, s.name, " . self::CIDR . " AS cidr
@@ -109,12 +108,7 @@ class Search_Provider_Subnet extends Search_Provider
 				WHERE $where
 				ORDER BY $order";
 
-		if ($limited)
-		{
-			return $this->rows($sql, $params);
-		}
-
-		return $this->db->query($sql . ' LIMIT ' . self::CANDIDATES, $params)->result_array(FALSE);
+		return $this->rows($sql, $params);
 	}
 
 	/**

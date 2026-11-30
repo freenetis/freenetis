@@ -43,7 +43,7 @@ class Search_EngineTest extends AbstractModelItCase
 	private static function town($n, $town, $quarter = NULL)
 	{
 		self::insert('towns', array('id' => self::ID + $n, 'town' => $town,
-			'quarter' => $quarter, 'zip_code' => '76321'));
+			'quarter' => $quarter, 'zip_code' => '799 99'));
 	}
 
 	private static function address_point($n, $town, $number, $name = NULL)
@@ -108,7 +108,7 @@ class Search_EngineTest extends AbstractModelItCase
 		self::member(910103, 'Telefonní Člen', 4);
 		self::contact(910103, Contact_Model::TYPE_PHONE, '776910101');
 		self::member(910104, 'Komentářový Člen', 4, Member_Model::TYPE_REGULAR,
-				'router 10.143.250.7 u souseda');
+				'router 10.143.250.7 u souseda, tiket #' . (self::ID + 1));
 
 		self::insert('accounts', array('id' => self::ID + 1, 'member_id' => 910102,
 			'account_attribute_id' => Account_attribute_Model::CREDIT));
@@ -123,6 +123,13 @@ class Search_EngineTest extends AbstractModelItCase
 			'network_address' => '10.143.250.0', 'netmask' => '255.255.255.0'));
 		self::insert('ip_addresses', array('id' => self::ID + 1, 'iface_id' => self::ID + 1,
 			'subnet_id' => self::ID + 1, 'ip_address' => '10.143.250.6'));
+
+		self::insert('devices', array('id' => self::ID + 2, 'user_id' => 910002,
+			'name' => 'Soused router', 'type' => 1));
+		self::insert('ifaces', array('id' => self::ID + 2, 'device_id' => self::ID + 2,
+			'type' => Iface_Model::TYPE_ETHERNET, 'mac' => 'a5:03:d0:00:00:01'));
+		self::insert('ip_addresses', array('id' => self::ID + 2, 'iface_id' => self::ID + 2,
+			'subnet_id' => self::ID + 1, 'ip_address' => '10.143.250.60'));
 
 		self::ticket(1, 'Výměna routeru', Ticket_Model::STATE_NEW, 910001, '+420 776 417 154');
 		self::ticket(2, 'Výměna routeru', Ticket_Model::STATE_DONE);
@@ -262,6 +269,13 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertSame(array("$device:mac:6"), self::search('50-3D-D1-E5-3D-BF')['device']);
 		$this->assertSame(array("$device:mac:6"), self::search('503dd1e53dbf')['device']);
 		$this->assertSame(array("$device:mac:2"), self::search('50:3d:d1')['device']);
+		$this->assertSame(array("$device:mac:6"), self::search('503d.d1e5.3dbf')['device']);
+	}
+
+	public function test_a_part_of_a_mac_address_starts_at_a_byte()
+	{
+		// "50:3d" is also inside a5:03:d0 of the other device, across bytes
+		$this->assertSame(array((self::ID + 1) . ':mac:2'), self::search('50:3d')['device']);
 	}
 
 	public function test_a_whole_ip_address()
@@ -274,12 +288,30 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertSame(array("$id:network:4"), $found['subnet']);
 	}
 
+	public function test_a_whole_ip_address_is_not_the_beginning_of_others()
+	{
+		// 10.143.250.60 starts with 10.143.250.6
+		$found = self::search('10.143.250.6');
+
+		$this->assertCount(1, $found['device']);
+		$this->assertCount(1, $found['ip_address']);
+	}
+
+	public function test_a_typed_dot_ends_a_part_of_an_ip_address()
+	{
+		$this->assertArrayNotHasKey('device', self::search('10.143.25.'));
+		$this->assertCount(2, self::search('10.143.25')['device']);
+	}
+
 	public function test_a_part_of_an_ip_address()
 	{
 		$id = self::ID + 1;
 		$found = self::search('10.143.250');
 
-		$this->assertSame(array("$id:ip_address:2"), $found['device']);
+		$this->assertEqualsCanonicalizing(
+				array("$id:ip_address:2", ($id + 1) . ':ip_address:2'),
+				$found['device']
+		);
 		$this->assertSame(array("$id:network:2"), $found['subnet']);
 		$this->assertArrayNotHasKey('ip_address', $found);
 	}
@@ -295,6 +327,29 @@ class Search_EngineTest extends AbstractModelItCase
 				array((self::ID + 1) . ':network:6'),
 				self::search('10.143.250.0/24')['subnet']
 		);
+		$this->assertSame(
+				array((self::ID + 1) . ':network:6'),
+				self::search('10.143.250.77/24')['subnet']
+		);
+	}
+
+	public function test_a_ticket_number_and_a_subnet_are_not_looked_for_in_comments()
+	{
+		$this->assertSame(array('ticket'), array_keys(self::search('#' . (self::ID + 1))));
+		$this->assertArrayNotHasKey('member', self::search('10.143.250.0/24'));
+	}
+
+	public function test_a_zip_code_finds_its_towns()
+	{
+		$this->assertSame(
+				array((self::ID + 1) . ':zip_code:6', (self::ID + 2) . ':zip_code:6'),
+				self::search('@t 79999')['town']
+		);
+	}
+
+	public function test_an_unknown_tag_is_not_searched_for()
+	{
+		$this->assertSame('910001:name:5', self::search('@xz radim novak')['member'][0]);
 	}
 
 	public function test_tags_limit_the_kinds()

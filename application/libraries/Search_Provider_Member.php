@@ -73,7 +73,7 @@ class Search_Provider_Member extends Search_Provider
 		{
 			$hits = array_merge($hits, $this->by_words($query));
 		}
-		else
+		else if (self::searches_comments($query))
 		{
 			$params = array();
 			$where = self::comment_condition('m.comment', $query, $params);
@@ -165,15 +165,13 @@ class Search_Provider_Member extends Search_Provider
 		$column = $phone ? "REPLACE(c.value, ' ', '')" : 'c.value';
 		$hits = array();
 
-		$rows = $this->db->query("
+		$rows = $this->rows("
 				SELECT DISTINCT u.member_id, c.value
 				FROM contacts c
 				JOIN users_contacts uc ON uc.contact_id = c.id
 				JOIN users u ON u.id = uc.user_id
 				WHERE c.type = ? AND $column LIKE ?
-				LIMIT " . self::CANDIDATES,
-				array($type, self::like($value))
-		)->result_array(FALSE);
+				ORDER BY u.member_id", array($type, self::like($value)));
 
 		$found = array();
 
@@ -224,7 +222,7 @@ class Search_Provider_Member extends Search_Provider
 
 		$hits = array();
 
-		foreach ($this->members($where, $params, $order, TRUE) as $row)
+		foreach ($this->members($where, $params, $order) as $row)
 		{
 			list($tier, $field) = Search_Text::tier(
 					$query->words,
@@ -263,10 +261,9 @@ class Search_Provider_Member extends Search_Provider
 	 * @param string $where
 	 * @param array $params
 	 * @param string $order
-	 * @param boolean $limited Read only CANDIDATES rows
 	 * @return array
 	 */
-	private function members($where, $params, $order = 'm.id', $limited = FALSE)
+	private function members($where, $params, $order = 'm.id')
 	{
 		$sql = "
 				SELECT m.id, m.name, m.type, m.comment, m.sequence_number,
@@ -284,12 +281,7 @@ class Search_Provider_Member extends Search_Provider
 
 		$params = array_merge(array(Config::get('lang')), $params);
 
-		if ($limited)
-		{
-			return $this->rows($sql, $params);
-		}
-
-		return $this->db->query($sql . ' LIMIT ' . self::CANDIDATES, $params)->result_array(FALSE);
+		return $this->rows($sql, $params);
 	}
 
 	/**

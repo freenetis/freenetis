@@ -47,7 +47,7 @@ class Search_QueryTest extends TestCase
 			$query = new Search_Query($text);
 
 			$this->assertSame('776417154', $query->phone, $text);
-			$this->assertFalse($query->text_search && $query->number === NULL, $text);
+			$this->assertSame(ctype_digit($text), $query->text_search, $text);
 		}
 	}
 
@@ -69,6 +69,8 @@ class Search_QueryTest extends TestCase
 		$part = new Search_Query('10.143.102.');
 		$this->assertSame('10.143.102', $part->ip);
 		$this->assertFalse($part->ip_whole);
+		$this->assertSame('10.143.102.', $part->ip_start);
+		$this->assertSame('10.143.10', (new Search_Query('10.143.10'))->ip_start);
 
 		$this->assertNull((new Search_Query('10.300.1.1'))->ip);
 	}
@@ -78,12 +80,15 @@ class Search_QueryTest extends TestCase
 		$query = new Search_Query('10.143.102.0/24');
 
 		$this->assertSame('10.143.102.0/24', $query->cidr);
+		$this->assertNull($query->ip);
 		$this->assertFalse($query->text_search);
+		$this->assertSame('10.143.102.0/24', (new Search_Query('10.143.102.77/24'))->cidr);
+		$this->assertSame('0.0.0.0/0', (new Search_Query('10.1.1.1/0'))->cidr);
 	}
 
 	public function test_a_mac_address_in_any_notation()
 	{
-		foreach (array('50:3D:D1', '50-3d-d1', '503dd1e53dbf', '50:3d:d1:e5:3d:bf') as $text)
+		foreach (array('50:3D:D1', '50-3d-d1', '503dd1e53dbf', '50:3d:d1:e5:3d:bf', '503d.d1e5.3dbf') as $text)
 		{
 			$query = new Search_Query($text);
 
@@ -137,12 +142,20 @@ class Search_QueryTest extends TestCase
 		$this->assertTrue((new Search_Query('@d 12'))->only('device'));
 	}
 
-	public function test_an_unknown_tag_is_part_of_the_query()
+	public function test_an_unknown_tag_is_left_out()
 	{
 		$query = new Search_Query('@xz novak');
 
 		$this->assertSame(array(), $query->types);
-		$this->assertSame('@xz novak', $query->text);
+		$this->assertSame('novak', $query->text);
+		$this->assertSame('@seznam', (new Search_Query('@seznam'))->email);
+	}
+
+	public function test_a_zip_code()
+	{
+		$this->assertSame('76321', (new Search_Query('763 21'))->zip);
+		$this->assertSame('76321', (new Search_Query('76321'))->zip);
+		$this->assertNull((new Search_Query('7632'))->zip);
 	}
 
 	public function test_the_last_word_can_be_left_out()

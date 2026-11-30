@@ -98,13 +98,24 @@ abstract class Search_Provider
 			'id' => (int) $id,
 			'tier' => (int) $tier,
 			'field' => $field,
-			'value' => $value === NULL ? NULL : (string) $value,
-			'title' => isset($show['title']) ? (string) $show['title'] : '',
-			'subtitle' => isset($show['subtitle']) ? (string) $show['subtitle'] : '',
+			'value' => $value === NULL ? NULL : self::decode($value),
+			'title' => isset($show['title']) ? self::decode($show['title']) : '',
+			'subtitle' => isset($show['subtitle']) ? self::decode($show['subtitle']) : '',
 			'badge' => isset($show['badge']) ? $show['badge'] : NULL,
 			'url' => isset($show['url']) ? $show['url'] : NULL,
 			'demoted' => (bool) $demoted,
 		);
+	}
+
+	/**
+	 * Text as the reader reads it: the forms store it HTML-escaped.
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	protected static function decode($value)
+	{
+		return html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8');
 	}
 
 	/**
@@ -165,6 +176,20 @@ abstract class Search_Provider
 		}
 
 		return implode(' AND ', $conditions);
+	}
+
+	/**
+	 * Whether comments are searched for the query as typed: it is not words
+	 * but can be written in a comment (an IP or MAC address, a phone, an
+	 * e-mail). A ticket number and a subnet are looked for only as such.
+	 *
+	 * @param Search_Query $query
+	 * @return boolean
+	 */
+	protected static function searches_comments(Search_Query $query)
+	{
+		return !$query->text_search && $query->text !== '' &&
+				$query->ticket === NULL && $query->cidr === NULL;
 	}
 
 	/**
@@ -229,7 +254,10 @@ abstract class Search_Provider
 	/**
 	 * SQL ordering that reads the likeliest candidates first, so that the
 	 * best ones are among the CANDIDATES read: the main value equal to the
-	 * query, then starting with it, then shortest.
+	 * query, then starting with its first word, then having a word that
+	 * starts with it, then shortest. A record matching only further down,
+	 * by a part of a word or by its comment, may be left out when there are
+	 * more candidates than CANDIDATES (the group says so by "more").
 	 *
 	 * @param string $expression Main value
 	 * @param Search_Query $query
@@ -240,9 +268,11 @@ abstract class Search_Provider
 	{
 		$params[] = $query->text;
 		$params[] = self::like_start($query->words[0]);
+		$params[] = '% ' . self::like_start($query->words[0]);
 
 		return "$expression COLLATE utf8_general_ci = ? DESC,
 			$expression COLLATE utf8_general_ci LIKE ? DESC,
+			CONCAT(' ', $expression) COLLATE utf8_general_ci LIKE ? DESC,
 			CHAR_LENGTH($expression)";
 	}
 

@@ -71,7 +71,7 @@ class Search_Provider_User extends Search_Provider
 			), $params);
 			$order = self::likely_first("CONCAT(u.name, ' ', u.surname)", $query, $params);
 
-			foreach ($this->users($where, $params, $order, TRUE) as $row)
+			foreach ($this->users($where, $params, $order) as $row)
 			{
 				list($tier, $field) = Search_Text::tier(
 						$query->words,
@@ -113,10 +113,9 @@ class Search_Provider_User extends Search_Provider
 	 * @param string $where
 	 * @param array $params
 	 * @param string $order
-	 * @param boolean $limited
 	 * @return array
 	 */
-	private function users($where, $params, $order = 'u.id', $limited = FALSE)
+	private function users($where, $params, $order = 'u.id')
 	{
 		$sql = "
 				SELECT u.id, u.name, u.middle_name, u.surname, u.login, u.comment,
@@ -126,12 +125,7 @@ class Search_Provider_User extends Search_Provider
 				WHERE $where
 				ORDER BY $order";
 
-		if ($limited)
-		{
-			return $this->rows($sql, $params);
-		}
-
-		return $this->db->query($sql . ' LIMIT ' . self::CANDIDATES, $params)->result_array(FALSE);
+		return $this->rows($sql, $params);
 	}
 
 	/**

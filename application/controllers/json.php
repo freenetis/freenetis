@@ -2262,6 +2262,10 @@ class Json_Controller extends Controller
 	 */
 	public function get_email_detail()
 	{
+		// access control (same as email/show_communication which uses it)
+		if (!$this->acl_check_view('Email_queues_Controller', 'email_queue'))
+			Controller::Error(ACCESS);
+
 		$id = (int) $this->input->get('id');
 
 		$email = new Email_queue_Model($id);

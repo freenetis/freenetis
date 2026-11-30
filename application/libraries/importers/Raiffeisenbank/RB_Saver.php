@@ -64,6 +64,9 @@ class RB_saver
 		$vs_model = new Variable_Symbol_Model();
 		$counter_ba = new Bank_account_Model();
 
+		// members whose balance has been changed
+		$affected_members = array();
+
 		// statistics preparation
 		$stats['unidentified_nr'] = 0;
 		$stats['invoices'] = 0;
@@ -227,6 +230,9 @@ class RB_saver
 						$counter_ba->member_id = $member_id;
 						$counter_ba->save_throwable();
 					}
+
+					// balance changed => redirections have to be rechecked
+					$affected_members[$member_id] = $member_id;
 				}
 				else
 				{
@@ -255,6 +261,12 @@ class RB_saver
 
 			// line number increase
 			$number++;
+		}
+
+		// recheck redirections of affected members (e.g. remove debtor redirection)
+		foreach ($affected_members as $member_id)
+		{
+			$member_model->reactivate_messages($member_id);
 		}
 
 		return $stats;

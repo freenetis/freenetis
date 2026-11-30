@@ -1,9 +1,0 @@
-{% include header.html %}
-{% assign posts=site.posts | where: "lang", page.lang %}
-{% for post in posts %}
-<h2>
-	<a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
-</h2>
-{{ post.date | date: "%d.%m.%Y" }}
-{% endfor %}
-{% include footer.html %}

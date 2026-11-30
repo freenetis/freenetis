@@ -235,6 +235,12 @@ $contact_result = mysqli_query($link, $contact_query) or die(mysqli_error($link)
 $contact_array = mysqli_fetch_array($contact_result) or die(mysqli_error($link));
 $contact = $contact_array['text'];
 
+// comment is stored escaped and Twig escapes it again
+if (isset($message['comment']))
+{
+	$message['comment'] = htmlspecialchars_decode($message['comment'], ENT_QUOTES);
+}
+
 //remove double culry brackets from message
 $loader = new Twig\Loader\ArrayLoader(['index' => $contact]);
 $twig = new Twig\Environment($loader);

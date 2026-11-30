@@ -20,6 +20,7 @@
 // loading to access database password
 define('SYSPATH', str_replace('\\', '/', realpath('system')).'/');
 require '../config.php';
+require_once '../application/vendors/vendor/autoload.php';
 // connect to database
 $link = mysqli_connect($config['db_host'], $config['db_user'], $config['db_password']) or die(mysqli_error($link));
 mysqli_query($link, "SET CHARACTER SET utf8") or die(mysqli_error());
@@ -138,7 +139,14 @@ $message = mysqli_fetch_array($message_result);
 $content = $message['text'];
 
 if ($redirect_to != '')
-	$content = str_replace('{{request_url}}', $redirect_to, $content);
+	$content = str_replace('{{request_url}}', htmlspecialchars($redirect_to, ENT_QUOTES), $content);
+
+// sanitize HTML of message (XSS)
+$purifier_config = HTMLPurifier_Config::createDefault();
+$purifier_config->set('Core.Encoding', 'UTF-8');
+$purifier_config->set('Cache.DefinitionImpl', NULL);
+$purifier = new HTMLPurifier($purifier_config);
+$content = $purifier->purify($content);
 
 // redirection logo url
 $suffix_query = "SELECT name, value FROM config WHERE name = 'suffix'";
@@ -160,7 +168,7 @@ if ($suffix_array &&
 <meta http-equiv="Expires" content="0" />
 <meta http-equiv="Cache-Control" content="No-Cache" />
 <?php if (!empty($redirect_to)): ?>
-<meta http-equiv="Refresh" content="5; url=<?php echo $redirect_to ?>" />
+<meta http-equiv="Refresh" content="5; url=<?php echo htmlspecialchars($redirect_to, ENT_QUOTES) ?>" />
 <?php endif; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <meta name="format-detection" content="telephone=no" />

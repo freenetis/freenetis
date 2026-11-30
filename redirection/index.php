@@ -146,7 +146,7 @@ if ($message && count($message) > 0)
 		// but no redirection is available to him, so we redirect him again
 		// on canceling page
         $request_uri = str_replace("?".$_SERVER['QUERY_STRING'],"",$_SERVER['REQUEST_URI']);
-		$header = 'Location: http://'.$_SERVER['SERVER_NAME'].$request_uri.'cancel.php?redirect_to='.$redirect_to;
+		$header = 'Location: http://'.$_SERVER['SERVER_NAME'].$request_uri.'cancel.php?redirect_to='.urlencode($redirect_to);
 		//echo $header; die();
 		header($header, TRUE, 302);
 		die();
@@ -245,7 +245,7 @@ $twig = new Twig\Environment($loader);
 $content = $twig->render('index', $message);
 
 
-$content = str_replace('{{request_url}}', $redirect_to, $content);
+$content = str_replace('{{request_url}}', htmlspecialchars($redirect_to, ENT_QUOTES), $content);
 
 // sanitize HTML of messages (XSS), see #1232
 $purifier_config = HTMLPurifier_Config::createDefault();
@@ -277,7 +277,7 @@ if (isset($message['self_cancel']) && $message['self_cancel'] > 0)
 	{
 		$sct = $sct_array['value'];
 	}
-	$footer = '<a class="cancel_link" href="cancel.php?redirect_to='.$redirect_to.'">'.$sct.'</a>';
+	$footer = '<a class="cancel_link" href="cancel.php?redirect_to='.htmlspecialchars(urlencode($redirect_to), ENT_QUOTES).'">'.$sct.'</a>';
 }
 // close database connection
 mysqli_close($link);

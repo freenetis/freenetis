@@ -2904,7 +2904,7 @@ class Devices_Controller extends Controller
 						$device->buy_date = date('Y-m-d', $form_data['buy_date']);	
 					}
 
-					$device->comment = $group_device_details->device_comment->value; // not escaped
+					$device->comment = html::purify($group_device_details->device_comment->value);
 
 					// address point ///////////////////////////////////////////////////
 
@@ -3559,7 +3559,7 @@ class Devices_Controller extends Controller
 					$dm->password = $form_data['login_password'];
 				}
 
-				$dm->comment = $group_device_details->device_comment->value; // not escaped
+				$dm->comment = html::purify($group_device_details->device_comment->value);
 				$dm->price = $form_data['price'];
 				$dm->payment_rate = $form_data['payment_rate'];
 				$dm->buy_date = date('Y-m-d', $form_data['buy_date']);
@@ -3883,7 +3883,7 @@ class Devices_Controller extends Controller
 					$device->password = $form_data['login_password'];
 				}
 
-				$device->comment = $group_device_details->comment->value; // not escaped
+				$device->comment = html::purify($group_device_details->comment->value);
 
 				if (Settings::get('finance_enabled'))
 				{

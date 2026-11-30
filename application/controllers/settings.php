@@ -1159,6 +1159,14 @@ class Settings_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
+			// HTML from WYSIWYG editor (XSS)
+			foreach (array('registration_form_info', 'registration_info', 'registration_license') as $html_field)
+			{
+				if (isset($form_data[$html_field]))
+				{
+					$form_data[$html_field] = html::purify($form_data[$html_field]);
+				}
+			}
 
 			$issaved = true;
 
@@ -1864,6 +1872,14 @@ class Settings_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
+			// HTML from WYSIWYG editor (XSS)
+			foreach (array('connection_request_info') as $html_field)
+			{
+				if (isset($form_data[$html_field]))
+				{
+					$form_data[$html_field] = html::purify($form_data[$html_field]);
+				}
+			}
 			$issaved = true;
 			$saved_templates = [];
 

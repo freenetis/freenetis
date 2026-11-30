@@ -646,7 +646,7 @@ class Mail_Controller extends Mail_messages_Controller
 					Mail_message_Model::create(
 							$this->user_id, $user->id,
 							htmlspecialchars($form_data['subject']),
-							$form_data['body']
+							html::purify($form_data['body'])
 					);
 				}
 				

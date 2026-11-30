@@ -4144,7 +4144,7 @@ class Members_Controller extends Controller
 		// --------------------- INFO -------------------------
 		
 		$page .= '<div style="text-align: left">'
-			  . $this->settings->get('registration_info').'</div>';
+			  . html::purify($this->settings->get('registration_info')).'</div>';
 		
 		// ----------- TABLE WITH INFORMATION ABOUT MEMBER --------
 		
@@ -4290,7 +4290,7 @@ class Members_Controller extends Controller
 		$page .= $tbl;
 		
 		$page .= '<div style="text-align:left">';
-		$page .= $this->settings->get('registration_license');
+		$page .= html::purify($this->settings->get('registration_license'));
 		$page .= "</div>";
 		
 		$page .= '<br><p style="text-align:right;font-size:1.1em">'

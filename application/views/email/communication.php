@@ -70,7 +70,7 @@
 					</div>
 				</div>
 				<div class="ec_d_body">
-					<?= $m->body ?>
+					<?= html::purify($m->body) ?>
 				</div>
 			</div>
 		<?php endforeach ?>

@@ -31,12 +31,42 @@ abstract class Search_Provider
 	/** @var boolean Some search of this provider read CANDIDATES rows */
 	public $capped = FALSE;
 
+	/** @var callable|NULL Decides whether the reader may see a field, see may() */
+	private $allowed = NULL;
+
 	/**
 	 * @param Database $db
 	 */
 	public function __construct($db = NULL)
 	{
 		$this->db = $db ? $db : Database::instance();
+	}
+
+	/**
+	 * Sets what decides whether the reader may see a field of the records
+	 * (see may()); the engine passes its own.
+	 *
+	 * @param callable|NULL $allowed Takes an array of an AXO section and
+	 *        value; all fields when NULL
+	 */
+	public function allow($allowed)
+	{
+		$this->allowed = $allowed;
+	}
+
+	/**
+	 * Whether the reader may see a field the detail of the record shows only
+	 * to whom it may (a comment, a company identifier, a variable symbol):
+	 * one they may not is neither searched in nor shown.
+	 *
+	 * @param string $section AXO section
+	 * @param string $value AXO value
+	 * @return boolean
+	 */
+	protected function may($section, $value)
+	{
+		return $this->allowed === NULL ||
+				(bool) call_user_func($this->allowed, array($section, $value));
 	}
 
 	/**
@@ -329,7 +359,8 @@ abstract class Search_Provider
 	protected static function excerpt($text, $words, $length = 80)
 	{
 		$text = html_entity_decode(strip_tags((string) $text), ENT_QUOTES, 'UTF-8');
-		$text = trim(preg_replace('/\s+/u', ' ', $text));
+		// A stored text that is no valid UTF-8 has no excerpt
+		$text = trim((string) preg_replace('/\s+/u', ' ', $text));
 
 		if (mb_strlen($text, 'UTF-8') <= $length)
 		{

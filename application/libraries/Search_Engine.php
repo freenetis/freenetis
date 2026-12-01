@@ -147,6 +147,7 @@ class Search_Engine
 		foreach (self::$providers as $class)
 		{
 			$provider = new $class($this->db);
+			$provider->allow($this->allowed);
 			$type = $provider->type();
 
 			if (!$query->wants($type) || !$provider->enabled() || !$this->may_see($provider) ||

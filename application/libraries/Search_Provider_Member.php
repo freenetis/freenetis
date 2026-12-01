@@ -44,7 +44,7 @@ class Search_Provider_Member extends Search_Provider
 	{
 		if ($query->mixed())
 		{
-			return $this->mixed($query);
+			return $this->may_contacts() ? $this->mixed($query) : array();
 		}
 
 		$hits = array();
@@ -54,7 +54,7 @@ class Search_Provider_Member extends Search_Provider
 			$hits = array_merge($hits, $this->by_number($query->number));
 		}
 
-		if ($query->vat !== NULL)
+		if ($query->vat !== NULL && $this->may('Members_Controller', 'vat_organization_identifier'))
 		{
 			foreach ($this->members('REPLACE(UPPER(m.vat_organization_identifier), \' \', \'\') = ?', array($query->vat)) as $row)
 			{
@@ -65,7 +65,10 @@ class Search_Provider_Member extends Search_Provider
 
 		if ($query->phone !== NULL)
 		{
-			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone, $query->codes()));
+			if ($this->may_contacts())
+			{
+				$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone, $query->codes()));
+			}
 
 			// A variable symbol is often the member's phone number
 			if ($query->number === NULL &&
@@ -75,12 +78,12 @@ class Search_Provider_Member extends Search_Provider
 			}
 		}
 
-		if ($query->phone_end !== NULL)
+		if ($query->phone_end !== NULL && $this->may_contacts())
 		{
 			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone_end, array(), TRUE));
 		}
 
-		if ($query->email !== NULL)
+		if ($query->email !== NULL && $this->may_contacts())
 		{
 			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_EMAIL, $query->email));
 		}
@@ -89,7 +92,7 @@ class Search_Provider_Member extends Search_Provider
 		{
 			$hits = array_merge($hits, $this->by_words($query));
 		}
-		else if (self::searches_comments($query))
+		else if (self::searches_comments($query) && $this->may('Members_Controller', 'comment'))
 		{
 			$params = array();
 			$where = self::comment_condition('m.comment', $query, $params);
@@ -105,12 +108,28 @@ class Search_Provider_Member extends Search_Provider
 	}
 
 	/**
+	 * Whether the reader may see the phones and e-mails of the users of
+	 * members, which the user's detail shows.
+	 *
+	 * @return boolean
+	 */
+	private function may_contacts()
+	{
+		return $this->may('Users_Controller', 'users');
+	}
+
+	/**
 	 * @param string $symbol
 	 * @return array
 	 */
 	private function by_variable_symbol($symbol)
 	{
 		$hits = array();
+
+		if (!$this->may('Variable_Symbols_Controller', 'variable_symbols'))
+		{
+			return $hits;
+		}
 
 		$rows = $this->members('m.id IN (
 				SELECT a.member_id FROM accounts a
@@ -151,10 +170,13 @@ class Search_Provider_Member extends Search_Provider
 			}
 		}
 
-		foreach ($this->members('m.organization_identifier = ?', array($number)) as $row)
+		if ($this->may('Members_Controller', 'organization_id'))
 		{
-			$hits[] = $this->member_hit($row, Search_Text::TIER_IDENTIFIER,
-					'organization_identifier', $row['organization_identifier']);
+			foreach ($this->members('m.organization_identifier = ?', array($number)) as $row)
+			{
+				$hits[] = $this->member_hit($row, Search_Text::TIER_IDENTIFIER,
+						'organization_identifier', $row['organization_identifier']);
+			}
 		}
 
 		$hits = array_merge($hits, $this->by_variable_symbol($number));
@@ -295,12 +317,23 @@ class Search_Provider_Member extends Search_Provider
 	 */
 	private function by_words(Search_Query $query, $only = NULL, $only_params = array())
 	{
+		$comment = $this->may('Members_Controller', 'comment');
+		$organization_id = $this->may('Members_Controller', 'organization_id');
+
+		$expressions = array('m.name', 's.street', 'ap.street_number', 'tw.town', 'tw.quarter');
+
+		if ($comment)
+		{
+			$expressions[] = 'm.comment';
+		}
+
+		if ($organization_id)
+		{
+			$expressions[] = 'm.organization_identifier';
+		}
+
 		$params = array();
-		$where = self::words_condition($query->words, array
-		(
-			'm.name', 's.street', 'ap.street_number', 'tw.town', 'tw.quarter',
-			'm.comment', 'm.organization_identifier'
-		), $params);
+		$where = self::words_condition($query->words, $expressions, $params);
 
 		if ($only !== NULL)
 		{
@@ -314,16 +347,22 @@ class Search_Provider_Member extends Search_Provider
 
 		foreach ($this->members($where, $params, $order) as $row)
 		{
+			$others = array
+			(
+				'address' => trim($row['street'] . ' ' . $row['street_number'] . ' ' .
+						$row['town'] . ' ' . $row['quarter']),
+			);
+
+			if ($organization_id)
+			{
+				$others['organization_identifier'] = $row['organization_identifier'];
+			}
+
 			list($tier, $field) = Search_Text::tier(
 					$query->words,
 					array('name' => $row['name']),
-					array
-					(
-						'address' => trim($row['street'] . ' ' . $row['street_number'] . ' ' .
-								$row['town'] . ' ' . $row['quarter']),
-						'organization_identifier' => $row['organization_identifier'],
-					),
-					array('comment' => $row['comment'])
+					$others,
+					$comment ? array('comment' => $row['comment']) : array()
 			);
 
 			if (!$tier)
@@ -336,7 +375,7 @@ class Search_Provider_Member extends Search_Provider
 				'name' => $row['name'],
 				'address' => self::address($row),
 				'organization_identifier' => $row['organization_identifier'],
-				'comment' => self::excerpt($row['comment'], $query->words),
+				'comment' => $comment ? self::excerpt($row['comment'], $query->words) : NULL,
 			);
 
 			$hits[] = $this->member_hit($row, $tier, $field, $values[$field]);

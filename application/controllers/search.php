@@ -378,7 +378,7 @@ class Search_Controller extends Controller
 				),
 				'groups' => $groups,
 			)
-		)));
+		), JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
 	/**

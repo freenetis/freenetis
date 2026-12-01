@@ -138,8 +138,15 @@ class Search_Query
 	{
 		$this->codes = $country_codes;
 
+		// Not a text (q[]=...) or no valid UTF-8: nothing to search for
+		if (!is_scalar($raw) || !mb_check_encoding((string) $raw, 'UTF-8'))
+		{
+			$raw = '';
+		}
+
 		$text = trim(preg_replace('/\s+/u', ' ', (string) $raw));
-		$text = mb_substr($text, 0, self::MAX_LENGTH, 'UTF-8');
+		// Cut at a space it would end with one
+		$text = rtrim(mb_substr($text, 0, self::MAX_LENGTH, 'UTF-8'));
 
 		if (preg_match('/^@([a-z]+)(?:\s+|$)/i', $text, $matches))
 		{

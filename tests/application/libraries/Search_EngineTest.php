@@ -469,4 +469,50 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertArrayHasKey('user', $found);
 	}
 
+	/**
+	 * A reader who may see members, but not the fields the member's detail
+	 * shows only to whom it may.
+	 */
+	private static function without($denied)
+	{
+		return function ($access) use ($denied)
+		{
+			return !in_array($access[0] . '/' . $access[1], $denied);
+		};
+	}
+
+	private static function member_ids($found)
+	{
+		return isset($found['member']) ? self::ids($found['member']) : array();
+	}
+
+	public function test_a_comment_the_reader_may_not_see_is_not_searched()
+	{
+		$allowed = self::without(array('Members_Controller/comment'));
+
+		$this->assertNotContains(910104, self::member_ids(self::search('10.143.250.7', $allowed)));
+		$this->assertNotContains(910104, self::member_ids(self::search('souseda', $allowed)));
+		$this->assertContains(910104, self::member_ids(self::search('souseda')));
+	}
+
+	public function test_a_variable_symbol_the_reader_may_not_see_is_not_searched()
+	{
+		$allowed = self::without(array('Variable_Symbols_Controller/variable_symbols'));
+
+		$this->assertNotContains(910102, self::member_ids(self::search('5550001', $allowed)));
+	}
+
+	public function test_contacts_of_users_the_reader_may_not_see_are_not_searched()
+	{
+		$allowed = self::without(array('Users_Controller/users'));
+
+		$this->assertSame(array(), self::member_ids(self::search('radim.novak@', $allowed)));
+		$this->assertNotContains(910001, self::member_ids(self::search('776417154', $allowed)));
+
+		// The words alone still find the member by the name
+		$found = self::search('radim.novak@ radim', $allowed);
+		$this->assertContains(910001, self::member_ids($found));
+		$this->assertSame(array(), preg_grep('/:(email|phone):/', $found['member']));
+	}
+
 }

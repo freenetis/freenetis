@@ -263,4 +263,23 @@ class Search_QueryTest extends TestCase
 		$this->assertNull((new Search_Query('10.143.1.1'))->without_last_word());
 	}
 
+	public function test_a_query_that_is_no_text_is_empty()
+	{
+		$this->assertTrue((new Search_Query(array('novak')))->is_empty());
+		$this->assertTrue((new Search_Query(NULL))->is_empty());
+	}
+
+	public function test_a_query_that_is_no_valid_utf8_is_empty()
+	{
+		$this->assertTrue((new Search_Query("nov\xFFak"))->is_empty());
+	}
+
+	public function test_a_long_query_cut_at_a_space_has_no_empty_part()
+	{
+		$query = new Search_Query(str_repeat('a', Search_Query::MAX_LENGTH - 1) . ' b');
+
+		$this->assertSame(str_repeat('a', Search_Query::MAX_LENGTH - 1), $query->text);
+		$this->assertSame(array(str_repeat('a', Search_Query::MAX_LENGTH - 1)), $query->words);
+	}
+
 }

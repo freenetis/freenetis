@@ -278,7 +278,8 @@ class Search_Provider_Member extends Search_Provider
 		foreach ($hits as $i => $hit)
 		{
 			$hits[$i]['field'] = $field;
-			$hits[$i]['value'] = isset($values[$hit['id']]) ? $values[$hit['id']] : NULL;
+			$hits[$i]['value'] = isset($values[$hit['id']])
+					? html_entity_decode($values[$hit['id']], ENT_QUOTES, 'UTF-8') : NULL;
 		}
 
 		return $hits;

@@ -93,7 +93,9 @@ class Search_Engine
 
 	/**
 	 * Searches. When all the words find nothing, the last word is left out
-	 * and the search repeated, until one word is left (see $dropped).
+	 * and the search repeated, until one word is left (see $dropped); a
+	 * filter with words is first tried as words only, and stays when its
+	 * words are left out.
 	 *
 	 * @param Search_Query $query
 	 * @param integer $per_group How many records each group answers with
@@ -104,6 +106,12 @@ class Search_Engine
 	{
 		$this->dropped = array();
 		$groups = $this->search_all($query, $per_group);
+
+		// A filter with words finding nothing may be words after all
+		if (!count($groups) && $query->mixed())
+		{
+			$groups = $this->search_all($query->as_words(), $per_group);
+		}
 
 		while (!count($groups) && ($relaxed = $query->without_last_word()))
 		{

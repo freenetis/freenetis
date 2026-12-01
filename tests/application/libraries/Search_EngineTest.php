@@ -103,6 +103,9 @@ class Search_EngineTest extends AbstractModelItCase
 		self::member(910003, 'Petr Novák', 3, Member_Model::TYPE_FORMER);
 		self::member(910004, 'Petr Novák', 3);
 
+		self::member(910005, 'Spolek Šanov', 4);
+		self::$connection->query("UPDATE users SET name = 'Karel', surname = 'Správce' WHERE id = 910005");
+
 		self::member(910101, 'Číselný Člen', 4);
 		self::member(910102, 'Domovní Člen', 5);
 		self::member(910103, 'Telefonní Člen', 4);
@@ -130,6 +133,9 @@ class Search_EngineTest extends AbstractModelItCase
 			'type' => Iface_Model::TYPE_ETHERNET, 'mac' => 'a5:03:d0:00:00:01'));
 		self::insert('ip_addresses', array('id' => self::ID + 2, 'iface_id' => self::ID + 2,
 			'subnet_id' => self::ID + 1, 'ip_address' => '10.143.250.60'));
+
+		self::insert('devices', array('id' => self::ID + 3, 'user_id' => 910005,
+			'name' => 'Omnitik 5.8.2 test', 'type' => 1));
 
 		self::ticket(1, 'Výměna routeru', Ticket_Model::STATE_NEW, 910001, '+420 776 417 154');
 		self::ticket(2, 'Výměna routeru', Ticket_Model::STATE_DONE);
@@ -223,6 +229,28 @@ class Search_EngineTest extends AbstractModelItCase
 
 		$this->assertSame(array((self::ID + 1) . ':ip_address:4'), $found['device']);
 		$this->assertSame(array((self::ID + 1) . ':network:4'), $found['subnet']);
+	}
+
+	public function test_a_device_by_the_user_of_its_member()
+	{
+		$found = self::search('karel spravce');
+
+		$this->assertSame(array((self::ID + 3) . ':member:3'), $found['device']);
+	}
+
+	public function test_a_filter_finding_nothing_with_its_words_is_searched_as_words()
+	{
+		$engine = new Search_Engine();
+		$found = self::search('omnitik 5.8.2', NULL, $engine);
+
+		$this->assertSame(array((self::ID + 3) . ':name:4'), $found['device']);
+		$this->assertSame(array(), $engine->dropped);
+	}
+
+	public function test_a_subnet_and_an_email_with_words()
+	{
+		$this->assertSame(array((self::ID + 1) . ':network:4'), self::search('10.143.250.0/24 sanov')['subnet']);
+		$this->assertSame(array('910001:email:4'), self::search('radim.novak@ radim')['member']);
 	}
 
 	public function test_a_mac_address_with_words()

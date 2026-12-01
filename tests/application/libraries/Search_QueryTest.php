@@ -204,8 +204,13 @@ class Search_QueryTest extends TestCase
 		$this->assertSame('7764', $phone->phone);
 		$this->assertSame(array('novak'), $phone->words);
 
-		$this->assertSame('503d', (new Search_Query('50:3D sanov', array()))->mac);
+		$this->assertSame('503dd1', (new Search_Query('50:3D:D1 sanov', array()))->mac);
 		$this->assertSame('jan@', (new Search_Query('jan@ novak', array()))->email);
+		$this->assertSame('10.143.250.0/24', (new Search_Query('pater 10.143.250.0/24', array()))->cidr);
+
+		$whole = new Search_Query('+420 776 417 154 15 novak', array('420'));
+		$this->assertSame('776417154', $whole->phone);
+		$this->assertSame(array('15', 'novak'), $whole->words);
 	}
 
 	public function test_a_number_or_a_word_is_not_a_filter()
@@ -214,11 +219,19 @@ class Search_QueryTest extends TestCase
 		$this->assertFalse((new Search_Query('776 417 154', array()))->mixed());
 		$this->assertFalse((new Search_Query('jan novak', array()))->mixed());
 		$this->assertFalse((new Search_Query('5.104.16.', array()))->mixed());
+
+		foreach (array('schuze 1.2.2026', 'vypadek 2026-01-15', 'lipina 01/02/2026',
+				'novak 776-417-123', 'lipina 12.5.', 'omnitik 5.8', '10.143. novak',
+				'ab-cd novak', '50:3d novak', 'novak @', 'novak @m', '+novak 12',
+				'C+ +a 1 2', '+420a 776 jan') as $text)
+		{
+			$this->assertFalse((new Search_Query($text, array('420')))->mixed(), $text);
+		}
 	}
 
 	public function test_without_its_last_word_a_filter_is_searched_alone()
 	{
-		$query = new Search_Query('@d 10.143. jan novak', array());
+		$query = new Search_Query('@d 10.143.2. jan novak', array());
 
 		$relaxed = $query->without_last_word();
 		$this->assertTrue($relaxed->mixed());
@@ -226,9 +239,18 @@ class Search_QueryTest extends TestCase
 
 		$alone = $relaxed->without_last_word();
 		$this->assertFalse($alone->mixed());
-		$this->assertSame('10.143', $alone->ip);
+		$this->assertSame('10.143.2', $alone->ip);
 		$this->assertSame(array('device'), $alone->types);
 		$this->assertNull($alone->without_last_word());
+	}
+
+	public function test_a_filter_with_words_read_as_words_only()
+	{
+		$words = (new Search_Query('@d RB 6.48.3', array()))->as_words();
+
+		$this->assertFalse($words->mixed());
+		$this->assertSame(array('rb', '6', '48', '3'), $words->words);
+		$this->assertSame(array('device'), $words->types);
 	}
 
 	public function test_the_last_word_can_be_left_out()

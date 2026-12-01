@@ -131,8 +131,10 @@ class Search_Query
 	 * @param string $raw What the reader typed
 	 * @param array $country_codes Calling codes to leave out of a phone
 	 *		written with "+" or "00"; the system's ones when NULL
+	 * @param boolean $filters Whether a part of the query can be a filter of
+	 *		its words (see $filter); not for a part itself, nor the words alone
 	 */
-	public function __construct($raw, $country_codes = NULL)
+	public function __construct($raw, $country_codes = NULL, $filters = TRUE)
 	{
 		$this->codes = $country_codes;
 
@@ -167,7 +169,7 @@ class Search_Query
 		$this->words = array_slice(Search_Text::words($text), 0, self::MAX_WORDS);
 		$this->read_shape($text);
 
-		if ($this->text_search && strpos($text, ' ') !== FALSE)
+		if ($filters && $this->text_search && strpos($text, ' ') !== FALSE)
 		{
 			$this->read_filter($text);
 		}
@@ -185,9 +187,11 @@ class Search_Query
 
 	/**
 	 * Splits off a part with a shape that cannot be a word: the first one
-	 * found is the filter, the rest of the query its words. A phone is
-	 * a filter only written with its country code ("+420 776 novak"), a bare
-	 * number stays a word ("Lipina 29").
+	 * found is the filter, the rest of the query its words. Only shapes
+	 * nothing else is written like are filters: an IP address of three parts
+	 * at least (not a date "1.2." or "5.8"), a subnet, a MAC address of three
+	 * bytes with separators, an e-mail and a phone with its country code
+	 * ("+420 776 novak"). A bare or a dashed number stays a word.
 	 *
 	 * @param string $text
 	 */
@@ -199,18 +203,27 @@ class Search_Query
 		{
 			$length = 1;
 
+			// The groups of a phone up to its whole national number
 			if ($token[0] == '+')
 			{
-				while (isset($tokens[$at + $length]) && ctype_digit($tokens[$at + $length]))
+				while (isset($tokens[$at + $length]) && ctype_digit($tokens[$at + $length]) &&
+					strlen(Search_Text::national_phone(implode(' ', array_slice($tokens, $at, $length)),
+						$this->codes())) < self::WHOLE_PHONE_DIGITS)
 				{
 					$length++;
 				}
 			}
 
 			$part = implode(' ', array_slice($tokens, $at, $length));
-			$shape = new Search_Query($part, $this->codes);
 
-			if ($shape->text_search || $shape->mixed() || !$shape->strong())
+			if ($part === $text)
+			{
+				return;
+			}
+
+			$shape = new Search_Query($part, $this->codes, FALSE);
+
+			if ($shape->text_search || !$shape->filters($part))
 			{
 				continue;
 			}
@@ -241,15 +254,32 @@ class Search_Query
 	}
 
 	/**
-	 * Whether the query has a shape that can filter other records: an IP
-	 * address or subnet, a MAC address, a phone or an e-mail.
+	 * The same query read as words only, without a filter: "RB 6.48.3" may
+	 * be a name after all.
 	 *
+	 * @return Search_Query
+	 */
+	public function as_words()
+	{
+		$words = new Search_Query($this->text, $this->codes, FALSE);
+		$words->types = $this->types;
+
+		return $words;
+	}
+
+	/**
+	 * Whether the part of a query read as this one filters its words.
+	 *
+	 * @param string $part
 	 * @return boolean
 	 */
-	private function strong()
+	private function filters($part)
 	{
-		return $this->ip !== NULL || $this->cidr !== NULL || $this->mac !== NULL ||
-				$this->phone !== NULL || $this->email !== NULL;
+		return $this->cidr !== NULL ||
+				($this->ip !== NULL && substr_count($this->ip, '.') >= 2) ||
+				($this->mac !== NULL && strlen($this->mac) >= 6 && preg_match('/[:\-.]/', $part)) ||
+				($this->email !== NULL && preg_match('/^[^@]+@|^@[^@]*\./', $part)) ||
+				($this->phone !== NULL && $part[0] == '+');
 	}
 
 	/**
@@ -285,7 +315,7 @@ class Search_Query
 		// The filter stays; without its last word it is searched alone
 		if ($this->mixed() && count($this->words) == 1)
 		{
-			$alone = new Search_Query($this->filter, $this->codes);
+			$alone = new Search_Query($this->filter, $this->codes, FALSE);
 			$alone->types = $this->types;
 
 			return $alone;

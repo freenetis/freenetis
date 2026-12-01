@@ -152,8 +152,8 @@ class Search_Provider_Device extends Search_Provider
 		$params = array();
 		$where = self::words_condition($query->words, array
 		(
-			'd.name', 'd.comment', self::SSIDS, 'm.name', 'u.name', 'u.surname',
-			's.street', 'ap.street_number', 'tw.town', 'tw.quarter'
+			'd.name', 'd.comment', 'm.name', 'u.name', 'u.surname',
+			's.street', 'ap.street_number', 'tw.town', 'tw.quarter', self::SSIDS
 		), $params);
 		$matched = NULL;
 
@@ -217,7 +217,7 @@ class Search_Provider_Device extends Search_Provider
 			(
 				'name' => $row['name'],
 				'ssid' => $row['ssid'],
-				'member' => self::owner($row),
+				'member' => self::owners($row),
 				'address' => $address,
 				'comment' => self::excerpt($row['comment'], $query->words),
 			);
@@ -249,6 +249,25 @@ class Search_Provider_Device extends Search_Provider
 		}
 
 		return NULL;
+	}
+
+	/**
+	 * The member owning the device and its user, when the user is not the
+	 * member itself ("UnArt Slavičín (Jan Novák)").
+	 *
+	 * @param array $row
+	 * @return string
+	 */
+	private static function owners($row)
+	{
+		$user = trim((string) $row['user_name']);
+
+		if (!$row['member_name'] || $user === '' || $user === trim($row['member_name']))
+		{
+			return self::owner($row);
+		}
+
+		return $row['member_name'] . ' (' . $user . ')';
 	}
 
 	/**

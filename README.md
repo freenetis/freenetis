@@ -53,8 +53,9 @@ jde samostatně:
 docker compose up frontend   # http://localhost:3000
 ```
 
-Prohlížeč se v ní dál dostává na backend přes build-time `NEXT_PUBLIC_BACKEND_*`
-(publikované `localhost:1515`), ale server-side fetche (`app/api/freenetis/*`,
+Prohlížeč se v ní na backend dostává přes `NEXT_PUBLIC_BACKEND_*` z prostředí
+služby (publikované `localhost:1515`; container je čte při spuštění, image je
+pro každou instalaci stejný), ale server-side fetche (`app/api/freenetis/*`,
 server actions přihlášení) čtou za běhu `BACKEND_INTERNAL_URL` — v compose síti
 `http://app:80`, protože `localhost` by byl v containeru jeho vlastní loopback.
 Vývojový provoz (`./dev.sh`) proměnnou nenastavuje, takže se chová jako dřív.

@@ -125,7 +125,7 @@ class Search_EngineTest extends AbstractModelItCase
 			'subnet_id' => self::ID + 1, 'ip_address' => '10.143.250.6'));
 
 		self::insert('devices', array('id' => self::ID + 2, 'user_id' => 910002,
-			'name' => 'Soused router', 'type' => 1));
+			'name' => 'Soused router', 'type' => 1, 'address_point_id' => self::ID + 3));
 		self::insert('ifaces', array('id' => self::ID + 2, 'device_id' => self::ID + 2,
 			'type' => Iface_Model::TYPE_ETHERNET, 'mac' => 'a5:03:d0:00:00:01'));
 		self::insert('ip_addresses', array('id' => self::ID + 2, 'iface_id' => self::ID + 2,
@@ -203,6 +203,57 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertContains('910001:phone:2', $found['member']);
 		$this->assertContains((self::ID + 1) . ':phone:2', $found['ticket']);
 		$this->assertNotContains('910001:phone:2', self::search('7764')['member'] ?? array());
+	}
+
+	public function test_a_device_by_its_owner_and_its_address()
+	{
+		$device = self::ID + 2;
+
+		$this->assertContains("$device:member:3", self::search('jana novakova')['device']);
+		$this->assertSame(array("$device:address:3"), self::search('hradek 12')['device']);
+	}
+
+	public function test_an_ip_address_with_words_finds_what_has_both()
+	{
+		$this->assertSame(array((self::ID + 1) . ':ip_address:3'), self::search('10.143.250. radim')['device']);
+		$this->assertSame(array((self::ID + 2) . ':ip_address:3'), self::search('hradek 10.143.250.')['device']);
+		$this->assertArrayNotHasKey('member', self::search('10.143.250. radim'));
+
+		$found = self::search('10.143.250.6 sanov');
+
+		$this->assertSame(array((self::ID + 1) . ':ip_address:4'), $found['device']);
+		$this->assertSame(array((self::ID + 1) . ':network:4'), $found['subnet']);
+	}
+
+	public function test_a_mac_address_with_words()
+	{
+		$this->assertSame(array((self::ID + 1) . ':mac:4'), self::search('50:3d:d1 sanov')['device']);
+
+		// The other device is called so, but has not the address
+		$engine = new Search_Engine();
+		$this->assertSame(array((self::ID + 1) . ':mac:2'), self::search('50:3d:d1 soused', NULL, $engine)['device']);
+		$this->assertSame(array('soused'), $engine->dropped);
+	}
+
+	public function test_a_phone_with_its_country_code_and_words()
+	{
+		$found = self::search('+420 7764 radim');
+
+		$this->assertSame(array('910001:phone:4'), $found['member']);
+		$this->assertSame(array((self::ID + 1) . ':phone:3'), $found['ticket']);
+
+		$engine = new Search_Engine();
+		$this->assertSame(array('910001:phone:2'), self::search('+420 7764 jana', NULL, $engine)['member']);
+		$this->assertSame(array('jana'), $engine->dropped);
+	}
+
+	public function test_words_finding_nothing_with_a_filter_leave_the_filter()
+	{
+		$engine = new Search_Engine();
+		$found = self::search('10.143.250. neexistujici', NULL, $engine);
+
+		$this->assertCount(2, $found['device']);
+		$this->assertSame(array('neexistujici'), $engine->dropped);
 	}
 
 	public function test_an_email_finds_the_member()

@@ -372,6 +372,8 @@ class Search_Controller extends Controller
 					'text' => $query->text,
 					'types' => $query->types,
 					'shapes' => self::shapes($query),
+					'filter' => $query->filter,
+					'words' => $query->words,
 					'dropped' => $engine->dropped,
 				),
 				'groups' => $groups,

@@ -188,6 +188,49 @@ class Search_QueryTest extends TestCase
 		$this->assertNull((new Search_Query('7632'))->zip);
 	}
 
+	public function test_a_filter_with_words()
+	{
+		$query = new Search_Query('5.104.16. Lipina', array('420'));
+
+		$this->assertTrue($query->mixed());
+		$this->assertSame('5.104.16.', $query->filter);
+		$this->assertSame('5.104.16.', $query->ip_start);
+		$this->assertSame(array('lipina'), $query->words);
+		$this->assertTrue($query->text_search);
+
+		$phone = new Search_Query('novak +420 7764', array('420'));
+
+		$this->assertSame('+420 7764', $phone->filter);
+		$this->assertSame('7764', $phone->phone);
+		$this->assertSame(array('novak'), $phone->words);
+
+		$this->assertSame('503d', (new Search_Query('50:3D sanov', array()))->mac);
+		$this->assertSame('jan@', (new Search_Query('jan@ novak', array()))->email);
+	}
+
+	public function test_a_number_or_a_word_is_not_a_filter()
+	{
+		$this->assertFalse((new Search_Query('Lipina 29', array()))->mixed());
+		$this->assertFalse((new Search_Query('776 417 154', array()))->mixed());
+		$this->assertFalse((new Search_Query('jan novak', array()))->mixed());
+		$this->assertFalse((new Search_Query('5.104.16.', array()))->mixed());
+	}
+
+	public function test_without_its_last_word_a_filter_is_searched_alone()
+	{
+		$query = new Search_Query('@d 10.143. jan novak', array());
+
+		$relaxed = $query->without_last_word();
+		$this->assertTrue($relaxed->mixed());
+		$this->assertSame(array('jan'), $relaxed->words);
+
+		$alone = $relaxed->without_last_word();
+		$this->assertFalse($alone->mixed());
+		$this->assertSame('10.143', $alone->ip);
+		$this->assertSame(array('device'), $alone->types);
+		$this->assertNull($alone->without_last_word());
+	}
+
 	public function test_the_last_word_can_be_left_out()
 	{
 		$relaxed = (new Search_Query('jan novak slavicin'))->without_last_word();

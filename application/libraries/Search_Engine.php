@@ -141,7 +141,8 @@ class Search_Engine
 			$provider = new $class($this->db);
 			$type = $provider->type();
 
-			if (!$query->wants($type) || !$provider->enabled() || !$this->may_see($provider))
+			if (!$query->wants($type) || !$provider->enabled() || !$this->may_see($provider) ||
+				($query->mixed() && !$provider->mixes()))
 			{
 				continue;
 			}

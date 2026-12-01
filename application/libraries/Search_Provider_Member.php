@@ -35,8 +35,18 @@ class Search_Provider_Member extends Search_Provider
 		return array('Members_Controller', 'members');
 	}
 
+	public function mixes()
+	{
+		return TRUE;
+	}
+
 	public function search(Search_Query $query)
 	{
+		if ($query->mixed())
+		{
+			return $this->mixed($query);
+		}
+
 		$hits = array();
 
 		if ($query->number !== NULL)
@@ -213,12 +223,76 @@ class Search_Provider_Member extends Search_Provider
 	}
 
 	/**
-	 * By every word of the query in the member's name, address or comment.
+	 * Of a mixed query: the members its phone or e-mail finds in a contact
+	 * of their users that have every word; the hit shows the contact.
 	 *
 	 * @param Search_Query $query
 	 * @return array
 	 */
-	private function by_words(Search_Query $query)
+	private function mixed(Search_Query $query)
+	{
+		if ($query->phone !== NULL)
+		{
+			$filter = array(Contact_Model::TYPE_PHONE, "REPLACE(c.value, ' ', '')", self::like($query->phone), 'phone');
+		}
+		else if ($query->email !== NULL)
+		{
+			$filter = array(Contact_Model::TYPE_EMAIL, 'c.value', self::like($query->email), 'email');
+		}
+		else
+		{
+			return array();
+		}
+
+		list($type, $column, $pattern, $field) = $filter;
+		$contacts = "
+				SELECT u.member_id, c.value
+				FROM contacts c
+				JOIN users_contacts uc ON uc.contact_id = c.id
+				JOIN users u ON u.id = uc.user_id
+				WHERE c.type = ? AND $column LIKE ?";
+
+		$hits = $this->by_words($query,
+				"m.id IN (SELECT member_id FROM ($contacts) found)", array($type, $pattern));
+
+		if (!count($hits))
+		{
+			return array();
+		}
+
+		$ids = implode(',', array_map('intval', array_map(function ($hit)
+		{
+			return $hit['id'];
+		}, $hits)));
+
+		$values = array();
+
+		foreach ($this->rows("$contacts AND u.member_id IN ($ids)", array($type, $pattern)) as $row)
+		{
+			if (!isset($values[$row['member_id']]))
+			{
+				$values[$row['member_id']] = $row['value'];
+			}
+		}
+
+		foreach ($hits as $i => $hit)
+		{
+			$hits[$i]['field'] = $field;
+			$hits[$i]['value'] = isset($values[$hit['id']]) ? $values[$hit['id']] : NULL;
+		}
+
+		return $hits;
+	}
+
+	/**
+	 * By every word of the query in the member's name, address or comment.
+	 *
+	 * @param Search_Query $query
+	 * @param string $only A condition the members have to meet too
+	 * @param array $only_params Its parameters
+	 * @return array
+	 */
+	private function by_words(Search_Query $query, $only = NULL, $only_params = array())
 	{
 		$params = array();
 		$where = self::words_condition($query->words, array
@@ -226,6 +300,13 @@ class Search_Provider_Member extends Search_Provider
 			'm.name', 's.street', 'ap.street_number', 'tw.town', 'tw.quarter',
 			'm.comment', 'm.organization_identifier'
 		), $params);
+
+		if ($only !== NULL)
+		{
+			$where .= " AND $only";
+			$params = array_merge($params, $only_params);
+		}
+
 		$order = self::likely_first('m.name', $query, $params);
 
 		$hits = array();

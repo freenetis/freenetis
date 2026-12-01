@@ -40,8 +40,18 @@ class Search_Provider_Subnet extends Search_Provider
 		return (bool) Settings::get('networks_enabled');
 	}
 
+	public function mixes()
+	{
+		return TRUE;
+	}
+
 	public function search(Search_Query $query)
 	{
+		if ($query->mixed())
+		{
+			return $this->mixed($query);
+		}
+
 		$hits = array();
 
 		if ($query->cidr !== NULL)
@@ -85,6 +95,54 @@ class Search_Provider_Subnet extends Search_Provider
 				{
 					$hits[] = $this->subnet_hit($row, $tier, $field, $row['name']);
 				}
+			}
+		}
+
+		return $hits;
+	}
+
+	/**
+	 * Of a mixed query: the subnets its IP address or subnet finds whose
+	 * name has every word.
+	 *
+	 * @param Search_Query $query
+	 * @return array
+	 */
+	private function mixed(Search_Query $query)
+	{
+		$params = array();
+		$where = self::words_condition($query->words, array('s.name'), $params);
+
+		if ($query->cidr !== NULL)
+		{
+			$where .= ' AND ' . self::CIDR . ' = ?';
+			$params[] = $query->cidr;
+		}
+		else if ($query->ip !== NULL && $query->ip_whole)
+		{
+			$where .= ' AND INET_ATON(?) & INET_ATON(s.netmask) = INET_ATON(s.network_address)';
+			$params[] = $query->ip;
+		}
+		else if ($query->ip !== NULL)
+		{
+			$where .= ' AND s.network_address LIKE ?';
+			$params[] = self::like_start($query->ip_start);
+		}
+		else
+		{
+			return array();
+		}
+
+		$order = self::likely_first('s.name', $query, $params);
+		$hits = array();
+
+		foreach ($this->subnets($where, $params, $order) as $row)
+		{
+			list($tier) = Search_Text::tier($query->words, array('name' => $row['name']));
+
+			if ($tier)
+			{
+				$hits[] = $this->subnet_hit($row, $tier, 'network', $row['cidr']);
 			}
 		}
 

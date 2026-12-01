@@ -62,6 +62,17 @@ abstract class Search_Provider
 	abstract public function access();
 
 	/**
+	 * Whether the provider answers a mixed query, a filter with words (see
+	 * Search_Query::$filter); one that does not is left out of it.
+	 *
+	 * @return boolean
+	 */
+	public function mixes()
+	{
+		return FALSE;
+	}
+
+	/**
 	 * Whether the module the records belong to is enabled.
 	 *
 	 * @return boolean

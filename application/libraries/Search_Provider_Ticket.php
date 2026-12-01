@@ -40,8 +40,18 @@ class Search_Provider_Ticket extends Search_Provider
 		return (bool) Settings::get('ticket_system_enabled');
 	}
 
+	public function mixes()
+	{
+		return TRUE;
+	}
+
 	public function search(Search_Query $query)
 	{
+		if ($query->mixed())
+		{
+			return $this->by_words($query);
+		}
+
 		$hits = array();
 		$id = $query->ticket !== NULL ? $query->ticket : $query->number;
 
@@ -85,37 +95,7 @@ class Search_Provider_Ticket extends Search_Provider
 
 		if ($query->text_search && count($query->words))
 		{
-			$params = array();
-			$where = self::words_condition($query->words, array
-			(
-				't.title', 't.name', 'm.name', 't.comment'
-			), $params);
-			$order = self::likely_first('t.title', $query, $params);
-
-			foreach ($this->tickets($where, $params, $order) as $row)
-			{
-				list($tier, $field) = Search_Text::tier(
-						$query->words,
-						array('title' => $row['title']),
-						array('contact' => $row['name'], 'member' => $row['member_name']),
-						array('comment' => $row['comment'])
-				);
-
-				if (!$tier)
-				{
-					continue;
-				}
-
-				$values = array
-				(
-					'title' => $row['title'],
-					'contact' => $row['name'],
-					'member' => $row['member_name'],
-					'comment' => self::excerpt($row['comment'], $query->words),
-				);
-
-				$hits[] = $this->ticket_hit($row, $tier, $field, $values[$field]);
-			}
+			$hits = array_merge($hits, $this->by_words($query));
 		}
 		else if (self::searches_comments($query))
 		{
@@ -127,6 +107,77 @@ class Search_Provider_Ticket extends Search_Provider
 				$hits[] = $this->ticket_hit($row, Search_Text::TIER_COMMENT, 'comment',
 						self::excerpt($row['comment'], self::comment_words($query)));
 			}
+		}
+
+		return $hits;
+	}
+
+	/**
+	 * By every word of the query in the ticket's subject, contact, member or
+	 * comment; of a mixed query only among the tickets its phone or e-mail
+	 * finds, the hit then shows the contact filtered by.
+	 *
+	 * @param Search_Query $query
+	 * @return array
+	 */
+	private function by_words(Search_Query $query)
+	{
+		$params = array();
+		$where = self::words_condition($query->words, array
+		(
+			't.title', 't.name', 'm.name', 't.comment'
+		), $params);
+		$filtered = NULL;
+
+		if ($query->mixed())
+		{
+			if ($query->phone !== NULL)
+			{
+				$where .= " AND REPLACE(t.phone, ' ', '') LIKE ?";
+				$params[] = self::like($query->phone);
+				$filtered = 'phone';
+			}
+			else if ($query->email !== NULL)
+			{
+				$where .= ' AND t.email LIKE ?';
+				$params[] = self::like($query->email);
+				$filtered = 'email';
+			}
+			else
+			{
+				return array();
+			}
+		}
+
+		$order = self::likely_first('t.title', $query, $params);
+		$hits = array();
+
+		foreach ($this->tickets($where, $params, $order) as $row)
+		{
+			list($tier, $field) = Search_Text::tier(
+					$query->words,
+					array('title' => $row['title']),
+					array('contact' => $row['name'], 'member' => $row['member_name']),
+					array('comment' => $row['comment'])
+			);
+
+			if (!$tier)
+			{
+				continue;
+			}
+
+			$values = array
+			(
+				'title' => $row['title'],
+				'contact' => $row['name'],
+				'member' => $row['member_name'],
+				'comment' => self::excerpt($row['comment'], $query->words),
+				'phone' => $row['phone'],
+				'email' => $row['email'],
+			);
+
+			$field = $filtered ? $filtered : $field;
+			$hits[] = $this->ticket_hit($row, $tier, $field, $values[$field]);
 		}
 
 		return $hits;

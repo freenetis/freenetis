@@ -16,6 +16,7 @@
  * searched: a number is an ID, a house number or a phone, "10.143.1" is
  * a part of an IP address, "#120" a ticket, "aa:bb" a part of a MAC address
  * and anything else is words. Each shape decides where it is looked for.
+ * A shape with words ("5.104.16. lipina") filters what the words find.
  *
  * Used by the global search of the new frontend (Search_Engine).
  *
@@ -108,6 +109,13 @@ class Search_Query
 	/** @var boolean The words of the query are searched in names and text */
 	public $text_search = TRUE;
 
+	/**
+	 * @var string|NULL A part of the query with a shape (an IP address, a MAC
+	 *		address, a phone with its country code, an e-mail) that filters the
+	 *		records its words find: "5.104.16. lipina"
+	 */
+	public $filter = NULL;
+
 	/** @var array|NULL Calling codes this query is read with */
 	private $codes = NULL;
 
@@ -158,6 +166,90 @@ class Search_Query
 		$this->text = $text;
 		$this->words = array_slice(Search_Text::words($text), 0, self::MAX_WORDS);
 		$this->read_shape($text);
+
+		if ($this->text_search && strpos($text, ' ') !== FALSE)
+		{
+			$this->read_filter($text);
+		}
+	}
+
+	/**
+	 * Whether the query is a filter with words, see $filter.
+	 *
+	 * @return boolean
+	 */
+	public function mixed()
+	{
+		return $this->filter !== NULL;
+	}
+
+	/**
+	 * Splits off a part with a shape that cannot be a word: the first one
+	 * found is the filter, the rest of the query its words. A phone is
+	 * a filter only written with its country code ("+420 776 novak"), a bare
+	 * number stays a word ("Lipina 29").
+	 *
+	 * @param string $text
+	 */
+	private function read_filter($text)
+	{
+		$tokens = explode(' ', $text);
+
+		foreach ($tokens as $at => $token)
+		{
+			$length = 1;
+
+			if ($token[0] == '+')
+			{
+				while (isset($tokens[$at + $length]) && ctype_digit($tokens[$at + $length]))
+				{
+					$length++;
+				}
+			}
+
+			$part = implode(' ', array_slice($tokens, $at, $length));
+			$shape = new Search_Query($part, $this->codes);
+
+			if ($shape->text_search || $shape->mixed() || !$shape->strong())
+			{
+				continue;
+			}
+
+			$rest = implode(' ', array_merge(
+					array_slice($tokens, 0, $at),
+					array_slice($tokens, $at + $length)
+			));
+			$words = array_slice(Search_Text::words($rest), 0, self::MAX_WORDS);
+
+			if (!count($words))
+			{
+				return;
+			}
+
+			foreach (array('number', 'phone', 'phone_end', 'ip', 'ip_whole', 'ip_start',
+					'cidr', 'mac', 'email', 'ticket', 'vat', 'zip') as $property)
+			{
+				$this->$property = $shape->$property;
+			}
+
+			$this->filter = $part;
+			$this->words = $words;
+			$this->text_search = TRUE;
+
+			return;
+		}
+	}
+
+	/**
+	 * Whether the query has a shape that can filter other records: an IP
+	 * address or subnet, a MAC address, a phone or an e-mail.
+	 *
+	 * @return boolean
+	 */
+	private function strong()
+	{
+		return $this->ip !== NULL || $this->cidr !== NULL || $this->mac !== NULL ||
+				$this->phone !== NULL || $this->email !== NULL;
 	}
 
 	/**
@@ -190,6 +282,15 @@ class Search_Query
 	 */
 	public function without_last_word()
 	{
+		// The filter stays; without its last word it is searched alone
+		if ($this->mixed() && count($this->words) == 1)
+		{
+			$alone = new Search_Query($this->filter, $this->codes);
+			$alone->types = $this->types;
+
+			return $alone;
+		}
+
 		if (!$this->text_search || count($this->words) < 2)
 		{
 			return NULL;
@@ -198,6 +299,14 @@ class Search_Query
 		$relaxed = clone $this;
 		array_pop($relaxed->words);
 		$relaxed->text = implode(' ', $relaxed->words);
+
+		if ($this->mixed())
+		{
+			$relaxed->text = $this->filter . ' ' . $relaxed->text;
+
+			return $relaxed;
+		}
+
 		$relaxed->number = NULL;
 		$relaxed->phone = NULL;
 		$relaxed->phone_end = NULL;

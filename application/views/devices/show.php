@@ -45,11 +45,6 @@ if (Settings::get('monitoring_enabled'))
 	}
 }
 
-if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
-{
-	$links[] = html::anchor('devices/send_to_device/' . $device->id, __('Send to the device'), array("class" => "popup_link"));
-}
-
 echo implode(' | ', $links)
 ?>
 <br />

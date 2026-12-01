@@ -204,7 +204,7 @@ class Message_ModelTest extends AbstractModelItCase
 
 	/**
 	 * New ticket notification gets address point object (see
-	 * Ticket_system_Controller::add and Tickets_Api), it has to be rendered
+	 * Ticket_system_Controller::add), it has to be rendered
 	 * also for address point without street and street number.
 	 *
 	 * @covers Message_Model::render_template

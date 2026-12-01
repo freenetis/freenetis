@@ -2324,26 +2324,6 @@
                 </input>
             </values>
         </method>
-        <method name="send_to_device" autogenerate="off">
-            <attributes>
-                <attribute name="device_id" default_value=""/>
-            </attributes>
-            <values>
-                <input/>
-                <input>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                </input>
-                <input>
-                    <param value="x'@#"/>
-                </input>
-            </values>
-        </method>
         <method name="show" autogenerate="off">
             <attributes>
                 <attribute name="device_id" default_value=""/>
@@ -7479,26 +7459,6 @@
                 <input/>
             </values>
         </method>
-        <method name="send_to_device" autogenerate="off">
-            <attributes>
-                <attribute name="member_id" default_value=""/>
-            </attributes>
-            <values>
-                <input/>
-                <input>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                </input>
-                <input>
-                    <param value="x'@#"/>
-                </input>
-            </values>
-        </method>
         <method name="approve_multiple_applicants" autogenerate="off">
             <attributes/>
             <values>
@@ -9648,12 +9608,6 @@
                 <input/>
             </values>
         </method>
-        <method name="mobile_app" autogenerate="off">
-            <attributes/>
-            <values>
-                <input/>
-            </values>
-        </method>
         <method name="ticket_system" autogenerate="off">
             <attributes/>
             <values>
@@ -10300,26 +10254,6 @@
                     <param value="1"/>
                     <param type="post" name="comment" value="x'@#"/>
                     <param type="post" name="submit" value="Submit"/>
-                </input>
-            </values>
-        </method>
-        <method name="send_to_device" autogenerate="off">
-            <attributes>
-                <attribute name="ticket_id" default_value=""/>
-            </attributes>
-            <values>
-                <input/>
-                <input>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                </input>
-                <input>
-                    <param value="x'@#"/>
                 </input>
             </values>
         </method>
@@ -13108,110 +13042,6 @@
                 </input>
                 <input>
                     <param value="99999"/>
-                </input>
-            </values>
-        </method></model>
-    <model name="api_account_device">
-        <method name="get_monitoring_tokens" autogenerate="off">
-            <attributes>
-                <attribute name="type" default_value="self::T_MONITORING_OFFLINE"/>
-            </attributes>
-            <values>
-                <input/>
-                <input>
-                    <param value="6"/>
-                </input>
-                <input>
-                    <param value="7"/>
-                </input>
-            </values>
-        </method>
-        <method name="get_owners_tokens" autogenerate="off">
-            <attributes>
-                <attribute name="user_ids" default_value=""/>
-            </attributes>
-            <values>
-                <input>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="1"/>
-                </input>
-                <input>
-                    <param value="array(1,99999)"/>
-                </input>
-            </values>
-        </method>
-        <method name="get_all_tokens" autogenerate="off">
-            <attributes/>
-            <values>
-                <input/>
-            </values>
-        </method>
-        <method name="get_api_account_tokens" autogenerate="off">
-            <attributes>
-                <attribute name="api_account_id" default_value=""/>
-                <attribute name="types" default_value="array(self::T_INFORM)"/>
-            </attributes>
-            <values>
-                <input>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="1"/>
-                </input>
-                <input>
-                    <param value="1"/>
-                    <param value="array(1,2,3,4,5,6,7)"/>
-                </input>
-                <input>
-                    <param value="1"/>
-                    <param value="6"/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                    <param value="array()"/>
-                </input>
-            </values>
-        </method>
-        <method name="get_users_tokens" autogenerate="off">
-            <attributes>
-                <attribute name="user_ids" default_value=""/>
-                <attribute name="type" default_value=""/>
-            </attributes>
-            <values>
-                <input>
-                    <param value=""/>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="1"/>
-                    <param value="1"/>
-                </input>
-                <input>
-                    <param value="array(1,1)"/>
-                    <param value="array(2,3)"/>
-                </input>
-                <input>
-                    <param value="99999"/>
-                    <param value="7"/>
-                </input>
-            </values>
-        </method>
-        <method name="filter_users" autogenerate="off">
-            <attributes>
-                <attribute name="user_ids" default_value=""/>
-            </attributes>
-            <values>
-                <input/>
-                <input>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="array(1)"/>
-                </input>
-                <input>
-                    <param value="array(1,99999)"/>
                 </input>
             </values>
         </method></model>

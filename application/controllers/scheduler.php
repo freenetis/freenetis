@@ -141,12 +141,6 @@ class Scheduler_Controller extends Controller
 		
 		Settings::set('cron_last_active', $this->t);
 
-		// Sends info about new mobile app version 
-		if(Settings::get('last_mobile_app_version_notified') != FREENETIS_MOBILE_VERSION)
-		{
-			$this->notify_about_new_version_app();
-		}
-
 		// daily actions
 		
 		if (date('H:i', $this->t) == '00:00')
@@ -345,7 +339,6 @@ class Scheduler_Controller extends Controller
 	private function remind_agreed_tickets()
 	{
 		$reminder_model = new Tickets_reminder_Model();
-		$notification_device_model = new Api_account_device_Model();
 
 		$to_notify = $reminder_model->get_tickets_to_remind($this->t, 1);
 
@@ -401,33 +394,6 @@ class Scheduler_Controller extends Controller
 					htmlspecialchars($email_subject),
 					$message_text
 				);
-
-				// Send mobile notifications
-				// Send mobile notifications
-				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
-				{
-					$users = [$reminder->user_id];
-
-					$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_INFORM, $notification_device_model::T_TICKET_OWN]);
-
-					$tokens = array_unique($tokens);
-
-					$notification_model = new Phone_notifications();
-
-					// Define notification body data
-					$data = array
-					(
-						'id' => $ticket->id,
-						'author' => "System FreenetIS" 
-					);
-
-					$notification_model->send_notifications(
-						__('Ticket reminder') . ' [' . $ticket->id . ': ' . $ticket_title . ']', 
-						__('Agreed date') . ': ' . $message_data['agreed_date'], 
-						Phone_notifications::T_TICKET, 
-						$data, 
-						$tokens);
-				}
 
 				$reminder->state = Tickets_reminder_Model::STATE_DONE;
 				$reminder->save_throwable();
@@ -735,30 +701,6 @@ class Scheduler_Controller extends Controller
 									True);
 							}
 						}
-
-						// Send phone notifications
-						// if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
-						// {
-						// 	$api_account_token_model = new Api_account_device_Model();
-						// 	$notification_model = new Phone_notifications();
-
-						// 	$user_model = new User_Model();
-						// 	$users = $user_model->select_list_to_ticket();
-
-						// 	// Get tokens
-						// 	$all_tokens = $api_account_token_model->get_users_tokens(array_flip($users), $api_account_token_model::T_INFORM);
-
-						// 	// Define notification body data
-						// 	$data = array
-						// 	(
-						// 		'id' => $ticket->id,
-						// 		'author' => __("Planned electricity outage") 
-						// 	);
-
-						// 	$body =  $ticket->get_ticket_type($ticket->type) . ": " . date('d.m.Y H:i', strtotime($ticket->agreed_date));
-
-						// 	$notification_model->send_notifications($ticket->address_point->to_str() . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
-						// }
 					}
 				}
 			}
@@ -1262,37 +1204,6 @@ class Scheduler_Controller extends Controller
 		}
 	}
 
-	/**
-	 * Sends mobile notifications about new mobile app version
-	 * 
-	 * @author Jakub Juracka
-	 */
-	public function notify_about_new_version_app()
-	{
-		Settings::set("last_mobile_app_version_notified", FREENETIS_MOBILE_VERSION);
-		
-		try
-		{
-			$api_account_token_model = new Api_account_device_Model();
-			$notification_model = new Phone_notifications();
-
-			$tokens = $api_account_token_model->get_all_tokens();
-
-			$notification_model->send_notifications(
-				__('New app version'), 
-				__('New app version was just released.'),
-				Phone_notifications::T_MESSAGE, 
-				array(), 
-				$tokens);
-		}
-		catch(Exception $e)
-		{
-			$m = 'Cannot send notification about new mobile app version.';
-			self::log_error($m, $e);
-			Log_queue_Model::error($m, $e);
-		}
-	}
-	
 	/**
 	 * Auto download of statements of bank accounts of association
 	 * 
@@ -2188,15 +2099,6 @@ class Scheduler_Controller extends Controller
 			// prepare models
 			$monitor_host_model	= new Monitor_host_Model();
 			$message_model		= new Message_Model();
-			$api_account_notif_model = new Api_account_device_Model();
-			$phone_notifications = new Phone_notifications();
-
-			//get tokens for notifications
-			if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
-			{
-				$mobile_tokens_online = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_ONLINE);
-				$mobile_tokens_offline = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_OFFLINE);
-			}
 
 			try
 			{
@@ -2219,33 +2121,6 @@ class Scheduler_Controller extends Controller
 						FALSE,
 						array('hosts' => $down_hosts->as_array())
 					);
-
-					// Send notifications to mobile phones if enabled
-					if(count($mobile_tokens_offline))
-					{
-						// Make body
-						$body = '';
-						if(count($down_hosts) > 1)
-						{
-							for($i = 0; $i < 3 && $i < count($down_hosts); $i++)
-							{
-								$body .= $down_hosts[$i]->device_name . ', ';
-							}
-
-							$body = text::rtrim(text::trim($body), ',');
-
-							if(count($down_hosts) > 3)
-							{
-								$body .= ' ' . __('and another') . ' ' . (count($down_hosts) - 3) . ' ' . strtolower(__('devices'));
-							}
-						}
-						else
-						{
-							$body = $down_hosts[0]->device_name;
-						}
-
-						$phone_notifications->send_notifications(__('Device offline'), $body, Phone_notifications::T_MONITORING, array(), $mobile_tokens_offline);
-					}
 				}
 
 				// find message for host up
@@ -2265,33 +2140,6 @@ class Scheduler_Controller extends Controller
 							FALSE,
 							array('hosts' => $up_hosts->as_array())
 					);
-
-					// Send notifications to mobile phones if enabled
-					if(count($mobile_tokens_online))
-					{
-						// Make body
-						$body = '';
-						if(count($up_hosts) > 1)
-						{
-							for($i = 0; $i < 3 && $i < count($up_hosts); $i++)
-							{
-								$body .= $up_hosts[$i]->device_name . ', ';
-							}
-
-							$body = text::rtrim(text::trim($body), ',');
-
-							if(count($up_hosts) > 3)
-							{
-								$body .= ' ' . __('and another') . ' ' . (count($up_hosts) - 3) . ' ' . strtolower(__('devices'));
-							}
-						}
-						else
-						{
-							$body = $up_hosts[0]->device_name;
-						}
-
-						$phone_notifications->send_notifications(__('Device online'), $body, Phone_notifications::T_MONITORING, array(), $mobile_tokens_online);
-					}
 				}
 
 				$monitor_host_model->transaction_start();

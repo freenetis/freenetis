@@ -66,5 +66,3 @@ echo implode(' | ', $links);
 		<td><?php echo text::str_replace(',', "<br/>", $api_account->allowed_paths) ?></td>
 	</tr>
 </table>
-
-<img id="qr_code" />

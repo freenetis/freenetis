@@ -1828,7 +1828,6 @@ class Json_Controller extends Controller
 		$duration = $this->input->post('duration');
 
 		$ticket = new Ticket_Model($ticket_id);
-		$notification_device_model = new Api_account_device_Model();
 
 		if (!$ticket->id)
 		{
@@ -2021,34 +2020,6 @@ class Json_Controller extends Controller
 			// Send notification users watching current ticket
 			if(FALSE && count($ticket_changes))
 			{
-				// Send mobile notifications
-				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
-				{
-					$users = array_flip($all_users);
-
-					$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT]);
-					$tokens += $notification_device_model->get_users_tokens($assigned_users, [$notification_device_model::T_TICKET_OWN]);
-
-					$tokens = array_unique($tokens);
-
-					$curr_user = new User_Model($this->session->get('user_id'));
-					$notification_model = new Phone_notifications();
-
-					// Define notification body data
-					$data = array
-					(
-						'id' => $ticket->id,
-						'author' => $curr_user->name . ' ' . $curr_user->surname 
-					);
-
-					$notification_model->send_notifications(
-						__('Ticket state changed') . ' [' . $ticket->id . ']', 
-						$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
-						Phone_notifications::T_TICKET, 
-						$data, 
-						$tokens);
-				}	
-
 				$watcher = new Watcher_Model();
 				$ts_c = new Ticket_system_Controller();
 
@@ -2475,12 +2446,12 @@ class Json_Controller extends Controller
 			$result = [];
 			$last_arr = [];
 
-			$last_gps = Devices_Api::get_address_point_gps(new Address_point_Model());
+			$last_gps = network_map::address_point_gps(new Address_point_Model());
 
 			foreach($data as $device)
 			{
 				$d = new Device_Model($device->id);
-				$gps = Devices_Api::get_address_point_gps($d->address_point);
+				$gps = network_map::address_point_gps($d->address_point);
 				$monitor = $monitor_model->where('device_id', $d->id)->find();
 
 				$bearing = $d->beam_angle_data();
@@ -2499,11 +2470,11 @@ class Json_Controller extends Controller
 					$status = __($monitor_model->get_label($monitor->state));
 					if($monitor->state == Monitor_host_Model::STATE_DOWN)
 					{
-						$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+						$downtime = network_map::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
 					}
 				}
 
-				if(Devices_Api::compare_gps($gps, $last_gps))
+				if(network_map::compare_gps($gps, $last_gps))
 				{
 					$last_arr[] = array
 					(
@@ -2514,7 +2485,7 @@ class Json_Controller extends Controller
 						'status' => ucfirst($status),
 						'downtime' => $downtime,
 						'address_point_id' => $d->address_point_id,
-						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'address' => network_map::address_point_string($d->address_point),
 						'bearing_available' => count($bearing) ? 1 : 0
 					);
 					continue;
@@ -2539,7 +2510,7 @@ class Json_Controller extends Controller
 						'status' => ucfirst($status),
 						'downtime' => $downtime,
 						'address_point_id' => $d->address_point_id,
-						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'address' => network_map::address_point_string($d->address_point),
 						'bearing_available' => count($bearing) ? 1 : 0
 					)
 				];
@@ -2650,7 +2621,7 @@ class Json_Controller extends Controller
 				$status = __($monitor_model->get_label($monitor->state));
 				if($monitor->state == Monitor_host_Model::STATE_DOWN)
 				{
-					$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+					$downtime = network_map::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
 				}
 			}
 
@@ -2724,18 +2695,7 @@ class Json_Controller extends Controller
 	 */
 	public function get_device_link_data()
 	{
-		$device_id = $this->input->get('id');
-		$device = new Device_Model($device_id);
-		$device_api = new Devices_Api();
-
-		if(!$device->id)
-		{
-			return;
-		}
-
-		$link = $device_api->getDeviceLink($device->id);
-
-		echo json_encode($link);
+		echo json_encode(network_map::device_link($this->input->get('id')));
 	}
 	
 	/**

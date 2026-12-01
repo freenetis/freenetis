@@ -15,6 +15,4 @@
  * The current version of FreenetIS.
  * This values must be changed by developers in a new release of FreenetIS.
  */
-define('FREENETIS_VERSION', '1.2.0~alpha34');
-// Indicates version of mobile app compatible with current API version
-define('FREENETIS_MOBILE_VERSION', '0.5.2');
+define('FREENETIS_VERSION', '1.2.0~alpha35');

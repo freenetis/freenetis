@@ -187,6 +187,24 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertSame(array((self::ID + 1) . ':phone:6'), $found['ticket']);
 	}
 
+	public function test_a_part_of_a_phone_written_with_its_country_code()
+	{
+		$found = self::search('+420 776 417');
+
+		$this->assertSame(array('910001:phone:2'), $found['member']);
+		$this->assertSame(array((self::ID + 1) . ':phone:2'), $found['ticket']);
+		$this->assertSame(array('910001:phone:2'), self::search('00420 7764')['member']);
+	}
+
+	public function test_a_short_number_is_also_the_end_of_a_phone()
+	{
+		$found = self::search('7154');
+
+		$this->assertContains('910001:phone:2', $found['member']);
+		$this->assertContains((self::ID + 1) . ':phone:2', $found['ticket']);
+		$this->assertNotContains('910001:phone:2', self::search('7764')['member'] ?? array());
+	}
+
 	public function test_an_email_finds_the_member()
 	{
 		$this->assertSame(array('910001:email:6'), self::search('Radim.Novak@example.cz')['member']);

@@ -32,6 +32,12 @@ class Search_Query
 	/** Shortest part of a phone number that is looked for */
 	const MIN_PHONE_DIGITS = 6;
 
+	/** Shortest national part of a phone written with its country code */
+	const MIN_NATIONAL_DIGITS = 4;
+
+	/** A bare number this long is also looked for as the end of a phone */
+	const PHONE_END_DIGITS = array(4, 5);
+
 	/**
 	 * Tags limiting the search to some kinds of records, written before the
 	 * query: "@md novak" searches only members and devices.
@@ -66,6 +72,9 @@ class Search_Query
 	/** @var string|NULL National digits of a phone number, if it can be one */
 	public $phone = NULL;
 
+	/** @var string|NULL Last digits of a phone, for a short bare number */
+	public $phone_end = NULL;
+
 	/** @var string|NULL Whole IPv4 address or its beginning */
 	public $ip = NULL;
 
@@ -96,11 +105,26 @@ class Search_Query
 	/** @var boolean The words of the query are searched in names and text */
 	public $text_search = TRUE;
 
+	/** @var array Calling codes this query was read with */
+	private $codes = array();
+
+	/**
+	 * Calling codes of the countries known to the system (420, 421, 49...),
+	 * for leaving the country code out of a phone written with it.
+	 *
+	 * @var array|NULL
+	 */
+	private static $country_codes = NULL;
+
 	/**
 	 * @param string $raw What the reader typed
+	 * @param array $country_codes Calling codes to leave out of a phone
+	 *		written with "+" or "00"; the system's ones when NULL
 	 */
-	public function __construct($raw)
+	public function __construct($raw, $country_codes = NULL)
 	{
+		$this->codes = $country_codes === NULL ? self::country_codes() : $country_codes;
+
 		$text = trim(preg_replace('/\s+/u', ' ', (string) $raw));
 		$text = mb_substr($text, 0, self::MAX_LENGTH, 'UTF-8');
 
@@ -173,10 +197,39 @@ class Search_Query
 		$relaxed->text = implode(' ', $relaxed->words);
 		$relaxed->number = NULL;
 		$relaxed->phone = NULL;
+		$relaxed->phone_end = NULL;
 		$relaxed->mac = NULL;
 		$relaxed->vat = NULL;
 
 		return $relaxed;
+	}
+
+	/**
+	 * Calling codes of the countries in the system, read once.
+	 *
+	 * @return array
+	 */
+	public static function country_codes()
+	{
+		if (self::$country_codes === NULL)
+		{
+			self::$country_codes = array();
+
+			$rows = Database::instance()->query("
+					SELECT DISTINCT country_code FROM countries
+					WHERE country_code <> ''
+			")->result_array(FALSE);
+
+			foreach ($rows as $row)
+			{
+				if (ctype_digit($row['country_code']))
+				{
+					self::$country_codes[] = $row['country_code'];
+				}
+			}
+		}
+
+		return self::$country_codes;
 	}
 
 	/**
@@ -253,14 +306,24 @@ class Search_Query
 		if (ctype_digit($text))
 		{
 			$this->number = ltrim($text, '0') === '' ? '0' : $text;
+
+			if (in_array(strlen($text), self::PHONE_END_DIGITS))
+			{
+				$this->phone_end = $text;
+			}
 		}
 
 		$digits = Search_Text::digits($text);
+		$national = Search_Text::national_phone($text, $this->codes);
+		$code_left_out = preg_match('/^(?:\+|00)/', $text) &&
+				strlen($national) < strlen(preg_replace('/^00/', '', $digits));
 
 		if (preg_match('/^\+?[\d\s\-\/().]+$/', $text) &&
-			strlen($digits) >= self::MIN_PHONE_DIGITS)
+			($code_left_out
+				? strlen($national) >= self::MIN_NATIONAL_DIGITS
+				: strlen($digits) >= self::MIN_PHONE_DIGITS))
 		{
-			$this->phone = Search_Text::national_phone($text);
+			$this->phone = $national;
 
 			// A number written the way phones are written is not a name
 			if ($this->number === NULL)

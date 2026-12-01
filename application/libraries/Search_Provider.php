@@ -141,6 +141,17 @@ abstract class Search_Provider
 	}
 
 	/**
+	 * LIKE pattern for a value at the end.
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	protected static function like_end($value)
+	{
+		return '%' . self::escape_like($value);
+	}
+
+	/**
 	 * @param string $value
 	 * @return string
 	 */

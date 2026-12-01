@@ -64,6 +64,14 @@ class Search_Provider_Ticket extends Search_Provider
 			}
 		}
 
+		if ($query->phone_end !== NULL)
+		{
+			foreach ($this->tickets("REPLACE(t.phone, ' ', '') LIKE ?", array(self::like_end($query->phone_end))) as $row)
+			{
+				$hits[] = $this->ticket_hit($row, Search_Text::TIER_PARTIAL, 'phone', $row['phone']);
+			}
+		}
+
 		if ($query->email !== NULL)
 		{
 			foreach ($this->tickets('t.email LIKE ?', array(self::like($query->email))) as $row)

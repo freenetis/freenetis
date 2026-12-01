@@ -51,6 +51,26 @@ class Search_QueryTest extends TestCase
 		}
 	}
 
+	public function test_a_part_of_a_phone_written_with_its_country_code()
+	{
+		$codes = array('420', '421', '49');
+
+		$this->assertSame('776417', (new Search_Query('+420 776 417', $codes))->phone);
+		$this->assertSame('7764', (new Search_Query('00420 7764', $codes))->phone);
+		$this->assertFalse((new Search_Query('+420 776 417', $codes))->text_search);
+		$this->assertNull((new Search_Query('+420 776', $codes))->phone);
+	}
+
+	public function test_a_short_number_is_also_the_end_of_a_phone()
+	{
+		$this->assertSame('7154', (new Search_Query('7154'))->phone_end);
+		$this->assertSame('17154', (new Search_Query('17154'))->phone_end);
+		$this->assertSame('7154', (new Search_Query('7154'))->number);
+		$this->assertNull((new Search_Query('154'))->phone_end);
+		$this->assertNull((new Search_Query('417154'))->phone_end);
+		$this->assertNull((new Search_Query('71 54'))->phone_end);
+	}
+
 	public function test_a_short_written_number_is_not_a_phone()
 	{
 		$query = new Search_Query('12 34');

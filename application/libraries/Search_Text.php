@@ -158,19 +158,42 @@ class Search_Text
 	}
 
 	/**
-	 * National part of a phone number: the country prefix (00420, +420, 421
-	 * ...) of a twelve digit number is left out, the way the contacts store it.
+	 * National part of a phone number, the way the contacts store it: the
+	 * country code of a phone written with "+" or "00" is left out when it is
+	 * one of the given calling codes (they are made so that none starts
+	 * another), and the first three digits of any twelve digit number.
 	 *
 	 * @param string $value
+	 * @param array $country_codes Calling codes, e.g. 420, 421, 49
 	 * @return string
 	 */
-	public static function national_phone($value)
+	public static function national_phone($value, $country_codes = array())
 	{
 		$digits = self::digits($value);
+		$international = preg_match('/^\s*(?:\+|00)/', (string) $value);
 
 		if (strncmp($digits, '00', 2) == 0)
 		{
 			$digits = substr($digits, 2);
+		}
+
+		if ($international)
+		{
+			// The longest first, should the codes not be prefix free
+			usort($country_codes, function ($a, $b)
+			{
+				return strlen($b) - strlen($a);
+			});
+
+			foreach ($country_codes as $code)
+			{
+				$code = (string) $code;
+
+				if ($code !== '' && strncmp($digits, $code, strlen($code)) == 0)
+				{
+					return substr($digits, strlen($code));
+				}
+			}
 		}
 
 		if (strlen($digits) == 12)

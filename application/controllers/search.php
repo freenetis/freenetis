@@ -393,8 +393,8 @@ class Search_Controller extends Controller
 		(
 			'ticket' => $query->ticket, 'cidr' => $query->cidr, 'ip' => $query->ip,
 			'email' => $query->email, 'number' => $query->number,
-			'phone' => $query->phone, 'mac' => $query->mac, 'vat' => $query->vat,
-			'zip' => $query->zip,
+			'phone' => $query->phone, 'phone_end' => $query->phone_end,
+			'mac' => $query->mac, 'vat' => $query->vat, 'zip' => $query->zip,
 		) as $shape => $value)
 		{
 			if ($value !== NULL)

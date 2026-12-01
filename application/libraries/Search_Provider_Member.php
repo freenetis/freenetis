@@ -64,6 +64,11 @@ class Search_Provider_Member extends Search_Provider
 			}
 		}
 
+		if ($query->phone_end !== NULL)
+		{
+			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone_end, TRUE));
+		}
+
 		if ($query->email !== NULL)
 		{
 			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_EMAIL, $query->email));
@@ -157,9 +162,10 @@ class Search_Provider_Member extends Search_Provider
 	 *
 	 * @param integer $type Contact_Model::TYPE_*
 	 * @param string $value National digits of a phone, or an e-mail
+	 * @param boolean $end Only at the end of the contact (last digits)
 	 * @return array
 	 */
-	private function by_contact($type, $value)
+	private function by_contact($type, $value, $end = FALSE)
 	{
 		$phone = $type == Contact_Model::TYPE_PHONE;
 		$column = $phone ? "REPLACE(c.value, ' ', '')" : 'c.value';
@@ -171,7 +177,7 @@ class Search_Provider_Member extends Search_Provider
 				JOIN users_contacts uc ON uc.contact_id = c.id
 				JOIN users u ON u.id = uc.user_id
 				WHERE c.type = ? AND $column LIKE ?
-				ORDER BY u.member_id", array($type, self::like($value)));
+				ORDER BY u.member_id", array($type, $end ? self::like_end($value) : self::like($value)));
 
 		$found = array();
 

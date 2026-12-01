@@ -118,6 +118,7 @@ class Search_TextTest extends TestCase
 		$this->assertSame('4971234', Search_Text::national_phone('+1264 497 1234', $codes));
 		$this->assertSame('999776417', Search_Text::national_phone('+999 776 417', $codes));
 		$this->assertSame('420776417', Search_Text::national_phone('420 776 417', $codes));
+		$this->assertSame('301234567', Search_Text::national_phone('+49 30 1234567', $codes));
 	}
 
 }

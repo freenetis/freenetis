@@ -215,7 +215,8 @@ abstract class Search_Provider
 	{
 		$needles = array($query->text);
 
-		if ($query->phone !== NULL && $query->phone !== $query->text)
+		if ($query->phone !== NULL && $query->phone !== $query->text &&
+			strlen($query->phone) >= Search_Query::MIN_PHONE_DIGITS)
 		{
 			$needles[] = $query->phone;
 		}

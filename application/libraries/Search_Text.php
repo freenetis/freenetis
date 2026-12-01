@@ -160,8 +160,8 @@ class Search_Text
 	/**
 	 * National part of a phone number, the way the contacts store it: the
 	 * country code of a phone written with "+" or "00" is left out when it is
-	 * one of the given calling codes (they are made so that none starts
-	 * another), and the first three digits of any twelve digit number.
+	 * one of the given calling codes (the longest that fits: 1264 before 1),
+	 * and the first three digits of any twelve digit number.
 	 *
 	 * @param string $value
 	 * @param array $country_codes Calling codes, e.g. 420, 421, 49
@@ -179,7 +179,7 @@ class Search_Text
 
 		if ($international)
 		{
-			// The longest first, should the codes not be prefix free
+			// The longest first: the codes of the table are not prefix free
 			usort($country_codes, function ($a, $b)
 			{
 				return strlen($b) - strlen($a);

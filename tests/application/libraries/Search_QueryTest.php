@@ -59,6 +59,16 @@ class Search_QueryTest extends TestCase
 		$this->assertSame('7764', (new Search_Query('00420 7764', $codes))->phone);
 		$this->assertFalse((new Search_Query('+420 776 417', $codes))->text_search);
 		$this->assertNull((new Search_Query('+420 776', $codes))->phone);
+		$this->assertFalse((new Search_Query('+420 776', $codes))->text_search);
+	}
+
+	public function test_00_glued_to_digits_is_a_country_code_only_before_a_whole_phone()
+	{
+		$codes = array('1', '420');
+
+		$this->assertSame('12345', (new Search_Query('0012345', $codes))->phone);
+		$this->assertSame('122026', (new Search_Query('00.12.2026', $codes))->phone);
+		$this->assertSame('776417154', (new Search_Query('00420776417154', $codes))->phone);
 	}
 
 	public function test_a_short_number_is_also_the_end_of_a_phone()

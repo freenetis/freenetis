@@ -58,7 +58,7 @@ class Search_Provider_Ticket extends Search_Provider
 			foreach ($this->tickets("REPLACE(t.phone, ' ', '') LIKE ?", array(self::like($query->phone))) as $row)
 			{
 				$hits[] = $this->ticket_hit($row,
-						Search_Text::national_phone($row['phone']) === $query->phone
+						Search_Text::national_phone($row['phone'], $query->codes()) === $query->phone
 							? Search_Text::TIER_IDENTIFIER : Search_Text::TIER_PARTIAL,
 						'phone', $row['phone']);
 			}

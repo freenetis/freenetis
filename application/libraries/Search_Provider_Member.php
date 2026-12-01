@@ -55,10 +55,11 @@ class Search_Provider_Member extends Search_Provider
 
 		if ($query->phone !== NULL)
 		{
-			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone));
+			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone, $query->codes()));
 
 			// A variable symbol is often the member's phone number
-			if ($query->number === NULL)
+			if ($query->number === NULL &&
+				strlen($query->phone) >= Search_Query::MIN_PHONE_DIGITS)
 			{
 				$hits = array_merge($hits, $this->by_variable_symbol($query->phone));
 			}
@@ -66,7 +67,7 @@ class Search_Provider_Member extends Search_Provider
 
 		if ($query->phone_end !== NULL)
 		{
-			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone_end, TRUE));
+			$hits = array_merge($hits, $this->by_contact(Contact_Model::TYPE_PHONE, $query->phone_end, array(), TRUE));
 		}
 
 		if ($query->email !== NULL)
@@ -162,10 +163,11 @@ class Search_Provider_Member extends Search_Provider
 	 *
 	 * @param integer $type Contact_Model::TYPE_*
 	 * @param string $value National digits of a phone, or an e-mail
+	 * @param array $codes Calling codes to leave out of a stored phone
 	 * @param boolean $end Only at the end of the contact (last digits)
 	 * @return array
 	 */
-	private function by_contact($type, $value, $end = FALSE)
+	private function by_contact($type, $value, $codes = array(), $end = FALSE)
 	{
 		$phone = $type == Contact_Model::TYPE_PHONE;
 		$column = $phone ? "REPLACE(c.value, ' ', '')" : 'c.value';
@@ -184,7 +186,7 @@ class Search_Provider_Member extends Search_Provider
 		foreach ($rows as $row)
 		{
 			$whole = $phone
-					? Search_Text::national_phone($row['value']) === $value
+					? Search_Text::national_phone($row['value'], $codes) === $value
 					: mb_strtolower($row['value'], 'UTF-8') === $value;
 
 			$found[$row['member_id']][] = array($row['value'], $whole);

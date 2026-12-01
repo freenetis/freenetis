@@ -35,6 +35,9 @@ class Search_Query
 	/** Shortest national part of a phone written with its country code */
 	const MIN_NATIONAL_DIGITS = 4;
 
+	/** Digits of a whole national phone number */
+	const WHOLE_PHONE_DIGITS = 9;
+
 	/** A bare number this long is also looked for as the end of a phone */
 	const PHONE_END_DIGITS = array(4, 5);
 
@@ -105,8 +108,8 @@ class Search_Query
 	/** @var boolean The words of the query are searched in names and text */
 	public $text_search = TRUE;
 
-	/** @var array Calling codes this query was read with */
-	private $codes = array();
+	/** @var array|NULL Calling codes this query is read with */
+	private $codes = NULL;
 
 	/**
 	 * Calling codes of the countries known to the system (420, 421, 49...),
@@ -123,7 +126,7 @@ class Search_Query
 	 */
 	public function __construct($raw, $country_codes = NULL)
 	{
-		$this->codes = $country_codes === NULL ? self::country_codes() : $country_codes;
+		$this->codes = $country_codes;
 
 		$text = trim(preg_replace('/\s+/u', ' ', (string) $raw));
 		$text = mb_substr($text, 0, self::MAX_LENGTH, 'UTF-8');
@@ -202,6 +205,21 @@ class Search_Query
 		$relaxed->vat = NULL;
 
 		return $relaxed;
+	}
+
+	/**
+	 * Calling codes this query is read with, the system's ones unless given.
+	 *
+	 * @return array
+	 */
+	public function codes()
+	{
+		if ($this->codes === NULL)
+		{
+			$this->codes = self::country_codes();
+		}
+
+		return $this->codes;
 	}
 
 	/**
@@ -314,11 +332,26 @@ class Search_Query
 		}
 
 		$digits = Search_Text::digits($text);
-		$national = Search_Text::national_phone($text, $this->codes);
-		$code_left_out = preg_match('/^(?:\+|00)/', $text) &&
-				strlen($national) < strlen(preg_replace('/^00/', '', $digits));
+		$phone_like = preg_match('/^\+?[\d\s\-\/().]+$/', $text);
+		$national = Search_Text::national_phone($text);
+		$code_left_out = FALSE;
 
-		if (preg_match('/^\+?[\d\s\-\/().]+$/', $text) &&
+		if ($phone_like && preg_match('/^(?:\+|00)/', $text))
+		{
+			$without_code = Search_Text::national_phone($text, $this->codes());
+
+			// "00" glued to the digits is a country code only before a whole
+			// phone, "0012345" or a date "00.12.2026" are not phones of Canada
+			if (strlen($without_code) < strlen(preg_replace('/^00/', '', $digits)) &&
+				($text[0] == '+' || strpos($text, ' ') !== FALSE ||
+					strlen($without_code) >= self::WHOLE_PHONE_DIGITS))
+			{
+				$national = $without_code;
+				$code_left_out = TRUE;
+			}
+		}
+
+		if ($phone_like &&
 			($code_left_out
 				? strlen($national) >= self::MIN_NATIONAL_DIGITS
 				: strlen($digits) >= self::MIN_PHONE_DIGITS))
@@ -330,6 +363,11 @@ class Search_Query
 			{
 				$this->text_search = FALSE;
 			}
+		}
+		// A phone being typed with its country code is not words either
+		else if ($phone_like && $text[0] == '+')
+		{
+			$this->text_search = FALSE;
 		}
 
 		$hex = strtolower(preg_replace('/[\s:.\-]+/', '', $text));

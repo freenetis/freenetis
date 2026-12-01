@@ -336,6 +336,84 @@ class Search_Controller extends Controller
 	}
 
 	/**
+	 * Global search of the new frontend (q, limit records per group, 5 by
+	 * default, at most 100). Reads what the query looks like and ranks what
+	 * it finds by tiers, see Search_Engine; the legacy search above is left
+	 * as it is.
+	 *
+	 * @author Jakub Juračka
+	 */
+	public function frontend()
+	{
+		$query = new Search_Query($this->input->get('q'));
+		$limit = $this->input->get('limit');
+
+		$controller = $this;
+		$engine = new Search_Engine(function ($access) use ($controller)
+		{
+			return $controller->acl_check_view($access[0], $access[1]);
+		});
+
+		$groups = $engine->search($query, $limit ? (int) $limit : Search_Engine::PER_GROUP);
+
+		header('Content-type: application/json');
+
+		die(json_encode(array
+		(
+			'_global' => array
+			(
+				'uri' => url_lang::base() . 'search/frontend',
+				'status_messages' => array()
+			),
+			'data' => array
+			(
+				'query' => array
+				(
+					'text' => $query->text,
+					'types' => $query->types,
+					'shapes' => self::shapes($query),
+					'filter' => $query->filter,
+					'words' => $query->words,
+					'dropped' => $engine->dropped,
+				),
+				'groups' => $groups,
+			)
+		), JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	/**
+	 * What the query was read as, for the reader to see.
+	 *
+	 * @param Search_Query $query
+	 * @return array
+	 */
+	private static function shapes(Search_Query $query)
+	{
+		$shapes = array();
+
+		foreach (array
+		(
+			'ticket' => $query->ticket, 'cidr' => $query->cidr, 'ip' => $query->ip,
+			'email' => $query->email, 'number' => $query->number,
+			'phone' => $query->phone, 'phone_end' => $query->phone_end,
+			'mac' => $query->mac, 'vat' => $query->vat, 'zip' => $query->zip,
+		) as $shape => $value)
+		{
+			if ($value !== NULL)
+			{
+				$shapes[] = $shape;
+			}
+		}
+
+		if ($query->text_search && count($query->words))
+		{
+			$shapes[] = 'words';
+		}
+
+		return $shapes;
+	}
+
+	/**
 	 * Computes similarity between two strings based on exact match of words
 	 * 
 	 * 

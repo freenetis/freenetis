@@ -985,7 +985,7 @@ class Settings_Controller extends Controller
 				->class('increase_decrease_buttons')
 				->style('width:35px')
 				->help(help::hint('former_member_auto_device_remove_delay'))
-				->visible_if(array(
+				->reveal_if(array(
 						'field' => 'former_member_auto_device_remove',
 						'equals' => 1
 				))
@@ -1014,7 +1014,7 @@ class Settings_Controller extends Controller
 			->rules('valid_digit')
 			->class('increase_decrease_buttons')
 			->style('width:30px')
-			->visible_if(array(
+			->reveal_if(array(
 					'field' => 'users_birthday_empty_enabled',
 					'equals' => 1
 			))

@@ -2199,7 +2199,8 @@ class Members_Controller extends Controller
 								'members/restore_membership/'.$member->id,
 								__('Restore membership'), array
 								(
-									'onclick' => 'return window.confirm(\''.$m.'?\')'
+									'onclick' => 'return window.confirm(\''.$m.'?\')',
+									'confirm' => $m.'?'
 								)
 						);
 					}

@@ -114,15 +114,6 @@ class Js_Controller extends Controller
 		$this->address_points();
 	}
         
-	private function _js_api_accounts_show($api_account_id = NULL)
-	{
-		$api_account = new Api_account_Model($api_account_id);
-		
-		$view = View::factory('js/api_accounts_show');
-		$view->api_account = $api_account;
-		$this->views['api_accounts_show'] = $view->render();
-	}
-	
 	private function _js_bank_accounts_auto_down_settings_add()
 	{
 		$this->time_activity_rule();

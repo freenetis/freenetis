@@ -353,90 +353,6 @@ class Members_Controller extends Controller
 		$view->render(TRUE);
 	} // end of show_all function
 
-		/**
-	 * Function for changing ticket state.
-	 * 
-	 * @param integer $ticket_id
-	 * 
-	 * @author Jakub Juračka
-	 */
-	public function send_to_device($member_id = NULL)
-	{
-		// access rights
-		if (!$this->acl_check_view(get_class($this), 'members') && 
-			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
-		{
-			Controller::Error(ACCESS);
-		}
-
-		$member = new Member_Model($member_id);
-
-		if (!$member->id)
-		{
-			Controller::error(RECORD);
-		}
-
-		$api_account_token_model = new Api_account_device_Model();
-		$notification_model = new Phone_notifications();
-
-		$enabled_users = $api_account_token_model->filter_users();
-
-		// Make form
-		$form = new Forge('members/send_to_device/' . $member_id);
-
-		$form->set_attr('class', 'form');
-
-		$group_choose = $form->group('')
-			->label(__('Choose'));
-
-		$group_choose->dropdown('users[]')
-			->label('Users')
-			->options($enabled_users)
-			->multiple('multiple')
-			->size(12);
-
-		$form->submit('Send');
-
-		if ($form->validate())
-		{
-			try
-			{
-				$curr_user = new User_Model($this->session->get('user_id'));
-
-				$form_data = $form->as_array();
-				$user_ids = $form_data['users'];
-
-				// Get tokens
-				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
-
-				// Define notification body data
-				$data = array
-				(
-					'id' => $member->id,
-					'author' => $curr_user->name . ' ' . $curr_user->surname 
-				);
-
-				$body =  $member->name;
-
-				$notification_model->send_notifications('Detail člena [' . $member->id . ']', $body, Phone_notifications::T_MEMBER, $data, $tokens);
-
-				status::success('Successfuly sent.');
-				$this->redirect('members/show/' . $member->id);
-			}
-			catch(Exception $e)
-			{
-				status::error('Error', $e);
-			}
-		}
-
-		$view = new View('main');
-		$view->title = __('Send to the device');
-		$view->content = new View('form');
-		$view->content->headline = __('Send to the device');
-		$view->content->form = $form->html();
-		$view->render(TRUE);
-	}
-
 
 	/**
 	 * Function shows list of all registered applicants.
@@ -2066,11 +1982,6 @@ class Members_Controller extends Controller
 			);
 		}
 
-		if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
-		{
-			$member_links[] = html::anchor('members/send_to_device/' . $member->id, __('Send to the device'), array("class" => "popup_link"));
-		}
-		
 		if (Settings::get('finance_enabled'))
 		{
 			// members's transfers link

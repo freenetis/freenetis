@@ -22,5 +22,3 @@ $config['allowed_frontend_domain'] = ""; # e.g.'http://192.168.0.183:3000';
 $config['files_basepath'] = '/var/www/html/media/upload/';
 
 $config['unit_tester'] = FALSE;
-
-$config['mobile_app_files'] = '/var/www/html/media/mobile_app/';

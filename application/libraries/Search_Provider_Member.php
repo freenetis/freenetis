@@ -126,7 +126,8 @@ class Search_Provider_Member extends Search_Provider
 	{
 		$hits = array();
 
-		if (!$this->may('Variable_Symbols_Controller', 'variable_symbols'))
+		// The member's detail lists them only with the finances
+		if (!Settings::get('finance_enabled'))
 		{
 			return $hits;
 		}

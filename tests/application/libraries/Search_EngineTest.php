@@ -495,11 +495,12 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertContains(910104, self::member_ids(self::search('souseda')));
 	}
 
-	public function test_a_variable_symbol_the_reader_may_not_see_is_not_searched()
+	public function test_a_variable_symbol_is_searched_as_the_member_detail_shows_it()
 	{
+		// The detail lists the symbols to whom may see the member
 		$allowed = self::without(array('Variable_Symbols_Controller/variable_symbols'));
 
-		$this->assertNotContains(910102, self::member_ids(self::search('5550001', $allowed)));
+		$this->assertSame(array('910102:variable_symbol:6'), self::search('5550001', $allowed)['member']);
 	}
 
 	public function test_contacts_of_users_the_reader_may_not_see_are_not_searched()

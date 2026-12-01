@@ -64,16 +64,11 @@ class Search_Provider_User extends Search_Provider
 
 		if ($query->text_search && count($query->words))
 		{
-			$comment = $this->may('Users_Controller', 'comment');
-			$expressions = array('u.name', 'u.middle_name', 'u.surname', 'u.login');
-
-			if ($comment)
-			{
-				$expressions[] = 'u.comment';
-			}
-
 			$params = array();
-			$where = self::words_condition($query->words, $expressions, $params);
+			$where = self::words_condition($query->words, array
+			(
+				'u.name', 'u.middle_name', 'u.surname', 'u.login', 'u.comment'
+			), $params);
 			$order = self::likely_first("CONCAT(u.name, ' ', u.surname)", $query, $params);
 
 			foreach ($this->users($where, $params, $order) as $row)
@@ -82,7 +77,7 @@ class Search_Provider_User extends Search_Provider
 						$query->words,
 						array('name' => self::name($row)),
 						array('login' => $row['login']),
-						$comment ? array('comment' => $row['comment']) : array()
+						array('comment' => $row['comment'])
 				);
 
 				if (!$tier)
@@ -94,7 +89,7 @@ class Search_Provider_User extends Search_Provider
 				(
 					'name' => self::name($row),
 					'login' => $row['login'],
-					'comment' => $comment ? self::excerpt($row['comment'], $query->words) : NULL,
+					'comment' => self::excerpt($row['comment'], $query->words),
 				);
 
 				$hits[] = $this->user_hit($row, $tier, $field, $values[$field]);
@@ -147,7 +142,7 @@ class Search_Provider_User extends Search_Provider
 			'title' => self::name($row),
 			'subtitle' => implode(' · ', array_filter(array
 			(
-				$row['login'],
+				(string) $row['login'],
 				(string) $row['member_name'],
 			), 'strlen')),
 			'url' => 'users/show/' . $row['id'],

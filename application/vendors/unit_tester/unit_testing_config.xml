@@ -31422,6 +31422,42 @@
                 </input>
             </values>
         </method></helper>
+    <helper name="network_map">
+        <method name="seconds_to_time" autogenerate="off">
+            <attributes>
+                <attribute name="t" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value="0"/>
+                </input>
+                <input>
+                    <param value="59"/>
+                </input>
+                <input>
+                    <param value="3725"/>
+                </input>
+                <input>
+                    <param value="186330"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_link" autogenerate="off">
+            <attributes>
+                <attribute name="device_id" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method></helper>
     <helper name="notification">
         <method name="redirection_form_array" autogenerate="off">
             <attributes>

@@ -64,15 +64,17 @@ class Search_Provider_Key extends Search_Provider
 							? Search_Text::TIER_IDENTIFIER : Search_Text::TIER_PARTIAL,
 						'sequence_number', $row['sequence_number']);
 			}
+		}
 
-			if (preg_match('/^([a-z]+)0*(\d{1,' . self::MAX_NUMBER_DIGITS . '})$/', $typed, $parts))
+		if (preg_match('/^([a-z]+)0*(\d{1,' . self::MAX_NUMBER_DIGITS . '})$/',
+				self::compact($query->text), $parts) &&
+			count($sequences = $this->sequences_with_prefix($parts[1])))
+		{
+			foreach ($this->keys('k.sequence_id IN (' . implode(', ', $sequences) . ') AND ' .
+					self::NUMBER_EQUALS, array((int) $parts[2])) as $row)
 			{
-				foreach ($this->keys('LOWER(s.prefix) = ? AND ' . self::NUMBER_EQUALS,
-						array($parts[1], (int) $parts[2])) as $row)
-				{
-					$hits[] = $this->key_hit($row, Search_Text::TIER_IDENTIFIER,
-							'sequence_number', $row['sequence_number']);
-				}
+				$hits[] = $this->key_hit($row, Search_Text::TIER_IDENTIFIER,
+						'sequence_number', $row['sequence_number']);
 			}
 		}
 
@@ -141,6 +143,29 @@ class Search_Provider_Key extends Search_Provider
 	}
 
 	/**
+	 * IDs of the sequences of keys whose prefix is the given one, written
+	 * without diacritics, case and separators ("kl" for "KL-").
+	 *
+	 * @param string $prefix
+	 * @return array
+	 */
+	private function sequences_with_prefix($prefix)
+	{
+		$ids = array();
+
+		foreach ($this->db->query('SELECT id, prefix FROM sequences WHERE type = ?',
+				array(Sequence_Model::TYPE_KEY))->result_array(FALSE) as $sequence)
+		{
+			if (self::compact($sequence['prefix']) === $prefix)
+			{
+				$ids[] = (int) $sequence['id'];
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
 	 * Keys with their address and who has them now.
 	 *
 	 * @param string $where
@@ -154,9 +179,9 @@ class Search_Provider_Key extends Search_Provider
 				SELECT k.id, k.name, k.sequence_number, k.note,
 					st.street, ap.street_number, tw.town, tw.quarter,
 					(
-						SELECT TRIM(CONCAT(u.name, ' ', u.surname))
+						SELECT CONCAT_WS(' ', u.name, u.surname)
 						FROM key_borrowings kb
-						JOIN users u ON u.id = kb.user_id
+						LEFT JOIN users u ON u.id = kb.user_id
 						WHERE kb.key_id = k.id AND kb.return_datetime IS NULL
 						ORDER BY kb.borrow_datetime DESC
 						LIMIT 1

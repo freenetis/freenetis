@@ -329,7 +329,9 @@ class Search_Query
 			return $alone;
 		}
 
-		if (!$this->text_search || count($this->words) < 2)
+		// A phone written with a slash is not left to its first digits
+		if (!$this->text_search || count($this->words) < 2 ||
+			($this->phone !== NULL && $this->number === NULL))
 		{
 			return NULL;
 		}

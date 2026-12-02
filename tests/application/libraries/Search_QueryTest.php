@@ -58,6 +58,7 @@ class Search_QueryTest extends TestCase
 		$this->assertSame('357358', $query->phone);
 		$this->assertTrue($query->text_search);
 		$this->assertSame(array('357', '358'), $query->words);
+		$this->assertNull($query->without_last_word());
 	}
 
 	public function test_a_part_of_a_phone_written_with_its_country_code()

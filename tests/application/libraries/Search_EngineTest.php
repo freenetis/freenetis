@@ -148,6 +148,13 @@ class Search_EngineTest extends AbstractModelItCase
 		self::key(2, 1, 'A021', 'Charita sklep', 2);
 		self::key(3, 2, 'B104', 'Hrádek sloup', NULL);
 		self::key(4, 2, 'B230', 'Rozvaděč 210/211', NULL);
+		self::insert('sequences', array('id' => self::ID + 3, 'name' => 'Kotelny', 'prefix' => 'KL-',
+			'num_length' => 3, 'type' => Sequence_Model::TYPE_KEY));
+		self::insert('sequences', array('id' => self::ID + 4, 'name' => 'Škola', 'prefix' => 'Š',
+			'num_length' => 3, 'type' => Sequence_Model::TYPE_KEY));
+		self::key(5, 3, 'KL-003', 'Kotelna', NULL);
+		self::key(6, 4, 'Š007', 'Tělocvična', NULL);
+		self::key(7, 2, 'B021', 'Sklad', NULL);
 		self::insert('key_borrowings', array('key_id' => self::ID + 2, 'user_id' => 910001,
 			'note' => '', 'borrow_datetime' => '2026-01-02 10:00:00'));
 		self::insert('key_borrowings', array('key_id' => self::ID + 3, 'user_id' => 910002,
@@ -523,6 +530,27 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertArrayNotHasKey('key', $found[3]);
 	}
 
+	public function test_a_key_number_written_with_a_separator_or_a_prefix_of_several_letters()
+	{
+		$found = self::with_keys(TRUE, function ()
+		{
+			$queries = array('A 21', 'a-21', 'kl3', 'KL-003', 'kl 3', 'š7', 'S 007');
+
+			return array_map(function ($text)
+			{
+				return self::search('@o ' . $text)['key'];
+			}, array_combine($queries, $queries));
+		});
+
+		$this->assertSame((self::ID + 2) . ':sequence_number:6', $found['A 21'][0]);
+		$this->assertSame((self::ID + 2) . ':sequence_number:6', $found['a-21'][0]);
+		$this->assertSame((self::ID + 5) . ':sequence_number:6', $found['kl3'][0]);
+		$this->assertSame((self::ID + 5) . ':sequence_number:6', $found['KL-003'][0]);
+		$this->assertSame((self::ID + 5) . ':sequence_number:6', $found['kl 3'][0]);
+		$this->assertSame((self::ID + 6) . ':sequence_number:6', $found['š7'][0]);
+		$this->assertSame((self::ID + 6) . ':sequence_number:6', $found['S 007'][0]);
+	}
+
 	public function test_a_bare_number_is_the_number_of_a_key_without_its_prefix()
 	{
 		$found = self::with_keys(TRUE, function ()
@@ -535,10 +563,14 @@ class Search_EngineTest extends AbstractModelItCase
 				$found[0]['key']
 		);
 		$this->assertSame(
-				array((self::ID + 2) . ':sequence_number:5', (self::ID + 4) . ':name:4'),
+				array((self::ID + 7) . ':sequence_number:5', (self::ID + 2) . ':sequence_number:5',
+					(self::ID + 4) . ':name:4'),
 				$found[1]['key']
 		);
-		$this->assertSame(array((self::ID + 2) . ':sequence_number:5'), $found[2]['key']);
+		$this->assertSame(
+				array((self::ID + 7) . ':sequence_number:5', (self::ID + 2) . ':sequence_number:5'),
+				$found[2]['key']
+		);
 	}
 
 	public function test_a_key_by_its_name_its_address_and_its_note()
@@ -592,6 +624,19 @@ class Search_EngineTest extends AbstractModelItCase
 
 		$this->assertSame('B104', $returned['subtitle']);
 		$this->assertNull($returned['badge']);
+
+		$nameless = self::with_keys(TRUE, function ()
+		{
+			self::insert('key_borrowings', array('key_id' => self::ID + 5, 'user_id' => 910002,
+				'note' => '', 'borrow_datetime' => '2026-01-03 10:00:00'));
+			Database::instance()->query('UPDATE users SET name = NULL WHERE id = ?', array(910002));
+
+			$groups = (new Search_Engine())->search(new Search_Query('@o kotelna'), 20);
+
+			return $groups[0]['records'][0];
+		});
+
+		$this->assertNotNull($nameless['badge']);
 	}
 
 	public function test_keys_only_with_their_module_and_the_right_to_see_them()

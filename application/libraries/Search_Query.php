@@ -59,6 +59,7 @@ class Search_Query
 		'l' => 'link',
 		't' => 'town',
 		'k' => 'ticket',
+		'o' => 'key',
 	);
 
 	/** @var string What was typed, tags left out */

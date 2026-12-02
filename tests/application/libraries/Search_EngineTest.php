@@ -147,6 +147,7 @@ class Search_EngineTest extends AbstractModelItCase
 		self::key(1, 1, 'A104', 'Šanov vlek rozvaděč', 1, 'Visací zámek u brány');
 		self::key(2, 1, 'A021', 'Charita sklep', 2);
 		self::key(3, 2, 'B104', 'Hrádek sloup', NULL);
+		self::key(4, 2, 'B230', 'Rozvaděč 210/211', NULL);
 		self::insert('key_borrowings', array('key_id' => self::ID + 2, 'user_id' => 910001,
 			'note' => '', 'borrow_datetime' => '2026-01-02 10:00:00'));
 		self::insert('key_borrowings', array('key_id' => self::ID + 3, 'user_id' => 910002,
@@ -508,6 +509,20 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertSame(array((self::ID + 3) . ':sequence_number:2'), $found[2]['key']);
 	}
 
+	public function test_a_key_by_its_number_without_the_leading_zeros()
+	{
+		$found = self::with_keys(TRUE, function ()
+		{
+			return array(self::search('@o A21'), self::search('@o a0021'), self::search('@o b104'),
+					self::search('@o C21'));
+		});
+
+		$this->assertSame(array((self::ID + 2) . ':sequence_number:6'), $found[0]['key']);
+		$this->assertSame(array((self::ID + 2) . ':sequence_number:6'), $found[1]['key']);
+		$this->assertSame(array((self::ID + 3) . ':sequence_number:6'), $found[2]['key']);
+		$this->assertArrayNotHasKey('key', $found[3]);
+	}
+
 	public function test_a_bare_number_is_the_number_of_a_key_without_its_prefix()
 	{
 		$found = self::with_keys(TRUE, function ()
@@ -516,11 +531,14 @@ class Search_EngineTest extends AbstractModelItCase
 		});
 
 		$this->assertSame(
-				array((self::ID + 3) . ':sequence_number:3', (self::ID + 1) . ':sequence_number:3'),
+				array((self::ID + 3) . ':sequence_number:5', (self::ID + 1) . ':sequence_number:5'),
 				$found[0]['key']
 		);
-		$this->assertSame(array((self::ID + 2) . ':sequence_number:3'), $found[1]['key']);
-		$this->assertSame(array((self::ID + 2) . ':sequence_number:3'), $found[2]['key']);
+		$this->assertSame(
+				array((self::ID + 2) . ':sequence_number:5', (self::ID + 4) . ':name:4'),
+				$found[1]['key']
+		);
+		$this->assertSame(array((self::ID + 2) . ':sequence_number:5'), $found[2]['key']);
 	}
 
 	public function test_a_key_by_its_name_its_address_and_its_note()
@@ -538,6 +556,17 @@ class Search_EngineTest extends AbstractModelItCase
 		);
 		$this->assertSame(array((self::ID + 1) . ':address:3'), $found[2]['key']);
 		$this->assertSame(array((self::ID + 1) . ':note:1'), $found[3]['key']);
+	}
+
+	public function test_a_key_by_numbers_with_a_slash_in_its_name()
+	{
+		$this->assertSame(
+				array((self::ID + 4) . ':name:4'),
+				self::with_keys(TRUE, function ()
+				{
+					return self::search('@o 210/211');
+				})['key']
+		);
 	}
 
 	public function test_a_borrowed_key_tells_who_has_it()

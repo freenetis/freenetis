@@ -51,6 +51,15 @@ class Search_QueryTest extends TestCase
 		}
 	}
 
+	public function test_numbers_with_a_slash_are_words_too()
+	{
+		$query = new Search_Query('357/358');
+
+		$this->assertSame('357358', $query->phone);
+		$this->assertTrue($query->text_search);
+		$this->assertSame(array('357', '358'), $query->words);
+	}
+
 	public function test_a_part_of_a_phone_written_with_its_country_code()
 	{
 		$codes = array('420', '421', '49');

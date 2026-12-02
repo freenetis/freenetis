@@ -505,8 +505,9 @@ class Search_Query
 		{
 			$this->phone = $national;
 
-			// A number written the way phones are written is not a name
-			if ($this->number === NULL)
+			// A number written the way phones are written is not a name,
+			// house numbers "357/358" are
+			if ($this->number === NULL && strpos($text, '/') === FALSE)
 			{
 				$this->text_search = FALSE;
 			}

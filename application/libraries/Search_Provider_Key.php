@@ -12,8 +12,9 @@
  */
 
 /**
- * Keys of the office: by their number (A104 whole or its start, a bare 104
- * by the number without the sequence's prefix), by the words of their name
+ * Keys of the office: by their number (A104 whole or its start, A3 for A003
+ * without the leading zeros, a bare 104 by the number without the sequence's
+ * prefix), by the words of their name
  * and address and by their note. A borrowed key tells who has it.
  *
  * @author Jakub Juračka
@@ -22,6 +23,11 @@ class Search_Provider_Key extends Search_Provider
 {
 	/** The longest bare number compared with the number of a key */
 	const MAX_NUMBER_DIGITS = 9;
+
+	/** The number of a key without its sequence's prefix and leading zeros equals the parameter */
+	const NUMBER_EQUALS = "k.sequence_number LIKE CONCAT(s.prefix, '%') AND
+			SUBSTRING(k.sequence_number, CHAR_LENGTH(s.prefix) + 1) REGEXP '^[0-9]+$' AND
+			CAST(SUBSTRING(k.sequence_number, CHAR_LENGTH(s.prefix) + 1) AS UNSIGNED) = ?";
 
 	public function type()
 	{
@@ -58,17 +64,23 @@ class Search_Provider_Key extends Search_Provider
 							? Search_Text::TIER_IDENTIFIER : Search_Text::TIER_PARTIAL,
 						'sequence_number', $row['sequence_number']);
 			}
+
+			if (preg_match('/^([a-z]+)0*(\d{1,' . self::MAX_NUMBER_DIGITS . '})$/', $typed, $parts))
+			{
+				foreach ($this->keys('LOWER(s.prefix) = ? AND ' . self::NUMBER_EQUALS,
+						array($parts[1], (int) $parts[2])) as $row)
+				{
+					$hits[] = $this->key_hit($row, Search_Text::TIER_IDENTIFIER,
+							'sequence_number', $row['sequence_number']);
+				}
+			}
 		}
 
 		if ($query->number !== NULL && strlen($query->number) <= self::MAX_NUMBER_DIGITS)
 		{
-			$number = "SUBSTRING(k.sequence_number, CHAR_LENGTH(s.prefix) + 1)";
-
-			foreach ($this->keys("k.sequence_number LIKE CONCAT(s.prefix, '%') AND
-					$number REGEXP '^[0-9]+$' AND CAST($number AS UNSIGNED) = ?",
-					array((int) $query->number)) as $row)
+			foreach ($this->keys(self::NUMBER_EQUALS, array((int) $query->number)) as $row)
 			{
-				$hits[] = $this->key_hit($row, Search_Text::TIER_WORDS,
+				$hits[] = $this->key_hit($row, Search_Text::TIER_EXACT,
 						'sequence_number', $row['sequence_number']);
 			}
 		}

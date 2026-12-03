@@ -331,7 +331,7 @@ class Search_Query
 
 		// A phone written with a slash is not left to its first digits
 		if (!$this->text_search || count($this->words) < 2 ||
-			($this->phone !== NULL && $this->number === NULL))
+			(!$this->mixed() && $this->phone !== NULL && $this->number === NULL))
 		{
 			return NULL;
 		}
@@ -508,8 +508,10 @@ class Search_Query
 			$this->phone = $national;
 
 			// A number written the way phones are written is not a name,
-			// house numbers "357/358" are
-			if ($this->number === NULL && strpos($text, '/') === FALSE)
+			// house numbers "357/358" are; a phone with its country code is
+			// never one
+			if ($this->number === NULL &&
+				($code_left_out || !preg_match('/^\d+\/\d+$/', $text)))
 			{
 				$this->text_search = FALSE;
 			}

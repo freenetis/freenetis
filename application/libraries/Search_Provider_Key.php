@@ -53,7 +53,7 @@ class Search_Provider_Key extends Search_Provider
 	{
 		$hits = array();
 
-		if (count($query->words) == 1 && preg_match('/\d/', $query->text))
+		if (preg_match('/\d/', $query->text))
 		{
 			$typed = self::compact($query->text);
 
@@ -66,15 +66,16 @@ class Search_Provider_Key extends Search_Provider
 			}
 		}
 
-		if (preg_match('/^([a-z]+)0*(\d{1,' . self::MAX_NUMBER_DIGITS . '})$/',
-				self::compact($query->text), $parts) &&
-			count($sequences = $this->sequences_with_prefix($parts[1])))
+		if ($query->number === NULL)
 		{
-			foreach ($this->keys('k.sequence_id IN (' . implode(', ', $sequences) . ') AND ' .
-					self::NUMBER_EQUALS, array((int) $parts[2])) as $row)
+			foreach ($this->numbers_in_sequences($query->text) as $sequence => $number)
 			{
-				$hits[] = $this->key_hit($row, Search_Text::TIER_IDENTIFIER,
-						'sequence_number', $row['sequence_number']);
+				foreach ($this->keys('k.sequence_id = ? AND ' . self::NUMBER_EQUALS,
+						array($sequence, $number)) as $row)
+				{
+					$hits[] = $this->key_hit($row, Search_Text::TIER_IDENTIFIER,
+							'sequence_number', $row['sequence_number']);
+				}
 			}
 		}
 
@@ -143,26 +144,47 @@ class Search_Provider_Key extends Search_Provider
 	}
 
 	/**
-	 * IDs of the sequences of keys whose prefix is the given one, written
-	 * without diacritics, case and separators ("kl" for "KL-").
+	 * What number the text is in each sequence of keys whose prefix it starts
+	 * with, by the ID of the sequence. The prefix is compared without
+	 * diacritics, case and separators ("kl3" in "KL-", "b23" in "B2-"); one
+	 * of digits only has to be written whole ("2026/3"), an IP address or a
+	 * date would start with it too.
 	 *
-	 * @param string $prefix
+	 * @param string $text
 	 * @return array
 	 */
-	private function sequences_with_prefix($prefix)
+	private function numbers_in_sequences($text)
 	{
-		$ids = array();
+		$numbers = array();
+		$compact = self::compact($text);
+		$lower = mb_strtolower($text, 'UTF-8');
+
+		if (!preg_match('/\d$/', $compact))
+		{
+			return $numbers;
+		}
 
 		foreach ($this->db->query('SELECT id, prefix FROM sequences WHERE type = ?',
 				array(Sequence_Model::TYPE_KEY))->result_array(FALSE) as $sequence)
 		{
-			if (self::compact($sequence['prefix']) === $prefix)
+			$typed = $compact;
+			$prefix = self::compact($sequence['prefix']);
+
+			if (!preg_match('/[a-z]/', $prefix))
 			{
-				$ids[] = (int) $sequence['id'];
+				$typed = $lower;
+				$prefix = mb_strtolower($sequence['prefix'], 'UTF-8');
+			}
+
+			if ($prefix !== '' && strpos($typed, $prefix) === 0 &&
+				preg_match('/^0*(\d{1,' . self::MAX_NUMBER_DIGITS . '})$/',
+						substr($typed, strlen($prefix)), $parts))
+			{
+				$numbers[(int) $sequence['id']] = (int) $parts[1];
 			}
 		}
 
-		return $ids;
+		return $numbers;
 	}
 
 	/**

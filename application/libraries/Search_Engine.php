@@ -45,6 +45,7 @@ class Search_Engine
 		'Search_Provider_Member',
 		'Search_Provider_Ticket',
 		'Search_Provider_Address_point',
+		'Search_Provider_Key',
 		'Search_Provider_User',
 		'Search_Provider_Device',
 		'Search_Provider_Ip_address',

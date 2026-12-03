@@ -59,6 +59,7 @@ class Search_Query
 		'l' => 'link',
 		't' => 'town',
 		'k' => 'ticket',
+		'o' => 'key',
 	);
 
 	/** @var string What was typed, tags left out */
@@ -328,7 +329,9 @@ class Search_Query
 			return $alone;
 		}
 
-		if (!$this->text_search || count($this->words) < 2)
+		// A phone written with a slash is not left to its first digits
+		if (!$this->text_search || count($this->words) < 2 ||
+			(!$this->mixed() && $this->phone !== NULL && $this->number === NULL))
 		{
 			return NULL;
 		}
@@ -504,8 +507,11 @@ class Search_Query
 		{
 			$this->phone = $national;
 
-			// A number written the way phones are written is not a name
-			if ($this->number === NULL)
+			// A number written the way phones are written is not a name,
+			// house numbers "357/358" are; a phone with its country code is
+			// never one
+			if ($this->number === NULL &&
+				($code_left_out || !preg_match('/^\d+\/\d+$/', $text)))
 			{
 				$this->text_search = FALSE;
 			}

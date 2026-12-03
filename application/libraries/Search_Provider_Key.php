@@ -70,10 +70,14 @@ class Search_Provider_Key extends Search_Provider
 		{
 			foreach ($this->numbers_in_sequences($query->text) as $sequence => $number)
 			{
+				list($number, $tier) = $number;
+
 				foreach ($this->keys('k.sequence_id = ? AND ' . self::NUMBER_EQUALS,
 						array($sequence, $number)) as $row)
 				{
-					$hits[] = $this->key_hit($row, Search_Text::TIER_IDENTIFIER,
+					$hits[] = $this->key_hit($row,
+							self::compact($row['sequence_number']) === self::compact($query->text)
+								? Search_Text::TIER_IDENTIFIER : $tier,
 							'sequence_number', $row['sequence_number']);
 				}
 			}
@@ -148,10 +152,11 @@ class Search_Provider_Key extends Search_Provider
 	 * with, by the ID of the sequence. The prefix is compared without
 	 * diacritics, case and separators ("kl3" in "KL-", "b23" in "B2-"); one
 	 * of digits only has to be written whole ("2026/3"), an IP address or a
-	 * date would start with it too.
+	 * date would start with it too. A prefix with a digit is the weaker match:
+	 * "b208" is rather B208 than B2-008.
 	 *
 	 * @param string $text
-	 * @return array
+	 * @return array Of each the number and Search_Text::TIER_* of the match
 	 */
 	private function numbers_in_sequences($text)
 	{
@@ -180,7 +185,8 @@ class Search_Provider_Key extends Search_Provider
 				preg_match('/^0*(\d{1,' . self::MAX_NUMBER_DIGITS . '})$/',
 						substr($typed, strlen($prefix)), $parts))
 			{
-				$numbers[(int) $sequence['id']] = (int) $parts[1];
+				$numbers[(int) $sequence['id']] = array((int) $parts[1],
+					preg_match('/\d/', $prefix) ? Search_Text::TIER_EXACT : Search_Text::TIER_IDENTIFIER);
 			}
 		}
 

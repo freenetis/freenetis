@@ -161,6 +161,7 @@ class Search_EngineTest extends AbstractModelItCase
 			'num_length' => 3, 'type' => Sequence_Model::TYPE_KEY));
 		self::key(8, 5, 'B2-008', 'Vchod', NULL);
 		self::key(9, 6, '2026/009', 'Garáž', NULL);
+		self::key(10, 2, 'B208', 'Delší název než Vchod', NULL);
 		self::insert('key_borrowings', array('key_id' => self::ID + 2, 'user_id' => 910001,
 			'note' => '', 'borrow_datetime' => '2026-01-02 10:00:00'));
 		self::insert('key_borrowings', array('key_id' => self::ID + 3, 'user_id' => 910002,
@@ -571,22 +572,30 @@ class Search_EngineTest extends AbstractModelItCase
 			}, array_combine($queries, $queries));
 		});
 
-		foreach (array('B2-008', 'b28', 'b2 8') as $text)
-		{
-			$this->assertSame((self::ID + 8) . ':sequence_number:6', $found[$text], $text);
-		}
-
-		foreach (array('2026/009', '2026/9') as $text)
-		{
-			$this->assertSame((self::ID + 9) . ':sequence_number:6', $found[$text], $text);
-		}
+		$this->assertSame((self::ID + 8) . ':sequence_number:6', $found['B2-008']);
+		$this->assertSame((self::ID + 8) . ':sequence_number:5', $found['b28']);
+		$this->assertSame((self::ID + 8) . ':sequence_number:5', $found['b2 8']);
+		$this->assertSame((self::ID + 9) . ':sequence_number:6', $found['2026/009']);
+		$this->assertSame((self::ID + 9) . ':sequence_number:5', $found['2026/9']);
 
 		foreach (array('KL-0', 'KL-00') as $text)
 		{
 			$this->assertSame((self::ID + 5) . ':sequence_number:2', $found[$text], $text);
 		}
 
-		$this->assertNotSame((self::ID + 9) . ':sequence_number:6', $found['2026.9']);
+		// Not its number, only what the query starts with
+		$this->assertSame((self::ID + 9) . ':sequence_number:2', $found['2026.9']);
+	}
+
+	public function test_a_key_number_written_whole_goes_before_one_of_a_prefix_with_a_digit()
+	{
+		$this->assertSame(
+				array((self::ID + 10) . ':sequence_number:6', (self::ID + 8) . ':sequence_number:5'),
+				self::with_keys(TRUE, function ()
+				{
+					return self::search('@o b208');
+				})['key']
+		);
 	}
 
 	public function test_a_phone_with_a_word_too_many_still_finds_the_member()

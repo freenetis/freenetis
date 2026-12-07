@@ -162,7 +162,7 @@ class Keys_Controller extends Controller
                 ->label('Author');
 
         // action fields
-        $actions = $grid->grouped_action_field();
+        $actions = $grid->grouped_action_field()->inline_actions();
 
         $actions->add_action('id')
                 ->icon_action('show')

@@ -281,6 +281,9 @@ abstract class Bank_Statement_File_Importer
 			throw new Exception($m);
 		}
 
+		/* recheck redirections of affected members (their balance changed) */
+		$driver->reactivate_messages_of_affected_members();
+
 		/* inform affected members */
 		$driver->notify_affected_members();
 
@@ -663,6 +666,35 @@ abstract class Bank_Statement_File_Importer
 	 * @throws Duplicity_Exception On transfers that were already imported
 	 */
 	protected abstract function store(&$stats = array());
+
+	/**
+	 * Reactivates (rechecks) system messages (redirections) of all affected
+	 * members, so e.g. debtor redirection is removed after member payment.
+	 *
+	 * @return boolean TRUE if messages of all affected members were reactivated
+	 */
+	protected function reactivate_messages_of_affected_members()
+	{
+		$member_model = new Member_Model();
+		$ok = TRUE;
+
+		foreach ($this->affected_members as $member_id)
+		{
+			try
+			{
+				$member_model->reactivate_messages($member_id);
+			}
+			catch (Exception $e)
+			{
+				$m = 'Error during reactivation of messages of affected members of a bank import';
+				Log::add_exception($e);
+				Log_queue_Model::error($m, $e);
+				$ok = FALSE;
+			}
+		}
+
+		return $ok;
+	}
 
 	/**
 	 * Informs affected members by email or SMS according to setting variables

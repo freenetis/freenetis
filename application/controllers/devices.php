@@ -773,91 +773,6 @@ class Devices_Controller extends Controller
 	}
 
 	/**
-	 * Function sending detail of device to the phone app
-	 * 
-	 * @param integer $device_id
-	 * 
-	 * @author Jakub Juračka
-	 */
-	public function send_to_device($device_id = NULL)
-	{
-		// access rights
-		if (!$this->acl_check_edit(get_class($this), 'devices') &&
-			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
-		{
-			Controller::Error(ACCESS);
-		}
-
-		$device = new Device_Model($device_id);
-
-		if (!$device->id)
-		{
-			Controller::error(RECORD);
-		}
-
-		$api_account_token_model = new Api_account_device_Model();
-		$notification_model = new Phone_notifications();
-
-		//Get users with api accounts and valid tokens
-		$enabled_users = $api_account_token_model->filter_users();
-
-		// Make form
-		$form = new Forge('devices/send_to_device/' . $device_id);
-
-		$form->set_attr('class', 'form');
-
-		$group_choose = $form->group('')
-			->label(__('Choose'));
-
-		$group_choose->dropdown('users[]')
-			->label('Users')
-			->options($enabled_users)
-			->multiple('multiple')
-			->size(12);
-
-		$form->submit('Send');
-
-		if ($form->validate())
-		{
-			try
-			{
-				$curr_user = new User_Model($this->session->get('user_id'));
-
-				$form_data = $form->as_array();
-				$user_ids = $form_data['users'];
-
-				// Get tokens
-				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
-
-				// Define notification body data
-				$data = array
-				(
-					'id' => $device->id,
-					'author' => $curr_user->name . ' ' . $curr_user->surname 
-				);
-
-				$body =  $device->name;
-
-				$notification_model->send_notifications('Detail zařízení [' . $device->id . ']', $body, Phone_notifications::T_DEVICE, $data, $tokens);
-
-				status::success('Successfuly sent.');
-				$this->redirect('devices/show/' . $device->id);
-			}
-			catch(Exception $e)
-			{
-				status::error('Error', $e);
-			}
-		}
-
-		$view = new View('main');
-		$view->title = __('Send to the device');
-		$view->content = new View('form');
-		$view->content->headline = __('Send to the device');
-		$view->content->form = $form->html();
-		$view->render(TRUE);
-	}
-	
-	/**
 	 * Function shows device.
 	 * 
 	 * @param integer $device_id
@@ -1183,11 +1098,6 @@ class Devices_Controller extends Controller
 						array('class' => 'async_link')
 				);
 			}
-		}
-
-		if (Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
-		{
-			$links[] = html::anchor('devices/send_to_device/' . $device->id, __('Send to the device'), array("class" => "popup_link"));
 		}
 
 		// view
@@ -2904,7 +2814,7 @@ class Devices_Controller extends Controller
 						$device->buy_date = date('Y-m-d', $form_data['buy_date']);	
 					}
 
-					$device->comment = $group_device_details->device_comment->value; // not escaped
+					$device->comment = html::purify($group_device_details->device_comment->value);
 
 					// address point ///////////////////////////////////////////////////
 
@@ -3559,7 +3469,7 @@ class Devices_Controller extends Controller
 					$dm->password = $form_data['login_password'];
 				}
 
-				$dm->comment = $group_device_details->device_comment->value; // not escaped
+				$dm->comment = html::purify($group_device_details->device_comment->value);
 				$dm->price = $form_data['price'];
 				$dm->payment_rate = $form_data['payment_rate'];
 				$dm->buy_date = date('Y-m-d', $form_data['buy_date']);
@@ -3883,7 +3793,7 @@ class Devices_Controller extends Controller
 					$device->password = $form_data['login_password'];
 				}
 
-				$device->comment = $group_device_details->comment->value; // not escaped
+				$device->comment = html::purify($group_device_details->comment->value);
 
 				if (Settings::get('finance_enabled'))
 				{

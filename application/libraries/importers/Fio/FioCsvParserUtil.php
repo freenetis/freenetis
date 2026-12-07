@@ -3,10 +3,10 @@
 /*
  *  This file is part of open source system FreenetIS
  *  and it is release under GPLv3 licence.
- *  
+ *
  *  More info about licence can be found:
  *  http://www.gnu.org/licenses/gpl-3.0.html
- *  
+ *
  *  More info about project can be found:
  *  http://www.freenetis.org/
  */
@@ -25,7 +25,7 @@ final class FioCsvParserUtil
     private function __construct()
     {
     }
-    
+
     /**
      * Normalize string amount to double value.
      *
@@ -36,7 +36,8 @@ final class FioCsvParserUtil
      */
     public static function parseAmount($amount)
     {
-        $norm_amount = text::str_replace(array(' ', ','), array('', '.'), $amount);
+        $amount_no_ws = preg_replace('/\s+/u', '', $amount);
+        $norm_amount = text::str_replace(',', '.', $amount_no_ws);
         if (!is_numeric($norm_amount))
         {
             $m = __('Invalid amount format') . ': ' . $amount;
@@ -89,5 +90,5 @@ final class FioCsvParserUtil
         // eplode lines
         return preg_split("/\r\n|\n|\r/", $fc_utf8);
     }
-    
+
 }

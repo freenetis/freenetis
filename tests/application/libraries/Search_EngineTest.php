@@ -155,6 +155,13 @@ class Search_EngineTest extends AbstractModelItCase
 		self::key(5, 3, 'KL-003', 'Kotelna', NULL);
 		self::key(6, 4, 'Š007', 'Tělocvična', NULL);
 		self::key(7, 2, 'B021', 'Sklad', NULL);
+		self::insert('sequences', array('id' => self::ID + 5, 'name' => 'Budova', 'prefix' => 'B2-',
+			'num_length' => 3, 'type' => Sequence_Model::TYPE_KEY));
+		self::insert('sequences', array('id' => self::ID + 6, 'name' => 'Rok', 'prefix' => '2026/',
+			'num_length' => 3, 'type' => Sequence_Model::TYPE_KEY));
+		self::key(8, 5, 'B2-008', 'Vchod', NULL);
+		self::key(9, 6, '2026/009', 'Garáž', NULL);
+		self::key(10, 2, 'B208', 'Delší název než Vchod', NULL);
 		self::insert('key_borrowings', array('key_id' => self::ID + 2, 'user_id' => 910001,
 			'note' => '', 'borrow_datetime' => '2026-01-02 10:00:00'));
 		self::insert('key_borrowings', array('key_id' => self::ID + 3, 'user_id' => 910002,
@@ -549,6 +556,51 @@ class Search_EngineTest extends AbstractModelItCase
 		$this->assertSame((self::ID + 5) . ':sequence_number:6', $found['kl 3'][0]);
 		$this->assertSame((self::ID + 6) . ':sequence_number:6', $found['š7'][0]);
 		$this->assertSame((self::ID + 6) . ':sequence_number:6', $found['S 007'][0]);
+	}
+
+	public function test_a_key_whose_prefix_has_a_digit_or_a_separator()
+	{
+		$found = self::with_keys(TRUE, function ()
+		{
+			$queries = array('B2-008', 'b28', 'b2 8', '2026/009', '2026/9', 'KL-0', 'KL-00', '2026.9');
+
+			return array_map(function ($text)
+			{
+				$groups = self::search('@o ' . $text);
+
+				return isset($groups['key']) ? $groups['key'][0] : NULL;
+			}, array_combine($queries, $queries));
+		});
+
+		$this->assertSame((self::ID + 8) . ':sequence_number:6', $found['B2-008']);
+		$this->assertSame((self::ID + 8) . ':sequence_number:5', $found['b28']);
+		$this->assertSame((self::ID + 8) . ':sequence_number:5', $found['b2 8']);
+		$this->assertSame((self::ID + 9) . ':sequence_number:6', $found['2026/009']);
+		$this->assertSame((self::ID + 9) . ':sequence_number:5', $found['2026/9']);
+
+		foreach (array('KL-0', 'KL-00') as $text)
+		{
+			$this->assertSame((self::ID + 5) . ':sequence_number:2', $found[$text], $text);
+		}
+
+		// Not its number, only what the query starts with
+		$this->assertSame((self::ID + 9) . ':sequence_number:2', $found['2026.9']);
+	}
+
+	public function test_a_key_number_written_whole_goes_before_one_of_a_prefix_with_a_digit()
+	{
+		$this->assertSame(
+				array((self::ID + 10) . ':sequence_number:6', (self::ID + 8) . ':sequence_number:5'),
+				self::with_keys(TRUE, function ()
+				{
+					return self::search('@o b208');
+				})['key']
+		);
+	}
+
+	public function test_a_phone_with_a_word_too_many_still_finds_the_member()
+	{
+		$this->assertSame('910001', explode(':', self::search('+420 776417154 novak xyz')['member'][0])[0]);
 	}
 
 	public function test_a_bare_number_is_the_number_of_a_key_without_its_prefix()

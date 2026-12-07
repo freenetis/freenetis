@@ -1,0 +1,14 @@
+"accountId";"1234567890"
+"bankId";"2010"
+"currency";"CZK"
+"iban";"CZ1234567890123456789000"
+"bic";"FIOBCZPPXXX"
+"openingBalance";"12 345,67"
+"closingBalance";"14 456,78"
+"dateStart";"16.12.2010"
+"dateEnd";"16.1.2011"
+"idFrom";"1115992590"
+"idTo";"1115992591"
+
+"ID operace";"Datum";"Objem";"Mìna";"Protiúèet";"Název protiúètu";"Kód banky";"Název banky";"KS";"VS";"SS";"Poznámka";"Zpráva pro pøíjemce";"Typ";"Provedl";"Upøesnìní";"Poznámka";"BIC";"ID pokynu"
+1115992591;"16.12.2010";2111,11;"CZK";"670100-2202442842";"int78";6210;"BRE Bank S.A., organizaèní složka podniku";78945;"215";7845;"DOMINIK  BUREŠ";"-IRONGATE VS:215";"Bezhotovostní pøíjem";"Emanuel Bacigala";"G45";;;7848488787

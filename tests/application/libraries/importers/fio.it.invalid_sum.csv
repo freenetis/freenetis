@@ -1,18 +1,22 @@
-Vıpis vybranıch transakcí na úètu "1111122222/2010"
-Majitel úètu: FirmaXY, Ulice 11/12, Mìsto 13, 12345, Èeská republika
-Vytvoøeno v aplikaci Internetbanking: 16.01.2011 10:29:39
-Období: 16.12.2010 - 1.1.2011
-Poèáteèní stav úètu k 16.12.2010: 12 345,67 CZK
-Koncovı stav úètu k 16.1.2011: 16 812,78 CZK
-Suma pøíjmù: +5 467,11 CZK
-Suma vıdajù: -1 000,00 CZK
+"accountId";"1111122222"
+"bankId";"2010"
+"currency";"CZK"
+"iban";"CZ1234567890123456789000"
+"bic";"FIOBCZPPXXX"
+"openingBalance";"12 345,67"
+"closingBalance";"16 815,78"
+"dateStart";"16.12.2010"
+"dateEnd";"16.1.2011"
+"idFrom";"1115992591"
+"idTo";"1115992599"
 
-Datum;ID pohybu;ID pokynu;Kód banky;KS;Mìna;Název banky;Název protiúètu;Objem;Protiúèet;Provedl;Pøevod;SS;Typ;Upøesnìní;Uivatelská identifikace;VS;Zpráva pro pøíjemce;
-16.12.2010;1115992591;7848488787;6210;78945;CZK;BRE Bank S.A., organizaèní sloka podniku;int78;2 111,11;670100-2202442842;Emanuel Bacigala;0;7845;Bezhotovostní pøíjem;G45;DOMINIK  BUREŠ;00215;pøichozí platba s neplatnım VS;
-17.12.2010;1115992592;4838729084;0500;;CZK;ÈSOB, a.s.;;930,00;2001345678;;0;;Bezhotovostní pøíjem;;Kuèera Milan;654123;pøichozí platba s VS a existujicim uctem v DB (clen Kucera);
-17.12.2010;1115992593;4838729085;4400;;CZK;FIO;;-1000,00;25445451;;0;789;Bezhotovostní platba;;hxfdx;878487;odchozí platba;
-31.12.2010;1115992594;4838729086;;;CZK;;;4.00;;;0;101;Pøipsanı úrok;;;;pøipsanı úrok;
-31.12.2010;1115992595;4838729087;;;CZK;;;1 200,00;;;0;0558;Vklad pokladnou;;;;platba pokladnou bez VS;
-31.12.2010;1115992596;4838729088;;;CZK;;;1 211,00;;;0;0558;Vklad pokladnou;;;5462317894;platba pokladnou s validnim VS (clen Emanuel Bacigala);
-01.01.2011;1115992597;4838729089;;;CZK;;;11,00;;;0;0558;Vklad pokladnou;;;5462317895;platba pokladnou s neplatnym VS;
-Suma;0;;;;;;;4 467,10;;;0;;;;;;;
+"ID operace";"Datum";"Objem";"MÄ›na";"ProtiÃºÄet";"NÃ¡zev protiÃºÄtu";"KÃ³d banky";"NÃ¡zev banky";"KS";"VS";"SS";"PoznÃ¡mka";"ZprÃ¡va pro pÅ™Ã­jemce";"Typ";"Provedl";"UpÅ™esnÄ›nÃ­";"PoznÃ¡mka";"BIC";"ID pokynu"
+1115992591;"16.12.2010";2111,11;"CZK";"670100-2202442842";"int78";6210;"BRE Bank S.A., organizaÄnÃ­ sloÅ¾ka podniku";78945;215;7845;"DOMINIK  BUREÅ ";"pÅ™ichozÃ­ platba s neplatnÃ½m VS";"BezhotovostnÃ­ pÅ™Ã­jem";"Emanuel Bacigala";"G45";;;7848488787
+1115992592;"17.12.2010";930;"CZK";2001345678;;500;"ÄŒSOB, a.s.";;654123;;"KuÄera Milan";"pÅ™ichozÃ­ platba s VS a existujicim uctem v DB (clen Kucera)";"BezhotovostnÃ­ pÅ™Ã­jem";;;;;4838729084
+1115992593;"17.12.2010";-1000;"CZK";25445451;;4400;"FIO";;878487;789;"identifikace";"odchozÃ­ platba";"BezhotovostnÃ­ platba";;;;;4838729085
+1115992594;"31.12.2010";4;"CZK";;;;;;;;;"pÅ™ipsanÃ½ Ãºrok";"PÅ™ipsanÃ½ Ãºrok";;;;;4838729086
+1115992595;"31.12.2010";1200;"CZK";;;;;;;558;;"platba pokladnou bez VS";"Vklad pokladnou";;;;;4838729087
+1115992596;"31.12.2010";1211;"CZK";;;;;;5462317894;558;;"platba pokladnou s validnim VS (clen Emanuel Bacigala)";"Vklad pokladnou";;;;;4838729088
+1115992597;"01.01.2011";11;"CZK";;;;;;5462317895;558;;"platba pokladnou s neplatnym VS";"Vklad pokladnou";;;;;4838729089
+1115992598;"01.01.2011";1;"CZK";78974515545;;2100;;;5462317894;;"Emanuel Bacigala";"prevod s VS (clen E.B.), ale b.ucet uz existuje (bez member_id)";"BezhotovostnÃ­ pÅ™Ã­jem";;;;;4838729090
+1115992599;"01.01.2011";3;"CZK";2000001245;;2100;;;5462317894;;"Emanuel Bacigala";"prevod s VS (clen E.B.), ale b.ucet uz existuje";"BezhotovostnÃ­ pÅ™Ã­jem";;;;;4838729091

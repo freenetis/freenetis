@@ -68,11 +68,6 @@ class Settings_Controller extends Controller
 			'name'			=> 'membership_interrupt_enabled',
 			'dependencies'	=> array()
 		),
-		'mobile_app'		=> array
-		(
-			'name'			=> 'mobile_app',
-			'dependencies'	=> array('api')
-		),
 		'monitoring'			=> array
 		(
 			'name'			=> 'monitoring_enabled',
@@ -257,10 +252,6 @@ class Settings_Controller extends Controller
 			$this->acl_check_edit('Settings_Controller', 'qos_settings'))
 			$this->sections['qos'] 			= __('QoS');
 		
-		// Is mobile app notifications enabled
-		if (self::isModuleEnabled('mobile_app'))
-			$this->sections['mobile_app'] 	= __('Mobile app');
-
 		// is monitoring enabled
 		if (self::isModuleEnabled('monitoring') &&
 			$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
@@ -609,12 +600,6 @@ class Settings_Controller extends Controller
 				->label('QoS')
 				->options(arr::bool())
 				->default(Settings::get('qos_enabled'));
-
-		// Mobile App
-		$form_modules['mobile_app'] = $group_modules->radio('mobile_app')
-				->label('Mobile app')
-				->options(arr::bool())
-				->default(Settings::get('mobile_app'));
 
 		// Monitoring
 		$form_modules['monitoring'] = $group_modules->radio('monitoring_enabled')
@@ -1159,6 +1144,14 @@ class Settings_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
+			// HTML from WYSIWYG editor (XSS)
+			foreach (array('registration_form_info', 'registration_info', 'registration_license') as $html_field)
+			{
+				if (isset($form_data[$html_field]))
+				{
+					$form_data[$html_field] = html::purify($form_data[$html_field]);
+				}
+			}
 
 			$issaved = true;
 
@@ -1864,6 +1857,14 @@ class Settings_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
+			// HTML from WYSIWYG editor (XSS)
+			foreach (array('connection_request_info') as $html_field)
+			{
+				if (isset($form_data[$html_field]))
+				{
+					$form_data[$html_field] = html::purify($form_data[$html_field]);
+				}
+			}
 			$issaved = true;
 			$saved_templates = [];
 
@@ -2199,80 +2200,6 @@ class Settings_Controller extends Controller
 		$view->render(TRUE);
 	}
 	
-	/**
-	 * Mobile app settings
-	 */
-	public function mobile_app()
-	{
-		// access control
-		if (!module::e('mobile_app'))
-		{
-			Controller::error(ACCESS);
-		}
-
-		// creating of new forge
-		$this->form = new Forge('settings/mobile_app');
-		
-		$group_notifications = $this->form->group('Notifications');
-
-		$group_notifications->checkbox('enable_notifications')
-				->label('Enable notifications')
-				->checked(Settings::get('notification_phone_enabled'));
-
-		$group_notifications->input('server_url')
-				->label('Server url')
-				->value(Settings::get("notification_server_url"));
-
-		$group_notifications->textarea('auth_server_token')
-				->label('Server token')
-				->value(Settings::get("notification_server_token"));
-				
-		
-		$this->form->submit('Save');
-
-		// form validate
-		if ($this->form->validate())
-		{
-			$form_data = $this->form->as_array(FALSE);
-
-			try
-			{
-				if($form_data['auth_server_token'] == '')
-				{
-					throw new Exception('Invalid authorization server token.');
-				}
-
-				if($form_data['server_url'] == '')
-				{
-					throw new Exception('Invalid authorization server.');
-				}
-
-				Settings::set('notification_server_url', $form_data['server_url']);
-				Settings::set('notification_server_token', $form_data['auth_server_token']);
-				Settings::set('notification_phone_enabled', $form_data['enable_notifications']);
-
-				status::success('Saved.');
-			}
-			catch(Exception $e)
-			{
-				status::error('Error.', $e);
-			}
-			
-			$this->redirect_json_aware('settings/mobile_app');
-		}
-
-		// create view for this template
-		$view = new View('main');
-		$view->title = __('Settings') . ' - ' . __('Mobile app');
-		$view->content = new View('settings/main');
-		$view->content->current = 'mobile_app';
-		$view->content->content = $this->form->html();
-		$view->content->form = $this->form;
-		$view->content->headline = __('Mobile app');
-		$view->content->link_back = $this->links;
-		$view->render(TRUE);
-	}
-
 	/**
 	 * Ticket system settings
 	 */

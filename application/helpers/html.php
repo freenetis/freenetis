@@ -52,6 +52,41 @@ class html {
 	}
 
 	/**
+	 * Sanitizes user supplied HTML (e.g. from a WYSIWYG editor) so that it
+	 * can be safely printed into a page: removes scripts, event handlers,
+	 * dangerous URLs and other XSS vectors and balances unclosed tags so
+	 * the result cannot break the page layout.
+	 *
+	 * @param string|null $html HTML to sanitize
+	 * @return string|null Sanitized HTML
+	 */
+	public static function purify(?string $html) : ?string
+	{
+		static $purifier = NULL;
+
+		if ($html === NULL || trim($html) === '')
+		{
+			return $html;
+		}
+
+		if ($purifier === NULL)
+		{
+			require_once APPPATH . 'vendors/vendor/autoload.php';
+
+			$config = HTMLPurifier_Config::createDefault();
+			$config->set('Core.Encoding', 'UTF-8');
+			// definitions are cheap to build, avoid a writable cache dir
+			$config->set('Cache.DefinitionImpl', NULL);
+			// links from user content open in a new window
+			$config->set('HTML.TargetBlank', TRUE);
+
+			$purifier = new HTMLPurifier($config);
+		}
+
+		return $purifier->purify($html);
+	}
+
+	/**
 	 * Creates an HTTP query string from an array. Deprecated.
 	 *
 	 * @param   array   array of data to convert to string

@@ -12,9 +12,8 @@
  */
 
 require_once __DIR__ . '/Fio_Bank_Statement_File_Importer.php';
+require_once __DIR__ . '/Fio/FioApiCsvParser.php';
 require_once __DIR__ . '/Fio/FioCsvStatement.php';
-require_once __DIR__ . '/Fio/FioCsvParser.php';
-require_once __DIR__ . '/Fio/NewFioCsvParser.php';
 
 /**
  * FIO importer for statements in CSV format that are obtained from the FIO
@@ -41,13 +40,6 @@ class Csv_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impor
 	 * @var FioCsvStatement
 	 */
 	private $data = NULL;
-    
-    /**
-     * Indicates whether header is available or not.
-     *
-     * @var boolean
-     */
-    private $header_available = TRUE;
 
     /*
 	 * @Override
@@ -56,23 +48,18 @@ class Csv_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impor
 	{
 		// reset
 		$this->data = NULL;
-        $this->header_available = TRUE;
 		// parse (we have no function for checking)
 		try
 		{
             $file_data = $this->get_file_data();
-            // new parser
-            $parserNew = new NewFioCsvParser;
-            if ($parserNew->accept_file($file_data))
+            $parser_api = new FioApiCsvParser;
+            if ($parser_api->accept_file($file_data))
             {
-                $this->header_available = FALSE;
-                $this->data = $parserNew->parse($file_data);
+                $this->data = $parser_api->parse($file_data);
             }
-            // old parser
             else
             {
-                $parserOld = new FioCsvParser;
-                $this->data = $parserOld->parse($file_data, 'cp1250');
+                return FALSE;
             }
             // correct each data row
 			for ($i = 0; $i < count($this->data->items); $i++)
@@ -114,12 +101,7 @@ class Csv_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impor
 	 * @Override
 	 */
 	protected function get_header_data()
-	{
-        if (!$this->header_available)
-        {
-            return NULL;
-        }
-        
+	{        
 		if (empty($this->data))
         {
             throw new InvalidArgumentException('Check CSV first');

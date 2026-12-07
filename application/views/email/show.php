@@ -40,7 +40,7 @@
 		<th colspan="2"><?php echo __('Text') ?></th>
 	</tr>
 	<tr>
-		<td><div style='padding:1em'><?php echo $email->body ?></div></td>
+		<td><div style='padding:1em'><?php echo html::purify($email->body) ?></div></td>
 	</tr>
 </table>
 

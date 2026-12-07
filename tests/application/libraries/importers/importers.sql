@@ -418,7 +418,6 @@ INSERT INTO `allowed_subnets_counts` (`id`, `member_id`, `count`) VALUES
 (2, 3, 1);
 
 TRUNCATE TABLE `api_accounts`;
-TRUNCATE TABLE `api_account_devices`;
 TRUNCATE TABLE `api_account_logs`;
 TRUNCATE TABLE `approval_templates`;
 INSERT INTO `approval_templates` (`id`, `name`, `comment`, `state`) VALUES

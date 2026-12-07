@@ -130,8 +130,8 @@ class Csv_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
         // origin account (new without assigned member)
         $this->assertEquals('int78', $bt1->origin->name);
         $this->assertEquals('670100-2202442842', $bt1->origin->account_nr);
-		$this->assertEquals('6210', $bt1->origin->bank_nr);
-		$this->assertNull($bt1->origin->member_id);
+        $this->assertEquals('6210', $bt1->origin->bank_nr);
+        $this->assertNull($bt1->origin->member_id);
         // destination account is FIO
         $this->assertEquals(self::FIO_ACCOUNT_ID, $bt1->destination_id);
         // transfer is unidentified (MEMBER_FEES -> BANK)
@@ -163,8 +163,8 @@ class Csv_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
         // origin account (existing with assigned member)
         $this->assertEquals(2, $bt2->origin->id);
         $this->assertEquals('2001345678', $bt2->origin->account_nr);
-		$this->assertEquals('0500', $bt2->origin->bank_nr);
-		$this->assertEquals(2, $bt2->origin->member_id);
+        $this->assertEquals('0500', $bt2->origin->bank_nr);
+        $this->assertEquals(2, $bt2->origin->member_id);
         // destination account is FIO
         $this->assertEquals(self::FIO_ACCOUNT_ID, $bt2->destination_id);
         // transfer is identified (MEMBER_FEES -> BANK)
@@ -220,8 +220,8 @@ class Csv_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
         // identification field because nazev_protiuctu was empty
         $this->assertEquals('identifikace', $bt3->destination->name);
         $this->assertEquals('25445451', $bt3->destination->account_nr);
-		$this->assertEquals('4400', $bt3->destination->bank_nr);
-		$this->assertNull($bt3->destination->member_id);
+        $this->assertEquals('4400', $bt3->destination->bank_nr);
+        $this->assertNull($bt3->destination->member_id);
         // transfer is outbound (FIO -> SUPPLIERS)
         $this->assertEquals($fio_ba->id, $bt3->transfer->origin->id);
         $this->assertEquals($suppliers->id, $bt3->transfer->destination->id);
@@ -390,8 +390,8 @@ class Csv_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
         $this->assertEquals(4, $bt8->origin->id); // from importers.sql
         $this->assertEquals('Neprirazeny ucet', $bt8->origin->name);
         $this->assertEquals('78974515545', $bt8->origin->account_nr);
-		$this->assertEquals('2100', $bt8->origin->bank_nr);
-		$this->assertEquals(3, $bt8->origin->member_id); // Bacigala
+        $this->assertEquals('2100', $bt8->origin->bank_nr);
+        $this->assertEquals(3, $bt8->origin->member_id); // Bacigala
         // destination account is FIO
         $this->assertEquals(self::FIO_ACCOUNT_ID, $bt8->destination_id);
         // transfer is identified (MEMBER_FEES -> BANK)
@@ -447,8 +447,8 @@ class Csv_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
         // origin account (existing with assigned member)
         $this->assertEquals('Kučera Milan', $bt9->origin->name);
         $this->assertEquals('2000001245', $bt9->origin->account_nr);
-		$this->assertEquals('2100', $bt9->origin->bank_nr);
-		$this->assertEquals(2, $bt9->origin->member_id); // Kucera
+        $this->assertEquals('2100', $bt9->origin->bank_nr);
+        $this->assertEquals(2, $bt9->origin->member_id); // Kucera
         // destination account is FIO
         $this->assertEquals(self::FIO_ACCOUNT_ID, $bt9->destination_id);
         // transfer is identified (MEMBER_FEES -> BANK)
@@ -502,63 +502,13 @@ class Csv_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
         /* Invalid test - duplicates from previous import */
         try
         {
-            $csv_invalid = __DIR__ .'/fio.it.invalid_duplications.csv';
+            $csv_invalid = __DIR__ .'/fio.it.csv';
             Bank_Statement_File_Importer::import($this->fio_account,
                 $csv_invalid, 'csv', self::USER_ID, FALSE, FALSE);
             $this->fail('should fail on duplicates');
         }
         catch (Exception $ex)
         {}
-
-        /* Valid test2 with new parser */
-        $csv_valid_new = __DIR__ .'/fio_new.it.csv';
-        $statement_new = Bank_Statement_File_Importer::import($this->fio_account,
-                $csv_valid_new, 'csv', self::USER_ID, FALSE, FALSE);
-        $this->assertNotEmpty($statement_new->id);
-        $this->assertEquals($this->fio_account->id, $statement_new->bank_account_id);
-        $this->assertEmpty($statement_new->opening_balance);
-        $this->assertEmpty($statement_new->closing_balance);
-        $this->assertEmpty($statement_new->from);
-        $this->assertEmpty($statement_new->to);
-        $this->assertNotEmpty($statement_new->type);
-        $this->assertEquals(1, $statement_new->user_id);
-        $this->assertNotEmpty($statement_new->bank_transfers);
-        $trans_new = $statement_new->bank_transfers->as_array();
-        $this->assertEquals(1, count($trans_new));
-
-        //// 1 transaction: incoming with invalid VS from account not present
-        //// in DB
-        $bt1 = $trans_new[0];
-        // bank transfer details
-        $this->assertEquals('Ing. Jiří Novák - roční členské příspěvky',
-                $bt1->comment);
-        $this->assertEquals(7150326538, $bt1->transaction_code);
-        $this->assertEquals(0, $bt1->number);
-        $this->assertEmpty($bt1->constant_symbol);
-        $this->assertEquals('774074794', $bt1->variable_symbol);
-        $this->assertEmpty($bt1->specific_symbol);
-        // origin account (new without assigned member)
-        $this->assertEquals('NOVÁK JIŘÍ', $bt1->origin->name);
-        $this->assertEquals('7894561678', $bt1->origin->account_nr);
-		$this->assertEquals('600', $bt1->origin->bank_nr);
-		$this->assertNull($bt1->origin->member_id);
-        // destination account is FIO
-        $this->assertEquals(self::FIO_ACCOUNT_ID, $bt1->destination_id);
-        // transfer is unidentified (MEMBER_FEES -> BANK)
-        $this->assertEquals($member_fees->id, $bt1->transfer->origin->id);
-        $this->assertEquals($fio_ba->id, $bt1->transfer->destination->id);
-        $this->assertNull($bt1->transfer->member_id);
-        $this->assertEquals(self::USER_ID, $bt1->transfer->user_id);
-        $this->assertNull($bt1->transfer->type);
-        $this->assertEquals(strtotime('2015-03-02'),
-                strtotime($bt1->transfer->datetime));
-        $this->assertNotEmpty($bt1->transfer->creation_datetime);
-        $this->assertEquals('Ing. Jiří Novák - roční členské příspěvky',
-                $bt1->transfer->text);
-        $this->assertEquals(1800.4, $bt1->transfer->amount, '', 0.0001);
-        $this->assertNull($bt1->transfer->previous_transfer_id);
-        // depend transfers
-        $this->assertEmpty(0, $bt1->transfer->get_dependent_transfers()->count());
     }
 
 }

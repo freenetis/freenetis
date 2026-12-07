@@ -45,11 +45,6 @@ if (Settings::get('monitoring_enabled'))
 	}
 }
 
-if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
-{
-	$links[] = html::anchor('devices/send_to_device/' . $device->id, __('Send to the device'), array("class" => "popup_link"));
-}
-
 echo implode(' | ', $links)
 ?>
 <br />
@@ -136,7 +131,7 @@ echo implode(' | ', $links)
 	<?php endif ?>
 	<tr>
 		<th><?php echo __('Comment') ?></th>
-		<td><?php echo $device->comment ?></td>
+		<td><?php echo html::purify($device->comment) ?></td>
 	</tr>
 	<?php if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links') && $active_links):?>
 	<tr>

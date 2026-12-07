@@ -242,7 +242,7 @@ class Redirect_Controller extends Controller
 				'message_id'	=> $form_data['message_id'],
 				'ip_address_id'	=> $ip->id,
 				'user_id'		=> $this->session->get('user_id'),
-				'comment'		=> $form_data['comment'],
+				'comment'		=> htmlspecialchars($form_data['comment']),
 				'datetime'		=> date('Y-m-d H:i:s')
 			));
 			// set flash message
@@ -485,7 +485,7 @@ class Redirect_Controller extends Controller
 					'message_id'	=> $form_data['message_id'],
 					'ip_address_id'	=> $ip->id,
 					'user_id'		=> $this->session->get('user_id'),
-					'comment'		=> $form_data['comment'],
+					'comment'		=> htmlspecialchars($form_data['comment']),
 					'datetime'		=> date('Y-m-d H:i:s')
 				));
 			}

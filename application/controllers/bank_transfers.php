@@ -848,6 +848,9 @@ class Bank_transfers_Controller extends Controller
 							$form_data['fee_text'], $form_data['transfer_fee']
 					);
 				}
+				// balance of member has been changed => recheck redirections
+				ORM::factory('member')->reactivate_messages($member_id);
+
 				$db->transaction_commit();
 				status::success('Payment has been successfully assigned.');
 			}

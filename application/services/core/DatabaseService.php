@@ -49,7 +49,7 @@ class DatabaseService
         }
         catch (\Exception $ex)
         {
-            throw new \Exception('SQL script exec failed', NULL, $ex);
+            throw new \Exception('SQL script exec failed', 0, $ex);
         }
     }
 
@@ -100,7 +100,7 @@ class DatabaseService
             catch (\Kohana_Database_Exception $ex)
             {
                 throw new \Exception('query(' . ($i + 1) . ') '
-                        . $queries[$i] . ' failed', NULL, $ex);
+                        . $queries[$i] . ' failed', 0, $ex);
             }
         }
     }
@@ -136,7 +136,7 @@ class DatabaseService
             catch (\Exception $ignore)
             {
             }
-            throw new \Exception('truncation failed', NULL, $ex);
+            throw new \Exception('truncation failed', 0, $ex);
         }
         $conn->foreign_key_check(TRUE);
     }

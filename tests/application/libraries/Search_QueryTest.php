@@ -61,6 +61,38 @@ class Search_QueryTest extends TestCase
 		$this->assertNull($query->without_last_word());
 	}
 
+	public function test_a_phone_with_its_country_code_and_a_slash_is_not_words()
+	{
+		foreach (array('+420 776/417 154', '+420776/417154', '00420776/417154') as $text)
+		{
+			$query = new Search_Query($text, array('420', '421'));
+
+			$this->assertSame('776417154', $query->phone, $text);
+			$this->assertFalse($query->text_search, $text);
+		}
+
+		$query = new Search_Query('+420776/417154 novak', array('420', '421'));
+
+		$this->assertSame('+420776/417154', $query->filter);
+		$this->assertSame(array('novak'), $query->words);
+	}
+
+	public function test_a_date_and_a_part_of_a_subnet_with_a_slash_are_not_words()
+	{
+		$this->assertFalse((new Search_Query('11/12/2026'))->text_search);
+		$this->assertFalse((new Search_Query('10.143.1/24'))->text_search);
+	}
+
+	public function test_a_phone_with_words_leaves_out_the_last_word()
+	{
+		$query = new Search_Query('+420 776417154 novak xyz', array('420', '421'));
+		$relaxed = $query->without_last_word();
+
+		$this->assertNotNull($relaxed);
+		$this->assertSame('+420 776417154', $relaxed->filter);
+		$this->assertSame(array('novak'), $relaxed->words);
+	}
+
 	public function test_a_part_of_a_phone_written_with_its_country_code()
 	{
 		$codes = array('420', '421', '49');

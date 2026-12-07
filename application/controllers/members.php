@@ -2735,6 +2735,7 @@ class Members_Controller extends Controller
 
 		$group_contact->input('phone')
 				->rules('required|length[9,40]')
+				->phone()
 				->callback(array($this, 'valid_phone'))
 				->class('join2')
 				->style('width:180px');

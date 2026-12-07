@@ -341,6 +341,12 @@ class Contacts_Controller extends Controller
 				if ($contact_id)
 				{
 					$contact_model = new Contact_Model($contact_id);
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->value = $form_values['value'];
+					}
+
 					$contact_model->add($user);
 					$contact_model->save_throwable();
 					
@@ -580,12 +586,18 @@ class Contacts_Controller extends Controller
 					
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_data['comment'];
-					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
+					$user_contact_model->set_comment_for_contact($user_id, $contact->id, $comment);
 				}
 				else
 				{
 					$form_data = $form->as_array();
 					$contact_model = new Contact_Model($contact_id);
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->value = $form_data['value'];
+					}
+
 					$contact_model->add($user);
 					$contact_model->save_throwable();
 

@@ -134,7 +134,15 @@ class Contacts_Controller extends Controller
 			$grid_private_contacts->callback_field('type')
 					->callback('callback::additional_contacts_type_callback');
 
-			$grid_private_contacts->field('value');
+			if (Request::$accept_type == 'application/json')
+			{
+				$grid_private_contacts->callback_field('value')
+						->callback('callback::contact_value');
+			}
+			else
+			{
+				$grid_private_contacts->field('value');
+			}
 
 			$grid_private_contacts->field('description');
 

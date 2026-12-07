@@ -241,8 +241,6 @@ class Members_fees_Controller extends Controller
 		// array of members, if member is set, it will be contain only this member
 		$arr_members = array();
 
-		$selected_member_id = NULL;
-
 		$arr_fee_types = array();
 
 		// array of fees, if fee type is set, it will be contain only fees with this type
@@ -274,8 +272,6 @@ class Members_fees_Controller extends Controller
 			// his leaving date (empthy if is not set)
 			$leaving_date = ($member->leaving_date!='0000-00-00') ?
 					text::str_replace('-', '/', $member->leaving_date) : '';
-
-			$selected_member_id = $member->id;
 
 			// stores member to array
 			$arr_members[$member->id] = $member->user_surname.' '.
@@ -334,6 +330,9 @@ class Members_fees_Controller extends Controller
 			(
 				NULL => '----- '.__('Select member').' -----'
 			), $arr_members);
+
+			$arr_members = whisper::from_list($arr_members);
+			$member_search = 'json/members_fee_member_options';
 			
 			// breadcrumbs
 			$breadcrumbs->link('members/show_all', 'Members',
@@ -408,15 +407,16 @@ class Members_fees_Controller extends Controller
 		// creates form
 		$form = new Forge(url::base(TRUE).url::current());
 
-		$form->dropdown('member_id')
+		$member_field = $form->dropdown('member_id')
 				->label('Member')
-				->options(whisper::from_list($arr_members, $selected_member_id))->rules('required')
-				->search_options(
-						'json/members_fee_member_options', 2,
-						__('Search member by name or id')
-				)
+				->options($arr_members)->rules('required')
 				->class('dropdown span_full')
 				->style('width: 620px');
+
+		if (isset($member_search))
+		{
+			$member_field->search_options($member_search, 2, __('Search member by name or id'));
+		}
 		
 		$form->dropdown('fee_type_id')
 				->label('Fee type')

@@ -293,10 +293,17 @@ class Keys_Controller extends Controller
 
         if($borrowing->id)
         {
-            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', html::with_frontend_class(array
+            $return_options = html::with_frontend_class(array
             (
                 'title' => __('Return key')
-            ), 'async_link', 'popup_link'));
+            ), 'async_link', 'popup_link');
+
+            if (Request::accepts_json())
+            {
+                $return_options['confirm'] = __('Do you really want to return this key') . '?';
+            }
+
+            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', $return_options);
         }
         else
         {
@@ -884,7 +891,8 @@ class Keys_Controller extends Controller
                         'state'  => 'inactive',
                         'title'  => __('Return key') . ' ' . $key->name,
                         'url'    => 'keys/return/' . $key->id,
-                        'class'  => 'async_link'
+                        'class'  => 'async_link',
+                        'confirm' => __('Do you really want to return this key') . '?'
                     );
                 }
                 else if ($key->id)

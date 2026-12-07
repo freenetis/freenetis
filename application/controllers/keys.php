@@ -188,7 +188,8 @@ class Keys_Controller extends Controller
 				->icon_action('activate')
 				->url('keys/return')
                 ->condition('is_borrowed_key')
-                ->class(html::frontend_class('async_link'));
+                ->class(html::frontend_class('async_link'))
+                ->confirm(__('Do you really want to return this key') . '?');
         }
 
         if ($this->acl_check_delete(get_class($this), 'keys'))

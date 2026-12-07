@@ -1137,6 +1137,7 @@ return $lang = array
 	'do you really want to delete this record' => 'Chcete opravdu smazat tento záznam',
 	'do you really want to end editing of registrations' => 'Chcete opravdu ukončit editaci přihlášek?',
 	'do you really want to reject this request' => 'Chcete opravdu zamítnout tento požadavek',
+	'do you really want to return this key' => 'Chcete opravdu vrátit tento klíč',
 	'do you want to delete this users phone invoice' => 'Chcete opravdu smazat uživatelovu telefonní fakturu',
 	'do you want to cancel this redirection' => 'Chcete zrušit toto přesměrování',
 	'do you want to cancel this backup' => 'Chcete zrušit toto zálohování',

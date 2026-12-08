@@ -482,6 +482,83 @@ class Devices_Controller extends Controller
 	}
 
 	/**
+	 * Returns the devices connected to the device, for the list behind
+	 * "More devices".
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $device_id ID of the device
+	 * @return string JSON encoded devices and what the reader may open
+	 */
+	public function get_connected_devices($device_id = NULL)
+	{
+		$this->answer_connected_devices(new Device_Model($device_id));
+	}
+
+	/**
+	 * Returns the devices connected to one interface of a device, for the
+	 * list behind "More devices" in its interfaces.
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $iface_id ID of the interface
+	 * @return string JSON encoded devices and what the reader may open
+	 */
+	public function get_iface_connected_devices($iface_id = NULL)
+	{
+		$iface = new Iface_Model($iface_id);
+
+		if (!$iface->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$this->answer_connected_devices($iface->device, $iface->id);
+	}
+
+	/**
+	 * Answers with the devices connected to the device, or to one of its
+	 * interfaces, if the reader may see the device.
+	 *
+	 * @param Device_Model $device
+	 * @param integer $iface_id
+	 */
+	private function answer_connected_devices($device, $iface_id = NULL)
+	{
+		if (!$device->id || Request::$accept_type !== 'application/json')
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!$this->acl_check_view('Devices_Controller', 'devices', $device->user->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$devices = array();
+
+		foreach ($device->get_devices_connected_through($device->id, $iface_id) as $row)
+		{
+			$devices[] = array
+			(
+				'id'			=> (int) $row->id,
+				'name'			=> $row->name,
+				'iface_id'		=> (int) $row->iface_id,
+				'iface_name'	=> $row->iface_name
+			);
+		}
+
+		echo json_encode(array
+		(
+			'acl' => array
+			(
+				'can_view_devices' => $this->acl_check_view('Devices_Controller', 'devices'),
+				'can_view_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface')
+			),
+			'devices' => $devices
+		));
+		die;
+	}
+
+	/**
 	 * Returns what is needed to reach the device without opening its detail:
 	 * its service IP address and its active links with the URL filled in.
 	 * - Work only for frontend requests!

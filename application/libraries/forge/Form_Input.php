@@ -299,6 +299,43 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Puts this field under a heading of its own within its row - the
+	 * fields of a row that share one are drawn together beneath it.
+	 *
+	 * An interface row of devices/add has its link apart from the rest.
+	 * The new frontend only.
+	 *
+	 * @chainable
+	 * @param   string  the heading
+	 * @return  Form_Input
+	 */
+	public function subsection($title)
+	{
+		$this->data['subsection'] = $title;
+
+		return $this;
+	}
+
+	/**
+	 * Shows this field without letting it be changed while a condition
+	 * holds - unlike enabled_if(), it is still posted and validated.
+	 *
+	 * devices/add posts the link of an interface it connects to, and the
+	 * save writes it back into that link; the field is to be read, and
+	 * changed only on purpose. The new frontend only.
+	 *
+	 * @chainable
+	 * @param   array  a condition of the shape visible_if() takes
+	 * @return  Form_Input
+	 */
+	public function readonly_if(array $condition)
+	{
+		$this->data['readonly_if'] = $condition;
+
+		return $this;
+	}
+
+	/**
 	 * Adds a button beside this field that opens a form for making the thing
 	 * the field is about.
 	 *

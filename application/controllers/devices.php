@@ -2166,37 +2166,86 @@ class Devices_Controller extends Controller
 				// Saving the legacy link dialog is what sets this - it makes
 				// a link out of the details below even for a row that is not
 				// connected to anything. A row that is connected gets its
-				// link from the details regardless.
+				// link from the details regardless, so it is not asked then.
+				$not_connected = array
+				(
+					'field' => 'connected[' . $index . ']', 'empty' => TRUE
+				);
+
 				$group->checkbox('link_autosave[' . $index . ']')
 						->label(__('Create link even without a connection'))
 						->value('1')
-						->reveal_if($reveal);
+						->visible_if($not_connected);
+
+				// The link is the row's own business only once there is one:
+				// a connection, or the box above.
+				$link_section = __('Link');
+				$link_reveal = array('any' => array
+				(
+					array('field' => 'connected[' . $index . ']', 'empty' => FALSE),
+					array('field' => 'link_autosave[' . $index . ']', 'equals' => 1)
+				));
+
+				// An interface that already has a link brings it along, and
+				// the save writes these fields into it - into the link every
+				// other interface on it shares, the clients of an AP among
+				// them. It is changed only on purpose.
+				$existing_link = array
+				(
+					'field' => 'link_id[' . $index . ']', 'empty' => FALSE
+				);
+				$link_locked = array('all' => array
+				(
+					$existing_link,
+					array('field' => 'edit_link[' . $index . ']', 'not_equals' => 1)
+				));
+
+				$group->checkbox('edit_link[' . $index . ']')
+						->label(__('Edit the existing link, for every interface on it'))
+						->value('1')
+						->subsection($link_section)
+						->visible_if(array('all' => array
+						(
+							$existing_link,
+							array('field' => 'connected[' . $index . ']', 'empty' => FALSE)
+						)))
+						->reset_on_change('connected_iface[' . $index . ']');
 
 				$group->input('link_name[' . $index . ']')
-						->label(__('Link') . ' - ' . __('Name'))
+						->label(__('Name'))
 						->value($link['link_name'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				$group->textarea('link_comment[' . $index . ']')
-						->label(__('Link') . ' - ' . __('Comment'))
+						->label(__('Comment'))
 						->value($link['link_comment'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				$group->dropdown('medium[' . $index . ']')
 						->label(__('Medium'))
 						->options(isset($options['mediums'][$type])
 								? $options['mediums'][$type] : array())
 						->selected($link['medium'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				// One field rather than the dialog's number and unit pair -
 				// this is what gets posted either way.
 				$group->input('bitrate[' . $index . ']')
 						->label(__('Bitrate'))
 						->value($link['bitrate'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				$group->dropdown('duplex[' . $index . ']')
 						->label(__('Duplex'))
 						->options($options['yes_no'])
 						->selected($link['duplex'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 
 				if ($is_wireless)
 				{
@@ -2204,31 +2253,43 @@ class Devices_Controller extends Controller
 							->label(__('Norm'))
 							->options($options['wireless_norms'])
 							->selected($link['wireless_norm'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_ssid[' . $index . ']')
 							->label(__('SSID'))
 							->value($link['wireless_ssid'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_frequency[' . $index . ']')
 							->label(__('Frequency'))
 							->class('number')
 							->value($link['wireless_frequency'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_channel[' . $index . ']')
 							->label(__('Channel'))
 							->class('number')
 							->value($link['wireless_channel'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_channel_width[' . $index . ']')
 							->label(__('Channel width'))
 							->class('number')
 							->value($link['wireless_channel_width'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->dropdown('wireless_polarization[' . $index . ']')
 							->label(__('Polarization'))
 							->options($options['wireless_polarizations'])
 							->selected($link['wireless_polarization'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 				}
 				else
 				{

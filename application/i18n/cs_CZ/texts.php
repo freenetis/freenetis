@@ -1253,6 +1253,7 @@ return $lang = array
 	'edit rights' => 'Právo úpravy záznamu',
 	'edit routerboard backup' => 'Upravit zálohu routerboardu',
 	'edit link' => 'Úprava linku',
+	'edit the existing link, for every interface on it' => 'Upravit stávající linku (změna platí pro všechna rozhraní na ní)',
 	'edit sequence' => 'Upravit číselnou řadu',
 	'edit smokeping record' => 'Upravit záznam smokepingu',
 	'edit speed class' => 'Upravit třídu rychlosti',

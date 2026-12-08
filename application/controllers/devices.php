@@ -615,7 +615,16 @@ class Devices_Controller extends Controller
 		
 		$base_grid->field('id');
 		
-		$base_grid->field('name');
+		if ($this->builds_generated_rows())
+		{
+			$base_grid->callback_field('name')
+					->label('Name')
+					->callback('callback::device_field');
+		}
+		else
+		{
+			$base_grid->field('name');
+		}
 		
 		$base_grid->field('type');
 	
@@ -679,7 +688,23 @@ class Devices_Controller extends Controller
 					->class('delete_link');
 		}
 		
-		$base_grid->datasource($devices);
+		if ($this->builds_generated_rows())
+		{
+			$rows = array();
+			
+			foreach ($devices as $device)
+			{
+				$device->device_id = $device->id;
+				$device->device_name = $device->name;
+				$rows[] = $device;
+			}
+			
+			$base_grid->datasource($rows);
+		}
+		else
+		{
+			$base_grid->datasource($devices);
+		}
 		
 		$devices = $device_model->get_devices_of_user(
 				$user_id, TRUE, $sql_offset, $limit_results, 

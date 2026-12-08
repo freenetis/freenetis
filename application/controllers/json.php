@@ -4425,6 +4425,198 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * What an interface being added can be connected to, as devices with
+	 * their interfaces - one field in place of a device and then one of its
+	 * interfaces, for the "connected to" of devices/add in the new frontend.
+	 *
+	 * The interfaces are those json/get_ifaces offers for the device: of a
+	 * type that connects to `itype`, and for a wireless one in the opposite
+	 * mode to `wmode`. A device that matches but has no such interface is
+	 * listed too, after those that have one, so that one can be added to
+	 * it. The devices with an address in `subnet_id` come first, and the
+	 * association's before the members', which is what the legacy device
+	 * filter starts with.
+	 *
+	 * `id` asks for one interface by its id, whatever it is, to name an
+	 * interface that has just been added.
+	 */
+	public function connection_options()
+	{
+		if (!$this->acl_check_view('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$db = Database::instance();
+		$itype = $this->input->get('itype');
+		$types = is_numeric($itype) ? Iface_Model::get_can_connect_to($itype) : array();
+		$id = $this->search_id();
+
+		if ($id === NULL && !count($types))
+		{
+			echo json_encode(array('devices' => array()));
+			return;
+		}
+
+		if ($id !== NULL)
+		{
+			$iface_where = 'i.id = ' . $id;
+			$device_where = 'd.id = (SELECT device_id FROM ifaces WHERE id = ' . $id . ')';
+			$limit = 1;
+		}
+		else
+		{
+			$input = $this->search_input();
+
+			if ($input === NULL)
+			{
+				echo json_encode(array('devices' => array()));
+				return;
+			}
+
+			list ($query, $limit) = $input;
+			$limit = min($limit, 15);
+			$iface_where = 'i.type IN (' . implode(', ', array_map('intval', $types)) . ')';
+			$wmode = $this->input->get('wmode');
+
+			if ($itype == Iface_Model::TYPE_WIRELESS && is_numeric($wmode))
+			{
+				$opposite = ($wmode == Iface_Model::WIRELESS_MODE_AP)
+						? Iface_Model::WIRELESS_MODE_CLIENT
+						: Iface_Model::WIRELESS_MODE_AP;
+				$iface_where .= ' AND i.wireless_mode = ' . intval($opposite);
+			}
+
+			// Not the owner's name: nearly every device on an installation
+			// belongs to the association, as json/device_options says.
+			$device_where = self::matches_every_word($query, array
+			(
+				'd.name', 'd.id',
+				"(SELECT GROUP_CONCAT(ip.ip_address SEPARATOR ' ')
+					FROM ifaces ii
+					JOIN ip_addresses ip ON ip.iface_id = ii.id
+					WHERE ii.device_id = d.id)",
+				"(SELECT GROUP_CONCAT(CONCAT_WS(' ', ii.name, ii.mac) SEPARATOR ' ')
+					FROM ifaces ii
+					WHERE ii.device_id = d.id)"
+			));
+		}
+
+		$subnet_id = intval($this->input->get('subnet_id'));
+		$in_subnet = $subnet_id ? "EXISTS (SELECT 1
+				FROM ifaces ii
+				JOIN ip_addresses ip ON ip.iface_id = ii.id
+				WHERE ii.device_id = d.id AND ip.subnet_id = " . $subnet_id . ") DESC," : '';
+
+		$devices = $db->query("
+			SELECT d.id, d.name, u.member_id,
+				CONCAT_WS(' ', u.name, u.surname) AS owner
+			FROM devices d
+			LEFT JOIN users u ON u.id = d.user_id
+			WHERE " . $device_where . "
+			ORDER BY " . $in_subnet . "
+				EXISTS (SELECT 1 FROM ifaces i
+					WHERE i.device_id = d.id AND " . $iface_where . ") DESC,
+				(u.member_id = " . Member_Model::ASSOCIATION . ") DESC,
+				d.name, d.id
+			LIMIT " . intval($limit) . "
+		")->result_array(FALSE);
+
+		if (!count($devices))
+		{
+			echo json_encode(array('devices' => array()));
+			return;
+		}
+
+		$link_model = new Link_Model();
+		$roaming_id = intval($link_model->get_roaming());
+		$device_ids = array();
+
+		foreach ($devices as $device)
+		{
+			$device_ids[] = intval($device['id']);
+		}
+
+		// Who else an ethernet or a port is linked to: picking it takes the
+		// link over, and the save detaches them.
+		$ifaces = $db->query("
+			SELECT i.id, i.device_id, i.name, i.mac, i.type, i.number,
+				i.wireless_mode, l.wireless_ssid,
+				IF(i.type IN (" . Iface_Model::TYPE_ETHERNET . ", " . Iface_Model::TYPE_PORT . ")
+						AND i.link_id IS NOT NULL AND i.link_id <> " . $roaming_id . ",
+					(SELECT GROUP_CONCAT(DISTINCT d2.name SEPARATOR ', ')
+						FROM ifaces i2
+						JOIN devices d2 ON d2.id = i2.device_id
+						WHERE i2.link_id = i.link_id AND i2.id <> i.id),
+					NULL) AS linked_to
+			FROM ifaces i
+			LEFT JOIN links l ON l.id = i.link_id
+			WHERE i.device_id IN (" . implode(', ', $device_ids) . ")
+				AND " . $iface_where . "
+			ORDER BY i.type, i.number, i.name, i.id
+		")->result_array(FALSE);
+
+		$wireless_modes = Iface_Model::get_wireless_modes();
+		$by_device = array();
+
+		foreach ($ifaces as $iface)
+		{
+			$name = $iface['name'];
+
+			if ($name === NULL || $name === '')
+			{
+				$name = ($iface['type'] == Iface_Model::TYPE_PORT)
+						? __('Port') . ' ' . $iface['number']
+						: (string) $iface['mac'];
+			}
+
+			$detail = array();
+
+			if ($iface['type'] == Iface_Model::TYPE_WIRELESS)
+			{
+				if (isset($wireless_modes[$iface['wireless_mode']]))
+				{
+					$detail[] = $wireless_modes[$iface['wireless_mode']];
+				}
+
+				if ($iface['wireless_ssid'] !== NULL && $iface['wireless_ssid'] !== '')
+				{
+					$detail[] = $iface['wireless_ssid'];
+				}
+			}
+			else if ($iface['mac'] && $iface['mac'] !== $name)
+			{
+				$detail[] = $iface['mac'];
+			}
+
+			$by_device[$iface['device_id']][] = array
+			(
+				'id' => (string) $iface['id'],
+				'name' => $name,
+				'detail' => implode(', ', $detail),
+				'linked_to' => $iface['linked_to'] === NULL ? '' : $iface['linked_to']
+			);
+		}
+
+		$result = array();
+
+		foreach ($devices as $device)
+		{
+			$result[] = array
+			(
+				'id' => (string) $device['id'],
+				'name' => $device['name'],
+				'owner' => ($device['member_id'] == Member_Model::ASSOCIATION)
+						? '' : (string) $device['owner'],
+				'ifaces' => isset($by_device[$device['id']])
+						? $by_device[$device['id']] : array()
+			);
+		}
+
+		echo json_encode(array('devices' => $result));
+	}
+
+	/**
 	 * Search_options callback for the "connected to (device)" autocomplete
 	 * on the interface edit form - searches devices by name or ID instead of
 	 * loading the whole device list into the dropdown up front.
@@ -5040,7 +5232,10 @@ class Json_Controller extends Controller
 				'device_id' => $device->id,
 				'iface_id' => $iface->id,
 				'device_name' => $device->name,
-				'iface_name' => $iface->name
+				'iface_name' => $iface->name,
+				'connection_label' => Devices_Controller::connection_label(
+						$device, $iface
+				)
 			)));
 		}
 		// fail

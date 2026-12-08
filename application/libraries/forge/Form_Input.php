@@ -273,6 +273,32 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Makes this field pick an interface together with its device, from a
+	 * search over both - one field where the legacy forms have a device and
+	 * then one of its interfaces.
+	 *
+	 * The field holds the interface; the device goes into `device_field`.
+	 * A device that has no interface to pick offers to add one, through
+	 * `add_url`, whose `:device` is that device. A change of any field in
+	 * `reset_by` lets go of the pick, which was made for its old value.
+	 *
+	 * The new frontend only.
+	 *
+	 * @chainable
+	 * @param   array  `url` - the search, answering as json/connection_options,
+	 *                 `params` - request parameter => form field,
+	 *                 `device_field`, `reset_by`, `add_url`, `placeholder`,
+	 *                 `selection_effect` - what a pick does next
+	 * @return  Form_Input
+	 */
+	public function connection_picker(array $spec)
+	{
+		$this->data['connection_picker'] = $spec;
+
+		return $this;
+	}
+
+	/**
 	 * Adds a button beside this field that opens a form for making the thing
 	 * the field is about.
 	 *

@@ -1567,6 +1567,28 @@ class Devices_Controller extends Controller
 	}
 
 	/**
+	 * How the "connected to" of devices/add names an interface: with its
+	 * device, which the field picks together with it.
+	 *
+	 * @param Device_Model $device
+	 * @param Iface_Model $iface
+	 * @return string
+	 */
+	public static function connection_label($device, $iface)
+	{
+		$name = $iface->name;
+
+		if ($name === NULL || $name === '')
+		{
+			$name = ($iface->type == Iface_Model::TYPE_PORT)
+					? __('Port') . ' ' . $iface->number
+					: (string) $iface->mac;
+		}
+
+		return $device->name . ' · ' . $name;
+	}
+
+	/**
 	 * Whether a template has any interface that takes an IP address.
 	 *
 	 * @param mixed $device_template_id
@@ -1851,12 +1873,13 @@ class Devices_Controller extends Controller
 
 			if ($type == Iface_Model::TYPE_WIRELESS)
 			{
+				// Not behind the details: the mode decides what the row can
+				// be connected to.
 				$group->dropdown('wireless_mode[' . $index . ']')
 						->label(__('Wireless mode'))
 						->options($options['wireless_modes'])
 						->selected(isset($item['wireless_mode'])
-								? $item['wireless_mode'] : NULL)
-						->reveal_if($reveal);
+								? $item['wireless_mode'] : NULL);
 				$group->dropdown('wireless_antenna[' . $index . ']')
 						->label(__('Antenna type'))
 						->options($options['wireless_antennas'])
@@ -2027,11 +2050,10 @@ class Devices_Controller extends Controller
 						$device_name
 				);
 
-				// What picking a device or an interface does next, in
-				// views/js/devices_add.php's change_connected() and
-				// change_connected_iface(): the interface list is reloaded
-				// and its only member chosen, and the link becomes the one
-				// that interface has or a new one named after both devices.
+				// What picking an interface does next, in
+				// views/js/devices_add.php's change_connected_iface(): the
+				// link becomes the one that interface has, or a new one named
+				// after both devices.
 				$field_names = array();
 
 				foreach (array_keys($link) as $key)
@@ -2039,39 +2061,63 @@ class Devices_Controller extends Controller
 					$field_names[$key] = $key . '[' . $index . ']';
 				}
 
-				$link_effect = array
+				$iface_effect = array
 				(
+					'type'						=> 'iface_link_defaults',
+					'device_field'				=> 'connected[' . $index . ']',
+					'iface_type_field'			=> 'type[' . $index . ']',
 					'local_device_name_field'	=> 'device_name',
 					'field_names'				=> $field_names,
 					'air_label'					=> __('air'),
 					'cable_label'				=> __('cable')
 				);
 
-				$iface_effect = $link_effect + array
-				(
-					'type'				=> 'iface_link_defaults',
-					'device_field'		=> 'connected[' . $index . ']',
-					'iface_type_field'	=> 'type[' . $index . ']'
-				);
+				// The legacy view asks for a device and then for one of its
+				// interfaces. Here it is one field that searches interfaces
+				// together with their devices, and the device it picks goes
+				// into connected[], which the row's rules read.
+				$group->hidden('connected[' . $index . ']')
+						->value($has_suggestion ? $suggested_device->id : '');
 
-				$connected = $group->dropdown('connected[' . $index . ']')
-						->label(__('Connected to device'))
+				$search_params = array('itype' => 'type[' . $index . ']');
+
+				if (!empty($spec['has_ip']))
+				{
+					$search_params['subnet_id'] = 'subnet[' . $index . ']';
+				}
+
+				// A wireless interface connects to the opposite mode - an AP
+				// to clients and the other way round - so a pick made for one
+				// mode does not hold for the other.
+				if ($is_wireless)
+				{
+					$search_params['wmode'] = 'wireless_mode[' . $index . ']';
+				}
+
+				$connected = $group->dropdown('connected_iface[' . $index . ']')
+						->label(__('Connected to'))
 						->options($has_suggestion ? array
 						(
-							$suggested_device->id => $suggested_device->name
+							$suggested_iface->id => self::connection_label(
+									$suggested_device, $suggested_iface
+							)
 						) : array())
-						->selected($has_suggestion ? $suggested_device->id : NULL)
-						->search_options(
-								'json/device_options', 2,
-								__('Search device by name or ID')
-						)
-						->selection_effect($link_effect + array
+						->selected($has_suggestion ? $suggested_iface->id : NULL)
+						->rules_if('required', array
 						(
-							'type'			=> 'select_first_iface',
-							'target_field'	=> 'connected_iface[' . $index . ']',
-							'search_url'	=> 'json/get_ifaces',
-							'itype_field'	=> 'type[' . $index . ']',
-							'wmode_field'	=> 'wireless_mode[' . $index . ']'
+							'field' => 'connected[' . $index . ']', 'empty' => FALSE
+						))
+						->connection_picker(array
+						(
+							'url'				=> 'json/connection_options',
+							'params'			=> $search_params,
+							'device_field'		=> 'connected[' . $index . ']',
+							'reset_by'			=> $is_wireless
+									? array('wireless_mode[' . $index . ']')
+									: array(),
+							'add_url'			=> 'ifaces/add/:device/null/1/' . $type,
+							'placeholder'		=> __('Search device by name, IP address or ID'),
+							'selection_effect'	=> $iface_effect
 						))
 						->show_button(
 								'devices/show/:connected[' . $index . ']',
@@ -2080,7 +2126,7 @@ class Devices_Controller extends Controller
 
 				// Which device this one hangs off can be worked out from its
 				// MAC and subnet - the lookup walks up from the subnet's
-				// gateway - and it fills both dropdowns at once.
+				// gateway.
 				if (!empty($spec['has_mac']) && !empty($spec['has_ip']))
 				{
 					$connected->fill_from(array
@@ -2096,14 +2142,13 @@ class Devices_Controller extends Controller
 							array
 							(
 								'field' => 'connected[' . $index . ']',
-								'value' => 'device_id',
-								'label' => 'device_name'
+								'value' => 'device_id'
 							),
 							array
 							(
 								'field' => 'connected_iface[' . $index . ']',
 								'value' => 'iface_id',
-								'label' => 'iface_name'
+								'label' => 'connection_label'
 							)
 						),
 						'after'		=> array
@@ -2115,40 +2160,6 @@ class Devices_Controller extends Controller
 						'failure'	=> __('Error - cannot find device')
 					));
 				}
-
-				$iface_params = array
-				(
-					'data'	=> 'connected[' . $index . ']',
-					'itype'	=> 'type[' . $index . ']'
-				);
-
-				// A wireless interface connects to the opposite mode - an AP
-				// to clients and the other way round.
-				if ($is_wireless)
-				{
-					$iface_params['wmode'] = 'wireless_mode[' . $index . ']';
-				}
-
-				$group->dropdown('connected_iface[' . $index . ']')
-						->label(__('Connected to interface'))
-						->options($has_suggestion ? array
-						(
-							$suggested_iface->id => $suggested_iface->name
-						) : array())
-						->selected($has_suggestion ? $suggested_iface->id : NULL)
-						->rules_if('required', array
-						(
-							'field' => 'connected[' . $index . ']', 'empty' => FALSE
-						))
-						->search_options(
-								'json/get_ifaces', 0, __('Select interface'),
-								$iface_params
-						)
-						->selection_effect($iface_effect)
-						->add_button(
-								'ifaces', 'add',
-								':connected[' . $index . ']/null/1/' . $type
-						);
 
 				$group->hidden('link_id[' . $index . ']')->value($link['link_id']);
 

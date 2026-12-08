@@ -2839,6 +2839,7 @@ return $lang = array
 	'search' => 'Hledat',
 	'search account by name, id or member id' => 'Začněte psát název účtu, ID nebo ID člena',
 	'search address point by name, street or town' => 'Začněte psát název, ulici nebo obec adresního bodu',
+	'search device by name, ip address or id' => 'Začněte psát název zařízení, IP adresu nebo ID',
 	'search interface by name or device' => 'Začněte psát název rozhraní nebo zařízení',
 	'search destination account by name, id or member' => 'Začněte psát název účtu, ID nebo člena',
 	'search device by name or id' => 'Začněte psát název nebo ID zařízení',

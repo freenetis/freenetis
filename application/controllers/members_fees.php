@@ -484,15 +484,29 @@ class Members_fees_Controller extends Controller
 		{
 			// converts form data to array
 			$form_data = $form->as_array();
-			
+
+			// The member is taken from the form, and the dropdown does not
+			// check that it is one of its options: the right is checked
+			// again for the member actually sent, not only for the one in
+			// the URL.
+			$member = new Member_Model($form_data['member_id']);
+
+			if (!$member->id)
+				Controller::error(RECORD);
+
+			if (($member_id && is_numeric($member_id) &&
+					$member->id != $member_id) ||
+				!$this->acl_check_new('Members_Controller', 'fees', $member->id))
+			{
+				Controller::error(ACCESS);
+			}
+
 			$members_fee = new Members_fee_Model();
 
 			try
 			{
 				$members_fee->transaction_start();
-				
-				$member = new Member_Model($form_data['member_id']);
-				
+
 				$from = date('Y-m-d', $form_data['from']);
 
 				// to is empthy? uses fee's end date

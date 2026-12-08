@@ -377,15 +377,18 @@ class Contacts_Controller extends Controller
 						$country = ORM::factory('country', $form_values['country_code']);
 						$contact_model->add($country);
 					}
-					else if (Settings::get('email_enabled') &&
+
+					$contact_model->save_throwable();
+
+					// mail redirection - only once saved, as the relation to
+					// the user it is written to exists only then
+					if (Settings::get('email_enabled') &&
 						$contact_model->type == Contact_Model::TYPE_EMAIL)
 					{
 						$redirect = $form_values['mail_redirection'] ? 1 : 0;
 						$contact_model->set_user_redirected_email($user->id, $redirect);
 					}
-					
-					$contact_model->save_throwable();
-					
+
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_values['comment'];
 					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
@@ -582,16 +585,18 @@ class Contacts_Controller extends Controller
 						$contact->add($country);
 					}
 					
-					// mail redirection
+					$contact->save_throwable();
+
+					// mail redirection - of the new contact, whose relation
+					// to the user exists only once it is saved; the old
+					// contact the user has just been taken off has none
 					if (Settings::get('email_enabled') &&
-						$contact_model->type == Contact_Model::TYPE_EMAIL)
+						$contact->type == Contact_Model::TYPE_EMAIL)
 					{
 						$redirect = $form_data['mail_redirection'] ? 1 : 0;
-						$contact_model->set_user_redirected_email($user_id, $redirect);
+						$contact->set_user_redirected_email($user_id, $redirect);
 					}
-						
-					$contact->save_throwable();
-					
+
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_data['comment'];
 					$user_contact_model->set_comment_for_contact($user_id, $contact->id, $comment);

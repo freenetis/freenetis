@@ -1942,6 +1942,15 @@ class Devices_Controller extends Controller
 						->rules_if('required', array
 						(
 							'field' => 'ip[' . $index . ']', 'empty' => FALSE
+						))
+						->error_messages('required', __(
+								'The IP address belongs to no subnet, choose one'
+						))
+						->summary(array
+						(
+							'source'	=> 'ip[' . $index . ']',
+							'empty'		=> __('Chosen by the IP address'),
+							'missing'	=> __('The IP address belongs to no subnet, choose one')
 						));
 
 				// The IP dialog offers these four; DHCP is not among them and

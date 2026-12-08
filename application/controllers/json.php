@@ -1724,8 +1724,13 @@ class Json_Controller extends Controller
 		if (valid::ip($ip_address))
 		{
 			$ip_expr = "INET_ATON(" . Database::instance()->escape($ip_address) . ")";
-			$where = $ip_expr . " > INET_ATON(s.network_address)
-				AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . " - 1)";
+			// valid::ip_check_subnet() takes every address of a /31 or /32,
+			// which have no network and broadcast address to leave out.
+			$where = "((" . $range_expr . " <= 2
+					AND " . $ip_expr . " >= INET_ATON(s.network_address)
+					AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . "))
+				OR (" . $ip_expr . " > INET_ATON(s.network_address)
+					AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . " - 1)))";
 			$order = $range_expr . " ASC, s.id";
 		}
 		else

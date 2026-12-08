@@ -248,6 +248,31 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Shows this field as a line of text saying what it holds, with a way to
+	 * change it - for a field another one fills in, so that it is there to
+	 * read but not in the way.
+	 *
+	 * devices/add picks an interface's subnet from its IP address, and the
+	 * dropdown is needed only when the address belongs to no subnet or to the
+	 * wrong one of two. The field opens by itself when it has an error.
+	 *
+	 * The new frontend only; the field is posted and validated as any other.
+	 *
+	 * @chainable
+	 * @param   array  `source` - the field this one is filled from,
+	 *                 `empty` - what to say while it holds nothing,
+	 *                 `missing` - what to say when the source holds a
+	 *                 complete IP address and this still holds nothing
+	 * @return  Form_Input
+	 */
+	public function summary(array $spec)
+	{
+		$this->data['summary'] = $spec;
+
+		return $this;
+	}
+
+	/**
 	 * Adds a button beside this field that opens a form for making the thing
 	 * the field is about.
 	 *

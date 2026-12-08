@@ -564,7 +564,15 @@ class Address_points_Controller extends Controller
 
 		$contacts_grid->field('type_name');
 
-		$contacts_grid->field('value');
+		if (Request::$accept_type == 'application/json')
+		{
+			$contacts_grid->callback_field('value')
+					->callback('callback::contact_value');
+		}
+		else
+		{
+			$contacts_grid->field('value');
+		}
 
 		$contacts_grid->field('comment');
 

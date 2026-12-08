@@ -134,7 +134,15 @@ class Contacts_Controller extends Controller
 			$grid_private_contacts->callback_field('type')
 					->callback('callback::additional_contacts_type_callback');
 
-			$grid_private_contacts->field('value');
+			if (Request::$accept_type == 'application/json')
+			{
+				$grid_private_contacts->callback_field('value')
+						->callback('callback::contact_value');
+			}
+			else
+			{
+				$grid_private_contacts->field('value');
+			}
 
 			$grid_private_contacts->field('description');
 
@@ -341,8 +349,23 @@ class Contacts_Controller extends Controller
 				if ($contact_id)
 				{
 					$contact_model = new Contact_Model($contact_id);
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->value = $form_values['value'];
+					}
+
 					$contact_model->add($user);
 					$contact_model->save_throwable();
+					
+					// mail redirection - of a found contact too, as edit
+					// does
+					if (Settings::get('email_enabled') &&
+						$contact_model->type == Contact_Model::TYPE_EMAIL)
+					{
+						$redirect = $form_values['mail_redirection'] ? 1 : 0;
+						$contact_model->set_user_redirected_email($user->id, $redirect);
+					}
 					
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_values['comment'];
@@ -363,15 +386,18 @@ class Contacts_Controller extends Controller
 						$country = ORM::factory('country', $form_values['country_code']);
 						$contact_model->add($country);
 					}
-					else if (Settings::get('email_enabled') &&
+
+					$contact_model->save_throwable();
+
+					// mail redirection - only once saved, as the relation to
+					// the user it is written to exists only then
+					if (Settings::get('email_enabled') &&
 						$contact_model->type == Contact_Model::TYPE_EMAIL)
 					{
 						$redirect = $form_values['mail_redirection'] ? 1 : 0;
 						$contact_model->set_user_redirected_email($user->id, $redirect);
 					}
-					
-					$contact_model->save_throwable();
-					
+
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_values['comment'];
 					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
@@ -568,24 +594,32 @@ class Contacts_Controller extends Controller
 						$contact->add($country);
 					}
 					
-					// mail redirection
+					$contact->save_throwable();
+
+					// mail redirection - of the new contact, whose relation
+					// to the user exists only once it is saved; the old
+					// contact the user has just been taken off has none
 					if (Settings::get('email_enabled') &&
-						$contact_model->type == Contact_Model::TYPE_EMAIL)
+						$contact->type == Contact_Model::TYPE_EMAIL)
 					{
 						$redirect = $form_data['mail_redirection'] ? 1 : 0;
-						$contact_model->set_user_redirected_email($user_id, $redirect);
+						$contact->set_user_redirected_email($user_id, $redirect);
 					}
-						
-					$contact->save_throwable();
-					
+
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_data['comment'];
-					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
+					$user_contact_model->set_comment_for_contact($user_id, $contact->id, $comment);
 				}
 				else
 				{
 					$form_data = $form->as_array();
 					$contact_model = new Contact_Model($contact_id);
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->value = $form_data['value'];
+					}
+
 					$contact_model->add($user);
 					$contact_model->save_throwable();
 

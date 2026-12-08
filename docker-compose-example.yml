@@ -67,11 +67,16 @@ services:
       app:
         condition: service_healthy
     environment:
-      # The browser's view of the backend (NEXT_PUBLIC_BACKEND_*) is baked
-      # into the image at build time and points at the published
-      # localhost:1515 - the Dockerfile defaults already match. The Next.js
-      # server itself fetches through the compose network instead, where
-      # localhost would be its own loopback.
+      # The browser's view of the backend, read by the container when it
+      # starts: here the published localhost:1515. An empty port leaves it
+      # out of the address. The Next.js server itself fetches through the
+      # compose network instead, where localhost would be its own loopback.
+      NEXT_PUBLIC_BACKEND_PROTOCOL: http
+      NEXT_PUBLIC_BACKEND_DOMAIN: localhost
+      NEXT_PUBLIC_BACKEND_PORT: "1515"
+      # The map's centre when a record has no coordinates of its own.
+      NEXT_PUBLIC_MAP_DEFAULT_LAT: "49.0872392"
+      NEXT_PUBLIC_MAP_DEFAULT_LNG: "17.8820458"
       BACKEND_INTERNAL_URL: http://app:80
     ports:
       - "3000:3000"

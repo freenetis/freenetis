@@ -162,7 +162,7 @@ class Keys_Controller extends Controller
                 ->label('Author');
 
         // action fields
-        $actions = $grid->grouped_action_field();
+        $actions = $grid->grouped_action_field()->inline_actions();
 
         $actions->add_action('id')
                 ->icon_action('show')
@@ -188,7 +188,8 @@ class Keys_Controller extends Controller
 				->icon_action('activate')
 				->url('keys/return')
                 ->condition('is_borrowed_key')
-                ->class(html::frontend_class('async_link'));
+                ->class(html::frontend_class('async_link'))
+                ->confirm(__('Do you really want to return this key') . '?');
         }
 
         if ($this->acl_check_delete(get_class($this), 'keys'))
@@ -292,10 +293,17 @@ class Keys_Controller extends Controller
 
         if($borrowing->id)
         {
-            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', html::with_frontend_class(array
+            $return_options = html::with_frontend_class(array
             (
                 'title' => __('Return key')
-            ), 'async_link', 'popup_link'));
+            ), 'async_link', 'popup_link');
+
+            if (Request::accepts_json())
+            {
+                $return_options['confirm'] = __('Do you really want to return this key') . '?';
+            }
+
+            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', $return_options);
         }
         else
         {
@@ -883,7 +891,8 @@ class Keys_Controller extends Controller
                         'state'  => 'inactive',
                         'title'  => __('Return key') . ' ' . $key->name,
                         'url'    => 'keys/return/' . $key->id,
-                        'class'  => 'async_link'
+                        'class'  => 'async_link',
+                        'confirm' => __('Do you really want to return this key') . '?'
                     );
                 }
                 else if ($key->id)

@@ -186,6 +186,12 @@ class Address_points_contacts_Controller extends Controller
 				if($contact_id)
 				{
 					$contact_model = new Contact_Model($contact_id);
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->value = $form_values['value'];
+					}
+
 					$contact_model->add($address_point);
 					$contact_model->save_throwable();
 					
@@ -416,13 +422,19 @@ class Address_points_contacts_Controller extends Controller
 					
 					$comment = $form_data['comment'];
 
-					$address_point_contact_model->set_comment_for_contact($address_point_id, $contact_model->id, $comment);
+					$address_point_contact_model->set_comment_for_contact($address_point_id, $new_contact->id, $comment);
 				}
 				else
 				{
 					$form_data = $form->as_array();
 					
 					$contact_model = new Contact_Model($contact_id);
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->value = $form_data['value'];
+					}
+
 					$contact_model->add($address_point);
 					
 					$contact_model->save_throwable();

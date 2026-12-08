@@ -330,6 +330,9 @@ class Members_fees_Controller extends Controller
 			(
 				NULL => '----- '.__('Select member').' -----'
 			), $arr_members);
+
+			$arr_members = whisper::from_list($arr_members);
+			$member_search = 'json/members_fee_member_options';
 			
 			// breadcrumbs
 			$breadcrumbs->link('members/show_all', 'Members',
@@ -404,15 +407,16 @@ class Members_fees_Controller extends Controller
 		// creates form
 		$form = new Forge(url::base(TRUE).url::current());
 
-		$form->dropdown('member_id')
+		$member_field = $form->dropdown('member_id')
 				->label('Member')
-				->options(whisper::from_list($arr_members))->rules('required')
-				->search_options(
-						'json/members_fee_member_options', 2,
-						__('Search member by name or id')
-				)
+				->options($arr_members)->rules('required')
 				->class('dropdown span_full')
 				->style('width: 620px');
+
+		if (isset($member_search))
+		{
+			$member_field->search_options($member_search, 2, __('Search member by name or id'));
+		}
 		
 		$form->dropdown('fee_type_id')
 				->label('Fee type')
@@ -480,15 +484,29 @@ class Members_fees_Controller extends Controller
 		{
 			// converts form data to array
 			$form_data = $form->as_array();
-			
+
+			// The member is taken from the form, and the dropdown does not
+			// check that it is one of its options: the right is checked
+			// again for the member actually sent, not only for the one in
+			// the URL.
+			$member = new Member_Model($form_data['member_id']);
+
+			if (!$member->id)
+				Controller::error(RECORD);
+
+			if (($member_id && is_numeric($member_id) &&
+					$member->id != $member_id) ||
+				!$this->acl_check_new('Members_Controller', 'fees', $member->id))
+			{
+				Controller::error(ACCESS);
+			}
+
 			$members_fee = new Members_fee_Model();
 
 			try
 			{
 				$members_fee->transaction_start();
-				
-				$member = new Member_Model($form_data['member_id']);
-				
+
 				$from = date('Y-m-d', $form_data['from']);
 
 				// to is empthy? uses fee's end date
@@ -527,7 +545,7 @@ class Members_fees_Controller extends Controller
 				status::success('Error - Cannot add tariff.');
 			}
 			
-	 		$this->redirect('members_fees/show_by_member/'.$form_data['member_id']);
+	 		$this->redirect('members_fees/show_by_member/'.$member->id);
 		}
 		else
 		{
@@ -700,7 +718,7 @@ class Members_fees_Controller extends Controller
 				Log::add_exception($e);
 			}
 
-	 		$this->redirect('members_fees/show_by_member/'.$form_data['member_id']);
+	 		$this->redirect('members_fees/show_by_member/'.$members_fee->member_id);
 		}
 		else
 		{
@@ -831,7 +849,16 @@ class Members_fees_Controller extends Controller
 			$input->add_error('required', __('Date must be in interval of fee.'));
 		}
 
-		$member = new Member_Model($this->input->post('member_id'));
+		// the member of an edited tariff is its own, not the one posted -
+		// the edit form only shows it
+		if ($members_fee_id)
+		{
+			$member = ORM::factory('members_fee', $members_fee_id)->member;
+		}
+		else
+		{
+			$member = new Member_Model($this->input->post('member_id'));
+		}
 
 		// member entranced after tariff activation date
 		if ($member->entrance_date > $from || $member->entrance_date > $to)

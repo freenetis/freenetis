@@ -128,6 +128,23 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Marks this field as a phone number.
+	 *
+	 * The new frontend lets the user write the number with spaces and sends
+	 * it without them, so it is stored as digits only, the way the backend
+	 * compares it. The old frontend ignores it.
+	 *
+	 * @chainable
+	 * @return Form_Input
+	 */
+	public function phone()
+	{
+		$this->data['phone'] = TRUE;
+
+		return $this;
+	}
+
+	/**
 	 * Marks this field as the one that submits the form when it changes.
 	 *
 	 * A handful of forms are a single filter with a button next to it -
@@ -782,6 +799,7 @@ class Form_Input implements JsonSerializable
 		unset($data['message']);
 		unset($data['help']);
 		unset($data['autocomplete']);
+		unset($data['phone']);
 
 		// array with aliases of validation function
 		$alias = array('numeric' => 'number');

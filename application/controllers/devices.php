@@ -1499,12 +1499,7 @@ class Devices_Controller extends Controller
 		// dialogs offered.
 		$options = array
 		(
-			'speed_classes_by_subnet' => self::subnet_speed_classes($selected_user_id),
 			'yes_no' => arr::rbool(),
-			'speed_groups' => array(NULL => '---- ' . __('Select group') . ' -----')
-					+ ORM::factory('speed_group')->tree_select_list(),
-			'speed_classes' => array(NULL => '---- ' . __('Select class') . ' -----')
-					+ ORM::factory('speed_class')->select_list(),
 			'wireless_modes' => Iface_Model::get_wireless_modes(),
 			'wireless_antennas' => array(NULL => '----- ' . __('Select antenna') . ' -----')
 					+ Iface_Model::get_wireless_antennas(),
@@ -1569,6 +1564,46 @@ class Devices_Controller extends Controller
 				? 'applicant_speed_class_id' : 'regular_member_speed_class_id';
 
 		return ORM::factory('subnet')->select_list('id', $column);
+	}
+
+	/**
+	 * Whether a template has any interface that takes an IP address.
+	 *
+	 * @param mixed $device_template_id
+	 * @return boolean
+	 */
+	private static function template_gives_ip_address($device_template_id)
+	{
+		if (!$device_template_id)
+		{
+			return FALSE;
+		}
+
+		$template = new Device_template_Model($device_template_id);
+		$values = $template->id ? $template->get_value() : NULL;
+
+		if (!is_array($values))
+		{
+			return FALSE;
+		}
+
+		foreach (array(Iface_Model::TYPE_ETHERNET, Iface_Model::TYPE_WIRELESS,
+				Iface_Model::TYPE_PORT, Iface_Model::TYPE_INTERNAL) as $type)
+		{
+			if (!empty($values[$type]['has_ip']))
+			{
+				$count = isset($values[$type]['count'])
+						? intval($values[$type]['count'])
+						: intval(@$values[$type]['max_count']);
+
+				if ($count > 0)
+				{
+					return TRUE;
+				}
+			}
+		}
+
+		return FALSE;
 	}
 
 	/**
@@ -1953,8 +1988,9 @@ class Devices_Controller extends Controller
 							'missing'	=> __('The IP address belongs to no subnet, choose one')
 						));
 
-				// The IP dialog offers these four; DHCP is not among them and
-				// stays as it was.
+				// The IP dialog offers these two and the speed, which the
+				// Speed group of add() sets for every address at once; DHCP is
+				// not among them and stays as it was.
 				$group->hidden('dhcp[' . $index . ']')->value('0');
 
 				$group->dropdown('gateway[' . $index . ']')
@@ -1967,25 +2003,6 @@ class Devices_Controller extends Controller
 						->options($options['yes_no'])
 						->selected(0)
 						->reveal_if($reveal);
-				$group->dropdown('speed_group[' . $index . ']')
-						->label(__('Speed group'))
-						->options($options['speed_groups'])
-						->reveal_if($reveal);
-
-				// The subnet decides the speed class - each one names the
-				// class its addresses get, a different one for an applicant
-				// than for a member. views/js/devices_add.php ships the same
-				// table to the browser and fills this in on every subnet
-				// change.
-				$group->dropdown('speed_class[' . $index . ']')
-						->label(__('Speed class'))
-						->options($options['speed_classes'])
-						->reveal_if($reveal)
-						->derive_value(array
-						(
-							'from'	=> 'subnet[' . $index . ']',
-							'map'	=> $options['speed_classes_by_subnet']
-						));
 			}
 
 			if (!empty($spec['has_link']))
@@ -2689,6 +2706,40 @@ class Devices_Controller extends Controller
 		
 		Address_points_Controller::create_address_point_form($group_address, $um->member->address_point);
 
+		// The template is what the interface rows below are built from.
+		// views/js/devices_add.php builds them in the browser instead.
+		$selected_template_id = $this->input->post('device_template_id');
+
+		if (!$selected_template_id)
+		{
+			$selected_template_id = isset($cr_model)
+					? $cr_model->device_template_id : NULL;
+		}
+
+		// The speed of every IP address of the device at once, where the
+		// legacy view has a pair of fields in the dialog of each address. A
+		// class left to the subnet is the one the subnet gives the owner, as
+		// views/js/devices_add.php fills in per address. Declared for the new
+		// frontend only: the legacy script finds the interface groups below
+		// by their position in the form.
+		if ($this->builds_generated_rows() &&
+			self::template_gives_ip_address($selected_template_id))
+		{
+			$group_speed = $form->group('Speed')
+					->message(__('Applies to every IP address of the device'));
+
+			$group_speed->dropdown('speed_group_all')
+					->label(__('Speed group'))
+					->options($speed_groups);
+
+			$group_speed->dropdown('speed_class_all')
+					->label(__('Speed class'))
+					->options(array
+					(
+						NULL => __('By subnet')
+					) + ORM::factory('speed_class')->select_list());
+		}
+
 		$group_eth = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/ethernet.png')
@@ -2716,14 +2767,6 @@ class Devices_Controller extends Controller
 		// here, so they are built here instead; picking a template submits
 		// the form back to this action, which rebuilds them rather than
 		// saving (see the submit_on_change guard below).
-		$selected_template_id = $this->input->post('device_template_id');
-
-		if (!$selected_template_id)
-		{
-			$selected_template_id = isset($cr_model)
-					? $cr_model->device_template_id : NULL;
-		}
-
 		$this->create_iface_rows(array
 		(
 			Iface_Model::TYPE_ETHERNET	=> $group_eth,
@@ -2841,6 +2884,7 @@ class Devices_Controller extends Controller
 
 					$update_allowed_params = array();// reset
 					$post_use = isset($_POST['use']) ? $_POST['use'] : array();
+					$speed_classes_by_subnet = NULL;
 
 					foreach ($post_use as $i => $v)
 					{
@@ -3043,8 +3087,36 @@ class Devices_Controller extends Controller
 							$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
 							$ipm->gateway = $gateway;
 							$ipm->service = ($_POST['service'][$i] == 1);
-							$ipm->speed_group_id = $_POST['speed_group'][$i] ? $_POST['speed_group'][$i] : NULL;
-							$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
+							// The new frontend sets the speed of every address
+							// at once, and leaves the class to the subnet the
+							// way views/js/devices_add.php fills it in per
+							// address: the subnet's class for the owner.
+							if ($this->builds_generated_rows())
+							{
+								if ($speed_classes_by_subnet === NULL)
+								{
+									$speed_classes_by_subnet = self::subnet_speed_classes(
+											$device->user_id
+									);
+								}
+
+								$speed_group_id = $this->input->post('speed_group_all');
+								$speed_class_id = $this->input->post('speed_class_all');
+
+								if (!$speed_class_id &&
+									isset($speed_classes_by_subnet[$subnet_id]))
+								{
+									$speed_class_id = $speed_classes_by_subnet[$subnet_id];
+								}
+							}
+							else
+							{
+								$speed_group_id = $_POST['speed_group'][$i];
+								$speed_class_id = $_POST['speed_class'][$i];
+							}
+
+							$ipm->speed_group_id = $speed_group_id ? $speed_group_id : NULL;
+							$ipm->speed_class_id = $speed_class_id ? $speed_class_id : NULL;
 							$ipm->save_throwable();
 
 							$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);

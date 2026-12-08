@@ -2207,6 +2207,7 @@ class Devices_Controller extends Controller
 				$group->checkbox('edit_link[' . $index . ']')
 						->label(__('Edit the existing link, for every interface on it'))
 						->value('1')
+						->class('checkbox span_full')
 						->subsection($link_section)
 						->visible_if(array('all' => array
 						(
@@ -2217,6 +2218,7 @@ class Devices_Controller extends Controller
 
 				$group->input('link_name[' . $index . ']')
 						->label(__('Name'))
+						->class('textbox span_full')
 						->value($link['link_name'])
 						->subsection($link_section)
 						->reveal_if($link_reveal)

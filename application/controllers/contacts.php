@@ -358,6 +358,15 @@ class Contacts_Controller extends Controller
 					$contact_model->add($user);
 					$contact_model->save_throwable();
 					
+					// mail redirection - of a found contact too, as edit
+					// does
+					if (Settings::get('email_enabled') &&
+						$contact_model->type == Contact_Model::TYPE_EMAIL)
+					{
+						$redirect = $form_values['mail_redirection'] ? 1 : 0;
+						$contact_model->set_user_redirected_email($user->id, $redirect);
+					}
+					
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_values['comment'];
 					$user_contact_model->set_comment_for_contact($user_id, $contact_id, $comment);

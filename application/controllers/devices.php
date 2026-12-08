@@ -654,8 +654,9 @@ class Devices_Controller extends Controller
 			->link('speed_classes/show', 'speed_class_name')
 			->label('Speed class');
 		
-		// The new frontend shows active links in the device quick-preview
-		// drawer, so the column is kept for the legacy views only.
+		// The new frontend shows active links in the quick actions beside
+		// the device's name, which every reader of this page may open, so
+		// the column is kept for the legacy views only.
 		if (Request::$accept_type != 'application/json' &&
 			$this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
@@ -696,6 +697,7 @@ class Devices_Controller extends Controller
 			{
 				$device->device_id = $device->id;
 				$device->device_name = $device->name;
+				$device->device_quick_actions = TRUE;
 				$rows[] = $device;
 			}
 			

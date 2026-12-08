@@ -1768,6 +1768,8 @@ class Devices_Controller extends Controller
 		$count = $fixed ? intval($spec['count']) : intval(@$spec['max_count']);
 		$required = $fixed ? $count : intval(@$spec['min_count']);
 		$items = isset($spec['items']) ? array_values($spec['items']) : array();
+		$link_model = new Link_Model();
+		$roaming_id = (string) $link_model->get_roaming();
 
 		for ($row = 0; $row < $count; $row++, $index++)
 		{
@@ -2115,6 +2117,7 @@ class Devices_Controller extends Controller
 							'reset_by'			=> $is_wireless
 									? array('wireless_mode[' . $index . ']')
 									: array(),
+							'reload_by'			=> array('edit_link[' . $index . ']'),
 							'add_url'			=> 'ifaces/add/:device/null/1/' . $type,
 							'placeholder'		=> __('Search device by name, IP address or ID'),
 							'selection_effect'	=> $iface_effect
@@ -2175,7 +2178,7 @@ class Devices_Controller extends Controller
 				$group->checkbox('link_autosave[' . $index . ']')
 						->label(__('Create link even without a connection'))
 						->value('1')
-						->visible_if($not_connected);
+						->reveal_if($not_connected);
 
 				// The link is the row's own business only once there is one:
 				// a connection, or the box above.
@@ -2190,10 +2193,11 @@ class Devices_Controller extends Controller
 				// the save writes these fields into it - into the link every
 				// other interface on it shares, the clients of an AP among
 				// them. It is changed only on purpose.
-				$existing_link = array
+				$existing_link = array('all' => array
 				(
-					'field' => 'link_id[' . $index . ']', 'empty' => FALSE
-				);
+					array('field' => 'link_id[' . $index . ']', 'empty' => FALSE),
+					array('field' => 'link_id[' . $index . ']', 'not_equals' => $roaming_id)
+				));
 				$link_locked = array('all' => array
 				(
 					$existing_link,
@@ -3016,7 +3020,9 @@ class Devices_Controller extends Controller
 									$autosave_may = FALSE;
 
 									$roaming = new Link_Model();
-									$link_id = $_POST['link_id'][$i];
+									$link_id = $this->builds_generated_rows()
+											? $im_connect_to->link_id
+											: $_POST['link_id'][$i];
 									$roaming_id = $roaming->get_roaming();
 									$roaming = $roaming->find($roaming_id);
 									$name = $_POST['link_name'][$i];
@@ -3066,23 +3072,28 @@ class Devices_Controller extends Controller
 									}
 
 									$lm = new Link_Model($link_id);
-									$lm->name = htmlspecialchars($name);
-									$lm->medium = intval($medium);
-									$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
-									$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
-									$lm->duplex = ($_POST['duplex'][$i] == 1);
 
-									if ($im->type == Iface_Model::TYPE_WIRELESS)
+									if (!$this->builds_generated_rows() || !$lm->id ||
+										!empty($_POST['edit_link'][$i]))
 									{
-										$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
-										$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
-										$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
-										$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
-										$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
-										$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
-									}
+										$lm->name = htmlspecialchars($name);
+										$lm->medium = intval($medium);
+										$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
+										$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
+										$lm->duplex = ($_POST['duplex'][$i] == 1);
 
-									$lm->save_throwable();
+										if ($im->type == Iface_Model::TYPE_WIRELESS)
+										{
+											$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
+											$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
+											$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
+											$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
+											$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
+											$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
+										}
+
+										$lm->save_throwable();
+									}
 
 									// restrict count of connected devices to link
 									$max = Link_Model::get_max_ifaces_count($im->type);

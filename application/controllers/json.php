@@ -185,11 +185,17 @@ class Json_Controller extends Controller
 	 * own here, against any of the columns, under a collation that reads a
 	 * letter and its accented form as the same.
 	 *
+	 * A word may also be found by a condition of its own, such as a
+	 * subquery over the rows a device has, in which `:matches(column)`
+	 * stands for that column matching the word.
+	 *
 	 * @param string $query
-	 * @param array $columns  column names or SQL expressions
-	 * @return string         SQL condition, true when there is nothing to ask
+	 * @param array $columns     column names or SQL expressions
+	 * @param array $conditions  SQL conditions with `:matches(column)`
+	 * @return string            SQL condition, true when there is nothing to ask
 	 */
-	private static function matches_every_word($query, array $columns)
+	private static function matches_every_word($query, array $columns,
+			array $conditions = array())
 	{
 		// preg_split answers FALSE, not an array, for a query that is not
 		// valid UTF-8 - a stray %C3 in the address bar would take the whole
@@ -201,7 +207,7 @@ class Json_Controller extends Controller
 			return '1';
 		}
 
-		$conditions = array();
+		$per_word = array();
 
 		foreach ($words as $word)
 		{
@@ -210,14 +216,38 @@ class Json_Controller extends Controller
 
 			foreach ($columns as $column)
 			{
-				$anywhere[] = 'CONVERT(' . $column . ' USING utf8) '
-						. 'COLLATE utf8_general_ci LIKE ' . $like;
+				$anywhere[] = self::matches_like($column, $like);
 			}
 
-			$conditions[] = '(' . implode(' OR ', $anywhere) . ')';
+			foreach ($conditions as $condition)
+			{
+				$anywhere[] = preg_replace_callback(
+						'/:matches\(([^()]+)\)/',
+						function ($match) use ($like)
+						{
+							return self::matches_like($match[1], $like);
+						},
+						$condition
+				);
+			}
+
+			$per_word[] = '(' . implode(' OR ', $anywhere) . ')';
 		}
 
-		return '(' . implode(' AND ', $conditions) . ')';
+		return '(' . implode(' AND ', $per_word) . ')';
+	}
+
+	/**
+	 * A column matching an escaped LIKE pattern, accents ignored.
+	 *
+	 * @param string $column
+	 * @param string $like
+	 * @return string
+	 */
+	private static function matches_like($column, $like)
+	{
+		return 'CONVERT(' . $column . ' USING utf8) '
+				. 'COLLATE utf8_general_ci LIKE ' . $like;
 	}
 
 	/**
@@ -4491,14 +4521,17 @@ class Json_Controller extends Controller
 			// belongs to the association, as json/device_options says.
 			$device_where = self::matches_every_word($query, array
 			(
-				'd.name', 'd.id',
-				"(SELECT GROUP_CONCAT(ip.ip_address SEPARATOR ' ')
+				'd.name', 'd.id'
+			), array
+			(
+				"EXISTS (SELECT 1
 					FROM ifaces ii
 					JOIN ip_addresses ip ON ip.iface_id = ii.id
-					WHERE ii.device_id = d.id)",
-				"(SELECT GROUP_CONCAT(CONCAT_WS(' ', ii.name, ii.mac) SEPARATOR ' ')
+					WHERE ii.device_id = d.id AND :matches(ip.ip_address))",
+				"EXISTS (SELECT 1
 					FROM ifaces ii
-					WHERE ii.device_id = d.id)"
+					WHERE ii.device_id = d.id
+						AND (:matches(ii.name) OR :matches(ii.mac)))"
 			));
 		}
 

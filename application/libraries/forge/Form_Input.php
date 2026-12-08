@@ -280,14 +280,17 @@ class Form_Input implements JsonSerializable
 	 * The field holds the interface; the device goes into `device_field`.
 	 * A device that has no interface to pick offers to add one, through
 	 * `add_url`, whose `:device` is that device. A change of any field in
-	 * `reset_by` lets go of the pick, which was made for its old value.
+	 * `reset_by` lets go of the pick, which was made for its old value, and
+	 * switching off every field in `reload_by` runs `selection_effect` for
+	 * the pick again.
 	 *
 	 * The new frontend only.
 	 *
 	 * @chainable
 	 * @param   array  `url` - the search, answering as json/connection_options,
 	 *                 `params` - request parameter => form field,
-	 *                 `device_field`, `reset_by`, `add_url`, `placeholder`,
+	 *                 `device_field`, `reset_by`, `reload_by`, `add_url`,
+	 *                 `placeholder`,
 	 *                 `selection_effect` - what a pick does next
 	 * @return  Form_Input
 	 */

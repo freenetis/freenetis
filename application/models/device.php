@@ -1001,6 +1001,49 @@ class Device_Model extends ORM
 	}
 	
 	/**
+	 * Returns the devices connected to the device, or to one of its
+	 * interfaces, one row each as get_all_connected_to_device() counts them,
+	 * with the interface each one is connected through.
+	 * 
+	 * @param integer $device_id
+	 * @param integer $iface_id Only the devices connected to this interface
+	 * @return Mysql_Result
+	 */
+	public function get_devices_connected_through($device_id, $iface_id = NULL)
+	{
+		$iface_where = $iface_id ? 'AND i.id = ' . intval($iface_id) : '';
+		
+		return $this->db->query("
+			SELECT
+				cd.id, cd.name, ci.id AS iface_id, ci.name AS iface_name
+			FROM ifaces i
+			JOIN links l ON i.link_id = l.id
+			JOIN ifaces ci ON ci.link_id = l.id AND ci.id <> i.id AND
+			(
+				i.type NOT IN(?, ?) OR
+				(
+					i.type IN(?, ?) AND
+					(
+						i.wireless_mode = ? AND ci.wireless_mode = ?
+					) OR i.wireless_mode = ?
+				)
+			)
+			JOIN devices cd ON ci.device_id = cd.id
+			WHERE i.device_id = ? $iface_where
+			GROUP BY cd.id
+			ORDER BY cd.name
+		", array
+		(
+			Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+			Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+			Iface_Model::WIRELESS_MODE_CLIENT,
+			Iface_Model::WIRELESS_MODE_AP,
+			Iface_Model::WIRELESS_MODE_AP,
+			$device_id
+		));
+	}
+	
+	/**
 	 * Returns all devices connected to the wireless link
 	 * 
 	 * @author Jakub Juracka

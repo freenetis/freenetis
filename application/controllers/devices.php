@@ -482,6 +482,83 @@ class Devices_Controller extends Controller
 	}
 
 	/**
+	 * Returns the devices connected to the device, for the list behind
+	 * "More devices".
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $device_id ID of the device
+	 * @return string JSON encoded devices and what the reader may open
+	 */
+	public function get_connected_devices($device_id = NULL)
+	{
+		$this->answer_connected_devices(new Device_Model($device_id));
+	}
+
+	/**
+	 * Returns the devices connected to one interface of a device, for the
+	 * list behind "More devices" in its interfaces.
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $iface_id ID of the interface
+	 * @return string JSON encoded devices and what the reader may open
+	 */
+	public function get_iface_connected_devices($iface_id = NULL)
+	{
+		$iface = new Iface_Model($iface_id);
+
+		if (!$iface->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$this->answer_connected_devices($iface->device, $iface->id);
+	}
+
+	/**
+	 * Answers with the devices connected to the device, or to one of its
+	 * interfaces, if the reader may see the device.
+	 *
+	 * @param Device_Model $device
+	 * @param integer $iface_id
+	 */
+	private function answer_connected_devices($device, $iface_id = NULL)
+	{
+		if (!$device->id || Request::$accept_type !== 'application/json')
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!$this->acl_check_view('Devices_Controller', 'devices', $device->user->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$devices = array();
+
+		foreach ($device->get_devices_connected_through($device->id, $iface_id) as $row)
+		{
+			$devices[] = array
+			(
+				'id'			=> (int) $row->id,
+				'name'			=> $row->name,
+				'iface_id'		=> (int) $row->iface_id,
+				'iface_name'	=> $row->iface_name
+			);
+		}
+
+		echo json_encode(array
+		(
+			'acl' => array
+			(
+				'can_view_devices' => $this->acl_check_view('Devices_Controller', 'devices'),
+				'can_view_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface')
+			),
+			'devices' => $devices
+		));
+		die;
+	}
+
+	/**
 	 * Returns what is needed to reach the device without opening its detail:
 	 * its service IP address and its active links with the URL filled in.
 	 * - Work only for frontend requests!
@@ -615,7 +692,16 @@ class Devices_Controller extends Controller
 		
 		$base_grid->field('id');
 		
-		$base_grid->field('name');
+		if ($this->builds_generated_rows())
+		{
+			$base_grid->callback_field('name')
+					->label('Name')
+					->callback('callback::device_field');
+		}
+		else
+		{
+			$base_grid->field('name');
+		}
 		
 		$base_grid->field('type');
 	
@@ -645,8 +731,9 @@ class Devices_Controller extends Controller
 			->link('speed_classes/show', 'speed_class_name')
 			->label('Speed class');
 		
-		// The new frontend shows active links in the device quick-preview
-		// drawer, so the column is kept for the legacy views only.
+		// The new frontend shows active links in the quick actions beside
+		// the device's name, which every reader of this page may open, so
+		// the column is kept for the legacy views only.
 		if (Request::$accept_type != 'application/json' &&
 			$this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
@@ -679,7 +766,24 @@ class Devices_Controller extends Controller
 					->class('delete_link');
 		}
 		
-		$base_grid->datasource($devices);
+		if ($this->builds_generated_rows())
+		{
+			$rows = array();
+			
+			foreach ($devices as $device)
+			{
+				$device->device_id = $device->id;
+				$device->device_name = $device->name;
+				$device->device_quick_actions = TRUE;
+				$rows[] = $device;
+			}
+			
+			$base_grid->datasource($rows);
+		}
+		else
+		{
+			$base_grid->datasource($devices);
+		}
 		
 		$devices = $device_model->get_devices_of_user(
 				$user_id, TRUE, $sql_offset, $limit_results, 
@@ -1499,12 +1603,7 @@ class Devices_Controller extends Controller
 		// dialogs offered.
 		$options = array
 		(
-			'speed_classes_by_subnet' => self::subnet_speed_classes($selected_user_id),
 			'yes_no' => arr::rbool(),
-			'speed_groups' => array(NULL => '---- ' . __('Select group') . ' -----')
-					+ ORM::factory('speed_group')->tree_select_list(),
-			'speed_classes' => array(NULL => '---- ' . __('Select class') . ' -----')
-					+ ORM::factory('speed_class')->select_list(),
 			'wireless_modes' => Iface_Model::get_wireless_modes(),
 			'wireless_antennas' => array(NULL => '----- ' . __('Select antenna') . ' -----')
 					+ Iface_Model::get_wireless_antennas(),
@@ -1569,6 +1668,221 @@ class Devices_Controller extends Controller
 				? 'applicant_speed_class_id' : 'regular_member_speed_class_id';
 
 		return ORM::factory('subnet')->select_list('id', $column);
+	}
+
+	/**
+	 * What the save of add() may do to the interfaces the rows of the new
+	 * device are connected to, which are those of other devices, often of
+	 * another member. Connecting to one leaves it as it is, or gives a free
+	 * one a link, and is allowed to anyone adding the device. Changing it
+	 * is not: writing the link it has, which every interface on it shares,
+	 * taking it off that link, or taking its partner off a cable link, needs
+	 * the right to edit the interfaces of its owner. A row that would do so
+	 * without the right is refused - except the legacy form's write of the
+	 * link, which it always does with the values the link already has; the
+	 * link is left as it is then.
+	 *
+	 * A link only the picked interface is on is not shared, and is changed
+	 * for nobody else. The conditions are those under which the save
+	 * connects a row.
+	 *
+	 * @return array	indexes of the rows whose existing link is not written
+	 */
+	private function check_connected_ifaces()
+	{
+		$keep_link = array();
+		$post_use = isset($_POST['use']) && is_array($_POST['use'])
+				? $_POST['use'] : array();
+		$roaming_id = ORM::factory('link')->get_roaming();
+
+		foreach ($post_use as $i => $v)
+		{
+			if ($v != 1 || empty($_POST['connected_iface'][$i]) ||
+				!isset($_POST['type'][$i]))
+			{
+				continue;
+			}
+
+			$type = intval($_POST['type'][$i]);
+
+			if (!Iface_Model::type_has_link($type))
+			{
+				continue;
+			}
+
+			// the save leaves such a row unconnected
+			if (Iface_Model::type_has_ip_address($type) &&
+				Iface_Model::type_has_mac_address($type) &&
+				empty($_POST['mac'][$i]) && (
+					empty($_POST['ip'][$i]) ||
+					!valid::ip_address($_POST['ip'][$i])
+				))
+			{
+				continue;
+			}
+
+			// the ORM takes an array for conditions, which would load
+			// another interface than the one checked here
+			if (!is_scalar($_POST['connected_iface'][$i]))
+			{
+				Controller::error(ACCESS);
+			}
+
+			$picked = new Iface_Model(intval($_POST['connected_iface'][$i]));
+
+			if (!$picked->id)
+			{
+				continue;
+			}
+
+			// The link of the picked interface counts only when it is shared
+			// - a link nothing else is on, such as the one a port keeps once
+			// the device at the other end is deleted, or one that no longer
+			// exists, is the interface's alone, and the port is free.
+			$picked_link_id = NULL;
+
+			if ($picked->link_id && $picked->link_id != $roaming_id)
+			{
+				$others = Database::instance()->query("
+						SELECT COUNT(*) AS count
+						FROM ifaces
+						WHERE link_id = ? AND id <> ?
+				", $picked->link_id, $picked->id)->current();
+
+				if ($others && $others->count > 0)
+				{
+					$picked_link_id = intval($picked->link_id);
+				}
+			}
+
+			if ($this->builds_generated_rows())
+			{
+				$link_id = $picked->link_id;
+			}
+			else
+			{
+				$link_id = isset($_POST['link_id'][$i]) ? $_POST['link_id'][$i] : '';
+
+				// the legacy form sends the link of the interface it picked,
+				// the roaming one or none - never a link of somewhere else
+				if ($link_id != '' && $link_id != $roaming_id &&
+					$link_id != $picked->link_id)
+				{
+					Controller::error(ACCESS);
+				}
+			}
+
+			$link_id = ($link_id && $link_id != $roaming_id)
+					? intval($link_id) : NULL;
+
+			// whatever the save does to an interface on a link of its own,
+			// it does to no one else
+			if (!$picked_link_id)
+			{
+				continue;
+			}
+
+			$may_edit = $this->acl_check_edit(
+					'Ifaces_Controller', 'iface',
+					$picked->device->user->member_id
+			);
+
+			if ($may_edit)
+			{
+				continue;
+			}
+
+			// taken off its link for a new one
+			if ($picked_link_id && $link_id != $picked_link_id)
+			{
+				Controller::error(ACCESS);
+			}
+
+			if ($link_id)
+			{
+				// a cable link takes everything else off it
+				if (Link_Model::get_max_ifaces_count($type) <= 2)
+				{
+					Controller::error(ACCESS);
+				}
+
+				if ($this->builds_generated_rows())
+				{
+					if (!empty($_POST['edit_link'][$i]))
+					{
+						Controller::error(ACCESS);
+					}
+				}
+				else
+				{
+					$keep_link[$i] = TRUE;
+				}
+			}
+		}
+
+		return $keep_link;
+	}
+
+	/**
+	 * How the "connected to" of devices/add names an interface: with its
+	 * device, which the field picks together with it.
+	 *
+	 * @param Device_Model $device
+	 * @param Iface_Model $iface
+	 * @return string
+	 */
+	public static function connection_label($device, $iface)
+	{
+		$name = $iface->name;
+
+		if ($name === NULL || $name === '')
+		{
+			$name = ($iface->type == Iface_Model::TYPE_PORT)
+					? __('Port') . ' ' . $iface->number
+					: (string) $iface->mac;
+		}
+
+		return $device->name . ' · ' . $name;
+	}
+
+	/**
+	 * Whether a template has any interface that takes an IP address.
+	 *
+	 * @param mixed $device_template_id
+	 * @return boolean
+	 */
+	private static function template_gives_ip_address($device_template_id)
+	{
+		if (!$device_template_id)
+		{
+			return FALSE;
+		}
+
+		$template = new Device_template_Model($device_template_id);
+		$values = $template->id ? $template->get_value() : NULL;
+
+		if (!is_array($values))
+		{
+			return FALSE;
+		}
+
+		foreach (array(Iface_Model::TYPE_ETHERNET, Iface_Model::TYPE_WIRELESS,
+				Iface_Model::TYPE_PORT, Iface_Model::TYPE_INTERNAL) as $type)
+		{
+			if (!empty($values[$type]['has_ip']))
+			{
+				$count = isset($values[$type]['count'])
+						? intval($values[$type]['count'])
+						: intval(@$values[$type]['max_count']);
+
+				if ($count > 0)
+				{
+					return TRUE;
+				}
+			}
+		}
+
+		return FALSE;
 	}
 
 	/**
@@ -1711,6 +2025,8 @@ class Devices_Controller extends Controller
 		$count = $fixed ? intval($spec['count']) : intval(@$spec['max_count']);
 		$required = $fixed ? $count : intval(@$spec['min_count']);
 		$items = isset($spec['items']) ? array_values($spec['items']) : array();
+		$link_model = new Link_Model();
+		$roaming_id = (string) $link_model->get_roaming();
 
 		for ($row = 0; $row < $count; $row++, $index++)
 		{
@@ -1816,12 +2132,13 @@ class Devices_Controller extends Controller
 
 			if ($type == Iface_Model::TYPE_WIRELESS)
 			{
+				// Not behind the details: the mode decides what the row can
+				// be connected to.
 				$group->dropdown('wireless_mode[' . $index . ']')
 						->label(__('Wireless mode'))
 						->options($options['wireless_modes'])
 						->selected(isset($item['wireless_mode'])
-								? $item['wireless_mode'] : NULL)
-						->reveal_if($reveal);
+								? $item['wireless_mode'] : NULL);
 				$group->dropdown('wireless_antenna[' . $index . ']')
 						->label(__('Antenna type'))
 						->options($options['wireless_antennas'])
@@ -1942,10 +2259,20 @@ class Devices_Controller extends Controller
 						->rules_if('required', array
 						(
 							'field' => 'ip[' . $index . ']', 'empty' => FALSE
+						))
+						->error_messages('required', __(
+								'The IP address belongs to no subnet, choose one'
+						))
+						->summary(array
+						(
+							'source'	=> 'ip[' . $index . ']',
+							'empty'		=> __('Chosen by the IP address'),
+							'missing'	=> __('The IP address belongs to no subnet, choose one')
 						));
 
-				// The IP dialog offers these four; DHCP is not among them and
-				// stays as it was.
+				// The IP dialog offers these two and the speed, which the
+				// Speed group of add() sets for every address at once; DHCP is
+				// not among them and stays as it was.
 				$group->hidden('dhcp[' . $index . ']')->value('0');
 
 				$group->dropdown('gateway[' . $index . ']')
@@ -1958,25 +2285,6 @@ class Devices_Controller extends Controller
 						->options($options['yes_no'])
 						->selected(0)
 						->reveal_if($reveal);
-				$group->dropdown('speed_group[' . $index . ']')
-						->label(__('Speed group'))
-						->options($options['speed_groups'])
-						->reveal_if($reveal);
-
-				// The subnet decides the speed class - each one names the
-				// class its addresses get, a different one for an applicant
-				// than for a member. views/js/devices_add.php ships the same
-				// table to the browser and fills this in on every subnet
-				// change.
-				$group->dropdown('speed_class[' . $index . ']')
-						->label(__('Speed class'))
-						->options($options['speed_classes'])
-						->reveal_if($reveal)
-						->derive_value(array
-						(
-							'from'	=> 'subnet[' . $index . ']',
-							'map'	=> $options['speed_classes_by_subnet']
-						));
 			}
 
 			if (!empty($spec['has_link']))
@@ -1994,6 +2302,57 @@ class Devices_Controller extends Controller
 				$has_suggestion = $suggested_device && $suggested_device->id &&
 						$suggested_iface && $suggested_iface->id;
 
+				// A form rebuilt around another template keeps the
+				// interface picked in it, but connected[] is hidden, and a
+				// hidden field takes no posted value on a rebuild - the
+				// device and the link of the row would be lost, and with
+				// them the link part and its lock. They are the pick's.
+				// Rows are numbered per template, so a pick posted for this
+				// number belongs to this row only if the row posted was of
+				// the same kind; and it holds only if the search of the row
+				// would offer it - see json/connection_options.
+				$posted_pick = $this->input->post('connected_iface');
+				$posted_types = $this->input->post('type');
+				$posted_modes = $this->input->post('wireless_mode');
+
+				if (is_array($posted_pick) && is_array($posted_types) &&
+					array_key_exists($index, $posted_pick) &&
+					isset($posted_types[$index]) &&
+					is_scalar($posted_types[$index]) &&
+					$posted_types[$index] == $type)
+				{
+					// a pick cleared is not the suggestion again
+					$has_suggestion = FALSE;
+					$pick = $posted_pick[$index];
+					$picked_iface = (is_scalar($pick) && $pick)
+							? new Iface_Model(intval($pick)) : NULL;
+
+					$fits = $picked_iface && $picked_iface->id && in_array(
+							$picked_iface->type,
+							Iface_Model::get_can_connect_to($type)
+					);
+
+					if ($fits && $type == Iface_Model::TYPE_WIRELESS &&
+						is_array($posted_modes) &&
+						isset($posted_modes[$index]) &&
+						is_numeric($posted_modes[$index]))
+					{
+						$opposite = ($posted_modes[$index] == Iface_Model::WIRELESS_MODE_AP)
+								? Iface_Model::WIRELESS_MODE_CLIENT
+								: Iface_Model::WIRELESS_MODE_AP;
+						$fits = ($picked_iface->wireless_mode == $opposite);
+					}
+
+					if ($fits && $this->acl_check_view(
+							'Devices_Controller', 'devices',
+							$picked_iface->device->user->member_id))
+					{
+						$suggested_iface = $picked_iface;
+						$suggested_device = $picked_iface->device;
+						$has_suggestion = TRUE;
+					}
+				}
+
 				$is_wireless = ($type == Iface_Model::TYPE_WIRELESS);
 				$link = self::initial_link_values(
 						$type,
@@ -2001,11 +2360,10 @@ class Devices_Controller extends Controller
 						$device_name
 				);
 
-				// What picking a device or an interface does next, in
-				// views/js/devices_add.php's change_connected() and
-				// change_connected_iface(): the interface list is reloaded
-				// and its only member chosen, and the link becomes the one
-				// that interface has or a new one named after both devices.
+				// What picking an interface does next, in
+				// views/js/devices_add.php's change_connected_iface(): the
+				// link becomes the one that interface has, or a new one named
+				// after both devices.
 				$field_names = array();
 
 				foreach (array_keys($link) as $key)
@@ -2013,39 +2371,64 @@ class Devices_Controller extends Controller
 					$field_names[$key] = $key . '[' . $index . ']';
 				}
 
-				$link_effect = array
+				$iface_effect = array
 				(
+					'type'						=> 'iface_link_defaults',
+					'device_field'				=> 'connected[' . $index . ']',
+					'iface_type_field'			=> 'type[' . $index . ']',
 					'local_device_name_field'	=> 'device_name',
 					'field_names'				=> $field_names,
 					'air_label'					=> __('air'),
 					'cable_label'				=> __('cable')
 				);
 
-				$iface_effect = $link_effect + array
-				(
-					'type'				=> 'iface_link_defaults',
-					'device_field'		=> 'connected[' . $index . ']',
-					'iface_type_field'	=> 'type[' . $index . ']'
-				);
+				// The legacy view asks for a device and then for one of its
+				// interfaces. Here it is one field that searches interfaces
+				// together with their devices, and the device it picks goes
+				// into connected[], which the row's rules read.
+				$group->hidden('connected[' . $index . ']')
+						->value($has_suggestion ? $suggested_device->id : '');
 
-				$connected = $group->dropdown('connected[' . $index . ']')
-						->label(__('Connected to device'))
+				$search_params = array('itype' => 'type[' . $index . ']');
+
+				if (!empty($spec['has_ip']))
+				{
+					$search_params['subnet_id'] = 'subnet[' . $index . ']';
+				}
+
+				// A wireless interface connects to the opposite mode - an AP
+				// to clients and the other way round - so a pick made for one
+				// mode does not hold for the other.
+				if ($is_wireless)
+				{
+					$search_params['wmode'] = 'wireless_mode[' . $index . ']';
+				}
+
+				$connected = $group->dropdown('connected_iface[' . $index . ']')
+						->label(__('Connected to'))
 						->options($has_suggestion ? array
 						(
-							$suggested_device->id => $suggested_device->name
+							$suggested_iface->id => self::connection_label(
+									$suggested_device, $suggested_iface
+							)
 						) : array())
-						->selected($has_suggestion ? $suggested_device->id : NULL)
-						->search_options(
-								'json/device_options', 2,
-								__('Search device by name or ID')
-						)
-						->selection_effect($link_effect + array
+						->selected($has_suggestion ? $suggested_iface->id : NULL)
+						->rules_if('required', array
 						(
-							'type'			=> 'select_first_iface',
-							'target_field'	=> 'connected_iface[' . $index . ']',
-							'search_url'	=> 'json/get_ifaces',
-							'itype_field'	=> 'type[' . $index . ']',
-							'wmode_field'	=> 'wireless_mode[' . $index . ']'
+							'field' => 'connected[' . $index . ']', 'empty' => FALSE
+						))
+						->connection_picker(array
+						(
+							'url'				=> 'json/connection_options',
+							'params'			=> $search_params,
+							'device_field'		=> 'connected[' . $index . ']',
+							'reset_by'			=> $is_wireless
+									? array('wireless_mode[' . $index . ']')
+									: array(),
+							'reload_by'			=> array('edit_link[' . $index . ']'),
+							'add_url'			=> 'ifaces/add/:device/null/1/' . $type,
+							'placeholder'		=> __('Search device by name, IP address or ID'),
+							'selection_effect'	=> $iface_effect
 						))
 						->show_button(
 								'devices/show/:connected[' . $index . ']',
@@ -2054,7 +2437,7 @@ class Devices_Controller extends Controller
 
 				// Which device this one hangs off can be worked out from its
 				// MAC and subnet - the lookup walks up from the subnet's
-				// gateway - and it fills both dropdowns at once.
+				// gateway.
 				if (!empty($spec['has_mac']) && !empty($spec['has_ip']))
 				{
 					$connected->fill_from(array
@@ -2070,14 +2453,13 @@ class Devices_Controller extends Controller
 							array
 							(
 								'field' => 'connected[' . $index . ']',
-								'value' => 'device_id',
-								'label' => 'device_name'
+								'value' => 'device_id'
 							),
 							array
 							(
 								'field' => 'connected_iface[' . $index . ']',
 								'value' => 'iface_id',
-								'label' => 'iface_name'
+								'label' => 'connection_label'
 							)
 						),
 						'after'		=> array
@@ -2090,76 +2472,94 @@ class Devices_Controller extends Controller
 					));
 				}
 
-				$iface_params = array
-				(
-					'data'	=> 'connected[' . $index . ']',
-					'itype'	=> 'type[' . $index . ']'
-				);
-
-				// A wireless interface connects to the opposite mode - an AP
-				// to clients and the other way round.
-				if ($is_wireless)
-				{
-					$iface_params['wmode'] = 'wireless_mode[' . $index . ']';
-				}
-
-				$group->dropdown('connected_iface[' . $index . ']')
-						->label(__('Connected to interface'))
-						->options($has_suggestion ? array
-						(
-							$suggested_iface->id => $suggested_iface->name
-						) : array())
-						->selected($has_suggestion ? $suggested_iface->id : NULL)
-						->rules_if('required', array
-						(
-							'field' => 'connected[' . $index . ']', 'empty' => FALSE
-						))
-						->search_options(
-								'json/get_ifaces', 0, __('Select interface'),
-								$iface_params
-						)
-						->selection_effect($iface_effect)
-						->add_button(
-								'ifaces', 'add',
-								':connected[' . $index . ']/null/1/' . $type
-						);
-
 				$group->hidden('link_id[' . $index . ']')->value($link['link_id']);
 
 				// Saving the legacy link dialog is what sets this - it makes
 				// a link out of the details below even for a row that is not
 				// connected to anything. A row that is connected gets its
-				// link from the details regardless.
+				// link from the details regardless, so it is not asked then.
+				$not_connected = array
+				(
+					'field' => 'connected[' . $index . ']', 'empty' => TRUE
+				);
+
 				$group->checkbox('link_autosave[' . $index . ']')
 						->label(__('Create link even without a connection'))
 						->value('1')
-						->reveal_if($reveal);
+						->reveal_if($not_connected);
+
+				// The link is the row's own business only once there is one:
+				// a connection, or the box above.
+				$link_section = __('Link');
+				$link_reveal = array('any' => array
+				(
+					array('field' => 'connected[' . $index . ']', 'empty' => FALSE),
+					array('field' => 'link_autosave[' . $index . ']', 'equals' => 1)
+				));
+
+				// An interface that already has a link brings it along, and
+				// the save writes these fields into it - into the link every
+				// other interface on it shares, the clients of an AP among
+				// them. It is changed only on purpose.
+				$existing_link = array('all' => array
+				(
+					array('field' => 'link_id[' . $index . ']', 'empty' => FALSE),
+					array('field' => 'link_id[' . $index . ']', 'not_equals' => $roaming_id)
+				));
+				$link_locked = array('all' => array
+				(
+					$existing_link,
+					array('field' => 'edit_link[' . $index . ']', 'not_equals' => 1)
+				));
+
+				$group->checkbox('edit_link[' . $index . ']')
+						->label(__('Edit the existing link, for every interface on it'))
+						->value('1')
+						->class('checkbox span_full')
+						->subsection($link_section)
+						->visible_if(array('all' => array
+						(
+							$existing_link,
+							array('field' => 'connected[' . $index . ']', 'empty' => FALSE)
+						)))
+						->reset_on_change('connected_iface[' . $index . ']');
 
 				$group->input('link_name[' . $index . ']')
-						->label(__('Link') . ' - ' . __('Name'))
+						->label(__('Name'))
+						->class('textbox span_full')
 						->value($link['link_name'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				$group->textarea('link_comment[' . $index . ']')
-						->label(__('Link') . ' - ' . __('Comment'))
+						->label(__('Comment'))
 						->value($link['link_comment'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				$group->dropdown('medium[' . $index . ']')
 						->label(__('Medium'))
 						->options(isset($options['mediums'][$type])
 								? $options['mediums'][$type] : array())
 						->selected($link['medium'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				// One field rather than the dialog's number and unit pair -
 				// this is what gets posted either way.
 				$group->input('bitrate[' . $index . ']')
 						->label(__('Bitrate'))
 						->value($link['bitrate'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 				$group->dropdown('duplex[' . $index . ']')
 						->label(__('Duplex'))
 						->options($options['yes_no'])
 						->selected($link['duplex'])
-						->reveal_if($reveal);
+						->subsection($link_section)
+						->reveal_if($link_reveal)
+						->readonly_if($link_locked);
 
 				if ($is_wireless)
 				{
@@ -2167,31 +2567,43 @@ class Devices_Controller extends Controller
 							->label(__('Norm'))
 							->options($options['wireless_norms'])
 							->selected($link['wireless_norm'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_ssid[' . $index . ']')
 							->label(__('SSID'))
 							->value($link['wireless_ssid'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_frequency[' . $index . ']')
 							->label(__('Frequency'))
 							->class('number')
 							->value($link['wireless_frequency'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_channel[' . $index . ']')
 							->label(__('Channel'))
 							->class('number')
 							->value($link['wireless_channel'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->input('wireless_channel_width[' . $index . ']')
 							->label(__('Channel width'))
 							->class('number')
 							->value($link['wireless_channel_width'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 					$group->dropdown('wireless_polarization[' . $index . ']')
 							->label(__('Polarization'))
 							->options($options['wireless_polarizations'])
 							->selected($link['wireless_polarization'])
-							->reveal_if($reveal);
+							->subsection($link_section)
+							->reveal_if($link_reveal)
+							->readonly_if($link_locked);
 				}
 				else
 				{
@@ -2680,6 +3092,40 @@ class Devices_Controller extends Controller
 		
 		Address_points_Controller::create_address_point_form($group_address, $um->member->address_point);
 
+		// The template is what the interface rows below are built from.
+		// views/js/devices_add.php builds them in the browser instead.
+		$selected_template_id = $this->input->post('device_template_id');
+
+		if (!$selected_template_id)
+		{
+			$selected_template_id = isset($cr_model)
+					? $cr_model->device_template_id : NULL;
+		}
+
+		// The speed of every IP address of the device at once, where the
+		// legacy view has a pair of fields in the dialog of each address. A
+		// class left to the subnet is the one the subnet gives the owner, as
+		// views/js/devices_add.php fills in per address. Declared for the new
+		// frontend only: the legacy script finds the interface groups below
+		// by their position in the form.
+		if ($this->builds_generated_rows() &&
+			self::template_gives_ip_address($selected_template_id))
+		{
+			$group_speed = $form->group('Speed')
+					->message(__('Applies to every IP address of the device'));
+
+			$group_speed->dropdown('speed_group_all')
+					->label(__('Speed group'))
+					->options($speed_groups);
+
+			$group_speed->dropdown('speed_class_all')
+					->label(__('Speed class'))
+					->options(array
+					(
+						NULL => __('By subnet')
+					) + ORM::factory('speed_class')->select_list());
+		}
+
 		$group_eth = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/ethernet.png')
@@ -2707,14 +3153,6 @@ class Devices_Controller extends Controller
 		// here, so they are built here instead; picking a template submits
 		// the form back to this action, which rebuilds them rather than
 		// saving (see the submit_on_change guard below).
-		$selected_template_id = $this->input->post('device_template_id');
-
-		if (!$selected_template_id)
-		{
-			$selected_template_id = isset($cr_model)
-					? $cr_model->device_template_id : NULL;
-		}
-
 		$this->create_iface_rows(array
 		(
 			Iface_Model::TYPE_ETHERNET	=> $group_eth,
@@ -2750,7 +3188,10 @@ class Devices_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			$dm = new Device_Model();
-			
+
+			// the rows whose existing link the save leaves as it is
+			$keep_link = $this->check_connected_ifaces();
+
 			$update_allowed_params = array();
 			$expired_subnets = array(); // #465
 			
@@ -2832,6 +3273,7 @@ class Devices_Controller extends Controller
 
 					$update_allowed_params = array();// reset
 					$post_use = isset($_POST['use']) ? $_POST['use'] : array();
+					$speed_classes_by_subnet = NULL;
 
 					foreach ($post_use as $i => $v)
 					{
@@ -2881,7 +3323,7 @@ class Devices_Controller extends Controller
 								)))
 							{
 								// connected iface
-								$im_connect_to = new Iface_Model($_POST['connected_iface'][$i]);
+								$im_connect_to = new Iface_Model(intval($_POST['connected_iface'][$i]));
 
 								// save link
 								if (Iface_Model::type_has_link($im->type) &&
@@ -2891,7 +3333,9 @@ class Devices_Controller extends Controller
 									$autosave_may = FALSE;
 
 									$roaming = new Link_Model();
-									$link_id = $_POST['link_id'][$i];
+									$link_id = $this->builds_generated_rows()
+											? $im_connect_to->link_id
+											: $_POST['link_id'][$i];
 									$roaming_id = $roaming->get_roaming();
 									$roaming = $roaming->find($roaming_id);
 									$name = $_POST['link_name'][$i];
@@ -2941,23 +3385,29 @@ class Devices_Controller extends Controller
 									}
 
 									$lm = new Link_Model($link_id);
-									$lm->name = htmlspecialchars($name);
-									$lm->medium = intval($medium);
-									$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
-									$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
-									$lm->duplex = ($_POST['duplex'][$i] == 1);
 
-									if ($im->type == Iface_Model::TYPE_WIRELESS)
+									if (!$lm->id || (empty($keep_link[$i]) && (
+											!$this->builds_generated_rows() ||
+											!empty($_POST['edit_link'][$i]))))
 									{
-										$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
-										$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
-										$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
-										$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
-										$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
-										$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
-									}
+										$lm->name = htmlspecialchars($name);
+										$lm->medium = intval($medium);
+										$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
+										$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
+										$lm->duplex = ($_POST['duplex'][$i] == 1);
 
-									$lm->save_throwable();
+										if ($im->type == Iface_Model::TYPE_WIRELESS)
+										{
+											$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
+											$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
+											$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
+											$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
+											$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
+											$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
+										}
+
+										$lm->save_throwable();
+									}
 
 									// restrict count of connected devices to link
 									$max = Link_Model::get_max_ifaces_count($im->type);
@@ -3034,8 +3484,36 @@ class Devices_Controller extends Controller
 							$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
 							$ipm->gateway = $gateway;
 							$ipm->service = ($_POST['service'][$i] == 1);
-							$ipm->speed_group_id = $_POST['speed_group'][$i] ? $_POST['speed_group'][$i] : NULL;
-							$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
+							// The new frontend sets the speed of every address
+							// at once, and leaves the class to the subnet the
+							// way views/js/devices_add.php fills it in per
+							// address: the subnet's class for the owner.
+							if ($this->builds_generated_rows())
+							{
+								if ($speed_classes_by_subnet === NULL)
+								{
+									$speed_classes_by_subnet = self::subnet_speed_classes(
+											$device->user_id
+									);
+								}
+
+								$speed_group_id = $this->input->post('speed_group_all');
+								$speed_class_id = $this->input->post('speed_class_all');
+
+								if (!$speed_class_id &&
+									isset($speed_classes_by_subnet[$subnet_id]))
+								{
+									$speed_class_id = $speed_classes_by_subnet[$subnet_id];
+								}
+							}
+							else
+							{
+								$speed_group_id = $_POST['speed_group'][$i];
+								$speed_class_id = $_POST['speed_class'][$i];
+							}
+
+							$ipm->speed_group_id = $speed_group_id ? $speed_group_id : NULL;
+							$ipm->speed_class_id = $speed_class_id ? $speed_class_id : NULL;
 							$ipm->save_throwable();
 
 							$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);

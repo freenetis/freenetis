@@ -248,6 +248,97 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Shows this field as a line of text saying what it holds, with a way to
+	 * change it - for a field another one fills in, so that it is there to
+	 * read but not in the way.
+	 *
+	 * devices/add picks an interface's subnet from its IP address, and the
+	 * dropdown is needed only when the address belongs to no subnet or to the
+	 * wrong one of two. The field opens by itself when it has an error.
+	 *
+	 * The new frontend only; the field is posted and validated as any other.
+	 *
+	 * @chainable
+	 * @param   array  `source` - the field this one is filled from,
+	 *                 `empty` - what to say while it holds nothing,
+	 *                 `missing` - what to say when the source holds a
+	 *                 complete IP address and this still holds nothing
+	 * @return  Form_Input
+	 */
+	public function summary(array $spec)
+	{
+		$this->data['summary'] = $spec;
+
+		return $this;
+	}
+
+	/**
+	 * Makes this field pick an interface together with its device, from a
+	 * search over both - one field where the legacy forms have a device and
+	 * then one of its interfaces.
+	 *
+	 * The field holds the interface; the device goes into `device_field`.
+	 * A device that has no interface to pick offers to add one, through
+	 * `add_url`, whose `:device` is that device. A change of any field in
+	 * `reset_by` lets go of the pick, which was made for its old value, and
+	 * switching off every field in `reload_by` runs `selection_effect` for
+	 * the pick again.
+	 *
+	 * The new frontend only.
+	 *
+	 * @chainable
+	 * @param   array  `url` - the search, answering as json/connection_options,
+	 *                 `params` - request parameter => form field,
+	 *                 `device_field`, `reset_by`, `reload_by`, `add_url`,
+	 *                 `placeholder`,
+	 *                 `selection_effect` - what a pick does next
+	 * @return  Form_Input
+	 */
+	public function connection_picker(array $spec)
+	{
+		$this->data['connection_picker'] = $spec;
+
+		return $this;
+	}
+
+	/**
+	 * Puts this field under a heading of its own within its row - the
+	 * fields of a row that share one are drawn together beneath it.
+	 *
+	 * An interface row of devices/add has its link apart from the rest.
+	 * The new frontend only.
+	 *
+	 * @chainable
+	 * @param   string  the heading
+	 * @return  Form_Input
+	 */
+	public function subsection($title)
+	{
+		$this->data['subsection'] = $title;
+
+		return $this;
+	}
+
+	/**
+	 * Shows this field without letting it be changed while a condition
+	 * holds - unlike enabled_if(), it is still posted and validated.
+	 *
+	 * devices/add posts the link of an interface it connects to, and the
+	 * save writes it back into that link; the field is to be read, and
+	 * changed only on purpose. The new frontend only.
+	 *
+	 * @chainable
+	 * @param   array  a condition of the shape visible_if() takes
+	 * @return  Form_Input
+	 */
+	public function readonly_if(array $condition)
+	{
+		$this->data['readonly_if'] = $condition;
+
+		return $this;
+	}
+
+	/**
 	 * Adds a button beside this field that opens a form for making the thing
 	 * the field is about.
 	 *

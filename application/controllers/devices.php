@@ -1671,6 +1671,126 @@ class Devices_Controller extends Controller
 	}
 
 	/**
+	 * What the save of add() may do to the interfaces the rows of the new
+	 * device are connected to, which are those of other devices, often of
+	 * another member. Connecting to one leaves it as it is, or gives a free
+	 * one a link, and is allowed to anyone adding the device. Changing it
+	 * is not: writing the link it has, which every interface on it shares,
+	 * taking it off that link, or taking its partner off a cable link, needs
+	 * the right to edit the interfaces of its owner. A row that would do so
+	 * without the right is refused - except the legacy form's write of the
+	 * link, which it always does with the values the link already has; the
+	 * link is left as it is then.
+	 *
+	 * The conditions are those under which the save connects a row.
+	 *
+	 * @return array	indexes of the rows whose existing link is not written
+	 */
+	private function check_connected_ifaces()
+	{
+		$keep_link = array();
+		$post_use = isset($_POST['use']) && is_array($_POST['use'])
+				? $_POST['use'] : array();
+		$roaming_id = ORM::factory('link')->get_roaming();
+
+		foreach ($post_use as $i => $v)
+		{
+			if ($v != 1 || empty($_POST['connected_iface'][$i]) ||
+				!isset($_POST['type'][$i]))
+			{
+				continue;
+			}
+
+			$type = intval($_POST['type'][$i]);
+
+			if (!Iface_Model::type_has_link($type))
+			{
+				continue;
+			}
+
+			// the save leaves such a row unconnected
+			if (Iface_Model::type_has_ip_address($type) &&
+				Iface_Model::type_has_mac_address($type) &&
+				empty($_POST['mac'][$i]) && (
+					empty($_POST['ip'][$i]) ||
+					!valid::ip_address($_POST['ip'][$i])
+				))
+			{
+				continue;
+			}
+
+			$picked = new Iface_Model(intval($_POST['connected_iface'][$i]));
+
+			if (!$picked->id)
+			{
+				continue;
+			}
+
+			$picked_link_id = ($picked->link_id && $picked->link_id != $roaming_id)
+					? intval($picked->link_id) : NULL;
+
+			if ($this->builds_generated_rows())
+			{
+				$link_id = $picked->link_id;
+			}
+			else
+			{
+				$link_id = isset($_POST['link_id'][$i]) ? $_POST['link_id'][$i] : '';
+
+				// the legacy form sends the link of the interface it picked,
+				// the roaming one or none - never a link of somewhere else
+				if ($link_id != '' && $link_id != $roaming_id &&
+					$link_id != $picked->link_id)
+				{
+					Controller::error(ACCESS);
+				}
+			}
+
+			$link_id = ($link_id && $link_id != $roaming_id)
+					? intval($link_id) : NULL;
+
+			$may_edit = $this->acl_check_edit(
+					'Ifaces_Controller', 'iface',
+					$picked->device->user->member_id
+			);
+
+			if ($may_edit)
+			{
+				continue;
+			}
+
+			// taken off its link for a new one
+			if ($picked_link_id && $link_id != $picked_link_id)
+			{
+				Controller::error(ACCESS);
+			}
+
+			if ($link_id)
+			{
+				// a cable link takes everything else off it
+				if (Link_Model::get_max_ifaces_count($type) <= 2)
+				{
+					Controller::error(ACCESS);
+				}
+
+				if ($this->builds_generated_rows())
+				{
+					if (!empty($_POST['edit_link'][$i]))
+					{
+						Controller::error(ACCESS);
+					}
+				}
+				else
+				{
+					$keep_link[$i] = TRUE;
+				}
+			}
+		}
+
+		return $keep_link;
+	}
+
+	/**
 	 * How the "connected to" of devices/add names an interface: with its
 	 * device, which the field picks together with it.
 	 *
@@ -2148,6 +2268,34 @@ class Devices_Controller extends Controller
 						? new Iface_Model($suggestion['iface_id']) : NULL;
 				$has_suggestion = $suggested_device && $suggested_device->id &&
 						$suggested_iface && $suggested_iface->id;
+
+				// A form rebuilt around another template keeps the
+				// interface picked in it, but connected[] is hidden, and a
+				// hidden field takes no posted value on a rebuild - the
+				// device and the link of the row would be lost, and with
+				// them the link part and its lock. They are the pick's.
+				$posted_pick = $this->input->post('connected_iface');
+
+				if (is_array($posted_pick) && !empty($posted_pick[$index]) &&
+					is_scalar($posted_pick[$index]))
+				{
+					$picked_iface = new Iface_Model(intval($posted_pick[$index]));
+
+					if ($picked_iface->id && $this->acl_check_view(
+							'Devices_Controller', 'devices',
+							$picked_iface->device->user->member_id))
+					{
+						$suggested_iface = $picked_iface;
+						$suggested_device = $picked_iface->device;
+						$has_suggestion = TRUE;
+					}
+				}
+				// a pick cleared is not the suggestion again
+				else if (is_array($posted_pick) &&
+					array_key_exists($index, $posted_pick))
+				{
+					$has_suggestion = FALSE;
+				}
 
 				$is_wireless = ($type == Iface_Model::TYPE_WIRELESS);
 				$link = self::initial_link_values(
@@ -2984,7 +3132,10 @@ class Devices_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			$dm = new Device_Model();
-			
+
+			// the rows whose existing link the save leaves as it is
+			$keep_link = $this->check_connected_ifaces();
+
 			$update_allowed_params = array();
 			$expired_subnets = array(); // #465
 			
@@ -3179,8 +3330,9 @@ class Devices_Controller extends Controller
 
 									$lm = new Link_Model($link_id);
 
-									if (!$this->builds_generated_rows() || !$lm->id ||
-										!empty($_POST['edit_link'][$i]))
+									if (!$lm->id || (empty($keep_link[$i]) && (
+											!$this->builds_generated_rows() ||
+											!empty($_POST['edit_link'][$i]))))
 									{
 										$lm->name = htmlspecialchars($name);
 										$lm->medium = intval($medium);

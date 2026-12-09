@@ -1682,7 +1682,9 @@ class Devices_Controller extends Controller
 	 * link, which it always does with the values the link already has; the
 	 * link is left as it is then.
 	 *
-	 * The conditions are those under which the save connects a row.
+	 * A link only the picked interface is on is not shared, and is changed
+	 * for nobody else. The conditions are those under which the save
+	 * connects a row.
 	 *
 	 * @return array	indexes of the rows whose existing link is not written
 	 */
@@ -1719,6 +1721,13 @@ class Devices_Controller extends Controller
 				continue;
 			}
 
+			// the ORM takes an array for conditions, which would load
+			// another interface than the one checked here
+			if (!is_scalar($_POST['connected_iface'][$i]))
+			{
+				Controller::error(ACCESS);
+			}
+
 			$picked = new Iface_Model(intval($_POST['connected_iface'][$i]));
 
 			if (!$picked->id)
@@ -1726,8 +1735,25 @@ class Devices_Controller extends Controller
 				continue;
 			}
 
-			$picked_link_id = ($picked->link_id && $picked->link_id != $roaming_id)
-					? intval($picked->link_id) : NULL;
+			// The link of the picked interface counts only when it is shared
+			// - a link nothing else is on, such as the one a port keeps once
+			// the device at the other end is deleted, or one that no longer
+			// exists, is the interface's alone, and the port is free.
+			$picked_link_id = NULL;
+
+			if ($picked->link_id && $picked->link_id != $roaming_id)
+			{
+				$others = Database::instance()->query("
+						SELECT COUNT(*) AS count
+						FROM ifaces
+						WHERE link_id = ? AND id <> ?
+				", $picked->link_id, $picked->id)->current();
+
+				if ($others && $others->count > 0)
+				{
+					$picked_link_id = intval($picked->link_id);
+				}
+			}
 
 			if ($this->builds_generated_rows())
 			{
@@ -1748,6 +1774,13 @@ class Devices_Controller extends Controller
 
 			$link_id = ($link_id && $link_id != $roaming_id)
 					? intval($link_id) : NULL;
+
+			// whatever the save does to an interface on a link of its own,
+			// it does to no one else
+			if (!$picked_link_id)
+			{
+				continue;
+			}
 
 			$may_edit = $this->acl_check_edit(
 					'Ifaces_Controller', 'iface',
@@ -2274,14 +2307,43 @@ class Devices_Controller extends Controller
 				// hidden field takes no posted value on a rebuild - the
 				// device and the link of the row would be lost, and with
 				// them the link part and its lock. They are the pick's.
+				// Rows are numbered per template, so a pick posted for this
+				// number belongs to this row only if the row posted was of
+				// the same kind; and it holds only if the search of the row
+				// would offer it - see json/connection_options.
 				$posted_pick = $this->input->post('connected_iface');
+				$posted_types = $this->input->post('type');
+				$posted_modes = $this->input->post('wireless_mode');
 
-				if (is_array($posted_pick) && !empty($posted_pick[$index]) &&
-					is_scalar($posted_pick[$index]))
+				if (is_array($posted_pick) && is_array($posted_types) &&
+					array_key_exists($index, $posted_pick) &&
+					isset($posted_types[$index]) &&
+					is_scalar($posted_types[$index]) &&
+					$posted_types[$index] == $type)
 				{
-					$picked_iface = new Iface_Model(intval($posted_pick[$index]));
+					// a pick cleared is not the suggestion again
+					$has_suggestion = FALSE;
+					$pick = $posted_pick[$index];
+					$picked_iface = (is_scalar($pick) && $pick)
+							? new Iface_Model(intval($pick)) : NULL;
 
-					if ($picked_iface->id && $this->acl_check_view(
+					$fits = $picked_iface && $picked_iface->id && in_array(
+							$picked_iface->type,
+							Iface_Model::get_can_connect_to($type)
+					);
+
+					if ($fits && $type == Iface_Model::TYPE_WIRELESS &&
+						is_array($posted_modes) &&
+						isset($posted_modes[$index]) &&
+						is_numeric($posted_modes[$index]))
+					{
+						$opposite = ($posted_modes[$index] == Iface_Model::WIRELESS_MODE_AP)
+								? Iface_Model::WIRELESS_MODE_CLIENT
+								: Iface_Model::WIRELESS_MODE_AP;
+						$fits = ($picked_iface->wireless_mode == $opposite);
+					}
+
+					if ($fits && $this->acl_check_view(
 							'Devices_Controller', 'devices',
 							$picked_iface->device->user->member_id))
 					{
@@ -2289,12 +2351,6 @@ class Devices_Controller extends Controller
 						$suggested_device = $picked_iface->device;
 						$has_suggestion = TRUE;
 					}
-				}
-				// a pick cleared is not the suggestion again
-				else if (is_array($posted_pick) &&
-					array_key_exists($index, $posted_pick))
-				{
-					$has_suggestion = FALSE;
 				}
 
 				$is_wireless = ($type == Iface_Model::TYPE_WIRELESS);
@@ -3267,7 +3323,7 @@ class Devices_Controller extends Controller
 								)))
 							{
 								// connected iface
-								$im_connect_to = new Iface_Model($_POST['connected_iface'][$i]);
+								$im_connect_to = new Iface_Model(intval($_POST['connected_iface'][$i]));
 
 								// save link
 								if (Iface_Model::type_has_link($im->type) &&

@@ -1092,6 +1092,7 @@ return $lang = array
 	'devices with user as admin' => 'zařízení s uživatelem jako správce',
 	'devices templates' => 'Šablony zařízení',
 	'devices with user as engineer' => 'zařízení s uživatelem jako technik',
+	'dhcp cannot be enabled, there are duplicate mac addresses in subnet' => 'DHCP nelze zapnout, v podsíti jsou duplicitní MAC adresy',
 	'dhcp configuration' => 'Konfigurace DHCP',
 	'dhcp configuration file was successfully generated' => 'Konfigurační soubor pro DHCP byl úspěšně vygenerován',
 	'dhcp leases' => 'DHCP výpůjčky',

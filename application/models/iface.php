@@ -651,7 +651,8 @@ class Iface_Model extends ORM
 	
 	/**
 	 * Checks whether the given new MAC of the given iface is unique in all
-	 * subnets that are in relation with the iface over his IP addresses. 
+	 * subnets with DHCP server that are in relation with the iface over his
+	 * IP addresses. Duplicate MAC addresses in subnets without DHCP are allowed.
 	 * 
 	 * This function should not be use during adding of an iface!
 	 * 
@@ -679,7 +680,7 @@ class Iface_Model extends ORM
 					SELECT s2.id FROM subnets s2
 					JOIN ip_addresses ip2 ON ip2.subnet_id = s2.id
 					JOIN ifaces i2 ON i2.id = ip2.iface_id
-					WHERE i2.id = ? 
+					WHERE i2.id = ? AND s2.dhcp > 0
 				) AND i.mac = ?
 			", $iface_id, $mac)->current()->count <= 0;
 		}

@@ -94,6 +94,10 @@ class Settings
 		// default value is 15 because this constant was used before FreenetIS 1.1
 		'deduct_day'						=> 15,
 		
+		// type of member preselected when a member is added (#1317),
+		// regular member (Member_Model::TYPE_REGULAR) by default
+		'default_member_type'				=> 2,
+		
 		/**
 		 * DATABASE SETTINGS
 		 */

@@ -891,6 +891,7 @@ class Subnets_Controller extends Controller
 					->label('DHCP server')
 					->help(help::hint('subnet_dhcp'))
 					->options(arr::rbool())
+					->callback(array($this, 'valid_dhcp'))
 					->selected($subnet_model->dhcp);
 		}
 
@@ -1254,6 +1255,46 @@ class Subnets_Controller extends Controller
 		$view->render(TRUE);
 	}
 	
+
+	/**
+	 * Callback function validates that DHCP may be enabled on the edited
+	 * subnet (switched from disabled), i.e. that there are no duplicate
+	 * MAC addresses in it
+	 * (MAC addresses must be unique only in subnets with DHCP).
+	 * 
+	 * @param object $input
+	 */
+	public function valid_dhcp($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		if (!$input->value || !$this->subnet_id)
+		{
+			return;
+		}
+		
+		$subnet = new Subnet_Model($this->subnet_id);
+		
+		// DHCP already enabled - existing data are not checked so that
+		// the subnet stays editable (duplicates are reported by DHCP export)
+		if (!$subnet->id || $subnet->dhcp)
+		{
+			return;
+		}
+		
+		$macs = $subnet->get_duplicate_macs_in_subnet();
+		
+		if (count($macs))
+		{
+			$input->add_error('required', __(
+				'DHCP cannot be enabled, there are duplicate MAC addresses in subnet'
+			) . ': ' . implode(', ', $macs));
+		}
+	}
 
 	/**
 	 * Callback function validates ip address.

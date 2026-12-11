@@ -167,6 +167,40 @@ class Subnet_Model extends ORM
 	}
 	
 	/**
+	 * Gets MAC addresses that are assigned to more than one IP address
+	 * of the subnet (interfaces without MAC are ignored).
+	 * 
+	 * @param int $subnet_id Subnet id [Optional - default self ID]
+	 * @return array List of duplicate MAC addresses
+	 */
+	public function get_duplicate_macs_in_subnet($subnet_id = NULL)
+	{
+		if ($subnet_id === NULL)
+		{
+			$subnet_id = $this->id;
+		}
+		
+		$result = $this->db->query("
+			SELECT i.mac
+			FROM ip_addresses ip
+			JOIN ifaces i ON i.id = ip.iface_id
+			WHERE ip.subnet_id = ? AND i.mac IS NOT NULL AND i.mac <> ''
+			GROUP BY i.mac
+			HAVING COUNT(*) > 1
+			ORDER BY i.mac
+		", $subnet_id);
+		
+		$macs = array();
+		
+		foreach ($result as $row)
+		{
+			$macs[] = $row->mac;
+		}
+		
+		return $macs;
+	}
+	
+	/**
 	 * Gets mask and net of subnet
 	 *
 	 * @param integer $subnet_id

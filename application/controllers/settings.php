@@ -966,11 +966,17 @@ class Settings_Controller extends Controller
 		unset($member_types[Member_Model::TYPE_APPLICANT]);
 		asort($member_types);
 
+		// the same fallback as in members/add for a type that cannot be added
+		$default_member_type = Settings::get('default_member_type');
+
+		if (!isset($member_types[$default_member_type]))
+			$default_member_type = Member_Model::TYPE_REGULAR;
+
 		$group_members->dropdown('default_member_type')
 				->label('Default member type')
 				->options($member_types)
 				->rules('required')
-				->selected(Settings::get('default_member_type'))
+				->selected($default_member_type)
 				->style('width:200px');
 
 		$group_members->checkbox('former_member_auto_device_remove')

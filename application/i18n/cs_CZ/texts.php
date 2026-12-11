@@ -966,6 +966,7 @@ return $lang = array
 	'default item' => 'Výchozí položka',
 	'default member' => 'Výchozí člen',
 	'default member for fast add' => 'Výchozí člen pro rychlé přídání',
+	'default member type' => 'Výchozí typ člena',
 	'default page' => 'Výchozí stránka',
 	'default part number' => 'Výchozí P/N',
 	'default serial number' => 'Výchozí sériové číslo',

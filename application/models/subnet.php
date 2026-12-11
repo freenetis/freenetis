@@ -124,6 +124,9 @@ class Subnet_Model extends ORM
 	/**
 	 * Check if the MAC address is unique in the subnet.
 	 * 
+	 * Uniqueness is required only in subnets with DHCP server, in other
+	 * subnets duplicate MAC addresses are allowed (always returns TRUE).
+	 * 
 	 * @param string $mac MAC address
 	 * @param int $ip_address_id Iface ID - for edit purposes
 	 * @param int $subnet_id Subnet id [Optional - deafult self ID]
@@ -134,6 +137,14 @@ class Subnet_Model extends ORM
 		if ($subnet_id === NULL)
 		{
 			$subnet_id = $this->id;
+		}
+		
+		$subnet = ($subnet_id == $this->id) ? $this : new Subnet_Model($subnet_id);
+		
+		// MAC must be unique only in subnets with DHCP
+		if ($subnet->id && !$subnet->dhcp)
+		{
+			return TRUE;
 		}
 		
 		$ip_address = new Ip_address_Model($ip_address_id);

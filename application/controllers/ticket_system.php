@@ -225,9 +225,9 @@ class Ticket_system_Controller extends Controller
 		// 		->label('Created')
 		// 		->callback('callback::datetime', 'user_friendly');
 
-		// $grid->order_callback_field('last_change')
-		// 		->label('Last change')
-		// 		->callback('callback::datetime', 'user_friendly');
+		$grid->order_callback_field('last_change')
+				->label('Last change')
+				->callback('callback::datetime', 'user_friendly');
 
 		$grid->order_callback_field('planned_date_start')
 				->label('Planned')

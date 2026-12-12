@@ -124,6 +124,9 @@ class Subnet_Model extends ORM
 	/**
 	 * Check if the MAC address is unique in the subnet.
 	 * 
+	 * Uniqueness is required only in subnets with DHCP server, in other
+	 * subnets duplicate MAC addresses are allowed (always returns TRUE).
+	 * 
 	 * @param string $mac MAC address
 	 * @param int $ip_address_id Iface ID - for edit purposes
 	 * @param int $subnet_id Subnet id [Optional - deafult self ID]
@@ -134,6 +137,14 @@ class Subnet_Model extends ORM
 		if ($subnet_id === NULL)
 		{
 			$subnet_id = $this->id;
+		}
+		
+		$subnet = ($subnet_id == $this->id) ? $this : new Subnet_Model($subnet_id);
+		
+		// MAC must be unique only in subnets with DHCP
+		if ($subnet->id && !$subnet->dhcp)
+		{
+			return TRUE;
 		}
 		
 		$ip_address = new Ip_address_Model($ip_address_id);
@@ -153,6 +164,40 @@ class Subnet_Model extends ORM
 		", $subnet_id, $mac);
 		
 		return ($result->count() && $result->current()->count <= $max_count);
+	}
+	
+	/**
+	 * Gets MAC addresses that are assigned to more than one IP address
+	 * of the subnet (interfaces without MAC are ignored).
+	 * 
+	 * @param int $subnet_id Subnet id [Optional - default self ID]
+	 * @return array List of duplicate MAC addresses
+	 */
+	public function get_duplicate_macs_in_subnet($subnet_id = NULL)
+	{
+		if ($subnet_id === NULL)
+		{
+			$subnet_id = $this->id;
+		}
+		
+		$result = $this->db->query("
+			SELECT i.mac
+			FROM ip_addresses ip
+			JOIN ifaces i ON i.id = ip.iface_id
+			WHERE ip.subnet_id = ? AND i.mac IS NOT NULL AND i.mac <> ''
+			GROUP BY i.mac
+			HAVING COUNT(*) > 1
+			ORDER BY i.mac
+		", $subnet_id);
+		
+		$macs = array();
+		
+		foreach ($result as $row)
+		{
+			$macs[] = $row->mac;
+		}
+		
+		return $macs;
 	}
 	
 	/**

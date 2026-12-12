@@ -2469,8 +2469,11 @@ class Members_Controller extends Controller
 		unset($types[Member_Model::TYPE_FORMER]);
 		unset($types[Member_Model::TYPE_APPLICANT]);
 		
-		// regular member by default
-		$type_id = $enum_types->get_type_id('Regular member');
+		// default type from settings, regular member if it cannot be added (#1317)
+		$type_id = Settings::get('default_member_type');
+		
+		if (!isset($types[$type_id]))
+			$type_id = Member_Model::TYPE_REGULAR;
 		
 		// entrance fee
 		$fee_model = new Fee_Model();

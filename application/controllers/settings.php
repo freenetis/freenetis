@@ -960,6 +960,25 @@ class Settings_Controller extends Controller
 		
 		$group_members = $this->form->group('Members');
 
+		// a member can be added neither as a former member nor as an applicant
+		$member_types = ORM::factory('enum_type')->get_values(Enum_type_Model::MEMBER_TYPE_ID);
+		unset($member_types[Member_Model::TYPE_FORMER]);
+		unset($member_types[Member_Model::TYPE_APPLICANT]);
+		asort($member_types);
+
+		// the same fallback as in members/add for a type that cannot be added
+		$default_member_type = Settings::get('default_member_type');
+
+		if (!isset($member_types[$default_member_type]))
+			$default_member_type = Member_Model::TYPE_REGULAR;
+
+		$group_members->dropdown('default_member_type')
+				->label('Default member type')
+				->options($member_types)
+				->rules('required')
+				->selected($default_member_type)
+				->style('width:200px');
+
 		$group_members->checkbox('former_member_auto_device_remove')
 				->label('Enable automatical deletion of devices of former members')
 				->checked(Settings::get('former_member_auto_device_remove'));

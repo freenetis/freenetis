@@ -1222,7 +1222,12 @@ class Devices_Controller extends Controller
 			'can_view_ip_addresses' => $this->acl_check_view('Ip_addresses_Controller', 'ip_address', $device->user->member_id),
 			'can_view_login' => $this->acl_check_view('Devices_Controller', 'login'),
 			'can_view_password' => $this->acl_check_view('Devices_Controller', 'password'),
+			'can_view_other_devices' => $this->acl_check_view('Devices_Controller', 'devices'),
+			'can_view_other_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface'),
+			'can_view_vlans' => $this->acl_check_view('Vlans_Controller', 'vlan'),
+			'can_view_speed_classes' => $this->acl_check_view('Speed_classes_Controller', 'speed_classes'),
 		);
+		$view->content->service_ip = $this->service_ip_summary($device);
 		$view->connection_request = $device->connection_requests->count() ? $device->connection_requests->current() : null;
 		$view->content->links = $links;
 		$view->content->device = $device;
@@ -1251,6 +1256,140 @@ class Devices_Controller extends Controller
 		$view->content->monitor_host = $monitor_host;
 		$view->render(TRUE);
 	} // end of show
+
+	/**
+	 * The service IP address of the device with what the new frontend shows
+	 * beside it: the MAC address it is reached by (the parent's for a VLAN),
+	 * its VLAN, its speed class and what it is connected to.
+	 *
+	 * @param Device_Model $device
+	 * @return array|null NULL when the device has no IP address
+	 */
+	private function service_ip_summary(Device_Model $device)
+	{
+		$ip = $device->get_service_ip_address($device->id, FALSE);
+
+		if (!$ip)
+		{
+			return NULL;
+		}
+
+		$ifaces = array();
+
+		foreach (ORM::factory('iface')->get_all_ifaces_of_device($device->id) as $row)
+		{
+			$ifaces[$row->id] = $row;
+		}
+
+		$iface = isset($ifaces[$ip->iface_id]) ? $ifaces[$ip->iface_id] : NULL;
+		$carrier = $iface;
+		$vlan = NULL;
+
+		if ($iface && $iface->type == Iface_Model::TYPE_VLAN)
+		{
+			$iface_vlan = ORM::factory('ifaces_vlan')
+					->where('iface_id', $iface->id)
+					->find();
+
+			if ($iface_vlan->id && $iface_vlan->vlan->id)
+			{
+				$vlan = array
+				(
+					'id' => (int) $iface_vlan->vlan->id,
+					'name' => $iface_vlan->vlan->name,
+					'tag_802_1q' => (int) $iface_vlan->vlan->tag_802_1q,
+				);
+			}
+
+			$carrier = NULL;
+			$relationships = ORM::factory('ifaces_relationship')
+					->where('iface_id', $iface->id)
+					->find_all();
+
+			foreach ($relationships as $relationship)
+			{
+				$parent_id = $relationship->parent_iface_id;
+
+				if (!isset($ifaces[$parent_id]))
+				{
+					continue;
+				}
+
+				if (!$carrier || $carrier->type == Iface_Model::TYPE_BRIDGE)
+				{
+					$carrier = $ifaces[$parent_id];
+				}
+			}
+		}
+
+		$connected_to = NULL;
+		$through_iface_id = NULL;
+
+		if ($carrier && $carrier->link_id)
+		{
+			$connected = $carrier->connected_to_device_id ? $carrier : NULL;
+			$through_iface_id = (int) $carrier->id;
+		}
+		else
+		{
+			$connected = $device->get_all_connected_to_device($device->id);
+
+			if (!$connected || !$connected->connected_to_device_id)
+			{
+				$connected = NULL;
+			}
+		}
+
+		if ($connected)
+		{
+			$connected_to = array
+			(
+				'device_id' => (int) $connected->connected_to_device_id,
+				'device_name' => $connected->connected_to_device_name,
+				'iface_id' => (int) $connected->connected_to_iface_id,
+				'iface_name' => $connected->connected_to_iface_name,
+				'devices_count' => (int) $connected->connected_to_devices_count,
+				'devices' => $connected->connected_to_devices,
+				'through_iface_id' => $through_iface_id,
+			);
+		}
+
+		$speed_class = NULL;
+
+		if ($ip->speed_class_id)
+		{
+			$class = new Speed_class_Model($ip->speed_class_id);
+
+			if ($class->id)
+			{
+				$speed_class = array
+				(
+					'id' => (int) $class->id,
+					'name' => $class->name,
+				);
+			}
+		}
+
+		return array
+		(
+			'ip_address_id' => (int) $ip->id,
+			'ip_address' => $ip->ip_address,
+			'iface' => $iface ? array
+			(
+				'id' => (int) $iface->id,
+				'name' => $iface->name,
+			) : NULL,
+			'mac' => ($carrier && $carrier->mac) ? array
+			(
+				'mac' => $carrier->mac,
+				'iface_id' => (int) $carrier->id,
+				'iface_name' => $carrier->name,
+			) : NULL,
+			'vlan' => $vlan,
+			'speed_class' => $speed_class,
+			'connected_to' => $connected_to,
+		);
+	}
 	
 
 	/**

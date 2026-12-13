@@ -1227,7 +1227,31 @@ class Devices_Controller extends Controller
 			'can_view_vlans' => $this->acl_check_view('Vlans_Controller', 'vlan'),
 			'can_view_speed_classes' => $this->acl_check_view('Speed_classes_Controller', 'speed_classes'),
 		);
-		$view->content->service_ip = $this->service_ip_summary($device);
+		// The legacy page shows the bare service IP address to anyone who
+		// may see the device, and what is beside it here only with the
+		// rights to its interfaces and addresses - the new frontend gets no
+		// more. The legacy page does not read this.
+		$service_ip = NULL;
+
+		if (Request::accepts_json())
+		{
+			$service_ip = $this->service_ip_summary($device);
+
+			if ($service_ip && !$view->content->acl['can_view_ifaces'])
+			{
+				$service_ip['iface'] = NULL;
+				$service_ip['mac'] = NULL;
+				$service_ip['vlan'] = NULL;
+				$service_ip['connected_to'] = NULL;
+			}
+
+			if ($service_ip && !$view->content->acl['can_view_ip_addresses'])
+			{
+				$service_ip['speed_class'] = NULL;
+			}
+		}
+
+		$view->content->service_ip = $service_ip;
 		$view->connection_request = $device->connection_requests->count() ? $device->connection_requests->current() : null;
 		$view->content->links = $links;
 		$view->content->device = $device;

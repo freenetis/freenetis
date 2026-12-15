@@ -253,7 +253,19 @@ class Sequence_Model extends ORM
 	 * @author Jan Dubina
 	 */
 	public function get_sequence_number()
-	{	
+	{
+		// fast way for invoices and vouchers (same result as below)
+		if ($this->type == Sequence_Model::TYPE_INVOICE ||
+			$this->type == Sequence_Model::TYPE_VOUCHER)
+		{
+			$number = $this->get_sequence_number_fast();
+
+			if ($number !== NULL)
+			{
+				return $number;
+			}
+		}
+
 		//get all existing numbers
 		if ($this->type == Sequence_Model::TYPE_INVOICE)
 			$sequence_numbers = array_values(ORM::factory('invoice')
@@ -308,4 +320,106 @@ class Sequence_Model extends ORM
 		return $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
 	}
 	
+	/**
+	 * Returns sequence number of invoice or voucher without loading of all
+	 * existing numbers of sequence. Returns the same number as
+	 * get_sequence_number() (the first missing number from the starting
+	 * value). It works only if all existing numbers of sequence consist of
+	 * prefix and number of given length and they are unique, otherwise NULL
+	 * is returned and get_sequence_number() has to search for the number.
+	 *
+	 * @return string|NULL
+	 */
+	private function get_sequence_number_fast()
+	{
+		if ($this->type == Sequence_Model::TYPE_INVOICE)
+		{
+			$table = 'invoices';
+			$column = 'invoice_nr';
+		}
+		else
+		{
+			$table = 'vouchers';
+			$column = 'voucher_nr';
+		}
+
+		$prefix_length = mb_strlen($this->prefix, 'UTF-8');
+		$num_length = (int) $this->num_length;
+
+		if ($num_length < 1)
+		{
+			return NULL;
+		}
+
+		$start = (int) $this->starting_value;
+
+		// whether number consists of prefix and number of given length
+		// (compared binary, collation of column is case insensitive)
+		$valid = "(BINARY LEFT($column, ?) = BINARY ? AND
+			SUBSTRING($column, ?) REGEXP '^[0-9]{" . $num_length . "}$')";
+
+		$number = "CAST(SUBSTRING($column, ?) AS UNSIGNED)";
+
+		$stats = $this->db->query("
+			SELECT
+				COUNT(*) AS total,
+				COUNT(DISTINCT BINARY $column) AS different,
+				SUM(NOT $valid) AS invalid,
+				SUM($number >= ?) AS count,
+				MIN(IF($number >= ?, $number, NULL)) AS min,
+				MAX($number) AS max
+			FROM $table
+			WHERE sequence_id = ?
+		", array
+		(
+			$prefix_length, $this->prefix, $prefix_length + 1,
+			$prefix_length + 1, $start,
+			$prefix_length + 1, $start, $prefix_length + 1,
+			$prefix_length + 1,
+			$this->id
+		))->current();
+
+		if ($stats->invalid > 0 || $stats->different != $stats->total)
+		{
+			return NULL;
+		}
+
+		// numbers from starting value
+		$numbers = "
+			SELECT CAST(SUBSTRING($column, ?) AS UNSIGNED) AS value
+			FROM $table
+			WHERE sequence_id = ?
+			HAVING value >= ?
+		";
+
+		$params = array($prefix_length + 1, $this->id, $start);
+
+		if (!$stats->count || $stats->min > $start)
+		{
+			$value = $start;
+		}
+		// no gaps
+		else if ($stats->max - $start + 1 == $stats->count)
+		{
+			$value = $stats->max + 1;
+		}
+		// find the first gap
+		else
+		{
+			$value = $start;
+
+			foreach ($this->db->query("$numbers ORDER BY value", $params) as $row)
+			{
+				if ($row->value != $value)
+				{
+					break;
+				}
+
+				$value++;
+			}
+		}
+
+		return $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
+	}
+
 }

@@ -2667,7 +2667,10 @@ class Members_fees_Controller extends Controller
 			}
 		}
 		
-		if ($check_minimal_amount && $total_price <= $members_fee->minimal_invoice_amount)
+		// not greater than minimal amount of invoice of tariff, credit notes
+		// (negative invoices) are never generated
+		if ($check_minimal_amount &&
+			round($total_price, 2) <= max(0, (float) $members_fee->minimal_invoice_amount))
 			return FALSE;
 		
 		foreach ($items as $i => $item)
@@ -2957,7 +2960,9 @@ class Members_fees_Controller extends Controller
 	 * 2. For every invoicing period of tariff from given date until the end
 	 *    of the last period which has been already invoiced, items are
 	 *    generated again (already invoiced price is subtracted, so the
-	 *    differences of sent invoices become compensations). They are
+	 *    differences of sent invoices become compensations). Items of period
+	 *    are not invoiced if their sum is not greater than minimal amount
+	 *    of invoice of tariff (or zero) as in automatic invoicing. They are
 	 *    appended to the unsent invoice with the same VAT date or a new
 	 *    invoice is created.
 	 * 3. Unsent invoices which remained empty are deleted.
@@ -3205,14 +3210,29 @@ class Members_fees_Controller extends Controller
 					$invoicing_period['number']
 				);
 
+				// only tariff items are recalculated
+				$period_items = array();
+				$period_price = 0;
+
 				foreach ($items as $item)
 				{
-					// only tariff items are recalculated
-					if ($item->type != Invoice_item_Model::TYPE_MEMBERS_FEE)
+					if ($item->type == Invoice_item_Model::TYPE_MEMBERS_FEE)
 					{
-						continue;
+						$period_items[] = $item;
+						$period_price += $item->price;
 					}
+				}
 
+				// as automatic invoicing: items of period are not invoiced if
+				// their sum is not greater than minimal amount of invoice
+				// of tariff (credit notes are never generated)
+				if (round($period_price, 2) <= max(0, (float) $members_fee->minimal_invoice_amount))
+				{
+					continue;
+				}
+
+				foreach ($period_items as $item)
+				{
 					if (!array_key_exists($date_vat, $data))
 					{
 						$data[$date_vat] = array

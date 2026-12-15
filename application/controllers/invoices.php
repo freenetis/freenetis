@@ -4244,6 +4244,10 @@ class Invoices_Controller extends Controller
 				Transfer_Model::update_transfers_for_invoice_item($invoice_item);
 			}
 
+			// credit notes (negative invoices) are never generated
+			if (round($invoice->get_total_price(), 2) <= 0)
+				throw new Exception('Error - invoice with zero or negative total price cannot be generated');
+
 			$invoice->save_throwable();
 
 			Transfer_Model::update_rounding_transfer_for_invoice($invoice);

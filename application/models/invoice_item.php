@@ -242,15 +242,35 @@ class Invoice_item_Model extends ORM
 	}
 	
 	/**
+	 * Returns SQL condition (alias i for invoices) for given member
+	 * or members
+	 *
+	 * @param integer|array|NULL $member_id NULL for all members
+	 * @return string
+	 */
+	private static function members_condition($member_id)
+	{
+		if ($member_id === NULL)
+		{
+			return '';
+		}
+
+		$ids = array_map('intval', (array) $member_id);
+
+		return count($ids) ? 'AND i.member_id IN (' . implode(',', $ids) . ')' : 'AND 0';
+	}
+
+	/**
 	 * Returns end dates of the last invoiced tariff items of members
 	 * by fee types
 	 *
-	 * @param integer $member_id Only for this member, NULL for all members
+	 * @param integer|array $member_id Only for this member (or members),
+	 *                                 NULL for all members
 	 * @return array Member ID => fee type ID => Y-m-d
 	 */
 	public function get_last_invoiced_dates($member_id = NULL)
 	{
-		$where = $member_id ? 'AND i.member_id = ' . intval($member_id) : '';
+		$where = self::members_condition($member_id);
 
 		$result = $this->db->query("
 			SELECT i.member_id, ii.fee_type_id, MAX(ii.end_date) AS end_date
@@ -283,12 +303,13 @@ class Invoice_item_Model extends ORM
 	 * by recalculation of invoices)
 	 *
 	 * @param string $from_date Y-m-d
-	 * @param integer $member_id Only for this member, NULL for all members
+	 * @param integer|array $member_id Only for this member (or members),
+	 *                                 NULL for all members
 	 * @return array Member ID => list of items (id, invoice_id, fee_type_id)
 	 */
 	public function get_unsent_members_fee_items($from_date, $member_id = NULL)
 	{
-		$where = $member_id ? 'AND i.member_id = ' . intval($member_id) : '';
+		$where = self::members_condition($member_id);
 
 		$result = $this->db->query("
 			SELECT ii.id, ii.invoice_id, ii.fee_type_id, i.member_id
@@ -353,11 +374,11 @@ class Invoice_item_Model extends ORM
 	private static $invoiced_items_cache_from = NULL;
 
 	/**
-	 * Member whose items are cached, NULL for all members
+	 * Members (ID => index) whose invoiced items are cached, NULL for all
 	 *
-	 * @var integer|NULL
+	 * @var array|NULL
 	 */
-	private static $invoiced_items_cache_member_id = NULL;
+	private static $invoiced_items_cache_member_ids = NULL;
 
 	/**
 	 * Loads all invoiced tariff items which end on given date or later
@@ -367,8 +388,8 @@ class Invoice_item_Model extends ORM
 	 * changed.
 	 *
 	 * @param string $from_date Y-m-d
-	 * @param integer $member_id Load only items of this member (and use
-	 *                           cache only for him)
+	 * @param integer|array $member_id Load only items of this member or
+	 *                                 members (and use cache only for them)
 	 * @param boolean $exclude_unsent Exclude items starting on given date
 	 *                                or later of unsent automatically
 	 *                                generated invoices (see
@@ -376,7 +397,7 @@ class Invoice_item_Model extends ORM
 	 */
 	public function load_invoiced_items_cache($from_date, $member_id = NULL, $exclude_unsent = FALSE)
 	{
-		$where = $member_id ? 'AND i.member_id = ' . intval($member_id) : '';
+		$where = self::members_condition($member_id);
 		$params = array(self::TYPE_MEMBERS_FEE, $from_date);
 
 		if ($exclude_unsent)
@@ -414,7 +435,8 @@ class Invoice_item_Model extends ORM
 
 		self::$invoiced_items_cache = $cache;
 		self::$invoiced_items_cache_from = $from_date;
-		self::$invoiced_items_cache_member_id = $member_id;
+		self::$invoiced_items_cache_member_ids = ($member_id === NULL) ?
+				NULL : array_flip(array_map('intval', (array) $member_id));
 	}
 
 	/**
@@ -424,7 +446,7 @@ class Invoice_item_Model extends ORM
 	{
 		self::$invoiced_items_cache = NULL;
 		self::$invoiced_items_cache_from = NULL;
-		self::$invoiced_items_cache_member_id = NULL;
+		self::$invoiced_items_cache_member_ids = NULL;
 	}
 
 	/**
@@ -483,8 +505,8 @@ class Invoice_item_Model extends ORM
 	{
 		if (self::$invoiced_items_cache !== NULL &&
 			$start_date >= self::$invoiced_items_cache_from &&
-			(!self::$invoiced_items_cache_member_id ||
-			self::$invoiced_items_cache_member_id == $member_id))
+			(self::$invoiced_items_cache_member_ids === NULL ||
+			isset(self::$invoiced_items_cache_member_ids[(int) $member_id])))
 		{
 			return self::get_cached_invoiced_price(
 				$member_id, $fee_type_id, $start_date, $end_date

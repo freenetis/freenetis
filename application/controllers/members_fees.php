@@ -19,6 +19,11 @@
  */
 class Members_fees_Controller extends Controller
 {
+	/**
+	 * Count of members recalculated at once by worker_recalculate_invoices()
+	 */
+	const RECALCULATE_CHUNK_SIZE = 500;
+
 	/** End of discount is given by exact date */
 	const DISCOUNT_END_DATE = 1;
 	/** End of discount is given by length in months from activation date */
@@ -2443,6 +2448,8 @@ class Members_fees_Controller extends Controller
 			Invoice_item_Model::TYPE_MINIMAL_FULFILMENT => array()
 		);
 		
+		$fee_months = array();
+		
 		foreach ($invoicing_period_months as $month => $month_data)
 		{
 			foreach ($data as $type => $type_data)
@@ -2498,35 +2505,15 @@ class Members_fees_Controller extends Controller
 				$month_data["end_date"]
 			);
 			
-			$price -= $invoiced_price;
-			
-			if ($price)
-			{
-				if ($invoiced_price)
-					$name = Settings::get('invoicing_compensation_text');
-				else
-					$name = $fee_name;
-		
-				if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_MEMBERS_FEE][$vat_rate_type]))
-					$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$vat_rate_type][$name] = array();
-		
-				$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$vat_rate_type][$name][] = arr::to_object(array
-				(
-					'account_assignment_id' => $members_fee->account_assignment_id,
-					'order_id' => $members_fee->order_id,
-					'fee_type_id' => $fee_type_id,
-					'type' => Invoice_item_Model::TYPE_MEMBERS_FEE,
-					'start_date' => $month_data['start_date'],
-					'end_date' => $month_data['end_date'],
-					'name' => $name,
-					'quantity' => 1,
-					'service' => TRUE,
-					'price' => $price,
-					'vat_rate_id' => $vat_rate_id,
-					'months' => array($month),
-					'phone_invoice_users' => array()
-				), 'stdClass', FALSE);
-			}
+			// items are created after all months are known (see below)
+			$fee_months[$month] = array
+			(
+				'price'			=> $price,
+				'invoiced_price'	=> $invoiced_price,
+				'vat_rate_id'	=> $vat_rate_id,
+				'start_date'	=> $month_data['start_date'],
+				'end_date'		=> $month_data['end_date']
+			);
 		
 			if ($members_fee->phone_group_id)
 			{
@@ -2610,6 +2597,17 @@ class Members_fees_Controller extends Controller
 			}
 		}
 		
+		if (count($fee_months))
+		{
+			self::add_members_fee_items(
+				$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$vat_rate_type],
+				$fee_months,
+				$members_fee,
+				$fee_type_id,
+				$fee_name
+			);
+		}
+		
 		$total_price = 0;
 		
 		// transform to 1-dimensional array
@@ -2691,6 +2689,130 @@ class Members_fees_Controller extends Controller
 		}
 		
 		return $items;
+	}
+
+	/**
+	 * Adds tariff items of months of invoicing period to items to invoicing.
+	 *
+	 * Month without invoiced price gets item with its price. Already
+	 * invoiced price is subtracted from price of month and the difference
+	 * is invoiced as compensation. Invoiced items which do not match months
+	 * (grouped items for more months) are split to months by days with
+	 * rounding, so the differences of months are not zero although nothing
+	 * has been changed and their sum differs from zero by rounding. So
+	 * compensations of consecutive invoiced months are not invoiced if their
+	 * sum is not greater than possible error of rounding (0.01 per month).
+	 *
+	 * @param array $items Items grouped by names (VAT rate of tariff)
+	 * @param array $fee_months Month => price, invoiced_price, vat_rate_id,
+	 *                          start_date, end_date
+	 * @param Members_fee_Model $members_fee
+	 * @param integer $fee_type_id
+	 * @param string $fee_name
+	 */
+	private static function add_members_fee_items(
+		&$items, $fee_months, $members_fee, $fee_type_id, $fee_name)
+	{
+		// split months to runs of consecutive months with and without
+		// invoiced price
+		$runs = array();
+		$run = NULL;
+		$last_end_date = NULL;
+
+		foreach ($fee_months as $month => $fee_month)
+		{
+			$invoiced = (bool) $fee_month['invoiced_price'];
+
+			if ($run === NULL || $run['invoiced'] != $invoiced ||
+				date::append_days($last_end_date, 1) != $fee_month['start_date'])
+			{
+				if ($run !== NULL)
+				{
+					$runs[] = $run;
+				}
+
+				$run = array
+				(
+					'invoiced'	=> $invoiced,
+					'months'	=> array()
+				);
+			}
+
+			$last_end_date = $fee_month['end_date'];
+			$run['months'][$month] = $fee_month;
+		}
+
+		if ($run !== NULL)
+		{
+			$runs[] = $run;
+		}
+
+		$compensation_name = Settings::get('invoicing_compensation_text');
+
+		foreach ($runs as $run)
+		{
+			if ($run['invoiced'])
+			{
+				$compensation = 0;
+
+				foreach ($run['months'] as $fee_month)
+				{
+					$compensation += $fee_month['price'] - $fee_month['invoiced_price'];
+				}
+
+				// only differences of rounding
+				if (abs($compensation) <= 0.01 * count($run['months']) + 0.000001)
+				{
+					continue;
+				}
+			}
+
+			foreach ($run['months'] as $month => $fee_month)
+			{
+				$price = $fee_month['price'] - $fee_month['invoiced_price'];
+
+				if ($price)
+				{
+					self::add_members_fee_item(
+						$items, $members_fee, $fee_type_id,
+						$fee_month['invoiced_price'] ? $compensation_name : $fee_name,
+						$price, $fee_month['vat_rate_id'],
+						$fee_month['start_date'], $fee_month['end_date'],
+						array($month)
+					);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Adds tariff item to items to invoicing grouped by names
+	 *
+	 * @see add_members_fee_items()
+	 */
+	private static function add_members_fee_item(
+		&$items, $members_fee, $fee_type_id, $name, $price, $vat_rate_id,
+		$start_date, $end_date, $months)
+	{
+		if (!array_key_exists($name, $items))
+			$items[$name] = array();
+
+		$items[$name][] = arr::to_object(array
+		(
+			'account_assignment_id' => $members_fee->account_assignment_id,
+			'order_id' => $members_fee->order_id,
+			'fee_type_id' => $fee_type_id,
+			'type' => Invoice_item_Model::TYPE_MEMBERS_FEE,
+			'start_date' => $start_date,
+			'end_date' => $end_date,
+			'name' => $name,
+			'quantity' => 1,
+			'service' => TRUE,
+			'price' => $price,
+			'vat_rate_id' => $vat_rate_id,
+			'months' => $months,
+			'phone_invoice_users' => array()
+		), 'stdClass', FALSE);
 	}
 	
 	/**
@@ -2846,11 +2968,14 @@ class Members_fees_Controller extends Controller
 	 *
 	 * @param string $from_date Y-m-d
 	 * @param integer $member_id Member to recalculate, NULL for all members
+	 * @param callable $progress Called with count of processed members and
+	 *                           count of all members (after each member)
 	 * @return array Counts of recalculated members, updated, generated
 	 *               and deleted invoices and errors of failed members
 	 *               (member ID => error message)
 	 */
-	public static function worker_recalculate_invoices($from_date, $member_id = NULL)
+	public static function worker_recalculate_invoices(
+		$from_date, $member_id = NULL, $progress = NULL)
 	{
 		$invoice_item_model = new Invoice_item_Model();
 
@@ -2863,31 +2988,27 @@ class Members_fees_Controller extends Controller
 			'failed'	=> array()
 		);
 
-		// tariffs to recalculate grouped by members
-		$members_fee_model = ORM::factory('members_fee')
-			->where(array
-			(
-				'invoicing'				=> TRUE,
-				'deactivation_date >='	=> $from_date,
-				'activation_date <>'	=> '0000-00-00'
-			));
+		// members with invoiced tariffs
+		$member_ids = array();
 
-		if ($member_id)
+		$result = Database::instance()->query("
+			SELECT DISTINCT member_id
+			FROM members_fees
+			WHERE
+				invoicing = 1
+				AND invoicing_period > 0
+				AND deactivation_date >= ?
+				AND activation_date <> '0000-00-00'
+				" . ($member_id ? 'AND member_id = ' . intval($member_id) : '') . "
+			ORDER BY member_id
+		", array($from_date));
+
+		foreach ($result as $row)
 		{
-			$members_fee_model->where('member_id', $member_id);
+			$member_ids[] = (int) $row->member_id;
 		}
 
-		$members_fees = array();
-
-		foreach ($members_fee_model->find_all() as $members_fee)
-		{
-			if ($members_fee->invoicing_period)
-			{
-				$members_fees[$members_fee->member_id][] = $members_fee;
-			}
-		}
-
-		if (!count($members_fees))
+		if (!count($member_ids))
 		{
 			return $stats;
 		}
@@ -2896,55 +3017,102 @@ class Members_fees_Controller extends Controller
 		// automatic invoicing
 		Invoices_Controller::lock_invoicing();
 
+		$members_count = count($member_ids);
+		$processed_count = 0;
+
+		if ($progress)
+		{
+			call_user_func($progress, 0, $members_count);
+		}
+
 		try
 		{
-			// end of the last already invoiced period of each fee type of members
-			// (including unsent invoices whose items are generated again)
-			$last_invoiced_dates = $invoice_item_model->get_last_invoiced_dates($member_id);
-
-			// tariff items of unsent automatically generated invoices which are
-			// generated again
-			$unsent_items = $invoice_item_model->get_unsent_members_fee_items(
-				$from_date, $member_id
-			);
-
-			// invoiced prices are computed from cache which does not contain
-			// items of unsent invoices which are generated again (so it is not
-			// changed by recalculation of any member)
-			$invoice_item_model->load_invoiced_items_cache($from_date, $member_id, TRUE);
-
-			foreach ($members_fees as $fees_member_id => $member_members_fees)
+			// members are processed in chunks (memory is not filled
+			// by data of all members)
+			foreach (array_chunk($member_ids, self::RECALCULATE_CHUNK_SIZE) as $chunk)
 			{
-				try
-				{
-					$member_stats = self::recalculate_member_invoices(
-						new Member_Model($fees_member_id),
-						$member_members_fees,
-						$from_date,
-						isset($last_invoiced_dates[$fees_member_id]) ?
-								$last_invoiced_dates[$fees_member_id] : array(),
-						isset($unsent_items[$fees_member_id]) ?
-								$unsent_items[$fees_member_id] : array()
-					);
+				// tariffs to recalculate grouped by members
+				$members_fees = array();
 
-					foreach ($member_stats as $key => $value)
+				$chunk_members_fees = ORM::factory('members_fee')
+					->where(array
+					(
+						'invoicing'				=> TRUE,
+						'deactivation_date >='	=> $from_date,
+						'activation_date <>'	=> '0000-00-00'
+					))
+					->in('member_id', $chunk)
+					->find_all();
+
+				foreach ($chunk_members_fees as $members_fee)
+				{
+					if ($members_fee->invoicing_period)
 					{
-						$stats[$key] += $value;
+						$members_fees[$members_fee->member_id][] = $members_fee;
+					}
+				}
+
+				// end of the last already invoiced period of each fee type
+				// of members (including unsent invoices whose items are
+				// generated again)
+				$last_invoiced_dates = $invoice_item_model->get_last_invoiced_dates($chunk);
+
+				// tariff items of unsent automatically generated invoices which
+				// are generated again
+				$unsent_items = $invoice_item_model->get_unsent_members_fee_items(
+					$from_date, $chunk
+				);
+
+				// invoiced prices are computed from cache which does not
+				// contain items of unsent invoices which are generated again
+				// (so it is not changed by recalculation of any member)
+				$invoice_item_model->load_invoiced_items_cache($from_date, $chunk, TRUE);
+
+				foreach ($chunk as $chunk_member_id)
+				{
+					try
+					{
+						if (isset($members_fees[$chunk_member_id]))
+						{
+							$member_stats = self::recalculate_member_invoices(
+								new Member_Model($chunk_member_id),
+								$members_fees[$chunk_member_id],
+								$from_date,
+								isset($last_invoiced_dates[$chunk_member_id]) ?
+										$last_invoiced_dates[$chunk_member_id] : array(),
+								isset($unsent_items[$chunk_member_id]) ?
+										$unsent_items[$chunk_member_id] : array()
+							);
+
+							foreach ($member_stats as $key => $value)
+							{
+								$stats[$key] += $value;
+							}
+						}
+
+						$stats['members']++;
+					}
+					catch (Exception $e)
+					{
+						if ($member_id)
+						{
+							throw $e;
+						}
+
+						Log::add_exception($e);
+
+						$stats['failed'][$chunk_member_id] = $e->getMessage();
 					}
 
-					$stats['members']++;
-				}
-				catch (Exception $e)
-				{
-					if ($member_id)
+					if ($progress)
 					{
-						throw $e;
+						call_user_func($progress, ++$processed_count, $members_count);
 					}
-
-					Log::add_exception($e);
-
-					$stats['failed'][$fees_member_id] = $e->getMessage();
 				}
+
+				Invoice_item_Model::clear_invoiced_items_cache();
+
+				unset($members_fees, $chunk_members_fees, $last_invoiced_dates, $unsent_items);
 			}
 		}
 		catch (Exception $e)
@@ -2955,11 +3123,11 @@ class Members_fees_Controller extends Controller
 			throw $e;
 		}
 
-		Invoice_item_Model::clear_invoiced_items_cache();
 		Invoices_Controller::unlock_invoicing();
 
 		return $stats;
 	}
+
 
 	/**
 	 * Recalculates invoices of given tariffs of member, see

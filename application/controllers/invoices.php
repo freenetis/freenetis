@@ -468,13 +468,13 @@ class Invoices_Controller extends Controller
 
 	/**
 	 * Recalculates invoices of all invoiced tariffs of all members from
-	 * chosen year (see Members_fees_Controller::worker_recalculate_invoices())
+	 * chosen year (see Members_fees_Controller::worker_recalculate_invoices()).
+	 * Recalculation is started by AJAX (recalculate_run()) and its progress
+	 * is shown on page (recalculate_progress()).
 	 */
 	public function recalculate()
 	{
-		// access control
-		if (!$this->acl_check_new('Invoices_Controller', 'invoices') ||
-			!$this->acl_check_delete('Invoices_Controller', 'invoices'))
+		if (!$this->can_recalculate())
 		{
 			Controller::error(ACCESS);
 		}
@@ -505,23 +505,111 @@ class Invoices_Controller extends Controller
 
 		$form->submit('Recalculate');
 
+		$title = __('Recalculate invoices of all members');
+
+		$breadcrumbs = breadcrumbs::add()
+			->link(
+				'invoices/show_all',
+				'Invoices',
+				$this->acl_check_view('Invoices_Controller', 'invoices')
+			)
+			->text('Recalculate invoices');
+
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $title;
+
+		// running recalculation (started now or before) shows its progress
+		$from_year = NULL;
+
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
+			$from_year = (int) $form_data['from_year'];
+		}
 
-			// may take long time
-			set_time_limit(0);
+		$progress = self::read_recalculate_progress();
 
-			try
+		$running = $progress && $progress['state'] == 'running' &&
+				self::is_invoicing_running();
+
+		if ($from_year || $running)
+		{
+			$view->content = new View('invoices/recalculate');
+			$view->content->headline = $title;
+			$view->content->from_year = $from_year;
+			// progress older than started recalculation is ignored
+			$view->content->started = $from_year ? time() : 0;
+		}
+		else
+		{
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $form;
+		}
+
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Runs recalculation of invoices of all members (called by AJAX from
+	 * recalculate()). Progress and result are stored to file, because
+	 * the request may be ended by web server or proxy before it is finished
+	 * (recalculation continues).
+	 *
+	 * @param integer $from_year
+	 */
+	public function recalculate_run($from_year = NULL)
+	{
+		if (!$this->can_recalculate())
+		{
+			Controller::error(ACCESS);
+		}
+
+		$from_year = (int) $from_year;
+
+		if ($from_year < 2000)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		// session is not needed and it must not block requests for progress
+		Session::instance()->write_close();
+
+		ignore_user_abort(TRUE);
+		set_time_limit(0);
+
+		$last_write = 0;
+
+		$progress = function ($processed, $total) use (&$last_write)
+		{
+			// at most once per second
+			if ($processed < $total && microtime(TRUE) - $last_write < 1)
 			{
-				$stats = Members_fees_Controller::worker_recalculate_invoices(
-					((int) $form_data['from_year']) . '-01-01'
-				);
+				return;
+			}
 
-				status::success(
+			$last_write = microtime(TRUE);
+
+			Invoices_Controller::write_recalculate_progress(array
+			(
+				'state'		=> 'running',
+				'processed'	=> $processed,
+				'total'		=> $total
+			));
+		};
+
+		try
+		{
+			$stats = Members_fees_Controller::worker_recalculate_invoices(
+				$from_year . '-01-01', NULL, $progress
+			);
+
+			$messages = array
+			(
+				__(
 					'Invoices of %d members have been recalculated: %d unsent invoices updated, ' .
 					'%d invoices with new items, %d empty invoices deleted.',
-					TRUE,
 					array
 					(
 						$stats['members'],
@@ -529,59 +617,148 @@ class Invoices_Controller extends Controller
 						$stats['generated'],
 						$stats['deleted']
 					)
+				)
+			);
+
+			$errors = array();
+
+			foreach ($stats['failed'] as $member_id => $error)
+			{
+				$errors[] = $member_id . ' (' . $error . ')';
+			}
+
+			if (count($errors))
+			{
+				$messages[] = __(
+					'Invoices of following members could not be recalculated (see error log): %s',
+					array(implode(', ', $errors))
+				);
+			}
+
+			$result = array
+			(
+				'state'		=> count($errors) ? 'warning' : 'done',
+				'messages'	=> $messages
+			);
+
+			self::write_recalculate_progress($result);
+		}
+		catch (Exception $e)
+		{
+			// another recalculation is running, its progress is kept
+			if ($e->getCode() == self::INVOICING_LOCKED)
+			{
+				$result = array
+				(
+					'state'		=> 'locked',
+					'messages'	=> array($e->getMessage())
+				);
+			}
+			else
+			{
+				Log::add_exception($e);
+
+				$result = array
+				(
+					'state'		=> 'error',
+					'messages'	=> array
+					(
+						__('Error - cannot recalculate invoices.'),
+						$e->getMessage()
+					)
 				);
 
-				if (count($stats['failed']))
-				{
-					status::warning(
-						'Invoices of following members could not be recalculated (see error log): %s',
-						TRUE,
-						array(implode(', ', array_map(
-							function ($member_id, $error)
-							{
-								return $member_id . ' (' . $error . ')';
-							},
-							array_keys($stats['failed']),
-							$stats['failed']
-						)))
-					);
-				}
+				self::write_recalculate_progress($result);
 			}
-			catch (Exception $e)
-			{
-				if ($e->getCode() == Invoices_Controller::INVOICING_LOCKED)
-				{
-					status::warning($e->getMessage(), FALSE);
-				}
-				else
-				{
-					Log::add_exception($e);
-					status::error('Error - cannot recalculate invoices.', $e);
-				}
-			}
-
-			url::redirect('invoices/show_all');
 		}
-		else
+
+		@header('Content-type: application/json');
+		echo json_encode($result);
+	}
+
+	/**
+	 * Returns progress of recalculation of invoices as JSON (state running,
+	 * done, warning or error, counts of processed and all members and
+	 * messages of result)
+	 */
+	public function recalculate_progress()
+	{
+		if (!$this->can_recalculate())
 		{
-			$title = __('Recalculate invoices of all members');
-
-			$breadcrumbs = breadcrumbs::add()
-				->link(
-					'invoices/show_all',
-					'Invoices',
-					$this->acl_check_view('Invoices_Controller', 'invoices')
-				)
-				->text('Recalculate invoices');
-
-			$view = new View('main');
-			$view->breadcrumbs = $breadcrumbs;
-			$view->title = $title;
-			$view->content = new View('form');
-			$view->content->headline = $title;
-			$view->content->form = $form;
-			$view->render(TRUE);
+			Controller::error(ACCESS);
 		}
+
+		Session::instance()->write_close();
+
+		$progress = self::read_recalculate_progress();
+
+		// recalculation has been ended without writing of result (e.g.
+		// PHP fatal error)
+		if ($progress && $progress['state'] == 'running' &&
+			!self::is_invoicing_running())
+		{
+			$progress = array
+			(
+				'state'		=> 'error',
+				'messages'	=> array(__('Error - cannot recalculate invoices.'))
+			);
+		}
+
+		@header('Cache-Control: no-cache, must-revalidate');
+		@header('Content-type: application/json');
+		echo json_encode($progress ? $progress : array('state' => 'none'));
+	}
+
+	/**
+	 * Whether current user can recalculate invoices of all members
+	 *
+	 * @return boolean
+	 */
+	private function can_recalculate()
+	{
+		return $this->acl_check_new('Invoices_Controller', 'invoices') &&
+				$this->acl_check_delete('Invoices_Controller', 'invoices');
+	}
+
+	/**
+	 * Returns path of file with progress of recalculation of invoices
+	 *
+	 * @return string
+	 */
+	private static function recalculate_progress_file()
+	{
+		return sys_get_temp_dir() . '/freenetis_recalculate_invoices_' .
+				md5(Config::get('db_name')) . '.json';
+	}
+
+	/**
+	 * Writes progress of recalculation of invoices
+	 *
+	 * @param array $progress
+	 */
+	public static function write_recalculate_progress($progress)
+	{
+		$progress['time'] = time();
+
+		$file = self::recalculate_progress_file();
+
+		// written atomically (progress may be read at the same time)
+		if (@file_put_contents($file . '.tmp', json_encode($progress)) !== FALSE)
+		{
+			@rename($file . '.tmp', $file);
+		}
+	}
+
+	/**
+	 * Reads progress of recalculation of invoices
+	 *
+	 * @return array|NULL
+	 */
+	private static function read_recalculate_progress()
+	{
+		$content = @file_get_contents(self::recalculate_progress_file());
+
+		return $content ? json_decode($content, TRUE) : NULL;
 	}
 
 	/**
@@ -3890,6 +4067,21 @@ class Invoices_Controller extends Controller
 			'SELECT RELEASE_LOCK(?)',
 			array(self::invoicing_lock_name())
 		);
+	}
+
+	/**
+	 * Whether automatic invoicing or recalculation of invoices is running
+	 *
+	 * @return boolean
+	 */
+	public static function is_invoicing_running()
+	{
+		$result = Database::instance()->query(
+			'SELECT IS_FREE_LOCK(?) AS free',
+			array(self::invoicing_lock_name())
+		)->current();
+
+		return $result && $result->free == 0;
 	}
 
 	/**

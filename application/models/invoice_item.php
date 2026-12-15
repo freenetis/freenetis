@@ -283,8 +283,144 @@ class Invoice_item_Model extends ORM
 		", array($member_id, $fee_type_id, $from_date, $to_date));
 	}
 	
+	/**
+	 * Cache of invoiced tariff items used by get_invoiced_price():
+	 * member ID => fee type ID => list of (start day, end day, price),
+	 * NULL if cache is not loaded
+	 *
+	 * @var array|NULL
+	 */
+	private static $invoiced_items_cache = NULL;
+
+	/**
+	 * First date covered by cache of invoiced tariff items
+	 *
+	 * @var string|NULL
+	 */
+	private static $invoiced_items_cache_from = NULL;
+
+	/**
+	 * Member whose items are cached, NULL for all members
+	 *
+	 * @var integer|NULL
+	 */
+	private static $invoiced_items_cache_member_id = NULL;
+
+	/**
+	 * Loads all invoiced tariff items which end on given date or later
+	 * to the cache, get_invoiced_price() then does not need to query
+	 * database for intervals starting on this date or later. Cache has to be
+	 * cleared by clear_invoiced_items_cache() before any invoice item is
+	 * changed.
+	 *
+	 * @param string $from_date Y-m-d
+	 * @param integer $member_id Load only items of this member (and use
+	 *                           cache only for him)
+	 */
+	public function load_invoiced_items_cache($from_date, $member_id = NULL)
+	{
+		$where = $member_id ? 'AND i.member_id = ' . intval($member_id) : '';
+
+		$items = $this->db->query("
+			SELECT i.member_id, ii.fee_type_id, ii.start_date, ii.end_date, ii.price
+			FROM invoice_items ii
+			JOIN invoices i ON ii.invoice_id = i.id
+			WHERE ii.type = ? AND ii.start_date IS NOT NULL AND ii.end_date >= ?
+				$where
+			ORDER BY ii.id
+		", array(self::TYPE_MEMBERS_FEE, $from_date));
+
+		$cache = array();
+
+		foreach ($items as $item)
+		{
+			$cache[$item->member_id][(int) $item->fee_type_id][] = array
+			(
+				self::day_number($item->start_date),
+				self::day_number($item->end_date),
+				(double) $item->price
+			);
+		}
+
+		self::$invoiced_items_cache = $cache;
+		self::$invoiced_items_cache_from = $from_date;
+		self::$invoiced_items_cache_member_id = $member_id;
+	}
+
+	/**
+	 * Clears cache of invoiced tariff items
+	 */
+	public static function clear_invoiced_items_cache()
+	{
+		self::$invoiced_items_cache = NULL;
+		self::$invoiced_items_cache_from = NULL;
+		self::$invoiced_items_cache_member_id = NULL;
+	}
+
+	/**
+	 * Returns number of day since Unix epoch of given date
+	 *
+	 * @param string $date Y-m-d
+	 * @return integer
+	 */
+	private static function day_number($date)
+	{
+		static $cache = array();
+
+		if (!isset($cache[$date]))
+		{
+			$parts = explode('-', $date);
+
+			$cache[$date] = (int) round(gmmktime(0, 0, 0, $parts[1], $parts[2], $parts[0]) / 86400);
+		}
+
+		return $cache[$date];
+	}
+
+	/**
+	 * Rounds number to 2 decimal places in the same way as MySQL ROUND()
+	 * of double (rint(), i.e. halves to even)
+	 *
+	 * @param double $value
+	 * @return double
+	 */
+	private static function mysql_round2($value)
+	{
+		$value = $value * 100;
+		$floor = floor($value);
+		$diff = $value - $floor;
+
+		if ($diff > 0.5 || ($diff == 0.5 && fmod($floor, 2) != 0))
+		{
+			$floor += 1;
+		}
+
+		return $floor / 100;
+	}
+
+	/**
+	 * Returns already invoiced price of tariffs of given fee type of member
+	 * in given interval (items partially overlapping the interval are
+	 * counted proportionally by days)
+	 *
+	 * @param integer $member_id
+	 * @param integer $fee_type_id
+	 * @param string $start_date Y-m-d
+	 * @param string $end_date Y-m-d
+	 * @return double|string|NULL
+	 */
 	public function get_invoiced_price ($member_id, $fee_type_id, $start_date, $end_date)
 	{
+		if (self::$invoiced_items_cache !== NULL &&
+			$start_date >= self::$invoiced_items_cache_from &&
+			(!self::$invoiced_items_cache_member_id ||
+			self::$invoiced_items_cache_member_id == $member_id))
+		{
+			return self::get_cached_invoiced_price(
+				$member_id, $fee_type_id, $start_date, $end_date
+			);
+		}
+
 		$result = $this->db->query("
 			SELECT
 			SUM(
@@ -332,5 +468,58 @@ class Invoice_item_Model extends ORM
 		));
 		
 		return $result->current()->invoiced_price;
+	}
+
+	/**
+	 * Same as get_invoiced_price() but computed from cache, the result
+	 * matches the SQL computation (DECIMAL division truncated to 9 decimal places,
+	 * ROUND() of double, sum formatted to 2 decimal places)
+	 *
+	 * @param integer $member_id
+	 * @param integer $fee_type_id
+	 * @param string $start_date Y-m-d
+	 * @param string $end_date Y-m-d
+	 * @return double|NULL NULL if nothing has been invoiced
+	 */
+	private static function get_cached_invoiced_price($member_id, $fee_type_id, $start_date, $end_date)
+	{
+		if (!isset(self::$invoiced_items_cache[$member_id][(int) $fee_type_id]))
+		{
+			return NULL;
+		}
+
+		$start = self::day_number($start_date);
+		$end = self::day_number($end_date);
+
+		$sum = NULL;
+
+		foreach (self::$invoiced_items_cache[$member_id][(int) $fee_type_id] as $item)
+		{
+			if ($item[0] > $end || $item[1] < $start)
+			{
+				continue;
+			}
+
+			$days = min($item[1], $end) - max($item[0], $start) + 1;
+			$item_days = $item[1] - $item[0] + 1;
+
+			// MySQL divides DECIMALs with 9 decimal places (truncated),
+			// integer arithmetic gives exactly the same result
+			if ($days == $item_days)
+			{
+				$ratio = 1;
+			}
+			else
+			{
+				$scaled = $days * 1000000000;
+				$ratio = (($scaled - $scaled % $item_days) / $item_days) / 1000000000;
+			}
+
+			$sum += self::mysql_round2($ratio * $item[2]);
+		}
+
+		// SUM() of ROUND() results is DOUBLE(19,2) in MySQL, it is passed
+		// to PHP formatted to 2 decimal places
+		return ($sum === NULL) ? NULL : round($sum, 2);
 	}
 }

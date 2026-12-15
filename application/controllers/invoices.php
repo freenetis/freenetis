@@ -3890,106 +3890,9 @@ class Invoices_Controller extends Controller
 	 */
 	public static function worker_invoicing_members_fees($date)
 	{
-		$members_fee_model = new Members_fee_Model();
-		
-		$from_date = intval(substr($date, 0, 4) - 1) . "-01-01";
+		$data = self::get_members_fees_invoicing_data($date);
 
-		// find all tariffs to automatic invoicing
-		$members_fees = $members_fee_model
-			->join('members', 'member_id', 'members.id')
-			->where(array
-			(
-				'invoicing' => TRUE,
-				'invoicing_auto' => TRUE,
-				'activation_date <= ' => $date,
-				'deactivation_date >= ' => $from_date,
-				'activation_date <> ' => '0000-00-00'
-			))
-			->orderby('members.order_number')
-			->find_all();
-
-		$data = array();
-		
 		$date_inv = $date;
-
-		foreach ($members_fees as $members_fee)
-		{
-			// find all invoicing periods until given date
-			$invoicing_periods = date::invoicing_periods(
-				$members_fee->invoicing_period,
-				$members_fee->invoicing_type,
-				$members_fee->activation_date,
-				$members_fee->deactivation_date,
-				$from_date,
-				$date
-			);
-
-			foreach ($invoicing_periods as $invoicing_period)
-			{
-			
-				// get all items of tariff to invoicing
-				$items = Members_fees_Controller::get_items_to_invoicing(
-					$members_fee,
-					$invoicing_period['year'],
-					$invoicing_period['number']
-				);
-			
-				if ($items === FALSE)
-					continue;
-				
-				$interval_times = $members_fee->get_invoicing_period_interval_times(
-					$invoicing_period['year'],
-					$invoicing_period['number']
-				);
-				
-				$note = "";
-				
-				if ($members_fee->contract->id &&
-					$members_fee->contract->auto_switch_to_indefinite &&
-					$members_fee->contract->is_ending_in_interval(
-						$interval_times['start_time'],
-						$interval_times['end_time']
-					))
-				{
-					$note = text::object_format(
-						$members_fee->contract->get_with_pretty_dates(),
-						Settings::get('invoice_warning_contract_end_text')
-					);
-				}
-				
-				if ($members_fee->fee->note && strpos($note, $members_fee->fee->note) === false)
-					$note .= ($note ? "\n\n" : "") . $members_fee->fee->note;
-				
-				if (array_key_exists($members_fee->member_id, $data))
-				{
-				    if ($note && strpos($data[$members_fee->member_id]['note'], $note) === false)
-						$data[$members_fee->member_id]['note'] .= $note;
-				
-					$data[$members_fee->member_id]['items'] = array_merge(
-						$data[$members_fee->member_id]['items'],
-						$items
-					);
-				}
-				else
-				{
-					$data[$members_fee->member_id] = array
-					(
-						'note'	=> $note,
-						'items' => $items,
-						'date_due' => date::append_days(
-							$date_inv,
-							$members_fee->due_days
-						)
-					);
-				}
-				
-				$data[$members_fee->member_id]['date_vat'] = $members_fee
-					->get_vat_date(
-						$invoicing_period['year'],
-						$invoicing_period['number']
-					);
-			}
-		}
 
 		$generated_invoices_count = 0;
 		foreach ($data as $member_id => $member_data)
@@ -4015,6 +3918,136 @@ class Invoices_Controller extends Controller
 		}
 
 		return $generated_invoices_count;
+	}
+
+	/**
+	 * Returns items of all automatically invoiced tariffs to invoicing
+	 * until given date grouped by members
+	 *
+	 * @param string $date Y-m-d
+	 * @return array
+	 */
+	public static function get_members_fees_invoicing_data($date)
+	{
+		$members_fee_model = new Members_fee_Model();
+		
+		$from_date = intval(substr($date, 0, 4) - 1) . "-01-01";
+
+		// find all tariffs to automatic invoicing
+		$members_fees = $members_fee_model
+			->join('members', 'member_id', 'members.id')
+			->where(array
+			(
+				'invoicing' => TRUE,
+				'invoicing_auto' => TRUE,
+				'activation_date <= ' => $date,
+				'deactivation_date >= ' => $from_date,
+				'activation_date <> ' => '0000-00-00'
+			))
+			->orderby('members.order_number')
+			->find_all();
+
+		$invoice_item_model = new Invoice_item_Model();
+
+		// invoiced prices are computed from cache instead of querying
+		// database for each month of each tariff
+		$invoice_item_model->load_invoiced_items_cache($from_date);
+
+		try
+		{
+			$data = array();
+		
+			$date_inv = $date;
+
+			foreach ($members_fees as $members_fee)
+			{
+				// find all invoicing periods until given date
+				$invoicing_periods = date::invoicing_periods(
+					$members_fee->invoicing_period,
+					$members_fee->invoicing_type,
+					$members_fee->activation_date,
+					$members_fee->deactivation_date,
+					$from_date,
+					$date
+				);
+
+				foreach ($invoicing_periods as $invoicing_period)
+				{
+			
+					// get all items of tariff to invoicing
+					$items = Members_fees_Controller::get_items_to_invoicing(
+						$members_fee,
+						$invoicing_period['year'],
+						$invoicing_period['number']
+					);
+			
+					if ($items === FALSE)
+						continue;
+				
+					$interval_times = $members_fee->get_invoicing_period_interval_times(
+						$invoicing_period['year'],
+						$invoicing_period['number']
+					);
+				
+					$note = "";
+				
+					if ($members_fee->contract->id &&
+						$members_fee->contract->auto_switch_to_indefinite &&
+						$members_fee->contract->is_ending_in_interval(
+							$interval_times['start_time'],
+							$interval_times['end_time']
+						))
+					{
+						$note = text::object_format(
+							$members_fee->contract->get_with_pretty_dates(),
+							Settings::get('invoice_warning_contract_end_text')
+						);
+					}
+				
+					if ($members_fee->fee->note && strpos($note, $members_fee->fee->note) === false)
+						$note .= ($note ? "\n\n" : "") . $members_fee->fee->note;
+				
+					if (array_key_exists($members_fee->member_id, $data))
+					{
+					    if ($note && strpos($data[$members_fee->member_id]['note'], $note) === false)
+							$data[$members_fee->member_id]['note'] .= $note;
+				
+						$data[$members_fee->member_id]['items'] = array_merge(
+							$data[$members_fee->member_id]['items'],
+							$items
+						);
+					}
+					else
+					{
+						$data[$members_fee->member_id] = array
+						(
+							'note'	=> $note,
+							'items' => $items,
+							'date_due' => date::append_days(
+								$date_inv,
+								$members_fee->due_days
+							)
+						);
+					}
+				
+					$data[$members_fee->member_id]['date_vat'] = $members_fee
+						->get_vat_date(
+							$invoicing_period['year'],
+							$invoicing_period['number']
+						);
+				}
+			}
+		}
+		catch (Exception $e)
+		{
+			Invoice_item_Model::clear_invoiced_items_cache();
+
+			throw $e;
+		}
+
+		Invoice_item_Model::clear_invoiced_items_cache();
+
+		return $data;
 	}
 
 

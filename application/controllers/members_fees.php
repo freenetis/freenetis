@@ -2397,24 +2397,39 @@ class Members_fees_Controller extends Controller
 			
 		static $fees = array();
 		static $vat_rates = array();
+		static $invoice_item_model = NULL;
+		static $phone_invoice_user_model = NULL;
+		static $vat_rate_model = NULL;
 		
 		$items = array();
 		
-		$invoice_item_model = new Invoice_item_Model();
-		$phone_invoice_user_model = new Phone_invoice_user_Model();
-		$vat_rate_model = new Vat_rate_Model();
+		// models are used only for queries, so they are created only once
+		// (it is called for each invoicing period of each tariff)
+		if ($invoice_item_model === NULL)
+		{
+			$invoice_item_model = new Invoice_item_Model();
+			$phone_invoice_user_model = new Phone_invoice_user_Model();
+			$vat_rate_model = new Vat_rate_Model();
+		}
 		
 		if (!array_key_exists($members_fee->fee_id, $fees))
 		{
 			$fees[$members_fee->fee_id] = array
 			(
 				'name' => $members_fee->fee->name,
-				'type_id' => $members_fee->fee->type_id
+				'type_id' => $members_fee->fee->type_id,
+				'vat_rate_type' => $members_fee->fee->vat_rate_type
 			);
 		}
 		
 		$fee_name = $fees[$members_fee->fee_id]['name'];
 		$fee_type_id = $fees[$members_fee->fee_id]['type_id'];
+		$vat_rate_type = $fees[$members_fee->fee_id]['vat_rate_type'];
+		
+		$is_iptv_skylink = (
+			Settings::get('iptv_skylink_enabled') &&
+			$fee_type_id == Settings::get('fee_type_iptv_skylink')
+		);
 		
 		$invoicing_period_months = $members_fee->get_invoicing_period_months(
 			$year,
@@ -2432,24 +2447,24 @@ class Members_fees_Controller extends Controller
 		{
 			foreach ($data as $type => $type_data)
 			{
-				if (!array_key_exists($members_fee->fee->vat_rate_type, $data[$type]))
-					$data[$type][$members_fee->fee->vat_rate_type] = array();
+				if (!array_key_exists($vat_rate_type, $data[$type]))
+					$data[$type][$vat_rate_type] = array();
 			}
 			
-			if (!array_key_exists($members_fee->fee->vat_rate_type, $vat_rates))
+			if (!array_key_exists($vat_rate_type, $vat_rates))
 			{
-				$vat_rates[$members_fee->fee->vat_rate_type] = [];
+				$vat_rates[$vat_rate_type] = [];
 			}
 			
-			if (!array_key_exists($month_data['start_date'], $vat_rates[$members_fee->fee->vat_rate_type]))
+			if (!array_key_exists($month_data['start_date'], $vat_rates[$vat_rate_type]))
 			{
-				$vat_rates[$members_fee->fee->vat_rate_type][$month_data['start_date']] = $vat_rate_model->get_active_vat_rate_id(
-					$members_fee->fee->vat_rate_type,
+				$vat_rates[$vat_rate_type][$month_data['start_date']] = $vat_rate_model->get_active_vat_rate_id(
+					$vat_rate_type,
 					$month_data['start_date']
 				);
 			}
 		
-			$vat_rate_id = $vat_rates[$members_fee->fee->vat_rate_type][$month_data['start_date']];
+			$vat_rate_id = $vat_rates[$vat_rate_type][$month_data['start_date']];
 		
 			$price = $members_fee->get_price_for_days(
 				$month,
@@ -2460,7 +2475,7 @@ class Members_fees_Controller extends Controller
 			);
 			
 			// IPTV Skylink
-			if(Settings::get('iptv_skylink_enabled') && $members_fee->fee->type_id == Settings::get('fee_type_iptv_skylink'))
+			if ($is_iptv_skylink)
 			{
 				$skylink_api = IPTV_Skylink_API::instance(
 					Settings::get('iptv_skylink_certificate'),
@@ -2492,10 +2507,10 @@ class Members_fees_Controller extends Controller
 				else
 					$name = $fee_name;
 		
-				if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_MEMBERS_FEE][$members_fee->fee->vat_rate_type]))
-					$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$members_fee->fee->vat_rate_type][$name] = array();
+				if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_MEMBERS_FEE][$vat_rate_type]))
+					$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$vat_rate_type][$name] = array();
 		
-				$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$members_fee->fee->vat_rate_type][$name][] = arr::to_object(array
+				$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$vat_rate_type][$name][] = arr::to_object(array
 				(
 					'account_assignment_id' => $members_fee->account_assignment_id,
 					'order_id' => $members_fee->order_id,
@@ -2528,14 +2543,14 @@ class Members_fees_Controller extends Controller
 		
 				foreach ($phone_invoice_users as $phone_invoice_user)
 				{
-					if ($members_fee->fee->type_id == Settings::get('fee_type_vpn'))
+					if ($fee_type_id == Settings::get('fee_type_vpn'))
 					{
 						if ($phone_invoice_user->vat_rate_type != Vat_rate_Model::ZERO_RATE)
 							$name = Settings::get('vpn_invoicing_telecommunication_services_text');
 						else
 							$name = Settings::get('vpn_invoicing_thirdparty_services_text');
 					}
-					elseif ($members_fee->fee->type_id == Settings::get('fee_type_voip'))
+					elseif ($fee_type_id == Settings::get('fee_type_voip'))
 					{
 						$name = Settings::get('voip_invoicing_text');
 					}
@@ -2575,7 +2590,7 @@ class Members_fees_Controller extends Controller
 				{
 					$name = Settings::get('invoice_minimal_fulfilment_debt_text');
 					
-					$data[Invoice_item_Model::TYPE_MINIMAL_FULFILMENT][$members_fee->fee->vat_rate_type][$name][] = arr::to_object(array
+					$data[Invoice_item_Model::TYPE_MINIMAL_FULFILMENT][$vat_rate_type][$name][] = arr::to_object(array
 					(
 						'account_assignment_id' => $members_fee->account_assignment_id,
 						'order_id' => $members_fee->order_id,
@@ -2915,65 +2930,80 @@ class Members_fees_Controller extends Controller
 		// 2. generate items of already invoiced periods again
 		$data = array();
 
-		foreach ($members_fees as $members_fee)
+		// invoiced prices are computed from cache (has to be loaded after
+		// items have been removed and cleared before invoices are generated)
+		$invoice_item_model->load_invoiced_items_cache($from_date, $member->id);
+
+		try
 		{
-			$to_date = $fee_types[$members_fee->fee->type_id];
-
-			// nothing has been invoiced yet
-			if (empty($to_date) || $to_date < $from_date)
+			foreach ($members_fees as $members_fee)
 			{
-				continue;
-			}
+				$to_date = $fee_types[$members_fee->fee->type_id];
 
-			$invoicing_periods = date::invoicing_periods(
-				$members_fee->invoicing_period,
-				$members_fee->invoicing_type,
-				$members_fee->activation_date,
-				$members_fee->deactivation_date,
-				$from_date,
-				$to_date
-			);
-
-			foreach ($invoicing_periods as $invoicing_period)
-			{
-				$items = self::get_items_to_invoicing(
-					$members_fee,
-					$invoicing_period['year'],
-					$invoicing_period['number'],
-					FALSE
-				);
-
-				if ($items === FALSE)
+				// nothing has been invoiced yet
+				if (empty($to_date) || $to_date < $from_date)
 				{
 					continue;
 				}
 
-				$date_vat = $members_fee->get_vat_date(
-					$invoicing_period['year'],
-					$invoicing_period['number']
+				$invoicing_periods = date::invoicing_periods(
+					$members_fee->invoicing_period,
+					$members_fee->invoicing_type,
+					$members_fee->activation_date,
+					$members_fee->deactivation_date,
+					$from_date,
+					$to_date
 				);
 
-				foreach ($items as $item)
+				foreach ($invoicing_periods as $invoicing_period)
 				{
-					// only tariff items are recalculated
-					if ($item->type != Invoice_item_Model::TYPE_MEMBERS_FEE)
+					$items = self::get_items_to_invoicing(
+						$members_fee,
+						$invoicing_period['year'],
+						$invoicing_period['number'],
+						FALSE
+					);
+
+					if ($items === FALSE)
 					{
 						continue;
 					}
 
-					if (!array_key_exists($date_vat, $data))
-					{
-						$data[$date_vat] = array
-						(
-							'items'		=> array(),
-							'due_days'	=> $members_fee->due_days
-						);
-					}
+					$date_vat = $members_fee->get_vat_date(
+						$invoicing_period['year'],
+						$invoicing_period['number']
+					);
 
-					$data[$date_vat]['items'][] = $item;
+					foreach ($items as $item)
+					{
+						// only tariff items are recalculated
+						if ($item->type != Invoice_item_Model::TYPE_MEMBERS_FEE)
+						{
+							continue;
+						}
+
+						if (!array_key_exists($date_vat, $data))
+						{
+							$data[$date_vat] = array
+							(
+								'items'		=> array(),
+								'due_days'	=> $members_fee->due_days
+							);
+						}
+
+						$data[$date_vat]['items'][] = $item;
+					}
 				}
 			}
 		}
+		catch (Exception $e)
+		{
+			Invoice_item_Model::clear_invoiced_items_cache();
+
+			throw $e;
+		}
+
+		Invoice_item_Model::clear_invoiced_items_cache();
 
 		$date_inv = date('Y-m-d');
 

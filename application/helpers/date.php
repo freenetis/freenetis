@@ -286,10 +286,16 @@ class date
 		// Use the current year by default
 		$year  = ($year == FALSE) ? date('Y') : $year;
 
-		// Use date to find the number of days in the given month
-		$days = date('t', mktime(1, 0, 0, $month, 1, $year));
+		// results are cached (it is called very often during invoicing)
+		static $cache = array();
 
-		return $days;
+		if (!isset($cache[$year][$month]))
+		{
+			// Use date to find the number of days in the given month
+			$cache[$year][$month] = date('t', mktime(1, 0, 0, $month, 1, $year));
+		}
+
+		return $cache[$year][$month];
 	}
 
 	/**

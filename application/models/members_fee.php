@@ -941,8 +941,17 @@ class Members_fee_Model extends ORM
 		$start_time = mktime(0, 0, 0, $start_month, 1, $year);
 		$end_time = mktime(0, 0, 0, $end_month, date::days_of_month($end_month, $year), $year);
 
-		$activation_time = strtotime($this->activation_date);
-		$deactivation_time = strtotime($this->deactivation_date);
+		// strtotime() is slow and it is called for each invoicing period
+		static $times = array();
+
+		if (!isset($times[$this->activation_date]))
+			$times[$this->activation_date] = strtotime($this->activation_date);
+
+		if (!isset($times[$this->deactivation_date]))
+			$times[$this->deactivation_date] = strtotime($this->deactivation_date);
+
+		$activation_time = $times[$this->activation_date];
+		$deactivation_time = $times[$this->deactivation_date];
 
 		if ($start_time < $activation_time)
 			$start_time = $activation_time;

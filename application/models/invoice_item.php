@@ -235,6 +235,36 @@ class Invoice_item_Model extends ORM
 	}
 	
 	/**
+	 * Returns end date of the last invoiced tariff item of given member
+	 * and fee type
+	 *
+	 * @param integer $member_id
+	 * @param integer $fee_type_id
+	 * @return string|NULL Y-m-d
+	 */
+	public function get_last_invoiced_date($member_id, $fee_type_id)
+	{
+		$result = $this->db->query("
+			SELECT MAX(ii.end_date) AS end_date
+			FROM invoice_items ii
+			JOIN invoices i ON ii.invoice_id = i.id
+			WHERE
+				i.member_id = ?
+				AND i.invoice_type = ?
+				AND ii.type = ?
+				AND ii.fee_type_id = ?
+		", array
+		(
+			$member_id,
+			Invoice_Model::TYPE_ISSUED,
+			self::TYPE_MEMBERS_FEE,
+			$fee_type_id
+		));
+
+		return $result->current() ? $result->current()->end_date : NULL;
+	}
+
+	/**
 	 * Returns all invoice items belong to given members fee and date of invoice in given interval
 	 * 
 	 * @author Michal Kliment

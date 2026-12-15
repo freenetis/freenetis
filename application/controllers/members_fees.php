@@ -312,6 +312,19 @@ class Members_fees_Controller extends Controller
 					'Add new tariff'
 				);
 			}
+
+			// access control
+			if ($group['can_add'] &&
+				$this->acl_check_new('Invoices_Controller', 'invoices', $member_id) &&
+				$this->acl_check_delete('Invoices_Controller', 'invoices', $member_id))
+			{
+				$grids[$group['label']]->add_new_button(
+					'members_fees/recalculate_invoices/' . $member_id,
+					'Recalculate invoices',
+					array(),
+					help::hint('members_fees_recalculate_invoices')
+				);
+			}
 			
 			$grids[$group['label']]->field('id')
 				->label('ID')
@@ -2381,12 +2394,15 @@ class Members_fees_Controller extends Controller
 	 * @param Members_fee_Model $members_fee
 	 * @param integer $year
 	 * @param integer $invoicing_period_number
+	 * @param boolean $check_minimal_amount Return FALSE if total price is not
+	 *                                      greater than minimal invoice amount
 	 * @return string
 	 */
 	public static function get_items_to_invoicing(
 		Members_fee_Model $members_fee,
 		$year,
-		$invoicing_period_number
+		$invoicing_period_number,
+		$check_minimal_amount = TRUE
 	)
 	{
 		if (!$members_fee->invoicing)
@@ -2651,7 +2667,7 @@ class Members_fees_Controller extends Controller
 			}
 		}
 		
-		if ($total_price <= $members_fee->minimal_invoice_amount)
+		if ($check_minimal_amount && $total_price <= $members_fee->minimal_invoice_amount)
 			return FALSE;
 		
 		foreach ($items as $i => $item)
@@ -2675,6 +2691,362 @@ class Members_fees_Controller extends Controller
 		return $items;
 	}
 	
+	/**
+	 * Recalculates invoices of all invoiced tariffs of member from given year:
+	 * tariff items of unsent automatically generated invoices are generated
+	 * again according to current setting of tariffs and differences
+	 * of already sent invoices are invoiced as compensations.
+	 *
+	 * @param integer $member_id
+	 */
+	public function recalculate_invoices($member_id = NULL)
+	{
+		// bad parameter
+		if (!$member_id || !is_numeric($member_id))
+			Controller::warning(PARAMETER);
+
+		$member = new Member_Model($member_id);
+
+		// member doesn't exist
+		if (!$member->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_new('Invoices_Controller', 'invoices', $member->id) ||
+			!$this->acl_check_delete('Invoices_Controller', 'invoices', $member->id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$current_year = (int) date('Y');
+		$first_year = $current_year - 1;
+
+		foreach (ORM::factory('members_fee')->where('member_id', $member->id)->find_all() as $members_fee)
+		{
+			if ($members_fee->invoicing &&
+				$members_fee->activation_date != '0000-00-00')
+			{
+				$first_year = min(
+					$first_year,
+					(int) date('Y', strtotime($members_fee->activation_date))
+				);
+			}
+		}
+
+		$years = array();
+
+		for ($year = $current_year; $year >= $first_year; $year--)
+		{
+			$years[$year] = $year;
+		}
+
+		$form = new Forge();
+
+		$form->group('Recalculate invoices');
+
+		$form->dropdown('from_year')
+			->label('Recalculate from year')
+			->options($years)
+			->selected($current_year - 1)
+			->rules('required')
+			->help(help::hint('members_fees_recalculate_invoices'));
+
+		$form->submit('Recalculate');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			try
+			{
+				$stats = self::worker_recalculate_invoices(
+					$member,
+					((int) $form_data['from_year']) . '-01-01'
+				);
+
+				status::success(
+					'Invoices have been recalculated: %d unsent invoices updated, ' .
+					'%d invoices with new items, %d empty invoices deleted.',
+					TRUE,
+					array
+					(
+						$stats['updated'],
+						$stats['generated'],
+						$stats['deleted']
+					)
+				);
+			}
+			catch (Exception $e)
+			{
+				Log::add_exception($e);
+				status::error('Error - cannot recalculate invoices.', $e);
+			}
+
+			$this->redirect('members_fees/show_by_member/' . $member->id);
+		}
+		else
+		{
+			$title = __('Recalculate invoices');
+
+			$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members'))
+				->disable_translation()
+				->link('members/show/' . $member->id,
+						$member,
+						$this->acl_check_view(
+								'Members_Controller', 'members',
+								$member->id
+						)
+				)->enable_translation()
+				->link('members_fees/show_by_member/' . $member->id, 'Tariffs',
+						$this->acl_check_view(
+								'Members_Controller', 'fees',
+								$member->id
+						)
+				)->text('Recalculate invoices');
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $form;
+			$view->render(TRUE);
+		}
+	}
+
+	/**
+	 * Recalculates invoices of all invoiced tariffs of member from given date
+	 * (has to be the first day of a year, invoicing periods are aligned
+	 * to years).
+	 *
+	 * 1. Tariff items starting from given date are removed from unsent
+	 *    automatically generated invoices of member.
+	 * 2. For every invoicing period of tariff from given date until the end
+	 *    of the last period which has been already invoiced, items are
+	 *    generated again (already invoiced price is subtracted, so the
+	 *    differences of sent invoices become compensations). They are
+	 *    appended to the unsent invoice with the same VAT date or a new
+	 *    invoice is created.
+	 * 3. Unsent invoices which remained empty are deleted.
+	 *
+	 * @param Member_Model $member
+	 * @param string $from_date Y-m-d
+	 * @return array Counts of updated, generated and deleted invoices
+	 */
+	public static function worker_recalculate_invoices(Member_Model $member, $from_date)
+	{
+		$invoice_model = new Invoice_Model();
+		$invoice_item_model = new Invoice_item_Model();
+
+		$stats = array
+		(
+			'updated'	=> 0,
+			'generated'	=> 0,
+			'deleted'	=> 0
+		);
+
+		// tariffs to recalculate and their fee types
+		$members_fees = array();
+		$fee_types = array();
+
+		foreach (ORM::factory('members_fee')->where('member_id', $member->id)->find_all() as $members_fee)
+		{
+			if (!$members_fee->invoicing ||
+				!$members_fee->invoicing_period ||
+				$members_fee->activation_date == '0000-00-00' ||
+				$members_fee->deactivation_date < $from_date)
+			{
+				continue;
+			}
+
+			$members_fees[] = $members_fee;
+			$fee_types[$members_fee->fee->type_id] = NULL;
+		}
+
+		if (!count($members_fees))
+		{
+			return $stats;
+		}
+
+		// end of the last already invoiced period of each fee type
+		// (has to be found before items of unsent invoices are removed)
+		foreach (array_keys($fee_types) as $fee_type_id)
+		{
+			$fee_types[$fee_type_id] = $invoice_item_model->get_last_invoiced_date(
+				$member->id,
+				$fee_type_id
+			);
+		}
+
+		// 1. remove tariff items from unsent automatically generated invoices
+		$unsent_invoices = $invoice_model->where(array
+		(
+			'member_id'					=> $member->id,
+			'invoice_type'				=> Invoice_Model::TYPE_ISSUED,
+			'automatically_generated'	=> TRUE,
+			'status'					=> Invoice_Model::STATUS_CREATED
+		))->find_all();
+
+		$touched_invoice_ids = array();
+
+		try
+		{
+			$invoice_model->transaction_start();
+
+			foreach ($unsent_invoices as $invoice)
+			{
+				foreach ($invoice->invoice_items as $invoice_item)
+				{
+					if ($invoice_item->type != Invoice_item_Model::TYPE_MEMBERS_FEE ||
+						$invoice_item->start_date < $from_date ||
+						!array_key_exists($invoice_item->fee_type_id, $fee_types))
+					{
+						continue;
+					}
+
+					Transfer_Model::delete_transfers_for_invoice_item($invoice_item);
+
+					$invoice_item->delete_throwable();
+
+					$touched_invoice_ids[$invoice->id] = $invoice->id;
+				}
+			}
+
+			$invoice_model->transaction_commit();
+		}
+		catch (Exception $e)
+		{
+			$invoice_model->transaction_rollback();
+
+			throw $e;
+		}
+
+		$stats['updated'] = count($touched_invoice_ids);
+
+		// 2. generate items of already invoiced periods again
+		$data = array();
+
+		foreach ($members_fees as $members_fee)
+		{
+			$to_date = $fee_types[$members_fee->fee->type_id];
+
+			// nothing has been invoiced yet
+			if (empty($to_date) || $to_date < $from_date)
+			{
+				continue;
+			}
+
+			$invoicing_periods = date::invoicing_periods(
+				$members_fee->invoicing_period,
+				$members_fee->invoicing_type,
+				$members_fee->activation_date,
+				$members_fee->deactivation_date,
+				$from_date,
+				$to_date
+			);
+
+			foreach ($invoicing_periods as $invoicing_period)
+			{
+				$items = self::get_items_to_invoicing(
+					$members_fee,
+					$invoicing_period['year'],
+					$invoicing_period['number'],
+					FALSE
+				);
+
+				if ($items === FALSE)
+				{
+					continue;
+				}
+
+				$date_vat = $members_fee->get_vat_date(
+					$invoicing_period['year'],
+					$invoicing_period['number']
+				);
+
+				foreach ($items as $item)
+				{
+					// only tariff items are recalculated
+					if ($item->type != Invoice_item_Model::TYPE_MEMBERS_FEE)
+					{
+						continue;
+					}
+
+					if (!array_key_exists($date_vat, $data))
+					{
+						$data[$date_vat] = array
+						(
+							'items'		=> array(),
+							'due_days'	=> $members_fee->due_days
+						);
+					}
+
+					$data[$date_vat]['items'][] = $item;
+				}
+			}
+		}
+
+		$date_inv = date('Y-m-d');
+
+		foreach ($data as $date_vat => $vat_date_data)
+		{
+			$invoice = Invoices_Controller::worker_generate_invoice(
+				$member,
+				$vat_date_data['items'],
+				Settings::get('automatic_invoicing_issuer'),
+				$date_inv,
+				date::append_days($date_inv, (int) $vat_date_data['due_days']),
+				$date_vat,
+				Settings::get('invoice_text'),
+				''
+			);
+
+			if (!array_key_exists($invoice->id, $touched_invoice_ids))
+			{
+				$stats['generated']++;
+			}
+
+			unset($touched_invoice_ids[$invoice->id]);
+		}
+
+		// 3. delete emptied unsent invoices, update rounding of the others
+		foreach ($touched_invoice_ids as $invoice_id)
+		{
+			$invoice = new Invoice_Model($invoice_id);
+
+			try
+			{
+				$invoice->transaction_start();
+
+				if (count($invoice->invoice_items))
+				{
+					Transfer_Model::update_rounding_transfer_for_invoice($invoice);
+				}
+				else
+				{
+					Transfer_Model::delete_rounding_transfer_for_invoice($invoice);
+
+					$invoice->delete_throwable();
+
+					$stats['updated']--;
+					$stats['deleted']++;
+				}
+
+				$invoice->transaction_commit();
+			}
+			catch (Exception $e)
+			{
+				$invoice->transaction_rollback();
+
+				throw $e;
+			}
+		}
+
+		return $stats;
+	}
+
 	/**
 	 * Generates invoice and invoice items for given tariff, year and invoicing period number
 	 * 

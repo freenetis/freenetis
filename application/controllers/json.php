@@ -222,7 +222,7 @@ class Json_Controller extends Controller
 			foreach ($conditions as $condition)
 			{
 				$anywhere[] = preg_replace_callback(
-						'/:matches\(([^()]+)\)/',
+						'/:matches\(((?:[^()]++|\((?1)\))*)\)/',
 						function ($match) use ($like)
 						{
 							return self::matches_like($match[1], $like);
@@ -1728,7 +1728,42 @@ class Json_Controller extends Controller
 	}
 
 	/**
-	 * Finds the best matching subnet for a typed IPv4 address.
+	 * The device an IP address is already assigned to, in the sense of the
+	 * ip_address_check validator: an address of an interface, not of a
+	 * member. The device is named only to a reader allowed to see devices.
+	 *
+	 * @param string $ip_address
+	 * @return array|NULL  device_id and device, empty when not to be named
+	 */
+	private function ip_address_taken_by($ip_address)
+	{
+		$taken = Database::instance()->query("
+			SELECT d.id, d.name
+			FROM ip_addresses ip
+			LEFT JOIN ifaces i ON i.id = ip.iface_id
+			LEFT JOIN devices d ON d.id = i.device_id
+			WHERE ip.ip_address = ? AND ip.member_id IS NULL
+			ORDER BY d.id IS NULL, ip.id
+			LIMIT 1
+		", $ip_address)->current();
+
+		if (!$taken)
+		{
+			return NULL;
+		}
+
+		$named = $taken->id && $this->acl_check_view('Devices_Controller', 'devices');
+
+		return array
+		(
+			'device_id' => $named ? (string) $taken->id : '',
+			'device' => $named ? (string) $taken->name : ''
+		);
+	}
+
+	/**
+	 * Finds the best matching subnet for a typed IPv4 address, and says
+	 * whether the address is already assigned (taken).
 	 */
 	public function subnet_for_ip()
 	{
@@ -1747,36 +1782,25 @@ class Json_Controller extends Controller
 			return;
 		}
 
-		$range_expr = "((~INET_ATON(s.netmask) & 0xffffffff) + 1)";
-		$cidr_expr = "32-log2(" . $range_expr . ")";
-		$where = '';
-
 		if (valid::ip($ip_address))
 		{
-			$ip_expr = "INET_ATON(" . Database::instance()->escape($ip_address) . ")";
-			// valid::ip_check_subnet() takes every address of a /31 or /32,
-			// which have no network and broadcast address to leave out.
-			$where = "((" . $range_expr . " <= 2
-					AND " . $ip_expr . " >= INET_ATON(s.network_address)
-					AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . "))
-				OR (" . $ip_expr . " > INET_ATON(s.network_address)
-					AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . " - 1)))";
-			$order = $range_expr . " ASC, s.id";
+			$subnet_model = new Subnet_Model();
+			$subnets = array_filter(array(
+					$subnet_model->get_subnet_containing_ip($ip_address)
+			));
 		}
 		else
 		{
-			$like = Database::instance()->escape($ip_address . '%');
-			$where = "s.network_address LIKE " . $like;
-			$order = "INET_ATON(s.network_address), s.id";
+			$range_expr = "((~INET_ATON(s.netmask) & 0xffffffff) + 1)";
+			$subnets = Database::instance()->query("
+				SELECT s.id, s.name, s.network_address,
+					32-log2(" . $range_expr . ") AS mask
+				FROM subnets s
+				WHERE s.network_address LIKE " . Database::instance()->escape($ip_address . '%') . "
+				ORDER BY INET_ATON(s.network_address), s.id
+				LIMIT 1
+			");
 		}
-
-		$subnets = Database::instance()->query("
-			SELECT s.id, s.name, s.network_address, " . $cidr_expr . " AS mask
-			FROM subnets s
-			WHERE " . $where . "
-			ORDER BY " . $order . "
-			LIMIT 1
-		");
 
 		foreach ($subnets as $subnet)
 		{
@@ -1791,7 +1815,9 @@ class Json_Controller extends Controller
 					'id' => (string) $subnet->id,
 					'key' => (string) $subnet->id,
 					'label' => $label
-				)
+				),
+				'taken' => valid::ip($ip_address)
+						? $this->ip_address_taken_by($ip_address) : NULL
 			));
 			return;
 		}
@@ -4463,9 +4489,17 @@ class Json_Controller extends Controller
 	 * type that connects to `itype`, and for a wireless one in the opposite
 	 * mode to `wmode`. A device that matches but has no such interface is
 	 * listed too, after those that have one, so that one can be added to
-	 * it. The devices with an address in `subnet_id` come first, and the
+	 * it.
+	 *
+	 * Every word typed has to be found in the device's name, in the name of
+	 * one of those interfaces, or in the name of the device's owner - its
+	 * member or user, the association's own devices excepted, as they all
+	 * belong to one user. A device whose name holds every word comes first,
+	 * then one whose name and interfaces hold them, then the rest; within
+	 * each, the devices with an address in `subnet_id`, and the
 	 * association's before the members', which is what the legacy device
-	 * filter starts with.
+	 * filter starts with. The interfaces that hold a word come first in
+	 * their device.
 	 *
 	 * `id` asks for one interface by its id, whatever it is, to name an
 	 * interface that has just been added.
@@ -4488,6 +4522,15 @@ class Json_Controller extends Controller
 			return;
 		}
 
+		$name_expr = "IF(:alias.name IS NULL OR :alias.name = '',
+				IF(:alias.type = " . Iface_Model::TYPE_PORT . ",
+					CONCAT(" . $db->escape(__('Port') . ' ') . ", :alias.number),
+					NULL),
+				:alias.name)";
+		$iface_hit = '';
+		$by_name = '1';
+		$by_iface = '1';
+
 		if ($id !== NULL)
 		{
 			$iface_where = 'i.id = ' . $id;
@@ -4506,7 +4549,7 @@ class Json_Controller extends Controller
 
 			list ($query, $limit) = $input;
 			$limit = min($limit, 15);
-			$iface_where = 'i.type IN (' . implode(', ', array_map('intval', $types)) . ')';
+			$iface_where = ':alias.type IN (' . implode(', ', array_map('intval', $types)) . ')';
 			$wmode = $this->input->get('wmode');
 
 			if ($itype == Iface_Model::TYPE_WIRELESS && is_numeric($wmode))
@@ -4514,27 +4557,43 @@ class Json_Controller extends Controller
 				$opposite = ($wmode == Iface_Model::WIRELESS_MODE_AP)
 						? Iface_Model::WIRELESS_MODE_CLIENT
 						: Iface_Model::WIRELESS_MODE_AP;
-				$iface_where .= ' AND i.wireless_mode = ' . intval($opposite);
+				$iface_where .= ' AND :alias.wireless_mode = ' . intval($opposite);
 			}
 
-			// Not the owner's name: nearly every device on an installation
-			// belongs to the association, as json/device_options says.
-			$device_where = self::matches_every_word($query, array
-			(
-				'd.name', 'd.id'
-			), array
-			(
-				"EXISTS (SELECT 1
-					FROM ifaces ii
-					JOIN ip_addresses ip ON ip.iface_id = ii.id
-					WHERE ii.device_id = d.id AND :matches(ip.ip_address))",
-				"EXISTS (SELECT 1
+			$iface_name = str_replace(':alias', 'ii', $name_expr);
+			$in_iface = "EXISTS (SELECT 1
 					FROM ifaces ii
 					WHERE ii.device_id = d.id
-						AND (:matches(ii.name) OR :matches(ii.mac)))"
+						AND " . str_replace(':alias', 'ii', $iface_where) . "
+						AND :matches(" . $iface_name . "))";
+			$by_owner = "(u.member_id <> " . Member_Model::ASSOCIATION . "
+					AND (:matches(u.name) OR :matches(u.surname) OR :matches(m.name)))";
+
+			$by_name = self::matches_every_word($query, array('d.name'));
+			$by_iface = self::matches_every_word($query, array('d.name'), array($in_iface));
+			$device_where = self::matches_every_word($query, array('d.name'), array
+			(
+				$in_iface, $by_owner
 			));
+
+			$words = preg_split('/\s+/u', trim((string) $query), -1, PREG_SPLIT_NO_EMPTY);
+			$hits = array();
+
+			foreach (is_array($words) ? $words : array() as $word)
+			{
+				$hits[] = self::matches_like(
+						str_replace(':alias', 'i', $name_expr),
+						$db->escape('%' . $word . '%')
+				);
+			}
+
+			if (count($hits))
+			{
+				$iface_hit = '(' . implode(' OR ', $hits) . ') DESC, ';
+			}
 		}
 
+		$iface_where = str_replace(':alias', 'i', $iface_where);
 		$subnet_id = intval($this->input->get('subnet_id'));
 		$in_subnet = $subnet_id ? "EXISTS (SELECT 1
 				FROM ifaces ii
@@ -4546,8 +4605,13 @@ class Json_Controller extends Controller
 				CONCAT_WS(' ', u.name, u.surname) AS owner
 			FROM devices d
 			LEFT JOIN users u ON u.id = d.user_id
+			LEFT JOIN members m ON m.id = u.member_id
 			WHERE " . $device_where . "
-			ORDER BY " . $in_subnet . "
+			ORDER BY CASE
+					WHEN " . $by_name . " THEN 0
+					WHEN " . $by_iface . " THEN 1
+					ELSE 2
+				END, " . $in_subnet . "
 				EXISTS (SELECT 1 FROM ifaces i
 					WHERE i.device_id = d.id AND " . $iface_where . ") DESC,
 				(u.member_id = " . Member_Model::ASSOCIATION . ") DESC,
@@ -4586,7 +4650,7 @@ class Json_Controller extends Controller
 			LEFT JOIN links l ON l.id = i.link_id
 			WHERE i.device_id IN (" . implode(', ', $device_ids) . ")
 				AND " . $iface_where . "
-			ORDER BY i.type, i.number, i.name, i.id
+			ORDER BY " . $iface_hit . "i.type, i.number, i.name, i.id
 		")->result_array(FALSE);
 
 		$wireless_modes = Iface_Model::get_wireless_modes();

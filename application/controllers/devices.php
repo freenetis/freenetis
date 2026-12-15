@@ -1731,14 +1731,25 @@ class Devices_Controller extends Controller
 	 * (`use[i]`, `name[i]`, `mac[i]`, `ip[i]`, …), so both frontends save the
 	 * same way (JS-05).
 	 *
+	 * The interface the template calls the device's main one goes first, in
+	 * a group of its own, with the first interface that takes an IP address
+	 * when it takes none itself - a switch's main one is a port, its
+	 * address is on its internal interface. Those rows are numbered first,
+	 * so a value a rebuild carries over by name stays with them. The groups
+	 * of the four kinds hold the rest, folded, unless one holds a row
+	 * connected by a suggestion, which is not to be made unseen.
+	 *
 	 * @param array $groups  iface type => Form_Group to fill
 	 * @param mixed $device_template_id
 	 * @param mixed $request the connection request this device comes from
 	 * @param mixed $selected_user_id the device's user, when the page knows
 	 * @param string $device_name what the device is called so far
+	 * @param Form_Group $main_group the group for the main interface
+	 * @return integer|NULL the index of the first row that takes an IP address
 	 */
 	private function create_iface_rows($groups, $device_template_id,
-			$request = NULL, $selected_user_id = NULL, $device_name = '')
+			$request = NULL, $selected_user_id = NULL, $device_name = '',
+			$main_group = NULL)
 	{
 		// The legacy page builds these itself; two inputs of every name is
 		// worse than none.
@@ -1793,9 +1804,28 @@ class Devices_Controller extends Controller
 				$values, $default, $selected_user_id
 		);
 
-		// One counter across all four groups: the POST branch walks `use[]`
-		// by index, so every row needs a number of its own.
+		$main = $main_group ? self::main_iface_rows($values, $default, $groups) : array();
+
+		// One counter across all groups: the POST branch walks `use[]` by
+		// index, so every row needs a number of its own.
 		$index = 0;
+		$first_ip_row = NULL;
+
+		foreach ($main as $type => $rows)
+		{
+			if ($first_ip_row === NULL && !empty($values[$type]['has_ip']))
+			{
+				$first_ip_row = $index;
+			}
+
+			$index = $this->create_iface_rows_of_type(
+					$main_group, $values[$type], $type, $index, $options,
+					$default['type'] == $type ? $default['row'] : -1,
+					$request,
+					isset($suggestions[$type]) ? $suggestions[$type] : NULL,
+					$device_name, $rows, TRUE
+			);
+		}
 
 		foreach ($groups as $type => $group)
 		{
@@ -1804,14 +1834,84 @@ class Devices_Controller extends Controller
 				continue;
 			}
 
+			$spec = $values[$type];
+			$count = isset($spec['count'])
+					? intval($spec['count']) : intval(@$spec['max_count']);
+			$rows = array_values(array_diff(
+					$count > 0 ? range(0, $count - 1) : array(),
+					isset($main[$type]) ? $main[$type] : array()
+			));
+
+			// The suggestion goes on a kind's first row, ports excepted.
+			$suggested = !empty($suggestions[$type]) &&
+					$type != Iface_Model::TYPE_PORT && in_array(0, $rows);
+
+			$group->visible(!count($main) || $suggested);
+
+			if ($first_ip_row === NULL && count($rows) && !empty($spec['has_ip']))
+			{
+				$first_ip_row = $index;
+			}
+
 			$index = $this->create_iface_rows_of_type(
-					$group, $values[$type], $type, $index, $options,
+					$group, $spec, $type, $index, $options,
 					$default['type'] == $type ? $default['row'] : -1,
 					$request,
 					isset($suggestions[$type]) ? $suggestions[$type] : NULL,
-					$device_name
+					$device_name, $rows
 			);
 		}
+
+		return $first_ip_row;
+	}
+
+	/**
+	 * The rows create_iface_rows() puts first, as iface type => row numbers:
+	 * the template's main interface, and the first one that takes an IP
+	 * address when the main one takes none.
+	 *
+	 * @param array $values  template values
+	 * @param array $default from default_iface_of()
+	 * @param array $groups  iface type => Form_Group, in the order offered
+	 * @return array
+	 */
+	private static function main_iface_rows($values, $default, $groups)
+	{
+		$count_of = function ($type) use ($values)
+		{
+			if (empty($values[$type]) || !is_array($values[$type]))
+			{
+				return 0;
+			}
+
+			return isset($values[$type]['count'])
+					? intval($values[$type]['count'])
+					: intval(@$values[$type]['max_count']);
+		};
+
+		$type = $default['type'];
+		$row = $default['row'];
+
+		if (!isset($groups[$type]) || $row < 0 || $row >= $count_of($type))
+		{
+			return array();
+		}
+
+		$main = array($type => array($row));
+
+		if (empty($values[$type]['has_ip']))
+		{
+			foreach (array_keys($groups) as $ip_type)
+			{
+				if (!empty($values[$ip_type]['has_ip']) && $count_of($ip_type) > 0)
+				{
+					$main[$ip_type][] = 0;
+					break;
+				}
+			}
+		}
+
+		return $main;
 	}
 
 	/**
@@ -2176,11 +2276,13 @@ class Devices_Controller extends Controller
 	 * @param mixed $request        the connection request, when there is one
 	 * @param mixed $suggestion     what this kind's first row connects to
 	 * @param string $device_name   what the device is called so far
+	 * @param array $rows           the rows to build, all of them when NULL
+	 * @param boolean $named_kind   whether the row's title names its kind
 	 * @return integer
 	 */
 	private function create_iface_rows_of_type($group, $spec, $type, $index,
 			$options, $default_row = -1, $request = NULL, $suggestion = NULL,
-			$device_name = '')
+			$device_name = '', $rows = NULL, $named_kind = FALSE)
 	{
 		// A kind either has a fixed count, or a range where everything from
 		// min_count up is the user's to switch on.
@@ -2190,8 +2292,14 @@ class Devices_Controller extends Controller
 		$items = isset($spec['items']) ? array_values($spec['items']) : array();
 		$link_model = new Link_Model();
 		$roaming_id = (string) $link_model->get_roaming();
+		$subnet_model = new Subnet_Model();
 
-		for ($row = 0; $row < $count; $row++, $index++)
+		if ($rows === NULL)
+		{
+			$rows = ($count > 0) ? range(0, $count - 1) : array();
+		}
+
+		foreach ($rows as $row)
 		{
 			$item = isset($items[$row]) ? $items[$row] : array();
 			$name = isset($item['name']) ? $item['name'] : '';
@@ -2214,9 +2322,16 @@ class Devices_Controller extends Controller
 				}
 			}
 
-			$group->row($index, $row_title
+			$row_title = $row_title
 					? $row_title
-					: __('Interface') . ' ' . ($row + 1));
+					: __('Interface') . ' ' . ($row + 1);
+
+			if ($named_kind && $type != Iface_Model::TYPE_PORT)
+			{
+				$row_title .= ' (' . Iface_Model::get_type($type) . ')';
+			}
+
+			$group->row($index, $row_title);
 
 			// Rows beyond the required ones are optional, and the checkbox is
 			// what says whether they are wanted. The required ones say so
@@ -2295,13 +2410,12 @@ class Devices_Controller extends Controller
 
 			if ($type == Iface_Model::TYPE_WIRELESS)
 			{
-				// Not behind the details: the mode decides what the row can
-				// be connected to.
 				$group->dropdown('wireless_mode[' . $index . ']')
 						->label(__('Wireless mode'))
 						->options($options['wireless_modes'])
 						->selected(isset($item['wireless_mode'])
-								? $item['wireless_mode'] : NULL);
+								? $item['wireless_mode'] : NULL)
+						->reveal_if($reveal);
 				$group->dropdown('wireless_antenna[' . $index . ']')
 						->label(__('Antenna type'))
 						->options($options['wireless_antennas'])
@@ -2402,35 +2516,36 @@ class Devices_Controller extends Controller
 							'clear_on_miss'			=> TRUE
 						));
 
-				$requested_subnet = $is_default_row
-						? new Subnet_Model($request->subnet_id) : NULL;
-				$has_requested_subnet = $requested_subnet && $requested_subnet->id;
+				// The subnet follows from the address and cannot be picked by
+				// hand, so a request's own subnet, which may not hold its
+				// address, is not taken.
+				$requested_subnet = ($is_default_row && $request->ip_address)
+						? $subnet_model->get_subnet_containing_ip($request->ip_address)
+						: NULL;
 
 				$group->dropdown('subnet[' . $index . ']')
 						->label(__('Subnet'))
-						->options($has_requested_subnet ? array
+						->options($requested_subnet ? array
 						(
 							$requested_subnet->id => $requested_subnet->network_address
-									. '/' . network::netmask2cidr($requested_subnet->netmask)
+									. '/' . $requested_subnet->mask
 									. ': ' . $requested_subnet->name
 						) : array())
-						->selected($has_requested_subnet ? $requested_subnet->id : NULL)
-						->search_options(
-								'json/subnet_options', 2,
-								__('Search subnet by name, address or ID')
-						)
+						->selected($requested_subnet ? $requested_subnet->id : NULL)
 						->rules_if('required', array
 						(
 							'field' => 'ip[' . $index . ']', 'empty' => FALSE
 						))
 						->error_messages('required', __(
-								'The IP address belongs to no subnet, choose one'
+								'The IP address belongs to no subnet'
 						))
 						->summary(array
 						(
 							'source'	=> 'ip[' . $index . ']',
+							'under'		=> 'ip[' . $index . ']',
 							'empty'		=> __('Chosen by the IP address'),
-							'missing'	=> __('The IP address belongs to no subnet, choose one')
+							'missing'	=> __('The IP address belongs to no subnet'),
+							'taken'		=> __('The IP address is already assigned')
 						));
 
 				// The IP dialog offers these two and the speed, which the
@@ -2590,7 +2705,18 @@ class Devices_Controller extends Controller
 									: array(),
 							'reload_by'			=> array('edit_link[' . $index . ']'),
 							'add_url'			=> 'ifaces/add/:device/null/1/' . $type,
-							'placeholder'		=> __('Search device by name, IP address or ID'),
+							'placeholder'		=> __('Search device by name, interface or owner'),
+							'placeholder_by'	=> $is_wireless ? array
+							(
+								'field'		=> 'wireless_mode[' . $index . ']',
+								'values'	=> array
+								(
+									Iface_Model::WIRELESS_MODE_AP
+											=> __('Search clients by device name, interface or owner'),
+									Iface_Model::WIRELESS_MODE_CLIENT
+											=> __('Search APs by device name, interface or owner')
+								)
+							) : NULL,
 							'selection_effect'	=> $iface_effect
 						))
 						->show_button(
@@ -2781,6 +2907,8 @@ class Devices_Controller extends Controller
 					}
 				}
 			}
+
+			$index++;
 		}
 
 		$group->row(NULL);
@@ -3281,7 +3409,7 @@ class Devices_Controller extends Controller
 					->label(__('Speed group'))
 					->options($speed_groups);
 
-			$group_speed->dropdown('speed_class_all')
+			$speed_class_all = $group_speed->dropdown('speed_class_all')
 					->label(__('Speed class'))
 					->options(array
 					(
@@ -3289,25 +3417,32 @@ class Devices_Controller extends Controller
 					) + ORM::factory('speed_class')->select_list());
 		}
 
+		// The template's main interface first, in a group of its own; the
+		// rest are folded below it (create_iface_rows()). The new frontend
+		// only: the legacy script finds the interface groups by position.
+		$group_main = $this->builds_generated_rows()
+				? $form->group('Default interface')
+				: NULL;
+
 		$group_eth = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/ethernet.png')
-		) . ' ' . __('Ethernet interfaces'))->visible(TRUE);
+		) . ' ' . __('Ethernet interfaces'));
 		
 		$group_wireless = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/wireless.png')
-		) . ' ' . __('Wireless interfaces'))->visible(TRUE);
+		) . ' ' . __('Wireless interfaces'));
 		
 		$group_port = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/port.png')
-		) . ' ' . __('Ports'))->visible(TRUE);
+		) . ' ' . __('Ports'));
 		
 		$group_internal = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/internal.png')
-		) . ' ' . __('Internal interfaces'))->visible(TRUE);
+		) . ' ' . __('Internal interfaces'));
 
 		// The rows of those four groups come from the chosen device template.
 		// views/js/devices_add.php builds them in the browser, which is why
@@ -3316,7 +3451,7 @@ class Devices_Controller extends Controller
 		// here, so they are built here instead; picking a template submits
 		// the form back to this action, which rebuilds them rather than
 		// saving (see the submit_on_change guard below).
-		$this->create_iface_rows(array
+		$first_ip_row = $this->create_iface_rows(array
 		(
 			Iface_Model::TYPE_ETHERNET	=> $group_eth,
 			Iface_Model::TYPE_WIRELESS	=> $group_wireless,
@@ -3325,7 +3460,31 @@ class Devices_Controller extends Controller
 		), $selected_template_id, isset($cr_model) ? $cr_model : NULL,
 				isset($selected) ? $selected : NULL,
 				$this->input->post('device_name') !== NULL
-						? $this->input->post('device_name') : $device_name);
+						? $this->input->post('device_name') : $device_name,
+				$group_main);
+
+		// An empty class is filled in with the one the subnet of the first
+		// address gives a member, and follows that subnet until it is
+		// changed by hand.
+		if (isset($speed_class_all) && $first_ip_row !== NULL)
+		{
+			$speed_class_all->derive_value(array
+			(
+				'from'			=> 'subnet[' . $first_ip_row . ']',
+				'map'			=> array_filter(ORM::factory('subnet')->select_list(
+						'id', 'regular_member_speed_class_id'
+				)),
+				'keep_edited'	=> TRUE,
+				'on_arrival'	=> TRUE
+			));
+		}
+
+		// Shown as they always were, unless create_iface_rows() folded them.
+		foreach (array($group_eth, $group_wireless, $group_port,
+				$group_internal) as $group)
+		{
+			$group->visible(TRUE);
+		}
 
 		// submit button
 		$form->submit('Confirm');
@@ -3781,7 +3940,7 @@ class Devices_Controller extends Controller
 						$cr_model->member_id != $this->member_id)
 					{
 						// create comment for user
-						$link = html::anchor('devices/show/' . $cr_model->device_id,
+						$link = html::anchor_html('devices/show/' . $cr_model->device_id,
 												$cr_model->device->name);
 						$comment = '<table>'
 									. '<tr><th>' . __('Approved by') . ':</th>'

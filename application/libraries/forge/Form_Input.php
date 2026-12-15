@@ -250,19 +250,24 @@ class Form_Input implements JsonSerializable
 	/**
 	 * Shows this field as a line of text saying what it holds, with a way to
 	 * change it - for a field another one fills in, so that it is there to
-	 * read but not in the way.
+	 * read but not in the way. The field opens by itself when it has an
+	 * error, unless it is drawn `under` another one, where it never opens.
 	 *
-	 * devices/add picks an interface's subnet from its IP address, and the
-	 * dropdown is needed only when the address belongs to no subnet or to the
-	 * wrong one of two. The field opens by itself when it has an error.
+	 * devices/add says an interface's subnet under its IP address: the
+	 * address alone decides it.
 	 *
 	 * The new frontend only; the field is posted and validated as any other.
 	 *
 	 * @chainable
 	 * @param   array  `source` - the field this one is filled from,
+	 *                 `under` - a field to draw this one under, as a line
+	 *                 of text that never opens: its value follows from
+	 *                 that field alone, and its errors are said there,
 	 *                 `empty` - what to say while it holds nothing,
 	 *                 `missing` - what to say when the source holds a
-	 *                 complete IP address and this still holds nothing
+	 *                 complete IP address and this still holds nothing,
+	 *                 `taken` - what to say when the lookup of the source
+	 *                 (json/subnet_for_ip) answers the address is assigned
 	 * @return  Form_Input
 	 */
 	public function summary(array $spec)
@@ -291,6 +296,8 @@ class Form_Input implements JsonSerializable
 	 *                 `params` - request parameter => form field,
 	 *                 `device_field`, `reset_by`, `reload_by`, `add_url`,
 	 *                 `placeholder`,
+	 *                 `placeholder_by` - `field` and `values`, value of that
+	 *                 field => the placeholder it asks for,
 	 *                 `selection_effect` - what a pick does next
 	 * @return  Form_Input
 	 */

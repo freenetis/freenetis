@@ -349,6 +349,40 @@ class Subnet_Model extends ORM
 	}
 	
 	/**
+	 * The subnet an IP address belongs to by valid::ip_check_subnet() -
+	 * every address of a /31 or /32, the network and broadcast address of a
+	 * larger one excluded - the smallest one when subnets overlap.
+	 *
+	 * @param string $ip_address
+	 * @return object|NULL  id, name, network_address and mask (CIDR)
+	 */
+	public function get_subnet_containing_ip($ip_address)
+	{
+		if (!valid::ip($ip_address))
+		{
+			return NULL;
+		}
+
+		$range_expr = "((~INET_ATON(s.netmask) & 0xffffffff) + 1)";
+		$ip_expr = "INET_ATON(" . $this->db->escape($ip_address) . ")";
+
+		$result = $this->db->query("
+			SELECT s.id, s.name, s.network_address,
+				32-log2(" . $range_expr . ") AS mask
+			FROM subnets s
+			WHERE ((" . $range_expr . " <= 2
+					AND " . $ip_expr . " >= INET_ATON(s.network_address)
+					AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . "))
+				OR (" . $ip_expr . " > INET_ATON(s.network_address)
+					AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . " - 1)))
+			ORDER BY " . $range_expr . " ASC, s.id
+			LIMIT 1
+		");
+
+		return ($result && $result->count()) ? $result->current() : NULL;
+	}
+
+	/**
 	 * Function tries to find subnet of user. Used in devices/add.
 	 * 
 	 * @param integer  $user_id

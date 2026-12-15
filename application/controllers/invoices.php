@@ -24,6 +24,11 @@ require_once APPPATH."helpers/form.php";
 class Invoices_Controller extends Controller
 {
 	/**
+	 * Code of exception thrown if invoicing is locked, see lock_invoicing()
+	 */
+	const INVOICING_LOCKED = 1001;
+
+	/**
 	 * Constructor, only test if finance is enabled
 	 */
 	public function __construct()
@@ -160,6 +165,17 @@ class Invoices_Controller extends Controller
 		}
 
 		$grid->add_new_button('invoices/prediction', __('Prediction'));
+
+		if ($this->acl_check_new('Invoices_Controller', 'invoices') &&
+			$this->acl_check_delete('Invoices_Controller', 'invoices'))
+		{
+			$grid->add_new_button(
+				'invoices/recalculate',
+				__('Recalculate invoices'),
+				array(),
+				help::hint('invoices_recalculate')
+			);
+		}
 
 		$grid->order_field('id');
 
@@ -448,6 +464,124 @@ class Invoices_Controller extends Controller
 		$view->content->headline = __('Issued invoice list of member') . ' ' . $member->name;
 		$view->content->table = $grid;
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Recalculates invoices of all invoiced tariffs of all members from
+	 * chosen year (see Members_fees_Controller::worker_recalculate_invoices())
+	 */
+	public function recalculate()
+	{
+		// access control
+		if (!$this->acl_check_new('Invoices_Controller', 'invoices') ||
+			!$this->acl_check_delete('Invoices_Controller', 'invoices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$current_year = (int) date('Y');
+
+		$years = array();
+
+		for ($year = $current_year; $year >= $current_year - 5; $year--)
+		{
+			$years[$year] = $year;
+		}
+
+		$form = new Forge();
+
+		$form->group('Recalculate invoices of all members');
+
+		$form->dropdown('from_year')
+			->label('Recalculate from year')
+			->options($years)
+			->selected($current_year - 1)
+			->rules('required')
+			->help(help::hint('invoices_recalculate'));
+
+		$form->checkbox('confirm')
+			->label('I understand that unsent automatically generated invoices of all members will be changed')
+			->rules('required');
+
+		$form->submit('Recalculate');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			// may take long time
+			set_time_limit(0);
+
+			try
+			{
+				$stats = Members_fees_Controller::worker_recalculate_invoices(
+					((int) $form_data['from_year']) . '-01-01'
+				);
+
+				status::success(
+					'Invoices of %d members have been recalculated: %d unsent invoices updated, ' .
+					'%d invoices with new items, %d empty invoices deleted.',
+					TRUE,
+					array
+					(
+						$stats['members'],
+						$stats['updated'],
+						$stats['generated'],
+						$stats['deleted']
+					)
+				);
+
+				if (count($stats['failed']))
+				{
+					status::warning(
+						'Invoices of following members could not be recalculated (see error log): %s',
+						TRUE,
+						array(implode(', ', array_map(
+							function ($member_id, $error)
+							{
+								return $member_id . ' (' . $error . ')';
+							},
+							array_keys($stats['failed']),
+							$stats['failed']
+						)))
+					);
+				}
+			}
+			catch (Exception $e)
+			{
+				if ($e->getCode() == Invoices_Controller::INVOICING_LOCKED)
+				{
+					status::warning($e->getMessage(), FALSE);
+				}
+				else
+				{
+					Log::add_exception($e);
+					status::error('Error - cannot recalculate invoices.', $e);
+				}
+			}
+
+			url::redirect('invoices/show_all');
+		}
+		else
+		{
+			$title = __('Recalculate invoices of all members');
+
+			$breadcrumbs = breadcrumbs::add()
+				->link(
+					'invoices/show_all',
+					'Invoices',
+					$this->acl_check_view('Invoices_Controller', 'invoices')
+				)
+				->text('Recalculate invoices');
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $form;
+			$view->render(TRUE);
+		}
 	}
 
 	/**
@@ -3721,9 +3855,60 @@ class Invoices_Controller extends Controller
 	}
 
 	/**
+	 * Locks automatic invoicing of tariffs and recalculation of invoices,
+	 * so they do not run at the same time (e.g. two recalculations or
+	 * recalculation and invoicing in scheduler would invoice the same
+	 * compensations twice). Lock is released automatically at the end
+	 * of request.
+	 *
+	 * @param integer $timeout Seconds to wait for lock
+	 * @throws Exception If lock cannot be acquired (with code
+	 *                   INVOICING_LOCKED)
+	 */
+	public static function lock_invoicing($timeout = 0)
+	{
+		$result = Database::instance()->query(
+			'SELECT GET_LOCK(?, ?) AS locked',
+			array(self::invoicing_lock_name(), (int) $timeout)
+		)->current();
+
+		if (!$result || $result->locked != 1)
+		{
+			throw new Exception(
+				__('Invoicing or recalculation of invoices is already running.'),
+				self::INVOICING_LOCKED
+			);
+		}
+	}
+
+	/**
+	 * Unlocks automatic invoicing, see lock_invoicing()
+	 */
+	public static function unlock_invoicing()
+	{
+		Database::instance()->query(
+			'SELECT RELEASE_LOCK(?)',
+			array(self::invoicing_lock_name())
+		);
+	}
+
+	/**
+	 * Returns name of lock of automatic invoicing (unique for database)
+	 *
+	 * @return string
+	 */
+	private static function invoicing_lock_name()
+	{
+		return substr('freenetis_invoicing_' . Config::get('db_name'), 0, 64);
+	}
+
+	/**
 	* Worker for generate invoice for given member and items
 	*
 	* @author Michal Kliment
+	* @param boolean $use_transaction FALSE if caller runs it in its own
+	*                                 transaction (starting of transaction
+	*                                 commits the current one)
 	*/
 	public static function worker_generate_invoice(
 		Member_Model $member,
@@ -3737,14 +3922,16 @@ class Invoices_Controller extends Controller
 		$sequence_id = NULL,
 		$bank_account_id = NULL,
 		$account_assignment_id = NULL,
-		$order_id = NULL
+		$order_id = NULL,
+		$use_transaction = TRUE
 	)
 	{
 		$invoice = new Invoice_Model();
 
 		try
 		{
-			$invoice->transaction_start();
+			if ($use_transaction)
+				$invoice->transaction_start();
 
 			if (!$member->id)
 				throw new Exception('Error - cannot find member');
@@ -3869,13 +4056,15 @@ class Invoices_Controller extends Controller
 
 			Transfer_Model::update_rounding_transfer_for_invoice($invoice);
 
-			$invoice->transaction_commit();
+			if ($use_transaction)
+				$invoice->transaction_commit();
 
 			return $invoice;
 		}
 		catch (Exception $e)
 		{
-			$invoice->transaction_rollback();
+			if ($use_transaction)
+				$invoice->transaction_rollback();
 
 			throw $e;
 		}
@@ -3890,7 +4079,19 @@ class Invoices_Controller extends Controller
 	 */
 	public static function worker_invoicing_members_fees($date)
 	{
-		$data = self::get_members_fees_invoicing_data($date);
+		// waits for running recalculation of invoices
+		self::lock_invoicing(600);
+
+		try
+		{
+			$data = self::get_members_fees_invoicing_data($date);
+		}
+		catch (Exception $e)
+		{
+			self::unlock_invoicing();
+
+			throw $e;
+		}
 
 		$date_inv = $date;
 
@@ -3916,6 +4117,8 @@ class Invoices_Controller extends Controller
 			{
 			}
 		}
+
+		self::unlock_invoicing();
 
 		return $generated_invoices_count;
 	}

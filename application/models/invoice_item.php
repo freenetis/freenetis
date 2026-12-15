@@ -55,6 +55,13 @@ class Invoice_item_Model extends ORM
 	 * Type for invoicing of minimal fulfilment
 	 */
 	const TYPE_MINIMAL_FULFILMENT = 3;
+
+	/**
+	 * SQL condition (aliases ii, i) for tariff items of unsent
+	 * automatically generated issued invoices, parameters: status,
+	 * invoice type, item type
+	 */
+	const UNSENT_GENERATED_CONDITION = 'i.status = ? AND i.automatically_generated = 1 AND i.invoice_type = ? AND ii.type = ?';
 	
     protected $belongs_to = array
 	(
@@ -235,33 +242,79 @@ class Invoice_item_Model extends ORM
 	}
 	
 	/**
-	 * Returns end date of the last invoiced tariff item of given member
-	 * and fee type
+	 * Returns end dates of the last invoiced tariff items of members
+	 * by fee types
 	 *
-	 * @param integer $member_id
-	 * @param integer $fee_type_id
-	 * @return string|NULL Y-m-d
+	 * @param integer $member_id Only for this member, NULL for all members
+	 * @return array Member ID => fee type ID => Y-m-d
 	 */
-	public function get_last_invoiced_date($member_id, $fee_type_id)
+	public function get_last_invoiced_dates($member_id = NULL)
 	{
+		$where = $member_id ? 'AND i.member_id = ' . intval($member_id) : '';
+
 		$result = $this->db->query("
-			SELECT MAX(ii.end_date) AS end_date
+			SELECT i.member_id, ii.fee_type_id, MAX(ii.end_date) AS end_date
 			FROM invoice_items ii
 			JOIN invoices i ON ii.invoice_id = i.id
 			WHERE
-				i.member_id = ?
-				AND i.invoice_type = ?
+				i.invoice_type = ?
 				AND ii.type = ?
-				AND ii.fee_type_id = ?
+				$where
+			GROUP BY i.member_id, ii.fee_type_id
 		", array
 		(
-			$member_id,
 			Invoice_Model::TYPE_ISSUED,
-			self::TYPE_MEMBERS_FEE,
-			$fee_type_id
+			self::TYPE_MEMBERS_FEE
 		));
 
-		return $result->current() ? $result->current()->end_date : NULL;
+		$dates = array();
+
+		foreach ($result as $row)
+		{
+			$dates[$row->member_id][$row->fee_type_id] = $row->end_date;
+		}
+
+		return $dates;
+	}
+
+	/**
+	 * Returns tariff items starting on given date or later of unsent
+	 * automatically generated invoices (they are generated again
+	 * by recalculation of invoices)
+	 *
+	 * @param string $from_date Y-m-d
+	 * @param integer $member_id Only for this member, NULL for all members
+	 * @return array Member ID => list of items (id, invoice_id, fee_type_id)
+	 */
+	public function get_unsent_members_fee_items($from_date, $member_id = NULL)
+	{
+		$where = $member_id ? 'AND i.member_id = ' . intval($member_id) : '';
+
+		$result = $this->db->query("
+			SELECT ii.id, ii.invoice_id, ii.fee_type_id, i.member_id
+			FROM invoice_items ii
+			JOIN invoices i ON ii.invoice_id = i.id
+			WHERE
+				" . self::UNSENT_GENERATED_CONDITION . "
+				AND ii.start_date >= ?
+				$where
+			ORDER BY ii.id
+		", array
+		(
+			Invoice_Model::STATUS_CREATED,
+			Invoice_Model::TYPE_ISSUED,
+			self::TYPE_MEMBERS_FEE,
+			$from_date
+		));
+
+		$items = array();
+
+		foreach ($result as $row)
+		{
+			$items[$row->member_id][] = $row;
+		}
+
+		return $items;
 	}
 
 	/**
@@ -316,10 +369,27 @@ class Invoice_item_Model extends ORM
 	 * @param string $from_date Y-m-d
 	 * @param integer $member_id Load only items of this member (and use
 	 *                           cache only for him)
+	 * @param boolean $exclude_unsent Exclude items starting on given date
+	 *                                or later of unsent automatically
+	 *                                generated invoices (see
+	 *                                get_unsent_members_fee_items())
 	 */
-	public function load_invoiced_items_cache($from_date, $member_id = NULL)
+	public function load_invoiced_items_cache($from_date, $member_id = NULL, $exclude_unsent = FALSE)
 	{
 		$where = $member_id ? 'AND i.member_id = ' . intval($member_id) : '';
+		$params = array(self::TYPE_MEMBERS_FEE, $from_date);
+
+		if ($exclude_unsent)
+		{
+			$where .= ' AND NOT (' . self::UNSENT_GENERATED_CONDITION . ' AND ii.start_date >= ?)';
+			$params = array_merge($params, array
+			(
+				Invoice_Model::STATUS_CREATED,
+				Invoice_Model::TYPE_ISSUED,
+				self::TYPE_MEMBERS_FEE,
+				$from_date
+			));
+		}
 
 		$items = $this->db->query("
 			SELECT i.member_id, ii.fee_type_id, ii.start_date, ii.end_date, ii.price
@@ -328,7 +398,7 @@ class Invoice_item_Model extends ORM
 			WHERE ii.type = ? AND ii.start_date IS NOT NULL AND ii.end_date >= ?
 				$where
 			ORDER BY ii.id
-		", array(self::TYPE_MEMBERS_FEE, $from_date));
+		", $params);
 
 		$cache = array();
 

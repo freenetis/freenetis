@@ -2762,8 +2762,8 @@ class Members_fees_Controller extends Controller
 			try
 			{
 				$stats = self::worker_recalculate_invoices(
-					$member,
-					((int) $form_data['from_year']) . '-01-01'
+					((int) $form_data['from_year']) . '-01-01',
+					$member->id
 				);
 
 				status::success(
@@ -2780,8 +2780,15 @@ class Members_fees_Controller extends Controller
 			}
 			catch (Exception $e)
 			{
-				Log::add_exception($e);
-				status::error('Error - cannot recalculate invoices.', $e);
+				if ($e->getCode() == Invoices_Controller::INVOICING_LOCKED)
+				{
+					status::warning($e->getMessage(), FALSE);
+				}
+				else
+				{
+					Log::add_exception($e);
+					status::error('Error - cannot recalculate invoices.', $e);
+				}
 			}
 
 			$this->redirect('invoices/show_by_member/' . $member->id);
@@ -2819,9 +2826,9 @@ class Members_fees_Controller extends Controller
 	}
 
 	/**
-	 * Recalculates invoices of all invoiced tariffs of member from given date
-	 * (has to be the first day of a year, invoicing periods are aligned
-	 * to years).
+	 * Recalculates invoices of invoiced tariffs of given member (or of all
+	 * members) from given date (has to be the first day of a year, invoicing
+	 * periods are aligned to years). For each member:
 	 *
 	 * 1. Tariff items starting from given date are removed from unsent
 	 *    automatically generated invoices of member.
@@ -2833,38 +2840,51 @@ class Members_fees_Controller extends Controller
 	 *    invoice is created.
 	 * 3. Unsent invoices which remained empty are deleted.
 	 *
-	 * @param Member_Model $member
+	 * Error of one member does not stop recalculation of other members,
+	 * IDs of failed members are returned in stats (error of single member
+	 * is thrown).
+	 *
 	 * @param string $from_date Y-m-d
-	 * @return array Counts of updated, generated and deleted invoices
+	 * @param integer $member_id Member to recalculate, NULL for all members
+	 * @return array Counts of recalculated members, updated, generated
+	 *               and deleted invoices and errors of failed members
+	 *               (member ID => error message)
 	 */
-	public static function worker_recalculate_invoices(Member_Model $member, $from_date)
+	public static function worker_recalculate_invoices($from_date, $member_id = NULL)
 	{
-		$invoice_model = new Invoice_Model();
 		$invoice_item_model = new Invoice_item_Model();
 
 		$stats = array
 		(
+			'members'	=> 0,
 			'updated'	=> 0,
 			'generated'	=> 0,
-			'deleted'	=> 0
+			'deleted'	=> 0,
+			'failed'	=> array()
 		);
 
-		// tariffs to recalculate and their fee types
-		$members_fees = array();
-		$fee_types = array();
+		// tariffs to recalculate grouped by members
+		$members_fee_model = ORM::factory('members_fee')
+			->where(array
+			(
+				'invoicing'				=> TRUE,
+				'deactivation_date >='	=> $from_date,
+				'activation_date <>'	=> '0000-00-00'
+			));
 
-		foreach (ORM::factory('members_fee')->where('member_id', $member->id)->find_all() as $members_fee)
+		if ($member_id)
 		{
-			if (!$members_fee->invoicing ||
-				!$members_fee->invoicing_period ||
-				$members_fee->activation_date == '0000-00-00' ||
-				$members_fee->deactivation_date < $from_date)
-			{
-				continue;
-			}
+			$members_fee_model->where('member_id', $member_id);
+		}
 
-			$members_fees[] = $members_fee;
-			$fee_types[$members_fee->fee->type_id] = NULL;
+		$members_fees = array();
+
+		foreach ($members_fee_model->find_all() as $members_fee)
+		{
+			if ($members_fee->invoicing_period)
+			{
+				$members_fees[$members_fee->member_id][] = $members_fee;
+			}
 		}
 
 		if (!count($members_fees))
@@ -2872,170 +2892,236 @@ class Members_fees_Controller extends Controller
 			return $stats;
 		}
 
-		// end of the last already invoiced period of each fee type
-		// (has to be found before items of unsent invoices are removed)
-		foreach (array_keys($fee_types) as $fee_type_id)
+		// does not run at the same time as another recalculation or
+		// automatic invoicing
+		Invoices_Controller::lock_invoicing();
+
+		try
 		{
-			$fee_types[$fee_type_id] = $invoice_item_model->get_last_invoiced_date(
-				$member->id,
-				$fee_type_id
+			// end of the last already invoiced period of each fee type of members
+			// (including unsent invoices whose items are generated again)
+			$last_invoiced_dates = $invoice_item_model->get_last_invoiced_dates($member_id);
+
+			// tariff items of unsent automatically generated invoices which are
+			// generated again
+			$unsent_items = $invoice_item_model->get_unsent_members_fee_items(
+				$from_date, $member_id
 			);
-		}
 
-		// 1. remove tariff items from unsent automatically generated invoices
-		$unsent_invoices = $invoice_model->where(array
-		(
-			'member_id'					=> $member->id,
-			'invoice_type'				=> Invoice_Model::TYPE_ISSUED,
-			'automatically_generated'	=> TRUE,
-			'status'					=> Invoice_Model::STATUS_CREATED
-		))->find_all();
+			// invoiced prices are computed from cache which does not contain
+			// items of unsent invoices which are generated again (so it is not
+			// changed by recalculation of any member)
+			$invoice_item_model->load_invoiced_items_cache($from_date, $member_id, TRUE);
 
-		$touched_invoice_ids = array();
-
-		try
-		{
-			$invoice_model->transaction_start();
-
-			foreach ($unsent_invoices as $invoice)
+			foreach ($members_fees as $fees_member_id => $member_members_fees)
 			{
-				foreach ($invoice->invoice_items as $invoice_item)
+				try
 				{
-					if ($invoice_item->type != Invoice_item_Model::TYPE_MEMBERS_FEE ||
-						$invoice_item->start_date < $from_date ||
-						!array_key_exists($invoice_item->fee_type_id, $fee_types))
-					{
-						continue;
-					}
-
-					Transfer_Model::delete_transfers_for_invoice_item($invoice_item);
-
-					$invoice_item->delete_throwable();
-
-					$touched_invoice_ids[$invoice->id] = $invoice->id;
-				}
-			}
-
-			$invoice_model->transaction_commit();
-		}
-		catch (Exception $e)
-		{
-			$invoice_model->transaction_rollback();
-
-			throw $e;
-		}
-
-		$stats['updated'] = count($touched_invoice_ids);
-
-		// 2. generate items of already invoiced periods again
-		$data = array();
-
-		// invoiced prices are computed from cache (has to be loaded after
-		// items have been removed and cleared before invoices are generated)
-		$invoice_item_model->load_invoiced_items_cache($from_date, $member->id);
-
-		try
-		{
-			foreach ($members_fees as $members_fee)
-			{
-				$to_date = $fee_types[$members_fee->fee->type_id];
-
-				// nothing has been invoiced yet
-				if (empty($to_date) || $to_date < $from_date)
-				{
-					continue;
-				}
-
-				$invoicing_periods = date::invoicing_periods(
-					$members_fee->invoicing_period,
-					$members_fee->invoicing_type,
-					$members_fee->activation_date,
-					$members_fee->deactivation_date,
-					$from_date,
-					$to_date
-				);
-
-				foreach ($invoicing_periods as $invoicing_period)
-				{
-					$items = self::get_items_to_invoicing(
-						$members_fee,
-						$invoicing_period['year'],
-						$invoicing_period['number'],
-						FALSE
+					$member_stats = self::recalculate_member_invoices(
+						new Member_Model($fees_member_id),
+						$member_members_fees,
+						$from_date,
+						isset($last_invoiced_dates[$fees_member_id]) ?
+								$last_invoiced_dates[$fees_member_id] : array(),
+						isset($unsent_items[$fees_member_id]) ?
+								$unsent_items[$fees_member_id] : array()
 					);
 
-					if ($items === FALSE)
+					foreach ($member_stats as $key => $value)
 					{
-						continue;
+						$stats[$key] += $value;
 					}
 
-					$date_vat = $members_fee->get_vat_date(
-						$invoicing_period['year'],
-						$invoicing_period['number']
-					);
-
-					foreach ($items as $item)
+					$stats['members']++;
+				}
+				catch (Exception $e)
+				{
+					if ($member_id)
 					{
-						// only tariff items are recalculated
-						if ($item->type != Invoice_item_Model::TYPE_MEMBERS_FEE)
-						{
-							continue;
-						}
-
-						if (!array_key_exists($date_vat, $data))
-						{
-							$data[$date_vat] = array
-							(
-								'items'		=> array(),
-								'due_days'	=> $members_fee->due_days
-							);
-						}
-
-						$data[$date_vat]['items'][] = $item;
+						throw $e;
 					}
+
+					Log::add_exception($e);
+
+					$stats['failed'][$fees_member_id] = $e->getMessage();
 				}
 			}
 		}
 		catch (Exception $e)
 		{
 			Invoice_item_Model::clear_invoiced_items_cache();
+			Invoices_Controller::unlock_invoicing();
 
 			throw $e;
 		}
 
 		Invoice_item_Model::clear_invoiced_items_cache();
+		Invoices_Controller::unlock_invoicing();
 
-		$date_inv = date('Y-m-d');
+		return $stats;
+	}
 
-		foreach ($data as $date_vat => $vat_date_data)
+	/**
+	 * Recalculates invoices of given tariffs of member, see
+	 * worker_recalculate_invoices()
+	 *
+	 * @param Member_Model $member
+	 * @param array $members_fees Invoiced tariffs of member
+	 * @param string $from_date Y-m-d
+	 * @param array $last_invoiced_dates Fee type ID => end of the last
+	 *                                   invoiced tariff item
+	 * @param array $unsent_items Items of unsent invoices to generate again
+	 * @return array Counts of updated, generated and deleted invoices
+	 */
+	private static function recalculate_member_invoices(
+		Member_Model $member, $members_fees, $from_date,
+		$last_invoiced_dates, $unsent_items)
+	{
+		$stats = array
+		(
+			'updated'	=> 0,
+			'generated'	=> 0,
+			'deleted'	=> 0
+		);
+
+		$fee_types = array();
+
+		foreach ($members_fees as $members_fee)
 		{
-			$invoice = Invoices_Controller::worker_generate_invoice(
-				$member,
-				$vat_date_data['items'],
-				Settings::get('automatic_invoicing_issuer'),
-				$date_inv,
-				date::append_days($date_inv, (int) $vat_date_data['due_days']),
-				$date_vat,
-				Settings::get('invoice_text'),
-				''
-			);
-
-			if (!array_key_exists($invoice->id, $touched_invoice_ids))
-			{
-				$stats['generated']++;
-			}
-
-			unset($touched_invoice_ids[$invoice->id]);
+			$fee_types[$members_fee->fee->type_id] = TRUE;
 		}
 
-		// 3. delete emptied unsent invoices, update rounding of the others
-		foreach ($touched_invoice_ids as $invoice_id)
-		{
-			$invoice = new Invoice_Model($invoice_id);
+		// items of already invoiced periods are generated first (invoiced
+		// prices are taken from cache which does not contain items of
+		// unsent invoices which are removed below)
+		$data = array();
 
-			try
+		foreach ($members_fees as $members_fee)
+		{
+			$fee_type_id = $members_fee->fee->type_id;
+
+			$to_date = isset($last_invoiced_dates[$fee_type_id]) ?
+					$last_invoiced_dates[$fee_type_id] : NULL;
+
+			// nothing has been invoiced yet
+			if (empty($to_date) || $to_date < $from_date)
 			{
-				$invoice->transaction_start();
+				continue;
+			}
+
+			$invoicing_periods = date::invoicing_periods(
+				$members_fee->invoicing_period,
+				$members_fee->invoicing_type,
+				$members_fee->activation_date,
+				$members_fee->deactivation_date,
+				$from_date,
+				$to_date
+			);
+
+			foreach ($invoicing_periods as $invoicing_period)
+			{
+				$items = self::get_items_to_invoicing(
+					$members_fee,
+					$invoicing_period['year'],
+					$invoicing_period['number'],
+					FALSE
+				);
+
+				if ($items === FALSE)
+				{
+					continue;
+				}
+
+				$date_vat = $members_fee->get_vat_date(
+					$invoicing_period['year'],
+					$invoicing_period['number']
+				);
+
+				foreach ($items as $item)
+				{
+					// only tariff items are recalculated
+					if ($item->type != Invoice_item_Model::TYPE_MEMBERS_FEE)
+					{
+						continue;
+					}
+
+					if (!array_key_exists($date_vat, $data))
+					{
+						$data[$date_vat] = array
+						(
+							'items'		=> array(),
+							'due_days'	=> $members_fee->due_days
+						);
+					}
+
+					$data[$date_vat]['items'][] = $item;
+				}
+			}
+		}
+
+		// all changes of member are done in one transaction (nothing is
+		// changed if any of them fails)
+		$transaction = new Invoice_item_Model();
+
+		try
+		{
+			$transaction->transaction_start();
+
+			// 1. remove tariff items from unsent automatically generated
+			//    invoices
+			$touched_invoice_ids = array();
+
+			foreach ($unsent_items as $unsent_item)
+			{
+				if (!isset($fee_types[$unsent_item->fee_type_id]))
+				{
+					continue;
+				}
+
+				$invoice_item = new Invoice_item_Model($unsent_item->id);
+
+				Transfer_Model::delete_transfers_for_invoice_item($invoice_item);
+
+				$invoice_item->delete_throwable();
+
+				$touched_invoice_ids[$unsent_item->invoice_id] = $unsent_item->invoice_id;
+			}
+
+			$stats['updated'] = count($touched_invoice_ids);
+
+			// 2. add generated items to unsent invoices or to new ones
+			$date_inv = date('Y-m-d');
+
+			foreach ($data as $date_vat => $vat_date_data)
+			{
+				$invoice = Invoices_Controller::worker_generate_invoice(
+					$member,
+					$vat_date_data['items'],
+					Settings::get('automatic_invoicing_issuer'),
+					$date_inv,
+					date::append_days($date_inv, (int) $vat_date_data['due_days']),
+					$date_vat,
+					Settings::get('invoice_text'),
+					'',
+					NULL,
+					NULL,
+					NULL,
+					NULL,
+					FALSE
+				);
+
+				if (!array_key_exists($invoice->id, $touched_invoice_ids))
+				{
+					$stats['generated']++;
+				}
+
+				unset($touched_invoice_ids[$invoice->id]);
+			}
+
+			// 3. delete emptied unsent invoices, update rounding of the others
+			foreach ($touched_invoice_ids as $invoice_id)
+			{
+				$invoice = new Invoice_Model($invoice_id);
 
 				if (count($invoice->invoice_items))
 				{
@@ -3050,15 +3136,15 @@ class Members_fees_Controller extends Controller
 					$stats['updated']--;
 					$stats['deleted']++;
 				}
-
-				$invoice->transaction_commit();
 			}
-			catch (Exception $e)
-			{
-				$invoice->transaction_rollback();
 
-				throw $e;
-			}
+			$transaction->transaction_commit();
+		}
+		catch (Exception $e)
+		{
+			$transaction->transaction_rollback();
+
+			throw $e;
 		}
 
 		return $stats;

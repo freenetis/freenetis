@@ -16,4 +16,4 @@
  * This value must be changed by developers in a new release of FreenetIS.
  */
 
-define('FREENETIS_VERSION', '1.2.0~alpha61');
+define('FREENETIS_VERSION', '1.2.0~alpha62');

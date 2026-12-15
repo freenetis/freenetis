@@ -19,6 +19,11 @@
  */
 class Members_fees_Controller extends Controller
 {
+	/** End of discount is given by exact date */
+	const DISCOUNT_END_DATE = 1;
+	/** End of discount is given by length in months from activation date */
+	const DISCOUNT_END_MONTHS = 2;
+
 	protected $_members_fee = NULL;
 
 	protected $_member_id = NULL;
@@ -805,6 +810,9 @@ class Members_fees_Controller extends Controller
 			$text = __('Add');
 		}
 
+		// time-limited discount is not copied to appended/duplicated tariff
+		$discount_members_fee = NULL;
+
 		if ($member_id)
 		{
 			// bad parameter
@@ -985,6 +993,8 @@ class Members_fees_Controller extends Controller
 		$form->textarea('comment')
 			->value($comment);
 
+		$this->_add_discount_fields($form, $discount_members_fee);
+
 		$invoicing_group = $form->group('Invoicing');
 
 		$invoicing_group->checkbox('invoicing')
@@ -1097,6 +1107,8 @@ class Members_fees_Controller extends Controller
 				
 				$members_fee->amount = $form_data["amount"];
 				$members_fee->comment = $form_data["comment"];
+
+				$this->_set_discount($members_fee, $form_data);
 				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
 				$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
 
@@ -1217,6 +1229,8 @@ class Members_fees_Controller extends Controller
 		// access control
 		if (!$this->acl_check_edit('Members_Controller', 'fees', $members_fee->member->id))
 			Controller::error (ACCESS);
+
+		$discount_members_fee = $members_fee;
 		
 		$members = array
 		(
@@ -1369,6 +1383,8 @@ class Members_fees_Controller extends Controller
 		$form->textarea('comment')
 			->value($members_fee->comment);
 
+		$this->_add_discount_fields($form, $discount_members_fee);
+
 		$invoicing_group = $form->group('Invoicing');
 
 		$invoicing_group->checkbox('invoicing')
@@ -1469,6 +1485,8 @@ class Members_fees_Controller extends Controller
 
 				$members_fee->amount = $form_data["amount"];
 				$members_fee->comment = $form_data["comment"];
+
+				$this->_set_discount($members_fee, $form_data);
 				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
 				$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
 
@@ -1968,6 +1986,163 @@ class Members_fees_Controller extends Controller
 		}
 	}
 	
+	/**
+	 * Adds fields of time-limited discount to given form
+	 *
+	 * @param Forge $form
+	 * @param Members_fee_Model $members_fee Tariff to prefill values from
+	 */
+	private function _add_discount_fields(Forge $form, $members_fee = NULL)
+	{
+		$has_discount = ($members_fee && $members_fee->has_discount());
+
+		$discount_group = $form->group('Discount');
+
+		$discount_group->checkbox('discount')
+			->checked($has_discount)
+			->label('Time-limited discount');
+
+		$discount_group->input('discount_amount')
+			->label('Price after discount')
+			->value($has_discount ? $members_fee->discount_amount : '')
+			->rules('valid_numeric')
+			->callback(array($this, 'valid_discount_amount'));
+
+		$discount_group->dropdown('discount_end_type')
+			->label('End of discount')
+			->options(array
+			(
+				self::DISCOUNT_END_DATE		=> __('Exact date'),
+				self::DISCOUNT_END_MONTHS	=> __('Length in months')
+			))
+			->selected(self::DISCOUNT_END_DATE);
+
+		$discount_group->date('discount_end_date')
+			->label('Discount valid until')
+			->value($has_discount ? strtotime($members_fee->discount_end_date) : 0)
+			->callback(array($this, 'valid_discount_end_date'));
+
+		$discount_group->input('discount_months')
+			->label('Discount length in months')
+			->help('members_fees_discount_months')
+			->callback(array($this, 'valid_discount_months'));
+	}
+
+	/**
+	 * Sets time-limited discount of tariff from submitted form data.
+	 * Activation date of tariff has to be already set.
+	 *
+	 * @param Members_fee_Model $members_fee
+	 * @param array $form_data
+	 */
+	private function _set_discount(Members_fee_Model $members_fee, $form_data)
+	{
+		if (empty($form_data['discount']))
+		{
+			$members_fee->discount_amount = NULL;
+			$members_fee->discount_end_date = NULL;
+			return;
+		}
+
+		$members_fee->discount_amount = $form_data['discount_amount'];
+
+		if ($form_data['discount_end_type'] == self::DISCOUNT_END_MONTHS)
+		{
+			$members_fee->discount_end_date = Members_fee_Model::calculate_discount_end_date(
+				$members_fee->activation_date,
+				$form_data['discount_months']
+			);
+		}
+		else
+		{
+			$members_fee->discount_end_date = date('Y-m-d', $form_data['discount_end_date']);
+		}
+	}
+
+	/**
+	 * Callback function to validate price after discount
+	 *
+	 * @param object $input
+	 */
+	public function valid_discount_amount ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!$this->input->post('discount'))
+		{
+			return;
+		}
+
+		if (!strlen(trim($input->value)))
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+		else if ($input->value < 0)
+		{
+			$input->add_error('required', __('Price after discount cannot be negative.'));
+		}
+	}
+
+	/**
+	 * Callback function to validate end date of discount
+	 *
+	 * @param object $input
+	 */
+	public function valid_discount_end_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!$this->input->post('discount') ||
+			$this->input->post('discount_end_type') != self::DISCOUNT_END_DATE)
+		{
+			return;
+		}
+
+		$activation_time = strtotime($this->input->post('activation_date'));
+
+		if (!$input->value)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+		else if ($activation_time && $input->value < $activation_time)
+		{
+			$input->add_error('required', __('End of discount cannot be before activation date.'));
+		}
+	}
+
+	/**
+	 * Callback function to validate length of discount in months
+	 *
+	 * @param object $input
+	 */
+	public function valid_discount_months ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!$this->input->post('discount') ||
+			$this->input->post('discount_end_type') != self::DISCOUNT_END_MONTHS)
+		{
+			return;
+		}
+
+		if (!preg_match('/^[0-9]+$/', trim($input->value)) || (int) $input->value < 1)
+		{
+			$input->add_error('required', __('Enter positive whole number of months.'));
+		}
+	}
+
 	public function valid_deactivation_date ($input = NULL)
 	{
 		// validators cannot be accessed
@@ -2273,10 +2448,12 @@ class Members_fees_Controller extends Controller
 		
 			$vat_rate_id = $vat_rates[$members_fee->fee->vat_rate_type][$month_data['start_date']];
 		
-			$price = round(
-				$month_data['days_count'] /
-				date::days_of_month($month, $year) *
-				$members_fee->amount, 2
+			$price = $members_fee->get_price_for_days(
+				$month,
+				$year,
+				$month_data['days_count'],
+				$month_data['start_date'],
+				$month_data['end_date']
 			);
 			
 			// IPTV Skylink

@@ -128,6 +128,7 @@ $lang = array
 	'login_name' => 'Přihlašovací jméno do systému je nutné k přihlášení. Přihlašovací jmémo může obsahovat znaky anglické abecedy, čísla, těčku a podtržítko, minimální délka jména je 5 znaků.',
 	'mail_to_field' => 'Políčko bere jako vstup login uživatele, kterému chcete odeslat zprávu. Příjemců můžete uvést více, oddělte je čárkou.',
 	'member_name' => 'Vyplňujte v případě přidávání nějaké organizace. Pokud připojujete běžného člena, tak jako výsledné jméno člena se použije jeho jméno a příjmení.',
+	'members_fees_discount_months' => 'Konec slevy se dopočítá automaticky od data aktivace tarifu (např. aktivace 1. 1. a 3 měsíce = sleva do 31. 3.).',
 	'members_fees_invoicing_grouped' => 'Určuje zda-li se budou položky na faktuře shlukovat.',
 	'members_fees_invoicing_with_date' => 'Pokud je tato možnost zapnuta, budou se jednotlivé měsíce fakturačního období na fakturu generovat s označením měsíce.',
 	'members_fees_invoicing_with_number' => 'Pokud je tato možnost zapnuta, budou se položky za telefonní faktury fakturovat za každé číslo zvlášť, v opačném případě se budou fakturovat dohromady. Používá se pouze u tarifů typu VPN.',

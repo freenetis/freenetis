@@ -61,6 +61,16 @@ echo implode(' | ', $links);
 		<th><?php echo __('Amount') ?></th>
 		<td><?php echo $members_fee->amount ?> <?php echo Settings::get('currency') ?></td>
 	</tr>
+	<?php if ($members_fee->has_discount()): ?>
+	<tr>
+		<th><?php echo __('Price after discount') ?></th>
+		<td><?php echo $members_fee->discount_amount ?> <?php echo Settings::get('currency') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Discount valid until') ?></th>
+		<td><?php echo $members_fee->discount_end_date ?></td>
+	</tr>
+	<?php endif ?>
 	<tr>
 		<th><?php echo __('Activation date') ?></th>
 		<td><?php echo $members_fee->activation_date ?></td>

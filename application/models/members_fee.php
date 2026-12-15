@@ -36,6 +36,8 @@
  * @property string $activation_date
  * @property string $deactivation_date
  * @property double $amount
+ * @property double $discount_amount
+ * @property string $discount_end_date
  * @property integer $priority
  * @property boolean $invoicing
  * @property boolean $invoicing_auto
@@ -231,6 +233,85 @@ class Members_fee_Model extends ORM
 	public function is_infinity()
 	{
 		return date::is_infinity($this->deactivation_date);
+	}
+
+	/**
+	 * Test whether tariff has time-limited discount
+	 *
+	 * @return boolean
+	 */
+	public function has_discount()
+	{
+		return !empty($this->discount_end_date) &&
+			$this->discount_end_date != '0000-00-00';
+	}
+
+	/**
+	 * Calculates last day of discount which starts on given activation date
+	 * and lasts given count of months (e.g. 2026-01-01 + 3 months = 2026-03-31,
+	 * 2026-01-15 + 3 months = 2026-04-14)
+	 *
+	 * @param string $activation_date Y-m-d
+	 * @param integer $months
+	 * @return string Y-m-d
+	 */
+	public static function calculate_discount_end_date($activation_date, $months)
+	{
+		// last day before activation, discount ends on its "monthly anniversary"
+		$time = strtotime($activation_date) - date::DAY_SECONDS / 2;
+
+		$day = (int) date('j', $time);
+		$month = (int) date('n', $time) + (int) $months;
+		$year = (int) date('Y', $time);
+
+		$year += (int) floor(($month - 1) / 12);
+		$month = (($month - 1) % 12) + 1;
+
+		$days_of_month = date::days_of_month($month, $year);
+
+		// the day before activation is the last day of month => end of month
+		if ($day == date('t', $time) || $day > $days_of_month)
+		{
+			$day = $days_of_month;
+		}
+
+		return sprintf('%04d-%02d-%02d', $year, $month, $day);
+	}
+
+	/**
+	 * Returns price of tariff for part of month from $start_date to $end_date
+	 * (both inclusive, within one month). Time-limited discount is taken
+	 * into account.
+	 *
+	 * @param integer $month
+	 * @param integer $year
+	 * @param integer $days_count Count of days from start date to end date
+	 * @param string $start_date Y-m-d
+	 * @param string $end_date Y-m-d
+	 * @return double
+	 */
+	public function get_price_for_days($month, $year, $days_count, $start_date, $end_date)
+	{
+		$days_of_month = date::days_of_month($month, $year);
+
+		if (!$this->has_discount() || $start_date > $this->discount_end_date)
+		{
+			return round($days_count / $days_of_month * $this->amount, 2);
+		}
+
+		$discount_end_date = min($end_date, $this->discount_end_date);
+
+		$discount_days = (int) round(
+			(strtotime($discount_end_date) - strtotime($start_date)) /
+			date::DAY_SECONDS
+		) + 1;
+
+		$discount_days = max(0, min($days_count, $discount_days));
+
+		return round(
+			($discount_days * $this->discount_amount +
+			($days_count - $discount_days) * $this->amount) / $days_of_month, 2
+		);
 	}
 
 	/**

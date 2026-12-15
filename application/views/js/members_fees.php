@@ -240,4 +240,24 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		});
 	});
 	
-	$("#type_id, #cto_connection_type_id, #fee_id, #invoicing").trigger("change");
+	// time-limited discount
+	$("#discount, #discount_end_type").live("change", function (){
+		var isDiscountOn = $("#discount").is(":checked");
+		var isEndByMonths = ($("#discount_end_type").val() == <?php echo Members_fees_Controller::DISCOUNT_END_MONTHS ?>);
+		
+		$("#discount_amount").toggleClass("required", isDiscountOn);
+		$("th.discount_amount").toggleClass("label_required", isDiscountOn);
+		$("#discount_amount").parent().parent().toggle(isDiscountOn);
+		
+		$("#discount_end_type").parent().parent().toggle(isDiscountOn);
+		
+		$("#discount_end_date").toggleClass("required", isDiscountOn && !isEndByMonths);
+		$("th.discount_end_date").toggleClass("label_required", isDiscountOn && !isEndByMonths);
+		$("#discount_end_date").parent().parent().toggle(isDiscountOn && !isEndByMonths);
+		
+		$("#discount_months").toggleClass("required", isDiscountOn && isEndByMonths);
+		$("th.discount_months").toggleClass("label_required", isDiscountOn && isEndByMonths);
+		$("#discount_months").parent().parent().toggle(isDiscountOn && isEndByMonths);
+	});
+	
+	$("#type_id, #cto_connection_type_id, #fee_id, #invoicing, #discount").trigger("change");

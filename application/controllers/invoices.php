@@ -4800,10 +4800,12 @@ class Invoices_Controller extends Controller
 
 				foreach ($months as $month => $month_data)
 				{
-					$amount += round(
-						$month_data['days_count'] /
-						date::days_of_month($month, $invoicing_period['year']) *
-						$members_fee->amount, 2
+					$amount += $members_fee->get_price_for_days(
+						$month,
+						$invoicing_period['year'],
+						$month_data['days_count'],
+						$month_data['start_date'],
+						$month_data['end_date']
 					);
 
 				}

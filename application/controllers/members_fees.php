@@ -312,19 +312,6 @@ class Members_fees_Controller extends Controller
 					'Add new tariff'
 				);
 			}
-
-			// access control
-			if ($group['can_add'] &&
-				$this->acl_check_new('Invoices_Controller', 'invoices', $member_id) &&
-				$this->acl_check_delete('Invoices_Controller', 'invoices', $member_id))
-			{
-				$grids[$group['label']]->add_new_button(
-					'members_fees/recalculate_invoices/' . $member_id,
-					'Recalculate invoices',
-					array(),
-					help::hint('members_fees_recalculate_invoices')
-				);
-			}
 			
 			$grids[$group['label']]->field('id')
 				->label('ID')
@@ -2782,7 +2769,7 @@ class Members_fees_Controller extends Controller
 				status::error('Error - cannot recalculate invoices.', $e);
 			}
 
-			$this->redirect('members_fees/show_by_member/' . $member->id);
+			$this->redirect('invoices/show_by_member/' . $member->id);
 		}
 		else
 		{
@@ -2799,9 +2786,9 @@ class Members_fees_Controller extends Controller
 								$member->id
 						)
 				)->enable_translation()
-				->link('members_fees/show_by_member/' . $member->id, 'Tariffs',
+				->link('invoices/show_by_member/' . $member->id, 'Issued invoices',
 						$this->acl_check_view(
-								'Members_Controller', 'fees',
+								'Invoices_Controller', 'invoices',
 								$member->id
 						)
 				)->text('Recalculate invoices');

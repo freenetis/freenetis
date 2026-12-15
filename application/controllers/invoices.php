@@ -418,6 +418,18 @@ class Invoices_Controller extends Controller
 						->class('delete_link');
 		}
 
+		// access control
+		if ($this->acl_check_new('Invoices_Controller', 'invoices', $member->id) &&
+			$this->acl_check_delete('Invoices_Controller', 'invoices', $member->id))
+		{
+			$grid->add_new_button(
+				'members_fees/recalculate_invoices/' . $member->id,
+				'Recalculate invoices',
+				array(),
+				help::hint('members_fees_recalculate_invoices')
+			);
+		}
+
 		$grid->datasource($invoices);
 
 		// breadcrumbs navigation

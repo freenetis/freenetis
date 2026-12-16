@@ -1,8 +1,9 @@
 # Členská stránka (`/app/v1/members/{member}` a její výpisy)
 
-Referenční tvar nové vrstvy. Píše se ručně — není generovaný — a popisuje
-to, na čem jsme se dohodli na `members/show`. Podle něj se píšou ostatní
-agendy.
+> **Zastaralé, nepiš podle něj.** Soubor popisuje členskou stránku, jak
+> je napsaná dnes, před úkolem F4.10. Proti `CLAUDE.md` v něm neplatí:
+> `abilities`, `meta.fields`, modul v middleware a autorizace čtení
+> v requestu. Přepíše se v F4.10.
 
 ## Co kam patří
 

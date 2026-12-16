@@ -1,113 +1,316 @@
 # FreenetIS 2.0 — pravidla projektu
 
 Přepis informačního systému komunitní sítě z Kohany do Laravelu. Stará verze
-běží dál a je vedle v `../Freenetis` (větev `develop-frontend`) — čte se z ní
-při každém portu.
+běží vedle v `../Freenetis` (větev `develop-frontend`) a čte se z ní při
+každém portu. Frontend pro tenhle backend je `../freenetis-frontend-laravel`
+(větev `develop-laravel`).
 
-Plán přepisu a slovník pojmů: `~/.claude/plans/sestaven-pl-nu-pro-update-cheeky-kahan.md`
-a `GLOSSARY.md` vedle něj. Verdikt „portuje se / zahazuje" na každý soubor
-staré verze je v `docs/legacy-audit/`, zadání cílového schématu pro baseline
-migraci v `docs/schema-baseline/`.
+Plán přepisu a slovník: `~/.claude/plans-recovered/sestaven-pl-nu-pro-update-cheeky-kahan.md`
+a `GLOSSARY.md` vedle něj — mimo repozitář, jen na stroji zadavatele. **Kde
+se plán s tímhle souborem rozchází, platí tenhle soubor** (tvar `/app` se
+od napsání plánu dvakrát změnil). Verdikt „portuje se / zahazuje" pro každý
+soubor staré verze je v `docs/legacy-audit/`.
 
-## Tenhle backend není REST API
+## Tři povrchy
 
-Frontend **není API klient — je renderer backendových metadat.** Grid, formulář
-i detail stránky chodí jako popis toho, co se má vykreslit, ne jako holá data.
-Třicet ručně psaných stránek tak pokrývá 394 UI akcí.
+| cesta | kdo volá | controllery | tvar odpovědi |
+| --- | --- | --- | --- |
+| `/app/v1` | náš frontend | `App\Http\Controllers\{Agenda}\` | Resource, popsaný schématem ve frontendu |
+| `/api/v1` | externí služby | `App\Http\Controllers\Api\V1\` | vlastní Resources v `Http\Resources\Api\V1\`, zmrazený snímky odpovědí |
+| `/machine/v1` | routery, brány, sonda | `App\Http\Controllers\Machine\V1\` | tvar staré verze |
 
-Z toho plyne jediné pravidlo, které je potřeba držet nad všemi ostatními:
-**`/app/v1` posílá metadata z `app/Ui/`, ne API Resources.** Kdo tuhle vrstvu
-obejde a vrátí „čistý" REST, přesune tím stovky stránek práce na frontend.
+`/app` má **jednu verzi** a backend s frontendem se nasazují **vždy
+společně**. Změna tvaru odpovědi je proto párová: úprava Resource tady
+a schématu ve frontendu pod stejným ID úkolu.
 
-Tvar těch odpovědí je **zmrazený a testovaný**: schémata jsou
-v `../Freenetis/frontend/contract/schema/*.json`, zachycené odpovědi staré
-verze v `../Freenetis/frontend/tests/fixtures/`. Kontraktový test je přejímací
-podmínka portu, ne formalita.
+`Api\` znamená externí API. Controller pro frontend tam nepatří, i když
+vrací JSON. Resource pro `/app` se s `/api` nesdílí: změna stránky nesmí
+rozbít cizího klienta.
 
-## Vrstvy
+## Tok požadavku na `/app/v1`
 
-| vrstva | smí obsahovat | nesmí |
+| krok | kde | odpověď při neúspěchu |
 | --- | --- | --- |
-| Controller | autorizaci, převzetí vstupu, zavolání akce, sestavení odpovědi | SQL, doménovou logiku, výpočty |
-| Doménová akce | jedno chování, celé | HTTP, `request()`, `session()` |
-| Query objekt | čtení dat | zápisy, rozhodování |
-| `app/Ui/` | tvar odpovědi pro frontend | doménová pravidla |
+| jazyk z `Accept-Language` (nebo `?lang=`) | `SetLocale`, globální | — |
+| session, CSRF u zápisu | skupina `web` | 419 |
+| přihlášení | `auth` | 401 |
+| vazba záznamu z adresy | route model binding | 404 |
+| **čtení:** právo a modul | `->can('view', 'member')` na routě → Policy | 403, 404 |
+| **zápis:** právo a modul, pak pravidla | `FormRequest::authorize()` → Policy, `rules()` | 403, 404, 422 |
+| práce | controller, případně doménová akce | — |
+| odpověď | Resource | — |
 
-Doména o HTTP neví. To je jediný způsob, jak ji jde testovat bez bootování celé
-aplikace — přesně to, co ve staré verzi nejde.
+O právu i o modulu rozhoduje Policy, a v tomhle pořadí: čtenář bez
+práva dostane 403 a nedozví se, které moduly instalace provozuje; čtenář
+s právem na věc vypnutého modulu dostane 404.
 
-## Čistota kódu je přejímací podmínka
+## Routy a controllery
 
-Přepisuje se proto, že se starý kód nedá číst: `MY_Controller` má 1706 řádků,
-`callback.php` 5063, `members/show` je jedna metoda o 1044 řádcích. Nový kód,
-který sklouzne do téhož, je celý přepis k ničemu.
+- Adresy jsou RESTové, podstatná jména v množném čísle, kebab-case:
+  `members/{member}`, `members/{member}/membership-interrupts`.
+- Routy zdroje se píšou po jedné, aby každá nesla svou autorizaci
+  (`Route::resource()` neumí `->can()` na jednotlivou akci):
 
-- **Metoda se vejde na obrazovku.** Tvrdé pravidlo, hlídá ho CI. Co se nevejde,
-  patří do doménové akce nebo query objektu.
-- **Jeden soubor, jedna odpovědnost.** Druhý důvod soubor měnit znamená ho
-  rozdělit. 300 řádků je cíl, na který CI upozorní; blokující je limit metody.
-- `declare(strict_types=1)` všude, typované vlastnosti, parametry i návratové
-  hodnoty.
-- **Jména řeknou, o co jde.** `$d`, `$t`, `$r` zůstávají ve staré verzi.
-- Komentář odpovídá na **proč** (netriviální rozhodnutí, chyba v cizí knihovně).
-  Co kód dělá, se pozná přejmenováním nebo rozdělením.
-- Controllery se dělí **podle zdroje a účelu**, ne podle délky: dnešních 5477
-  řádků `members.php` je `MemberController`, `MemberApplicantController`,
-  `MembershipController` a `MemberExportController`.
+  ```php
+  Route::get('vlans', [VlanController::class, 'index'])->can('viewAny', Vlan::class);
+  Route::get('vlans/create', [VlanController::class, 'create'])->can('create', Vlan::class);
+  Route::post('vlans', [VlanController::class, 'store']);
+  Route::get('vlans/{vlan}', [VlanController::class, 'show'])->can('view', 'vlan');
+  Route::get('vlans/{vlan}/edit', [VlanController::class, 'edit'])->can('update', 'vlan');
+  Route::put('vlans/{vlan}', [VlanController::class, 'update']);
+  Route::delete('vlans/{vlan}', [VlanController::class, 'destroy'])->can('delete', 'vlan');
+  ```
 
-Hlídá to Pint, Larastan na `max`, Rector, kontrola délky metody a kontrola
-vrstev — všechno blokující v CI.
+  `store` a `update` autorizuje jejich FormRequest. Zápis bez vstupu
+  (`destroy`) autorizuje routa. `create` a `edit` vrací popis formuláře.
+- Controller má jen akce zdroje: `index`, `create`, `store`, `show`, `edit`,
+  `update`, `destroy`. Jiná operace je vlastní zdroj s vlastním
+  controllerem: ukončení členství je `POST members/{member}/membership-end`
+  → `MembershipEndController@store`.
+- Výpis, který patří záznamu, je vnořený zdroj s vlastním controllerem
+  (`MemberTicketController@index`) a čte se právem na rodiče.
+- **Každá routa nese rozhodnutí o autorizaci**: `->can()`, FormRequest
+  s `authorize()`, nebo `->withoutAuthorization('důvod')`. Hlídá
+  `RouteAuthorizationTest`.
+- Přihlášený uživatel přichází parametrem `#[CurrentUser] User $user`.
+- Controller říká, co se načte (`$member->load([...])`), a předá model
+  Resource. Smí volat relace, scopes a `create`/`update`/`delete` nad
+  modelem s `$request->validated()`. Fasáda `DB` a syrové SQL patří do
+  třídy dotazu.
+
+## Autorizace a akce
+
+- Jméno oprávnění (`'members.fees.view'`) se píše **jen v Policy**. Všude
+  jinde se ptá metoda Policy: `$user->can('viewFees', $member)`.
+- Policy rozhoduje celé: oprávnění, vlastní/cizí záznam, stav záznamu
+  i modul (`Modules` si vezme konstruktorem). Nejdřív oprávnění, pak modul:
+
+  ```php
+  public function viewFees(User $user, Member $member): Response
+  {
+      if (! $this->allows($user, 'members.fees.view', 'members.fees.view.own', $member)) {
+          return Response::deny();
+      }
+
+      return $this->modules->enabled(Module::Finance)
+          ? Response::allow()
+          : Response::denyAsNotFound();
+  }
+  ```
+
+- **Co se smí dělat, říká backend.** Odpověď nese akce, které čtenář smí
+  (jméno, popisek, klíč ikony, druh a adresu); frontend je jen nakreslí
+  a z oprávnění ani ze stavu záznamu nic neodvozuje. Každá akce stojí na
+  metodě Policy. Tvar je v `docs/tables.md`, oddíl Akce.
+- Co není akce — které části stránka má — říká `sections`.
+- Pole za zvláštním právem je v Resource přes `$this->when($user->can(...))`
+  a bez práva v odpovědi **chybí** (ne `null`, ne `false`).
+
+## Čtení
+
+- Výchozí cesta: relace a scope na modelu.
+- Třída dotazu v `app/Domain/{Agenda}/Queries/` jen pro výpis, který
+  potřebuje spojení nebo agregace, jež relace a scope neunesou
+  (`MembersOverview`).
+- Výpis je stránkovaná kolekce `{data, links, meta}` popsaná třídou
+  tabulky v `app/Http/Tables/{Agenda}/`: sloupce s typem a popiskem,
+  filtry, akce, stránkování, mobilní karta. Z téže deklarace vzniká dotaz
+  pro `spatie/laravel-query-builder` i `meta` pro stránku.
+  **Než napíšeš nebo změníš výpis nebo akci, přečti `docs/tables.md`.**
+- Vazby v Resource jsou `whenLoaded()`. Počet dotazů detailu hlídá test se
+  stropem.
+
+## Mazání
+
+Měkké mazání je výchozí: model, jehož záznamy má smysl vracet, nese
+`SoftDeletes`. Výjimkou jsou záznamy, jejichž smazání má něco uvolnit
+(`ip_addresses`), a finance, kde mazání zakazuje Policy. Smazané záznamy
+ukáže výpis jen čtenáři s právem (`viewTrashed`), obnovuje `restore`;
+podrobnosti v `docs/tables.md`. Jedinečnost se u měkce mazaných tabulek
+hlídá částečným indexem (`WHERE deleted_at IS NULL`) a pravidlem
+`Rule::unique(...)->withoutTrashed()`.
+
+## Zápis
+
+- `Store{Model}Request` a `Update{Model}Request`: `authorize()` vrací
+  odpověď Policy, `return Gate::inspect('update', $this->route('vlan'));`
+  — jen z `Response` vznikne 404 vypnutého modulu, `$user->can()` by z něj
+  udělalo 403. `rules()` čte pravidla z třídy formuláře.
+- Chyba validace je standardní 422 Laravelu, zprávy z `lang/`.
+- `store` vrací Resource nového záznamu (201), `update` Resource
+  změněného, `destroy` 204. Kam stránka přejde dál, rozhoduje frontend.
+- Hlášku pro uživatele posílá backend: úspěšný zápis nese
+  `meta.message` (přeložený text) a případně `meta.warnings` (seznam
+  textů), když se část operace nepovedla. `destroy` s hláškou odpovídá
+  200 s `{meta}` místo 204.
+- `destroy` maže měkce u každého modelu se `SoftDeletes`. Co smazání
+  brání a co se smaže s ním, říká pro každý model `docs/deleting.md`
+  (vzniká v F4.14; do té doby se zeptej zadavatele).
+- Odmítnutí nese přeložený důvod: 403, 404 a 409 mají tělo `{message}`.
+  Překládá je jedno místo, renderer výjimek v `bootstrap/app.php`: obecné
+  texty bere z `lang/{jazyk}/errors.php`, vlastní důvod jen tehdy, když ho
+  Policy nebo doména výslovně pošle. 404 nikdy nenese jméno modelu. 409
+  vyhazuje doména výjimkou `App\Exceptions\Conflict` s přeloženým
+  důvodem. Chyba 400 za neznámé řazení nebo filtr je chyba programu, ne
+  uživatele, a zůstává anglicky.
+- Doménová akce v `app/Domain/{Agenda}/Actions/` (`handle()`) vzniká, když
+  má operace víc kroků, transakci, nebo ji volá víc míst. Jediný
+  `Model::create()` zůstává v controlleru.
+- Doména o HTTP neví: žádný `Request`, `session()`, `auth()`.
+
+## Formuláře
+
+Formulář popisuje backend: skupiny, pole, šířky, pravidla a podmínky mezi
+poli. Jedna třída v `app/Http/Forms/{Agenda}/` je zdroj pro `rules()`
+i pro popis, který frontend vykreslí.
+
+**Než napíšeš nebo změníš formulář, přečti `docs/forms.md`** — slovník
+polí, tvar `meta.groups`, podmínky, opakované řádky, soubory a co se ze
+staré knihovny zatím nepřevedlo.
+
+## Tvar hodnot v odpovědi
+
+| hodnota | tvar |
+| --- | --- |
+| okamžik | ISO 8601 s posunem, `2026-03-01T08:30:00+01:00` |
+| datum | `2026-03-01` |
+| peníze | řetězec s dvěma desetinnými místy, `"1500.00"` |
+| ano/ne | `true` / `false` |
+| číselník z tabulky | `type` (id řádku) a `type_name` (přeložený text) |
+| výčet | hodnota výčtu a vedle ní `{pole}_name` přeložený |
+| klíče | `snake_case` |
+
+Texty pro uživatele překládá backend podle `Accept-Language`; ve
+`lang/cs` a `lang/en` má každá agenda vlastní soubor.
 
 ## Testy
 
-**Commit s novou funkcí a bez testu je nedodělaný commit.** Stará aplikace má
-nulové pokrytí domény, takže jediné, co o správnosti nového kódu bude vědět,
-jsou testy psané spolu s ním. Dopisovat je k půl roku starému portu znamená
-číst ho celý znovu.
-
-Minimum na jednu portovanou akci:
+Testy jsou třídy PHPUnit (`php artisan make:test --phpunit`). **Commit
+s novou funkcí a bez testu je nedodělaný.**
 
 | co | čím |
 | --- | --- |
-| chování | jednotkový test doménové akce (Pest) |
-| endpoint | feature test **včetně 403 pro nepovolaného** |
-| tvar odpovědi | kontraktový test proti fixture |
-| netriviální výpočet | charakterizační test proti staré verzi na reálných datech |
+| endpoint | feature test: 401, 403, 404, úspěch |
+| pole a akce za právem | test, že klíč nebo akce bez práva chybí a s právem je |
+| tvar odpovědi | `ContractSchema::assertMatches('{jméno}', …)` proti schématu z frontendu, se čtenářem, který má všechna práva |
+| výpis | podle `docs/tables.md`, oddíl Testy výpisu |
+| zápis | 422 pro každé pravidlo, které není triviální; záznam v databázi |
+| formulář | podle `docs/forms.md`, oddíl Testy formuláře |
+| doménová akce, Policy | jednotkový test |
+| netriviální výpočet | charakterizační test proti staré verzi na reálných datech, psaný **před** portem |
+| volání cizí služby | `Http::fake()`; základní `TestCase` volá `Http::preventStrayRequests()` |
 
-Charakterizační test se píše **před** portem: zafixuje výstup staré funkce na
-reálných datech a po portu se porovná. Platí tam, kde je logika nejasná —
-bankovní párování, odečet poplatků, výpočet expirace členství.
+Schémata vznikají ve frontendu (`contract/`) a jejich vygenerovaná podoba
+je zkopírovaná v `tests/Contract/schema/`; proti té kopii testy ověřují.
+`ContractSchemaTest` kopii porovná s frontendem, na který ukazuje proměnná
+`FREENETIS_FRONTEND` (`../freenetis-frontend-laravel`). Nový nebo
+přejmenovaný klíč bez úpravy schématu test shodí.
 
-## Commity
+## Port ze staré verze
 
-- Formát `ÚKOL-ID: co se změnilo` v angličtině, ID odkazuje na úkol z plánu.
-- Popisuje **proč**, ne výčet souborů — ten je v diffu.
-- **Žádné `Co-Authored-By`** a žádné jiné stopy po nástroji.
+- Čti controller, pohled i jeho JavaScript (`views/js/`). Pravidla
+  formuláře a podmínky zobrazení jsou často jen v JavaScriptu.
+- Podmínku staré verze **spusť**, nečti ji jen: některé nikdy nenastanou
+  (oprávnění, které není v katalogu).
+- Pravidla validace odpovídají staré verzi. Odchylka je vědomá a stojí
+  v commitu.
+- Než zahodíš pole nebo sloupec, ověř ho i ve větvích `enterprise`
+  a `develop` staré verze:
+  `git -C ../Freenetis grep -n '<jméno>' origin/enterprise -- application`.
+- Soustavná odchylka od staré verze: kde stará verze jen schovala odkaz,
+  nová Policy odmítne i požadavek.
+- `db_upgrades/` se nepřehrává; jeho `before`/`after` callbacky se čtou
+  kvůli backfill logice.
+
+## Volání cizích služeb
+
+Klient cizí služby je jedna třída v `app/Services/{Služba}/`, postavená na
+`Http::` s `timeout()` a `retry()`, a vrací typovaný objekt. Adresy a klíče
+dané nasazením jsou v `config/services.php`; co mění správce za běhu, je
+v `Settings`.
+
+## Co pravidla zatím neřeší
+
+Export a PDF, hromadné akce, součty a seskupování ve výpisech, souběžná
+úprava téhož záznamu, auditní záznam, události a pošta, plánovač,
+`/api/v1` a `/machine/v1`. Když na některé narazíš, navrhni řešení
+zadavateli a zapiš ho sem nebo do `docs/` **dřív, než ho napíšeš**.
+
+## Čistota kódu
+
+- Metoda nejvýš 40 řádků (blokuje CI). Soubor nad 300 řádků je upozornění.
+- `declare(strict_types=1)`, typy všude, třídy `final`, pokud se z nich
+  nedědí.
+- **Komentáře a docblocky anglicky.** Komentář je jedna věta o tom, proč
+  kód vypadá takhle. Odkaz na místo ve staré verzi (`members.php:1759`)
+  patří do zprávy commitu. Soubor, kterého se dotkneš, opouštíš
+  s komentáři v tomhle tvaru.
+- Docblock nese to, co signatura neunese: tvar pole, generika.
+
+Hlídá to Pint, Larastan na `max`, Rector a `tools/check-conventions.php`;
+`composer check` spustí všechno.
+
+## Commity a revize
+
+- `ÚKOL-ID: anglická věta o tom, co je nově pravda a proč` — `F4.10: the
+  member's listings ask the policy, not a permission name`. ID je úkol
+  z plánu; práce bez úkolu v plánu si ho tam nejdřív založí.
+- Párový commit ve frontendu nese stejné ID.
+- Bez `Co-Authored-By` a bez jiných stop po nástroji.
 - Commituje se průběžně: jedna doména, jedna vrstva, jeden opravený nález.
-  U přepisu týhle velikosti musí jít regrese najít jedním `git bisect`.
-- Práce na `develop-backend-laravel`. **Push dělá zadavatel sám.**
-- Nález, který s úkolem nesouvisí, se **zapíše a opraví zvlášť** — nezaslepuje
-  se mimochodem.
+- Větev `develop-backend-laravel`. **Push dělá zadavatel.**
+- Hotový úkol přečte nezávislý agent s čistým kontextem (zadání, změněné
+  soubory, tahle pravidla; bez závěrů autora), nejvýš ve dvou kolech.
+  Skutečné nálezy se opraví samostatným commitem pod stejným ID; teprve
+  pak je úkol hotový.
+- Nález mimo úkol se zapíše a opraví zvlášť.
+- **Převedená stránka se ukazuje zadavateli.** Jakmile je stránka
+  (výpis, detail, formulář) převedená a prošla revizí, otevři ji
+  v prohlížeči proti tomuhle backendu, řekni, co je na ní proti staré
+  verzi nové nebo jinak, a nech zadavatele ji zkontrolovat. Commit, který
+  stránku uzavírá, přichází až po jeho souhlasu.
 
-## Kde se neřídíme obecnými Laravel zvyklostmi
-
-Tohle jsou vědomá rozhodnutí, ne opomenutí. Obecný Laravel skill bude radit
-jinak — platí tahle sekce.
+## Kde se vědomě neřídíme obecnými zvyklostmi
 
 | téma | tady | proč |
 | --- | --- | --- |
-| odpovědi pro frontend | metadata z `app/Ui/` | server-driven UI (R1) — viz první sekce |
-| filtrování gridů | **vlastní model filtru**, ne `spatie/laravel-query-builder` | filtr je součást kontraktu a má vlastní uložené pohledy (`grid_views`, K7) |
-| oprávnění | `spatie/laravel-permission` jako **úložiště pod Policies** | osa objektu a „vlastní vs. cizí záznam" zůstává v Policy (5.5) |
-| autorizace rout | **každá routa má explicitní rozhodnutí** | test nad registrem rout selže na routě bez Policy nebo bez `->withoutAuthorization()` s důvodem |
-| fronty | **databázový driver**, ne Redis | objem je malý; Redis se přidá, až to ukáže měření (N8) |
-| nastavení aplikace | typovaná settings třída nad tabulkou, ne `config()` | 203 klíčů mění správce za běhu; tajemství s `encrypted` castem (P2) |
-| databáze | **PostgreSQL** | přísnější `GROUP BY`, `LIMIT y OFFSET x`, `COALESCE`, `string_agg`, `ON CONFLICT`, `citext` na identitu (login, e-mail) |
-| peníze | `numeric`, shoda **na haléř** | kontrolní součty převodu to ověřují |
-| jazyk | `Accept-Language` | ze starých URL mizí jazykový segment (4.2) |
-| cesty | `/app/v1` frontend · `/api/v1` veřejné · `/machine/v1` stroje · `/version` bez verze | 5.3 |
-| soubory | privátní disk, jména podle SHA-256 obsahu | dnešní `media/upload/` je dostupné bez přihlášení (5.15) |
-| veřejné a strojové API | nová logika, **zachovaný tvar odpovědí** | volá je síťová infrastruktura, kterou nelze nasadit ve stejnou chvíli (5.3, 8.3) |
+| přihlášení frontendu | session ve skupině `web`, bez Sanctum | Next volá ze serveru bez `Origin`, Sanctum by session ignoroval |
+| oprávnění | `spatie/laravel-permission` jako úložiště pod Policies | „vlastní vs. cizí záznam" rozhoduje Policy |
+| fronty | databázový driver, tabulka `queue_jobs` | objem je malý; `jobs` drží práce na tiketech |
+| nastavení | `App\Support\Settings\Settings` nad tabulkou, ne `config()` | správce je mění za běhu |
+| moduly | `App\Support\Modules\Modules` a výčet `Module` | 19 modulů se závislostmi |
+| databáze | PostgreSQL 17 s PostGIS, i v testech | `inet`, `macaddr`, `citext`, PostGIS |
+| časy modelů | `$timestamps = false` na `App\Models\Model` | převzaté schéma je nevede |
+| soubory | privátní disk, jména podle SHA-256 obsahu | dnešní `media/upload/` je dostupné bez přihlášení |
+
+## Stav přechodu — co ještě není v tomhle tvaru
+
+Tyhle části jsou starší než pravidla výše. **Nový kód je nekopíruje**;
+zanikají v úkolech F4.10 až F4.12 z plánu.
+
+| co | kde | úkol |
+| --- | --- | --- |
+| obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `show_all` routy, `VlanController`, dashboard | F4.11, F4.12 |
+| controllery pro frontend v `Api\` | `app/Http/Controllers/Api/` | F4.10 |
+| requesty jen kvůli `authorize()`, modul v `authorize()`, middleware `module:` | `app/Http/Requests/Members/`, `EnsureModuleIsEnabled` | F4.10 |
+| `MemberAbilities`, `MemberListingAbilities`, klíč `abilities`, jména oprávnění mimo Policy | `app/Http/Resources/` | F4.10 |
+| `TableFields` a `meta.fields` místo třídy tabulky | `app/Http/Resources/Table/` | F4.10 |
+| uložené pohledy nad starou obálkou | `app/Ui/Grid/Views/`, `GridView` | F4.13 |
+| měkké mazání jen u části modelů, bez práv `viewTrashed` a `restore` | `app/Models/`, katalog oprávnění | F4.14 |
+| hlášky po uložení přes session (`CollectStatusMessages`) | skupina `web` | F4.11 |
+| `userOf()` v základním controlleru | `Controller.php` | F4.10 |
+| datum jako `Y-m-d H:i:s` v pražském čase | `Model::serializeDate()` | F4.10 |
+| zákaz `create`/`update` nad modelem v controlleru | `tools/check-conventions.php` | F4.10 |
+| Pest a devět testů v jeho stylu | `composer.json`, `tests/` | F4.10 |
+| české komentáře a vyprávěcí docblocky | napříč `app/` | průběžně |
+| kontrakt a `ContractVersion` staré obálky | `tests/Contract/`, `App\Ui\ContractVersion` | F4.12 |
+| formulářová vrstva z `docs/forms.md` | zatím neexistuje | F4.11 |
+| schémata nové vrstvy (`member`, `formMeta`, …) a jejich kopie | zatím neexistují; `tests/Contract/schema/` drží jen starou obálku | F4.10, F4.11 |
+| `Http::preventStrayRequests()` v `TestCase` | zatím není | F4.10 |
+| `Api\V1\`, `Machine\V1\`, `app/Services/`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
+| překlady ve tvaru `{agenda}.fields.{name}` | `lang/` má ploché klíče (`vlans.name_field`) | F4.11 |
+| controllery staré obálky ve stejném jmenném prostoru | poznají se podle návratového typu `UiView` | F4.12 |
+| `docs/api/members.md` | popisuje stav před F4.10 | F4.10 |
 
 ## Vývojová databáze
 
@@ -115,41 +318,28 @@ jinak — platí tahle sekce.
 docker compose -f compose.dev.yaml up -d
 ```
 
-PostgreSQL 17 s PostGIS na portu **5433**, databáze `freenetis` pro vývoj
-a `freenetis_test` pro testy. SQLite se nepoužívá ani lokálně — baseline sahá
-na PostGIS, `inet` a `macaddr`, takže by na ní neproběhla migrace a rozdíl by
-se ukázal až v pipeline. Rozšíření zapínají migrace, ne init skript: schéma
-vzniká jen z migrací (5.8).
+PostgreSQL na portu **5433**, databáze `freenetis` (vývoj) a
+`freenetis_test` (testy). Rozšíření zapínají migrace. Celou vývojovou
+databázi naplní jeden příkaz (`php artisan db:seed`); každý model má data
+a test hlídá, že žádná tabulka nezůstala prázdná. Testy převodu ze staré
+verze smí jen do databází `*_test`.
 
-## Stará verze
-
-Při portu se čte vedle v `../Freenetis`. Běží tam docker stack staré verze
-(backend na `localhost:1515`, databáze na 3306), takže nový stack si musí vzít
-jiné porty.
-
-`db_upgrades/` se nepřehrává — zůstává jako archeologie. Jeho `before`/`after`
-callbacky ale obsahují backfill logiku, kterou je potřeba přečíst **před**
-návrhem nového schématu.
+Stará verze běží v `../Freenetis` na `localhost:1515`, její databáze na
+3306.
 
 ## Co platí proti pokynům Boostu
 
 Pod touhle čarou je generovaný blok Laravel Boostu, který `boost:update`
-přepisuje. Kde se rozchází s pravidly nahoře, platí pravidla nahoře — a na
-čtyřech místech se rozchází doopravdy:
+přepisuje. Kde se rozchází s pravidly nahoře, platí pravidla nahoře:
 
-- **„Default to Eloquent API Resources."** `/app/v1` posílá metadata
-  z `app/Ui/`. U `/api/v1` je tvar odpovědi daný kontraktem staré verze
-  a hlídá ho kontraktový test, takže Resource smí být nanejvýš implementační
-  detail — nikdy zdroj toho, jak odpověď vypadá.
-- **„Prefer PHPDoc blocks over inline comments."** PHPDoc nese to, co
-  signatura neunese (tvary polí). Vyprávění o tom, co kód dělá, nahrazuje
-  přejmenování nebo rozdělení.
+- **„This project uses Pest."** Testy jsou třídy PHPUnit.
+- **„Prefer PHPDoc blocks over inline comments."** Platí oddíl Čistota
+  kódu.
 - **„Don't create new base folders without approval."** `app/Domain/`,
-  `app/Ui/`, `app/Legacy/` a `app/Support/` schválil plán — zakládají se bez
-  doptávání.
-- **„Only create documentation files if explicitly requested."**
-  `docs/port-playbook.md` a audit staré verze jsou zadané plánem, tedy
-  vyžádané.
+  `app/Http/Forms/`, `app/Http/Tables/`, `app/Services/`, `app/Legacy/` a `app/Support/` jsou
+  schválené.
+- **„Only create documentation files if explicitly requested."** Soubory
+  v `docs/`, na které odkazuje tenhle soubor nebo plán, jsou vyžádané.
 
 <laravel-boost-guidelines>
 === foundation rules ===

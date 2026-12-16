@@ -157,9 +157,27 @@ Hledané pole u úpravy záznamu posílá i už vybrané možnosti
 dotazu.
 
 Hledání možností má vlastní lehkou adresu `GET {zdroj}/options?search=…`,
-která vrací jen `[{value, label}]`. Číst ji smí každý přihlášený, jehož
-instalace má modul zdroje zapnutý — výběr ve formuláři nesmí záviset na
-právu k výpisu. Popisek skládá backend (`"12 – Novákovi"`).
+která vrací jen `[{value, label}]`; popisek skládá backend
+(`"12 – Novákovi"`).
+
+- Routa se ptá Policy zdroje na `viewOptions`. Ta dovolí čtenáře, který
+  smí výpis zdroje, **nebo smí odeslat některý formulář, který zdroj
+  nabízí** — závislost je vypsaná v té jedné metodě:
+
+  ```php
+  public function viewOptions(User $user): bool
+  {
+      return $user->can('viewAny', Town::class)
+          || $user->can('create', Member::class)
+          || $user->can('create', AddressPoint::class);
+  }
+  ```
+
+- Odvozené právo otevírá jen možnosti, ne výpis ani detail zdroje.
+- Možnosti respektují „vlastní/cizí" stejně jako výpis: čtenář, který smí
+  číst jen vlastní záznamy zdroje, dostane v možnostech jen ty.
+- Test formuláře ověří pro každé pole se `searchVia`, že čtenář, který
+  smí formulář odeslat, smí číst i jeho možnosti.
 
 ## Pravidla, která vidí frontend
 

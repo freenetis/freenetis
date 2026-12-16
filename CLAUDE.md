@@ -120,6 +120,32 @@ s právem na věc vypnutého modulu dostane 404.
 - Vazby v Resource jsou `whenLoaded()`. Počet dotazů detailu hlídá test se
   stropem.
 
+## Detail záznamu
+
+- Jak detail vypadá, určuje frontend: rozložení i popisky jsou jeho.
+  Backend posílá data a akce (`data.actions`, `meta.actions`).
+- **Každá část stránky má vlastní adresu** a načítá se samostatně:
+  `GET members/{member}` nese jen základ, `GET members/{member}/fees`,
+  `…/contacts` další části. Chyba jedné části nesmí shodit ostatní.
+- Které části čtenář smí, říká `sections` v základu; o právu na část
+  rozhoduje její vlastní routa.
+
+## Navigace
+
+`GET navigation` vrací menu čtenáře: položky, které smí (rozhoduje
+Policy), s přeloženým popiskem, klíčem ikony a cílem (`to`). Odpověď nese
+`ETag` a mění se jen se změnou práv, modulů nebo jazyka; počty u položek
+(neschválení členové) mají vlastní adresu `GET navigation/counts`, aby
+jejich změna menu nepřekreslovala.
+
+## Souběžná úprava
+
+Popis formuláře pro úpravu nese `meta.version` — otisk uloženého záznamu,
+který formulář spočítá z polí, jež mění. `update` ho dostane zpět
+v hlavičce `If-Match`; když se záznam mezitím změnil, odpoví 409
+s přeloženým důvodem a nic neuloží. Stará verze tohle nehlídá; je to nové
+chování.
+
 ## Mazání
 
 Měkké mazání je výchozí: model, jehož záznamy má smysl vracet, nese
@@ -231,9 +257,9 @@ v `Settings`.
 
 ## Co pravidla zatím neřeší
 
-Export a PDF, hromadné akce, součty a seskupování ve výpisech, souběžná
-úprava téhož záznamu, auditní záznam, události a pošta, plánovač,
-`/api/v1` a `/machine/v1`. Když na některé narazíš, navrhni řešení
+Export a PDF, hromadné akce, součty a seskupování ve výpisech, auditní
+záznam (rozhodne se před fází 5; ve hře je `spatie/laravel-activitylog`),
+události a pošta, plánovač, `/api/v1` a `/machine/v1`. Když na některé narazíš, navrhni řešení
 zadavateli a zapiš ho sem nebo do `docs/` **dřív, než ho napíšeš**.
 
 ## Čistota kódu

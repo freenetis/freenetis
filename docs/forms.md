@@ -87,6 +87,8 @@ Tělo zápisu je JSON. Formulář s polem typu `file` se odesílá jako
 - `data` má klíč pro každé pole formuláře. Hodnoty mají tvar z oddílu
   „Tvar hodnot v odpovědi" v `CLAUDE.md`.
 - Každé pole patří do skupiny. Formulář bez členění má jednu skupinu.
+- `meta.version` u úpravy je otisk uloženého záznamu; frontend ho vrací
+  v hlavičce `If-Match` (viz `CLAUDE.md`, Souběžná úprava).
 - `meta.submit` říká, kam se formulář odesílá: `{"method": "PUT",
   "uri": "vlans/7"}`. Frontend adresu neodvozuje.
 - Popis nenese nadpis stránky, drobečky ani text tlačítka pro odeslání;
@@ -154,6 +156,11 @@ Hledané pole u úpravy záznamu posílá i už vybrané možnosti
 (`selected: [{value, label}]`), aby je frontend uměl vypsat bez dalšího
 dotazu. Hledání obsluhuje běžný výpis zdroje; zvláštní endpoint se
 nezakládá.
+
+Hledání možností má vlastní lehkou adresu `GET {zdroj}/options?search=…`,
+která vrací jen `[{value, label}]`. Číst ji smí každý přihlášený, jehož
+instalace má modul zdroje zapnutý — výběr ve formuláři nesmí záviset na
+právu k výpisu. Popisek skládá backend (`"12 – Novákovi"`).
 
 ## Pravidla, která vidí frontend
 

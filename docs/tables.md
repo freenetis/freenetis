@@ -174,10 +174,10 @@ výše.
   neuvede.
 - Filtr podle sloupce za právem se čtenáři bez práva nedeklaruje, takže
   v adrese odpoví 400 jako každý neznámý.
-- **Čeká na rozhodnutí zadavatele:** zápor („není", „neobsahuje", „není
-  v síti") a přesná shoda textu, které starý `Filter_form` nabízí. Dokud
-  není rozhodnuto, výpis, jehož starý filtr je používá, se neportuje bez
-  dotazu.
+- Zápor a přesnou shodu filtr nabízí jen tam, kde to tabulka povolí:
+  `->negatable()` přidá adresu `filter[state_not]=…` a přepínač „není",
+  `Filter::text('login')->exact()` hledá celou hodnotu. Popis nese
+  `negatable: true`, resp. `match: "exact"`.
 
 ## Stránkování
 
@@ -275,18 +275,20 @@ pohled drží tutéž sadu parametrů.
   tabulky: výpis tiketů člena (`members.tickets`) a výpis všech tiketů
   (`tickets`) jsou dva klíče.
 - Číst pohledy tabulky smí, kdo smí číst její výpis.
-- **Čeká na rozhodnutí zadavatele:** koncept posledního stavu
-  (`kind=draft`) a pořadí výchozích pohledů (vlastní před sdíleným).
-- Pohled má vlastníka. Sdílený pohled (bez vlastníka) zakládá a mění jen
-  čtenář s právem na správu sdílených pohledů.
-- Výchozí pohled se použije, když výpis přijde bez parametrů.
+- Každý si ukládá vlastní pohledy. Čtenář s právem na správu veřejných
+  pohledů smí pohled označit jako veřejný (vidí ho všichni) a jako
+  veřejný výchozí.
+- Při otevření výpisu bez parametrů platí: vlastní výchozí pohled, jinak
+  veřejný výchozí, jinak výpis bez filtru. Jako vlastní výchozí jde
+  nastavit i veřejný pohled.
+- Poslední použitý stav se neukládá (žádný koncept).
 - Pohled se při použití ověří proti dnešní deklaraci tabulky: sloupec
   nebo filtr, který už neexistuje nebo na něj čtenář nemá právo, se
   z pohledu vynechá.
 - Uložené filtry staré verze (`filter_queries`) se převádí do pohledů
   při převodu databáze; mapování pole a operátoru na typ filtru vzniká
   s portem daného výpisu. Stará verze nemá u filtru vlastníka a její
-  výchozí filtr platí všem, proto z nich vznikají sdílené pohledy.
+  výchozí filtr platí všem, proto z nich vznikají veřejné pohledy.
   Uložený filtr, který se na typy převést nedá, převod vypíše a nepřenese.
 
 ## Mobilní karta

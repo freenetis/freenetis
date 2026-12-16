@@ -560,6 +560,8 @@ class Members_fee_Model extends ORM
 				SELECT 
 					mf.id,
 					mf.amount,
+					mf.discount_amount,
+					mf.discount_end_date,
 					IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state,
 					IF(
 						deactivation_date < CURDATE(),

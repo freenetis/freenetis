@@ -1545,6 +1545,41 @@ class callback
 	}
 
 	/**
+	 * Callback function to print amount of tariff with its time-limited
+	 * discount (price after discount and end of discount, ended discount
+	 * is grey)
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function members_fee_amount_field($item, $name)
+	{
+		self::money($item, $name, array('print_zero'));
+
+		if (!isset($item->discount_amount) || $item->discount_amount === '' ||
+			empty($item->discount_end_date))
+		{
+			return;
+		}
+
+		$discount = new stdClass();
+		$discount->discount_amount = $item->discount_amount;
+
+		ob_start();
+		self::money($discount, 'discount_amount', array('print_zero'));
+		$discount_amount = ob_get_clean();
+
+		$color = ($item->discount_end_date < date('Y-m-d')) ? 'grey' : 'green';
+
+		echo '<div style="color:' . $color . ';" title="'
+			. __('Price after discount') . '">'
+			. __('Discount') . ' ' . $discount_amount . ' '
+			. __('until') . ' <span style="white-space:nowrap;">'
+			. $item->discount_end_date . '</span></div>';
+	}
+
+	/**
 	 * Callback function to not print date infinity date
 	 */
 	public static function infinity_date_field($item, $name)

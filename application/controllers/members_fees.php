@@ -328,7 +328,7 @@ class Members_fees_Controller extends Controller
 				->callback('type_field');
 			
 			$grids[$group['label']]->callback_field('amount')
-				->callback('money');
+				->callback('callback::members_fee_amount_field');
 
 			$grids[$group['label']]->callback_field('activation_state')
 				->callback('activation_state_field')

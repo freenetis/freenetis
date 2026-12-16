@@ -2,113 +2,150 @@
 
 declare(strict_types=1);
 
+namespace Tests\Feature;
+
 use App\Legacy\Preflight\Checks\SchemaVersionCheck;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BaselineBrief;
+use Tests\TestCase;
 
 /**
- * Baseline je zdroj pravdy pro převod (5.8); zadání v `docs/schema-baseline/`
- * jsou rozhodnutí, ze kterých vznikla (F1.2). Tenhle test hlídá, že se
- * nerozejdou — jinak by se rozdíl ukázal až na produkčním dumpu.
+ * The baseline is the source of truth for the conversion and the briefs in
+ * `docs/schema-baseline/` are the decisions it came from, so a difference
+ * between them would otherwise show only on a production dump.
  *
- * Výchozí hodnoty sloupců test neporovnává: zadání je nese v zápisu MySQL
- * a převod je stejně nepoužije, protože `legacy:import` píše každý sloupec.
+ * Column defaults are not compared, because the brief carries them in MySQL
+ * notation and the conversion writes every column anyway.
  */
-/**
- * Indexy ze zadání, které v databázi nestojí.
- *
- * @param  list<list<string>>  $expected
- * @param  list<list<string>>  $actual
- * @return list<string>
- */
-function missingIndexes(array $expected, array $actual): array
+final class BaselineSchemaTest extends TestCase
 {
-    $built = array_map(static fn (array $columns): string => implode(', ', $columns), $actual);
+    use RefreshDatabase;
 
-    $missing = [];
-    foreach ($expected as $columns) {
-        $index = implode(', ', $columns);
-        if (! in_array($index, $built, true)) {
-            $missing[] = $index;
+    /** @return array<string, array{string}> */
+    public static function baselineTables(): array
+    {
+        $tables = [];
+        foreach (BaselineBrief::tableNames() as $name) {
+            $tables[$name] = [$name];
         }
+
+        return $tables;
     }
 
-    return $missing;
+    #[DataProvider('baselineTables')]
+    public function test_it_builds_every_table_the_brief_describes(string $name): void
+    {
+        $this->assertTrue(Schema::hasTable($name));
+    }
+
+    #[DataProvider('baselineTables')]
+    public function test_it_gives_every_column_the_type_and_nullability_the_brief_decided(string $name): void
+    {
+        $this->assertSame(BaselineBrief::columns($name), BaselineBrief::columnsInDatabase($name));
+    }
+
+    #[DataProvider('baselineTables')]
+    public function test_it_gives_every_table_the_primary_key_the_brief_decided(string $name): void
+    {
+        $this->assertSame(BaselineBrief::primaryKey($name), BaselineBrief::primaryKeyInDatabase($name));
+    }
+
+    #[DataProvider('baselineTables')]
+    public function test_it_declares_every_foreign_key_the_brief_lists(string $name): void
+    {
+        $this->assertEqualsCanonicalizing(
+            BaselineBrief::foreignKeyColumns($name),
+            BaselineBrief::foreignKeyColumnsInDatabase($name),
+        );
+    }
+
+    /**
+     * A key that exists but points at the wrong table would pass the test
+     * above, as `requests.comments_thread_id` pointing at `comments` once did.
+     */
+    #[DataProvider('baselineTables')]
+    public function test_it_points_every_foreign_key_at_the_table_the_brief_names(string $name): void
+    {
+        $this->assertSame(
+            BaselineBrief::foreignKeyTargets($name),
+            BaselineBrief::foreignKeyTargetsInDatabase($name),
+        );
+    }
+
+    #[DataProvider('baselineTables')]
+    public function test_it_keeps_every_index_the_brief_lists(string $name): void
+    {
+        $this->assertSame(
+            [],
+            self::missingIndexes(BaselineBrief::indexes($name), BaselineBrief::indexesInDatabase($name)),
+        );
+    }
+
+    /**
+     * This also catches an index that adds nothing: the old `logs` carried a
+     * plain index over `id`, which is the primary key in the baseline.
+     */
+    #[DataProvider('baselineTables')]
+    public function test_it_builds_no_index_the_brief_does_not_list(string $name): void
+    {
+        $declared = [...BaselineBrief::indexes($name), ...BaselineBrief::uniqueIndexes($name)];
+
+        $this->assertSame([], self::missingIndexes(BaselineBrief::indexesInDatabase($name), $declared));
+    }
+
+    #[DataProvider('baselineTables')]
+    public function test_it_declares_every_unique_index_the_brief_lists(string $name): void
+    {
+        $this->assertSame([], self::missingIndexes(
+            BaselineBrief::uniqueIndexes($name),
+            BaselineBrief::uniqueIndexesInDatabase($name),
+        ));
+    }
+
+    public function test_it_is_locked_to_the_same_legacy_version_the_conversion_accepts(): void
+    {
+        $this->assertSame(SchemaVersionCheck::EXPECTED, BaselineBrief::schemaLock());
+    }
+
+    public function test_it_builds_nothing_the_brief_does_not_describe(): void
+    {
+        $framework = ['migrations', 'cache', 'cache_locks', 'queue_jobs', 'job_batches',
+            'failed_jobs', 'sessions', 'password_reset_tokens', 'spatial_ref_sys',
+            // spatie/laravel-permission: permissions, roles and their assignments.
+            'permissions', 'roles', 'model_has_permissions', 'model_has_roles',
+            'role_has_permissions',
+            // Application settings, which replace the key-value table `config`.
+            'settings',
+            // Saved grid views, which replace `filter_queries`.
+            'grid_views',
+            // The layout of a user's dashboard.
+            'user_dashboards'];
+
+        $this->assertEqualsCanonicalizing(
+            BaselineBrief::tableNames(),
+            array_values(array_diff(BaselineBrief::tablesInDatabase(), $framework)),
+        );
+    }
+
+    /**
+     * @param  list<list<string>>  $expected
+     * @param  list<list<string>>  $actual
+     * @return list<string>
+     */
+    private static function missingIndexes(array $expected, array $actual): array
+    {
+        $built = array_map(static fn (array $columns): string => implode(', ', $columns), $actual);
+
+        $missing = [];
+        foreach ($expected as $columns) {
+            $index = implode(', ', $columns);
+            if (! in_array($index, $built, true)) {
+                $missing[] = $index;
+            }
+        }
+
+        return $missing;
+    }
 }
-
-dataset('baseline tables', fn (): array => array_map(
-    static fn (string $name): array => [$name],
-    BaselineBrief::tableNames(),
-));
-
-it('builds every table the brief describes', function (string $name): void {
-    expect(Schema::hasTable($name))->toBeTrue();
-})->with('baseline tables');
-
-it('gives every column the type and nullability the brief decided', function (string $name): void {
-    expect(BaselineBrief::columnsInDatabase($name))->toBe(BaselineBrief::columns($name));
-})->with('baseline tables');
-
-it('gives every table the primary key the brief decided', function (string $name): void {
-    expect(BaselineBrief::primaryKeyInDatabase($name))->toBe(BaselineBrief::primaryKey($name));
-})->with('baseline tables');
-
-it('declares every foreign key the brief lists', function (string $name): void {
-    expect(BaselineBrief::foreignKeyColumnsInDatabase($name))
-        ->toEqualCanonicalizing(BaselineBrief::foreignKeyColumns($name));
-})->with('baseline tables');
-
-/**
- * Nejen že klíč stojí, ale že míří tam, kam říká zadání. Bez toho by
- * záměna cílové tabulky prošla oběma stranami: `requests.comments_thread_id`
- * ukazovala na `comments` (F3.1).
- */
-it('points every foreign key at the table the brief names', function (string $name): void {
-    expect(BaselineBrief::foreignKeyTargetsInDatabase($name))
-        ->toBe(BaselineBrief::foreignKeyTargets($name));
-})->with('baseline tables');
-
-it('keeps every index the brief lists', function (string $name): void {
-    expect(missingIndexes(BaselineBrief::indexes($name), BaselineBrief::indexesInDatabase($name)))
-        ->toBe([]);
-})->with('baseline tables');
-
-/**
- * A tím, že se index nestaví navíc, se pozná i ten, který nic nepřidává:
- * `logs` nesla ve staré verzi obyčejný index nad `id`, které je v baseline
- * primární klíč — dva indexy nad týmž sloupcem u tabulky, do které se píše
- * nejvíc ze všech.
- */
-it('builds no index the brief does not list', function (string $name): void {
-    $declared = [...BaselineBrief::indexes($name), ...BaselineBrief::uniqueIndexes($name)];
-
-    expect(missingIndexes(BaselineBrief::indexesInDatabase($name), $declared))->toBe([]);
-})->with('baseline tables');
-
-it('declares every unique index the brief lists', function (string $name): void {
-    expect(missingIndexes(
-        BaselineBrief::uniqueIndexes($name),
-        BaselineBrief::uniqueIndexesInDatabase($name),
-    ))->toBe([]);
-})->with('baseline tables');
-
-it('is locked to the same legacy version the conversion accepts', function (): void {
-    expect(BaselineBrief::schemaLock())->toBe(SchemaVersionCheck::EXPECTED);
-});
-
-it('builds nothing the brief does not describe', function (): void {
-    $framework = ['migrations', 'cache', 'cache_locks', 'queue_jobs', 'job_batches',
-        'failed_jobs', 'sessions', 'password_reset_tokens', 'spatial_ref_sys',
-        // spatie/laravel-permission — oprávnění, role a jejich přiřazení (5.5)
-        'permissions', 'roles', 'model_has_permissions', 'model_has_roles',
-        'role_has_permissions',
-        // nastavení aplikace — náhrada za k/v tabulku `config` (5.5)
-        'settings',
-        // uložené pohledy na grid — náhrada za `filter_queries` (5.2.4)
-        'grid_views',
-        // rozložení úvodní stránky uživatele (5.17)
-        'user_dashboards'];
-
-    expect(array_values(array_diff(BaselineBrief::tablesInDatabase(), $framework)))
-        ->toEqualCanonicalizing(BaselineBrief::tableNames());
-});

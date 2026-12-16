@@ -2,38 +2,63 @@
 
 declare(strict_types=1);
 
+namespace Tests\Feature;
+
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
 
 /**
- * Baseline sahá na typy, které bez rozšíření neexistují. Bez tohohle testu
- * by se chybějící `postgis` ukázal až tím, že spadne migrace uprostřed —
- * a na cizí instalaci až při převodu.
+ * Without this test a missing extension would show only as a migration
+ * failing halfway, and on somebody else's installation only at the conversion.
  */
-it('installs every extension the baseline needs', function (string $extension): void {
-    $installed = DB::select(
-        'SELECT 1 FROM pg_extension WHERE extname = ?', [$extension]
-    );
+final class DatabaseExtensionsTest extends TestCase
+{
+    use RefreshDatabase;
 
-    expect($installed)->not->toBeEmpty();
-})->with(['postgis', 'citext', 'unaccent', 'pg_trgm']);
+    #[DataProvider('extensions')]
+    public function test_it_installs_every_extension_the_baseline_needs(string $extension): void
+    {
+        $installed = DB::select(
+            'SELECT 1 FROM pg_extension WHERE extname = ?', [$extension]
+        );
 
-it('builds the Postgres types Blueprint does not know', function (): void {
-    Schema::create('type_macro_probe', function (Blueprint $table): void {
-        $table->citext('login');
-        $table->cidr('network');
-    });
+        $this->assertNotEmpty($installed);
+    }
 
-    $types = DB::select(<<<'SQL'
-        SELECT a.attname AS name, format_type(a.atttypid, a.atttypmod) AS type
-        FROM pg_attribute a
-        JOIN pg_class c ON c.oid = a.attrelid
-        WHERE c.relname = 'type_macro_probe' AND a.attnum > 0
-    SQL);
+    /** @return array<string, array{string}> */
+    public static function extensions(): array
+    {
+        return [
+            'postgis' => ['postgis'],
+            'citext' => ['citext'],
+            'unaccent' => ['unaccent'],
+            'pg_trgm' => ['pg_trgm'],
+        ];
+    }
 
-    expect(collect($types)->pluck('type', 'name')->all())
-        ->toBe(['login' => 'citext', 'network' => 'cidr']);
+    public function test_it_builds_the_postgres_types_blueprint_does_not_know(): void
+    {
+        Schema::create('type_macro_probe', function (Blueprint $table): void {
+            $table->citext('login');
+            $table->cidr('network');
+        });
 
-    Schema::drop('type_macro_probe');
-});
+        $types = DB::select(<<<'SQL'
+            SELECT a.attname AS name, format_type(a.atttypid, a.atttypmod) AS type
+            FROM pg_attribute a
+            JOIN pg_class c ON c.oid = a.attrelid
+            WHERE c.relname = 'type_macro_probe' AND a.attnum > 0
+        SQL);
+
+        $this->assertSame(
+            ['login' => 'citext', 'network' => 'cidr'],
+            collect($types)->pluck('type', 'name')->all(),
+        );
+
+        Schema::drop('type_macro_probe');
+    }
+}

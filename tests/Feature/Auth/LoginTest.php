@@ -20,10 +20,6 @@ use Tests\TestCase;
  * Přihlášení drží pořadí staré verze (`controllers/login.php:52`): jméno
  * a heslo, pak zámek člena, pak jednorázové heslo. Každý z těch kroků mění,
  * co uživatel uvidí.
- *
- * Třída, ne `it()`: uvnitř uzávěrky Pestu neumí statická analýza otypovat
- * `$this`, takže testy, které posílají požadavky, se píšou takhle — stejně
- * jako `SmokeTest`.
  */
 class LoginTest extends TestCase
 {

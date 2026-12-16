@@ -2,45 +2,56 @@
 
 declare(strict_types=1);
 
+namespace Tests\Unit;
+
 use App\Domain\Dashboard\DashboardLayout;
+use PHPUnit\Framework\TestCase;
 
-it('keeps the order and the hidden flags it was given', function (): void {
-    $layout = DashboardLayout::fromArray(['widgets' => [
-        ['id' => 'monitoring', 'hidden' => false],
-        ['id' => 'favourite_pages', 'hidden' => true],
-    ]]);
+final class DashboardLayoutTest extends TestCase
+{
+    public function test_it_keeps_the_order_and_the_hidden_flags_it_was_given(): void
+    {
+        $layout = DashboardLayout::fromArray(['widgets' => [
+            ['id' => 'monitoring', 'hidden' => false],
+            ['id' => 'favourite_pages', 'hidden' => true],
+        ]]);
 
-    expect($layout->position('favourite_pages'))->toBe(1)
-        ->and($layout->hides('favourite_pages'))->toBeTrue()
-        ->and($layout->hides('monitoring'))->toBeFalse();
-});
+        $this->assertSame(1, $layout->position('favourite_pages'));
+        $this->assertTrue($layout->hides('favourite_pages'));
+        $this->assertFalse($layout->hides('monitoring'));
+    }
 
-it('drops what it cannot read instead of failing the dashboard', function (): void {
-    $layout = DashboardLayout::fromArray(['widgets' => [
-        'nonsense',
-        ['hidden' => true],
-        ['id' => 42],
-        ['id' => 'favourite_pages', 'hidden' => 'yes'],
-    ]]);
+    public function test_it_drops_what_it_cannot_read_instead_of_failing_the_dashboard(): void
+    {
+        $layout = DashboardLayout::fromArray(['widgets' => [
+            'nonsense',
+            ['hidden' => true],
+            ['id' => 42],
+            ['id' => 'favourite_pages', 'hidden' => 'yes'],
+        ]]);
 
-    expect($layout->widgets)->toBe([['id' => 'favourite_pages', 'hidden' => false]]);
-});
+        $this->assertSame([['id' => 'favourite_pages', 'hidden' => false]], $layout->widgets);
+    }
 
-it('keeps the first of two entries for the same widget', function (): void {
-    $layout = DashboardLayout::fromArray(['widgets' => [
-        ['id' => 'favourite_pages', 'hidden' => true],
-        ['id' => 'favourite_pages', 'hidden' => false],
-    ]]);
+    public function test_it_keeps_the_first_of_two_entries_for_the_same_widget(): void
+    {
+        $layout = DashboardLayout::fromArray(['widgets' => [
+            ['id' => 'favourite_pages', 'hidden' => true],
+            ['id' => 'favourite_pages', 'hidden' => false],
+        ]]);
 
-    expect($layout->widgets)->toHaveCount(1)
-        ->and($layout->hides('favourite_pages'))->toBeTrue();
-});
+        $this->assertCount(1, $layout->widgets);
+        $this->assertTrue($layout->hides('favourite_pages'));
+    }
 
-it('says nothing about a widget it does not know', function (): void {
-    expect(DashboardLayout::empty()->position('favourite_pages'))->toBeNull()
-        ->and(DashboardLayout::empty()->hides('favourite_pages'))->toBeFalse();
-});
+    public function test_it_says_nothing_about_a_widget_it_does_not_know(): void
+    {
+        $this->assertNull(DashboardLayout::empty()->position('favourite_pages'));
+        $this->assertFalse(DashboardLayout::empty()->hides('favourite_pages'));
+    }
 
-it('stores the version of its shape', function (): void {
-    expect(DashboardLayout::empty()->toArray())->toBe(['v' => 1, 'widgets' => []]);
-});
+    public function test_it_stores_the_version_of_its_shape(): void
+    {
+        $this->assertSame(['v' => 1, 'widgets' => []], DashboardLayout::empty()->toArray());
+    }
+}

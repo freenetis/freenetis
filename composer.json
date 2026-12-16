@@ -27,8 +27,6 @@
         "nikic/php-parser": "^5.9",
         "nunomaduro/collision": "^8.6",
         "opis/json-schema": "^2.6",
-        "pestphp/pest": "^4.7",
-        "pestphp/pest-plugin-laravel": "^4.1",
         "phpunit/phpunit": "^12.5.12",
         "rector/rector": "^2.7"
     },
@@ -107,7 +105,6 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
-            "pestphp/pest-plugin": true,
             "php-http/discovery": true
         }
     },

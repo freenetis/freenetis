@@ -2,24 +2,61 @@
 
 declare(strict_types=1);
 
+namespace Tests\Unit;
+
 use App\Legacy\Preflight\Checks\AddressFormat;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
 
-it('accepts the MAC notations Postgres accepts', function (string $mac): void {
-    expect(AddressFormat::isMac($mac))->toBeTrue();
-})->with(['08:00:2b:01:02:03', '08-00-2B-01-02-03', '08002b:010203', '0800.2b01.0203', '08002b010203']);
+final class AddressFormatTest extends TestCase
+{
+    #[DataProvider('macAddresses')]
+    public function test_it_accepts_the_mac_notations_postgres_accepts(string $mac): void
+    {
+        $this->assertTrue(AddressFormat::isMac($mac));
+    }
 
-it('refuses what is not a MAC address', function (string $mac): void {
-    expect(AddressFormat::isMac($mac))->toBeFalse();
-})->with(['win 98 neviim', '08:00:2b:01:02', '08:00-2b:01:02:03', '']);
+    /** @return array<string, array{string}> */
+    public static function macAddresses(): array
+    {
+        return [
+            'colons' => ['08:00:2b:01:02:03'],
+            'hyphens' => ['08-00-2B-01-02-03'],
+            'two halves' => ['08002b:010203'],
+            'dotted' => ['0800.2b01.0203'],
+            'bare' => ['08002b010203'],
+        ];
+    }
 
-it('takes a network whose host bits are clear', function (): void {
-    expect(AddressFormat::isNetwork('10.143.48.224', '255.255.255.224'))->toBeTrue();
-});
+    #[DataProvider('notMacAddresses')]
+    public function test_it_refuses_what_is_not_a_mac_address(string $mac): void
+    {
+        $this->assertFalse(AddressFormat::isMac($mac));
+    }
 
-it('refuses a network with host bits set, as cidr does', function (): void {
-    expect(AddressFormat::isNetwork('10.143.48.225', '255.255.255.224'))->toBeFalse();
-});
+    /** @return array<string, array{string}> */
+    public static function notMacAddresses(): array
+    {
+        return [
+            'words' => ['win 98 neviim'],
+            'five groups' => ['08:00:2b:01:02'],
+            'mixed separators' => ['08:00-2b:01:02:03'],
+            'empty' => [''],
+        ];
+    }
 
-it('refuses a mask that is not one run of ones', function (): void {
-    expect(AddressFormat::isNetwork('91.202.4.0', '255.255.253.0'))->toBeFalse();
-});
+    public function test_it_takes_a_network_whose_host_bits_are_clear(): void
+    {
+        $this->assertTrue(AddressFormat::isNetwork('10.143.48.224', '255.255.255.224'));
+    }
+
+    public function test_it_refuses_a_network_with_host_bits_set_as_cidr_does(): void
+    {
+        $this->assertFalse(AddressFormat::isNetwork('10.143.48.225', '255.255.255.224'));
+    }
+
+    public function test_it_refuses_a_mask_that_is_not_one_run_of_ones(): void
+    {
+        $this->assertFalse(AddressFormat::isNetwork('91.202.4.0', '255.255.253.0'));
+    }
+}

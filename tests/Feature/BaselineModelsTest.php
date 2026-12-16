@@ -2,53 +2,72 @@
 
 declare(strict_types=1);
 
+namespace Tests\Feature;
+
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BaselineBrief;
 use Tests\Support\ModelRelations;
+use Tests\TestCase;
 
 /**
- * Každá tabulka baseline má model, nebo je to spojovací tabulka, kterou
- * Eloquent obslouží vazbou `belongsToMany` (vztahy drží
- * `BaselineRelationsTest`). Seznam spojovacích tabulek je jeden pro oba
- * testy, aby tabulka nemohla vypadnout z obou tím, že se připíše sem.
- *
- * Továrna, která neuloží řádek, je k ničemu — proto se tu každá opravdu
- * spustí proti databázi, včetně povinných cizích klíčů, které si dotáhne.
+ * The list of pivot tables is shared with BaselineRelationsTest, so that a
+ * table cannot fall out of both tests by being added to one of them.
  */
-dataset('baseline models', fn (): array => array_map(
-    static fn (string $name): array => ['App\\Models\\'.Str::studly(Str::singular($name))],
-    array_values(array_diff(BaselineBrief::tableNames(), ModelRelations::PIVOTS)),
-));
+final class BaselineModelsTest extends TestCase
+{
+    use RefreshDatabase;
 
-it('has a model for every table that is not a pivot', function (string $class): void {
-    expect(class_exists($class))->toBeTrue();
-})->with('baseline models');
-
-it('persists a record from every factory and reads it back', function (string $class): void {
-    /** @var class-string<Model> $class */
-    $model = Factory::factoryForModel($class)->createOne();
-
-    expect($model->getKey())->not->toBeNull()
-        ->and($model->fresh())->not->toBeNull();
-})->with('baseline models');
-
-/**
- * A naopak: model nad tabulkou, která v cílovém schématu není. Dva takové
- * zůstaly po migraci, která jejich tabulky zrušila (F2b.4), a nikomu
- * nechyběly — zadání tabulku bez sloupců vynechává, takže test výše se po
- * nich neptal.
- */
-it('gives every model a table the schema has', function (): void {
-    $without = [];
-    foreach (ModelRelations::classes() as $class) {
-        $table = (new $class)->getTable();
-        if (! Schema::hasTable($table)) {
-            $without[] = class_basename($class).' -> '.$table;
+    /** @return array<string, array{string}> */
+    public static function baselineModels(): array
+    {
+        $models = [];
+        foreach (array_diff(BaselineBrief::tableNames(), ModelRelations::PIVOTS) as $name) {
+            $class = 'App\\Models\\'.Str::studly(Str::singular($name));
+            $models[$class] = [$class];
         }
+
+        return $models;
     }
 
-    expect($without)->toBe([]);
-});
+    #[DataProvider('baselineModels')]
+    public function test_it_has_a_model_for_every_table_that_is_not_a_pivot(string $class): void
+    {
+        $this->assertTrue(class_exists($class));
+    }
+
+    /**
+     * A factory that cannot save its row is of no use, so each one really
+     * runs against the database, with the required foreign keys it pulls in.
+     */
+    #[DataProvider('baselineModels')]
+    public function test_it_persists_a_record_from_every_factory_and_reads_it_back(string $class): void
+    {
+        /** @var class-string<Model> $class */
+        $model = Factory::factoryForModel($class)->createOne();
+
+        $this->assertNotNull($model->getKey());
+        $this->assertNotNull($model->fresh());
+    }
+
+    /**
+     * The brief leaves out a table without columns, so the tests above never
+     * asked about the two models left behind by a migration that dropped their tables.
+     */
+    public function test_it_gives_every_model_a_table_the_schema_has(): void
+    {
+        $without = [];
+        foreach (ModelRelations::classes() as $class) {
+            $table = (new $class)->getTable();
+            if (! Schema::hasTable($table)) {
+                $without[] = class_basename($class).' -> '.$table;
+            }
+        }
+
+        $this->assertSame([], $without);
+    }
+}

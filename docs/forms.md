@@ -149,13 +149,12 @@ tabulce.
 | --- | --- |
 | `->options(PortMode::class)` | `options: [{value, label}]` z výčtu, popisky přeložené |
 | `->options($pairs)` | `options` z pole `hodnota => popisek` (krátký číselník z tabulky) |
-| `->searchVia('towns', label: 'name')` | `options_from: "towns"`, `option_label: "name"`; frontend hledá přes `GET /app/v1/towns?filter[search]=…` a hodnotou je `id` řádku |
+| `->searchVia('towns')` | `options_from: "towns"`; frontend hledá přes `GET /app/v1/towns/options?search=…` |
 | `->creatable('towns')` | `create_via: "towns"`; frontend nabídne založení nového záznamu formulářem z `towns/create` |
 
 Hledané pole u úpravy záznamu posílá i už vybrané možnosti
 (`selected: [{value, label}]`), aby je frontend uměl vypsat bez dalšího
-dotazu. Hledání obsluhuje běžný výpis zdroje; zvláštní endpoint se
-nezakládá.
+dotazu.
 
 Hledání možností má vlastní lehkou adresu `GET {zdroj}/options?search=…`,
 která vrací jen `[{value, label}]`. Číst ji smí každý přihlášený, jehož

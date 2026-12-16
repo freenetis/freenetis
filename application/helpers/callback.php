@@ -1545,9 +1545,10 @@ class callback
 	}
 
 	/**
-	 * Callback function to print amount of tariff with its time-limited
-	 * discount (price after discount and end of discount, ended discount
-	 * is grey)
+	 * Callback function to print amount of tariff, its time-limited discount
+	 * (price after discount and end of discount) is shown on mouse over
+	 * the amount which is underlined (green for active discount, grey for
+	 * ended discount)
 	 *
 	 * @author Michal Kliment
 	 * @param object $item
@@ -1555,28 +1556,31 @@ class callback
 	 */
 	public static function members_fee_amount_field($item, $name)
 	{
-		self::money($item, $name, array('print_zero'));
-
 		if (!isset($item->discount_amount) || $item->discount_amount === '' ||
 			empty($item->discount_end_date))
 		{
+			self::money($item, $name, array('print_zero'));
 			return;
 		}
+
+		ob_start();
+		self::money($item, $name, array('print_zero'));
+		$amount = ob_get_clean();
 
 		$discount = new stdClass();
 		$discount->discount_amount = $item->discount_amount;
 
 		ob_start();
 		self::money($discount, 'discount_amount', array('print_zero'));
-		$discount_amount = ob_get_clean();
+		$discount_amount = html_entity_decode(ob_get_clean(), ENT_QUOTES, 'UTF-8');
 
 		$color = ($item->discount_end_date < date('Y-m-d')) ? 'grey' : 'green';
 
-		echo '<div style="color:' . $color . ';" title="'
-			. __('Price after discount') . '">'
-			. __('Discount') . ' ' . $discount_amount . ' '
-			. __('until') . ' <span style="white-space:nowrap;">'
-			. $item->discount_end_date . '</span></div>';
+		$title = __('Price after discount') . ' ' . $discount_amount . ' '
+			. __('until') . ' ' . $item->discount_end_date;
+
+		echo '<span style="border-bottom:1px dotted ' . $color . ';cursor:help;" title="'
+			. htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '">' . $amount . '</span>';
 	}
 
 	/**

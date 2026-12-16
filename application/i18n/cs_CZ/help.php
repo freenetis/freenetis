@@ -128,6 +128,7 @@ $lang = array
 	'login_name' => 'Přihlašovací jméno do systému je nutné k přihlášení. Přihlašovací jmémo může obsahovat znaky anglické abecedy, čísla, těčku a podtržítko, minimální délka jména je 5 znaků.',
 	'mail_to_field' => 'Políčko bere jako vstup login uživatele, kterému chcete odeslat zprávu. Příjemců můžete uvést více, oddělte je čárkou.',
 	'member_name' => 'Vyplňujte v případě přidávání nějaké organizace. Pokud připojujete běžného člena, tak jako výsledné jméno člena se použije jeho jméno a příjmení.',
+	'fees_default_discount' => 'Časově omezená sleva, která se automaticky předvyplní při přidání tarifu s tímto poplatkem. Konec slevy lze zadat délkou v měsících (dopočítá se od data aktivace tarifu), nebo přesným datem (např. u akce platné do určitého dne).',
 	'members_fees_discount_months' => 'Konec slevy se dopočítá automaticky od data aktivace tarifu (např. aktivace 1. 1. a 3 měsíce = sleva do 31. 3.).',
 	'members_fees_invoicing_grouped' => 'Určuje zda-li se budou položky na faktuře shlukovat.',
 	'members_fees_invoicing_with_date' => 'Pokud je tato možnost zapnuta, budou se jednotlivé měsíce fakturačního období na fakturu generovat s označením měsíce.',

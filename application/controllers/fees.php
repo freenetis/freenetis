@@ -485,6 +485,8 @@ class Fees_Controller extends Controller
 			->add_button('orders')
 			->help('fees_default_order');
 		
+		$this->_add_default_discount_fields($form);
+		
 		$form->submit('Add');
 
 		if ($form->validate())
@@ -522,6 +524,8 @@ class Fees_Controller extends Controller
 					$fee->speed_class_id = $form_data["speed_class_id"];
 					$fee->cto_connection_type_id = $form_data["cto_connection_type_id"];
 				}
+				
+				$this->_set_default_discount($fee, $form_data);
 				
 				$fee->save_throwable();
 				
@@ -719,11 +723,13 @@ class Fees_Controller extends Controller
 			->selected($fee->default_order_id)
 			->add_button('orders')
 			->help('fees_default_order');
-			
+		
 		$form->textarea('note')
 			->label('Note')
 			->value($fee->note)
 			->style('width: 500px; height: 150px;');
+		
+		$this->_add_default_discount_fields($form, $fee);
 		
 		$form->submit('Edit');
 
@@ -777,6 +783,8 @@ class Fees_Controller extends Controller
 				}
 				
 				$fee->note = $form_data["note"];
+				
+				$this->_set_default_discount($fee, $form_data);
 				
 				$fee->save_throwable();
 				
@@ -856,6 +864,157 @@ class Fees_Controller extends Controller
 		}
 
 		url::redirect(url_lang::base() . 'fees/show_all');
+	}
+
+	/**
+	 * Adds fields of default time-limited discount to given form
+	 *
+	 * @author Michal Kliment
+	 * @param Forge $form
+	 * @param Fee_Model $fee Fee to prefill values from
+	 */
+	private function _add_default_discount_fields(Forge $form, $fee = NULL)
+	{
+		$has_discount = ($fee && $fee->has_default_discount());
+
+		$discount_group = $form->group('Default discount');
+
+		$discount_group->checkbox('default_discount')
+			->checked($has_discount)
+			->label('Time-limited discount')
+			->help('fees_default_discount');
+
+		$discount_group->input('default_discount_amount')
+			->label('Price after discount')
+			->value($has_discount ? $fee->default_discount_amount : '')
+			->rules('valid_numeric')
+			->callback(array($this, 'valid_default_discount_amount'));
+
+		$discount_group->dropdown('default_discount_end_type')
+			->label('End of discount')
+			->options(array
+			(
+				Members_fees_Controller::DISCOUNT_END_MONTHS	=> __('Length in months'),
+				Members_fees_Controller::DISCOUNT_END_DATE		=> __('Exact date')
+			))
+			->selected(($has_discount && !$fee->default_discount_months) ?
+					Members_fees_Controller::DISCOUNT_END_DATE :
+					Members_fees_Controller::DISCOUNT_END_MONTHS);
+
+		$discount_group->date('default_discount_end_date')
+			->label('Discount valid until')
+			->value(($has_discount && $fee->default_discount_end_date) ?
+					strtotime($fee->default_discount_end_date) : 0)
+			->callback(array($this, 'valid_default_discount_end_date'));
+
+		$discount_group->input('default_discount_months')
+			->label('Discount length in months')
+			->value($has_discount ? $fee->default_discount_months : '')
+			->help('members_fees_discount_months')
+			->callback(array($this, 'valid_default_discount_months'));
+	}
+
+	/**
+	 * Sets default time-limited discount of fee from submitted form data
+	 *
+	 * @author Michal Kliment
+	 * @param Fee_Model $fee
+	 * @param array $form_data
+	 */
+	private function _set_default_discount(Fee_Model $fee, $form_data)
+	{
+		$fee->default_discount_amount = NULL;
+		$fee->default_discount_end_date = NULL;
+		$fee->default_discount_months = NULL;
+
+		if (empty($form_data['default_discount']))
+		{
+			return;
+		}
+
+		$fee->default_discount_amount = $form_data['default_discount_amount'];
+
+		if ($form_data['default_discount_end_type'] == Members_fees_Controller::DISCOUNT_END_MONTHS)
+		{
+			$fee->default_discount_months = (int) $form_data['default_discount_months'];
+		}
+		else
+		{
+			$fee->default_discount_end_date = date('Y-m-d', $form_data['default_discount_end_date']);
+		}
+	}
+
+	/**
+	 * Callback function to validate default price after discount
+	 *
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_default_discount_amount ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!$this->input->post('default_discount'))
+		{
+			return;
+		}
+
+		if (!strlen(trim($input->value)))
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+		else if ($input->value < 0)
+		{
+			$input->add_error('required', __('Price after discount cannot be negative.'));
+		}
+	}
+
+	/**
+	 * Callback function to validate default end date of discount
+	 *
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_default_discount_end_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if ($this->input->post('default_discount') &&
+			$this->input->post('default_discount_end_type') == Members_fees_Controller::DISCOUNT_END_DATE &&
+			!$input->value)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+	}
+
+	/**
+	 * Callback function to validate default length of discount in months
+	 *
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_default_discount_months ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if ($this->input->post('default_discount') &&
+			$this->input->post('default_discount_end_type') == Members_fees_Controller::DISCOUNT_END_MONTHS &&
+			(!preg_match('/^[0-9]+$/', trim($input->value)) || (int) $input->value < 1))
+		{
+			$input->add_error('required', __('Enter positive whole number of months.'));
+		}
 	}
 
 	/**

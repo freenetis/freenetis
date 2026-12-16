@@ -11,6 +11,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>	
 	var fee_empty = $("#fee_id").val() == "";
+	// time-limited discount has been prefilled from default discount of fee
+	var discount_from_fee = false;
 	var amount_editable = $("#amount").val() == "";
 
 	$("#amount").live('change', function (){
@@ -195,6 +197,47 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				}
 				
 				$("#invoicing_with_date").prop('checked', data.default_invoicing_with_date);
+			}
+			
+			// default time-limited discount of fee
+			if (fee_empty && data.id)
+			{
+				var has_default_discount = (
+					data.default_discount_amount !== null &&
+					data.default_discount_amount !== "" &&
+					(data.default_discount_end_date || data.default_discount_months)
+				);
+				
+				if (has_default_discount)
+				{
+					$("#discount").prop('checked', true);
+					$("#discount_amount").val(data.default_discount_amount);
+					
+					if (data.default_discount_months)
+					{
+						$("#discount_end_type").val(<?php echo Members_fees_Controller::DISCOUNT_END_MONTHS ?>);
+						$("#discount_months").val(data.default_discount_months);
+						$("#discount_end_date").val("");
+					}
+					else
+					{
+						$("#discount_end_type").val(<?php echo Members_fees_Controller::DISCOUNT_END_DATE ?>);
+						$("#discount_end_date").val(data.default_discount_end_date);
+						$("#discount_months").val("");
+					}
+					
+					discount_from_fee = true;
+					$("#discount").trigger('change');
+				}
+				// discount of previously selected fee is removed
+				else if (discount_from_fee)
+				{
+					$("#discount").prop('checked', false);
+					$("#discount_amount, #discount_months, #discount_end_date").val("");
+					
+					discount_from_fee = false;
+					$("#discount").trigger('change');
+				}
 			}
 		});
 		

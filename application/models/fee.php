@@ -38,6 +38,9 @@
  * @property integer $default_speed_class_id
  * @property Speed_class_Model $default_speed_class
  * @property integer $default_cto_connection_type
+ * @property double $default_discount_amount
+ * @property string $default_discount_end_date
+ * @property integer $default_discount_months
  */
 class Fee_Model extends ORM
 {
@@ -75,6 +78,19 @@ class Fee_Model extends ORM
 		self::WIFI16,
 		self::OPT30
 	);
+
+	/**
+	 * Returns whether fee has default time-limited discount
+	 *
+	 * @author Michal Kliment
+	 * @return boolean
+	 */
+	public function has_default_discount()
+	{
+		return $this->default_discount_amount !== NULL &&
+			$this->default_discount_amount !== '' &&
+			($this->default_discount_end_date || $this->default_discount_months);
+	}
 
 	/**
 	 * Returns array with applicant form fees

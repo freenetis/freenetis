@@ -111,6 +111,19 @@
 		) ?></td>
 	</tr>
 	<?php endif ?>
+	<?php if ($fee->has_default_discount()): ?>
+	<tr>
+		<th><?php echo __('Default discount') ?> <?php echo help::hint('fees_default_discount') ?></th>
+		<td><?php
+			echo $fee->default_discount_amount . ' ' . Settings::get('currency') . ', ';
+
+			if ($fee->default_discount_months)
+				echo __('Discount length in months') . ': ' . $fee->default_discount_months;
+			else
+				echo __('Discount valid until') . ' ' . date::pretty($fee->default_discount_end_date);
+		?></td>
+	</tr>
+	<?php endif ?>
 	<?php if ($fee->note): ?>
 	<tr>
 		<th><?php echo __('Note') ?></th>

@@ -1026,6 +1026,7 @@ $lang = array
 	'default count' => 'Výchozí počet',
 	'default device type' => 'Výchozí typ zařízení',
 	'default driver' => 'Výchozí ovladač',
+	'default discount' => 'Výchozí sleva',
 	'default duration' => 'Výchozí délka',
 	'default e-mail' => 'Výchozí e-mail',
 	'default fee' => 'Výchozí poplatek',

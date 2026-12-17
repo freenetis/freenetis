@@ -146,7 +146,22 @@ v hlavičce `If-Match`; když se záznam mezitím změnil, odpoví 409
 s přeloženým důvodem a nic neuloží. Stará verze tohle nehlídá; je to nové
 chování.
 
-## Mazání
+## Archivace a mazání
+
+Dvě různé věci, v kódu i v textech pro uživatele:
+
+- **Archivace** je měkké smazání (`SoftDeletes`, `deleted_at`). V celé
+  aplikaci se jí tak říká: tlačítko „Archivovat“, hláška „archivováno“,
+  výpis „archivované“, návrat „Obnovit“. Slovo „smazat“ se pro ni
+  v textech nepoužívá. Je to výchozí způsob, jak záznam zmizí z očí,
+  člena nevyjímaje.
+- **Smazání** je skutečné, nevratné odstranění řádku. Smí ho jen někteří
+  uživatelé, na vlastní právo, oddělené od práva archivovat.
+
+V Policy jsou to dvě metody: `delete` rozhoduje o archivaci (jméno drží
+Laravel: `destroy` a `SoftDeletes`), `forceDelete` o skutečném smazání;
+akce se jmenují `archive` a `delete`. Zavádí to F4.14 se vším, co k tomu
+patří (práva v katalogu, `viewTrashed`, `restore`, `docs/deleting.md`).
 
 Měkké mazání je výchozí: model, jehož záznamy má smysl vracet, nese
 `SoftDeletes`. Výjimkou jsou záznamy, jejichž smazání má něco uvolnit
@@ -169,8 +184,9 @@ hlídá částečným indexem (`WHERE deleted_at IS NULL`) a pravidlem
   `meta.message` (přeložený text) a případně `meta.warnings` (seznam
   textů), když se část operace nepovedla. `destroy` s hláškou odpovídá
   200 s `{meta}` místo 204.
-- `destroy` maže měkce u každého modelu se `SoftDeletes`. Co smazání
-  brání a co se smaže s ním, říká pro každý model `docs/deleting.md`
+- `destroy` archivuje (maže měkce) každý model se `SoftDeletes`;
+  skutečné smazání má vlastní adresu a právo (viz „Archivace a mazání“).
+  Co archivaci a smazání brání a co odejde s nimi, říká pro každý model `docs/deleting.md`
   (vzniká v F4.14; do té doby se zeptej zadavatele).
 - Odmítnutí nese přeložený důvod: 403, 404 a 409 mají tělo `{message}`.
   Překládá je jedno místo, renderer výjimek v `bootstrap/app.php`: obecné
@@ -336,7 +352,7 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | --- | --- | --- |
 | obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `show_all` routy, `VlanController`, dashboard | F4.11, F4.12 |
 | uložené pohledy nad starou obálkou | `app/Ui/Grid/Views/`, `GridView` | F4.13 |
-| měkké mazání jen u části modelů, bez práv `viewTrashed` a `restore` | `app/Models/`, katalog oprávnění | F4.14 |
+| archivace (měkké mazání) jen u části modelů, bez práv `viewTrashed`, `restore` a bez odděleného práva na skutečné smazání; `MemberPolicy::delete` zatím drží staré pravidlo (jen dávno bývalý člen) | `app/Models/`, katalog oprávnění | F4.14 |
 | hlášky po uložení přes session (`CollectStatusMessages`) | skupina `web` | F4.11 |
 | `userOf()` v základním controlleru | `Controller.php`, volají ho už jen staré controllery | F4.12 |
 | datum jako `Y-m-d H:i:s` v pražském čase | `Model::serializeDate()`, čte ho starý grid; Resource nové vrstvy píšou okamžik přes `FormatsMoments` | F4.12 |
@@ -348,7 +364,7 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | jména oprávnění ve starých controllerech | výjimka v `tools/check-conventions.php` | F4.12 |
 | `MemberDetailController` vedle starého `MemberController` | po odchodu starého převezme jeho jméno | F4.12 |
 | změna hesla hlavního uživatele, který je administrátor, jiným čtenářem (stará verze: skupina ADMINS) | `MemberPolicy::editPassword` to nehlídá; chybí spolehlivý pojem role administrátora | úkol, který ten pojem zavede |
-| menu z backendu (`GET navigation`, `navigation/counts`) | zatím neexistuje; menu drží frontend | F4.15 |
+| menu z backendu (`GET navigation`) | zatím neexistuje; menu drží frontend. `navigation/counts` už existuje (`NavigationCounts`) a počítá jen portované agendy: počet přibývá s portem své agendy | F4.15, fáze 5 |
 | ochrana souběžné úpravy (`meta.version`, `If-Match`, 409) | existuje jen výjimka `Conflict` a její překlad | F4.16 |
 | hlášky po uložení v `meta.message` a `meta.warnings` | zatím neexistují | F4.11 |
 | akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce | fáze 5 |

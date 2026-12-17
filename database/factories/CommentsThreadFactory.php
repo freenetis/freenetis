@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\CommentsThread;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<CommentsThread>
@@ -20,7 +20,7 @@ class CommentsThreadFactory extends Factory
     public function definition(): array
     {
         return [
-            'type' => Str::limit(fake()->sentence(), 255, ''),
+            'type' => Czech::pick(['account', 'connection_request', 'job', 'log_queue', 'request']),
         ];
     }
 }

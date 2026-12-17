@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\DeviceActiveLink;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<DeviceActiveLink>
@@ -16,16 +16,27 @@ class DeviceActiveLinkFactory extends Factory
     /** @var class-string<DeviceActiveLink> */
     protected $model = DeviceActiveLink::class;
 
+    /** @var list<array{string, string}> name, URL pattern */
+    private const array LINKS = [
+        ['Webový management', 'http://{ip_address}'],
+        ['Webový management (HTTPS)', 'https://{ip_address}'],
+        ['SSH', 'ssh://{ip_address}'],
+        ['Winbox', 'winbox://{ip_address}'],
+        ['Domácí router', 'http://{ip_address}:8080'],
+    ];
+
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        [$name, $pattern] = Czech::pick(self::LINKS);
+
         return [
-            'url_pattern' => Str::limit(fake()->sentence(), 255, ''),
-            'name' => Str::limit(fake()->sentence(), 50, ''),
-            'title' => Str::limit(fake()->sentence(), 50, ''),
-            'show_in_user_grid' => fake()->boolean(),
-            'show_in_grid' => fake()->boolean(),
-            'as_form' => fake()->boolean(),
+            'url_pattern' => $pattern,
+            'name' => $name,
+            'title' => $name,
+            'show_in_user_grid' => Czech::faker()->boolean(),
+            'show_in_grid' => Czech::faker()->boolean(),
+            'as_form' => false,
         ];
     }
 }

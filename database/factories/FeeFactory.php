@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\EnumType;
 use App\Models\Fee;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,12 +20,15 @@ class FeeFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        $from = Czech::faker()->dateTimeBetween('-10 years', '-1 year');
+
         return [
-            'readonly' => fake()->boolean(),
-            'fee' => fake()->randomFloat(2, 0, 10000),
-            'from' => fake()->date(),
-            'to' => fake()->date(),
+            'readonly' => false,
+            'fee' => Czech::pick([150, 250, 300, 350, 400, 500]),
+            'from' => $from->format('Y-m-d'),
+            'to' => Czech::faker()->dateTimeBetween('+1 year', '+10 years')->format('Y-m-d'),
             'type_id' => EnumType::factory(),
+            'name' => Czech::pick(['Základní', 'Poloviční', 'Dvě přípojky', 'Optika', 'Wi-Fi']),
         ];
     }
 }

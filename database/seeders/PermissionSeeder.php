@@ -10,12 +10,11 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Katalog oprávnění — co všechno se v aplikaci dá povolit.
+ * The permission catalogue.
  *
- * Seznam je ze staré verze (`docs/permissions/`) — sjednocení
- * toho, co `axo_doc.xml` kontroluje v kódu, a toho, co je v produkci
- * skutečně uděleno. Role a jejich přiřazení katalog nenese — ty přináší
- * převod staré instalace (F2b.4) nebo je zakládá správce.
+ * The list comes from the legacy app (`docs/permissions/`): the union of what
+ * `axo_doc.xml` checks in code and what is granted in production. Roles and
+ * their assignments come from the legacy conversion or from an administrator.
  */
 class PermissionSeeder extends Seeder
 {
@@ -37,8 +36,8 @@ class PermissionSeeder extends Seeder
     }
 
     /**
-     * Katalog ze staré verze a oprávnění, o kterých rozhodla nová —
-     * odvodit z generovaného seznamu jde jen to, co stará verze zná.
+     * The legacy catalogue plus the permissions the new version decided on,
+     * which cannot be derived from the generated list.
      *
      * @return list<string>
      */

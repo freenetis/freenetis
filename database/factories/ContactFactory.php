@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Contact;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,8 +19,11 @@ class ContactFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        $type = Czech::pick([Contact::PHONE, Contact::EMAIL]);
+
         return [
-            'type' => fake()->numberBetween(1, 1000),
+            'type' => $type,
+            'value' => $type === Contact::PHONE ? Czech::phone() : Czech::email(),
         ];
     }
 }

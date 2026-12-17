@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Contact;
 use App\Models\PrivateUsersContact;
 use App\Models\User;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,6 +24,7 @@ class PrivateUsersContactFactory extends Factory
         return [
             'user_id' => User::factory(),
             'contact_id' => Contact::factory(),
+            'description' => Czech::pick(['Soused', 'Správce domu', 'Technik', 'Manželka', 'Do práce']),
         ];
     }
 }

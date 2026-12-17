@@ -7,8 +7,8 @@ namespace Database\Factories;
 use App\Models\Enums\LogAction;
 use App\Models\Log;
 use App\Models\User;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Log>
@@ -22,10 +22,11 @@ class LogFactory extends Factory
     public function definition(): array
     {
         return [
-            'action' => fake()->randomElement(LogAction::cases()),
-            'table_name' => Str::limit(fake()->sentence(), 255, ''),
-            'object_id' => fake()->numberBetween(1, 1000),
+            'action' => Czech::pick(LogAction::cases()),
+            'table_name' => Czech::pick(['members', 'users', 'devices', 'ifaces', 'ip_addresses', 'tickets', 'transfers']),
+            'object_id' => Czech::faker()->numberBetween(1, 1000),
             'user_id' => User::factory(),
+            'time' => Czech::faker()->dateTimeBetween('-1 month'),
         ];
     }
 }

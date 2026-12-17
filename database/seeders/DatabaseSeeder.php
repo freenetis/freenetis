@@ -7,17 +7,19 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 
 /**
- * Katalogy, bez kterých aplikace neběží (oprávnění, nastavení), a na
- * vývojovém stroji navíc data, se kterými se dá pracovat.
+ * The catalogues the application cannot run without, plus workable data on
+ * a development machine.
  */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([PermissionSeeder::class, SettingSeeder::class]);
-
         if (app()->environment('local')) {
-            $this->call(DevelopmentSeeder::class);
+            $this->call(TestDataSeeder::class);
+
+            return;
         }
+
+        $this->call([PermissionSeeder::class, SettingSeeder::class]);
     }
 }

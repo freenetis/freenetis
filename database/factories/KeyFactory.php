@@ -6,8 +6,8 @@ namespace Database\Factories;
 
 use App\Models\Key;
 use App\Models\Sequence;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Key>
@@ -21,8 +21,9 @@ class KeyFactory extends Factory
     public function definition(): array
     {
         return [
+            'name' => 'Klíč '.Czech::site().' '.Czech::faker()->unique()->numberBetween(1, 9999),
             'sequence_id' => Sequence::factory(),
-            'sequence_number' => Str::limit(fake()->sentence(), 255, ''),
+            'sequence_number' => Czech::faker()->numerify('###'),
         ];
     }
 }

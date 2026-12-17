@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\EnumType;
 use App\Models\EnumTypeName;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,6 +22,7 @@ class EnumTypeFactory extends Factory
     {
         return [
             'type_id' => EnumTypeName::factory(),
+            'value' => Czech::pick(['PC', 'notebook', 'router', 'switch', 'tiskárna', 'kamera', 'televize', 'server']),
         ];
     }
 }

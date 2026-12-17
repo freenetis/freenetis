@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Account;
 use App\Models\VariableSymbol;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,7 @@ class VariableSymbolFactory extends Factory
     {
         return [
             'account_id' => Account::factory(),
-            'variable_symbol' => fake()->paragraph(),
+            'variable_symbol' => Czech::faker()->unique()->numerify('2#######'),
         ];
     }
 }

@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Device;
 use App\Models\DhcpLease;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,12 +20,15 @@ class DhcpLeaseFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        $start = Czech::faker()->dateTimeBetween('-2 days');
+
         return [
             'device_id' => Device::factory(),
-            'ip_address' => fake()->ipv4(),
-            'mac_address' => fake()->macAddress(),
-            'start' => fake()->dateTime(),
-            'end' => fake()->dateTime(),
+            'ip_address' => Czech::ip(),
+            'mac_address' => Czech::mac(),
+            'hostname' => Czech::pick(['notebook-jana', 'pc-obyvak', 'android-a52', 'MikroTik', 'TL-WR841N', 'tiskarna', 'televize']),
+            'start' => $start,
+            'end' => (clone $start)->modify('+1 day'),
         ];
     }
 }

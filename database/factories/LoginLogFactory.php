@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\LoginLog;
 use App\Models\User;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,8 @@ class LoginLogFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'IP_address' => fake()->ipv4(),
+            'time' => Czech::faker()->dateTimeBetween('-1 month'),
+            'IP_address' => Czech::ip(),
         ];
     }
 }

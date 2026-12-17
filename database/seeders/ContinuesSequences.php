@@ -7,12 +7,12 @@ namespace Database\Seeders;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Posune sekvenci za ručně dosazená id.
+ * Moves a sequence past ids inserted by hand.
  *
- * Řádek, jehož id říká kód (`Member_Model::ASSOCIATION`, číselníky), se
- * zakládá s vlastním id — a vložení s vlastním id sekvenci nehne, takže
- * další řádek sáhne na id, které už je obsazené. V testech to navíc
- * nevrací ani rollback: sekvence transakci nezná.
+ * A row whose id the code names (`Member_Model::ASSOCIATION`, lookup tables)
+ * is inserted with that id, which does not advance the sequence, so the next
+ * row would take an occupied id. A test rollback does not undo it either:
+ * sequences are not transactional.
  */
 trait ContinuesSequences
 {

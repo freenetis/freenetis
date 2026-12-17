@@ -8,6 +8,7 @@ use App\Models\Enums\JobReportPayment;
 use App\Models\Enums\JobReportState;
 use App\Models\JobReport;
 use App\Models\User;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,16 +19,26 @@ class JobReportFactory extends Factory
     /** @var class-string<JobReport> */
     protected $model = JobReport::class;
 
+    /** @var list<string> */
+    private const array DESCRIPTIONS = [
+        'Výkaz práce za říjen',
+        'Výkaz práce za listopad',
+        'Rozšíření optiky v ulici Mladotická',
+        'Servisní výjezdy k členům',
+        'Údržba páteřních spojů',
+        'Stavba nového uzlu na vodojemu',
+    ];
+
     /** @return array<string, mixed> */
     public function definition(): array
     {
         return [
-            'state' => fake()->randomElement(JobReportState::cases()),
-            'payment_type' => fake()->randomElement(JobReportPayment::cases()),
+            'state' => Czech::pick(JobReportState::cases()),
+            'payment_type' => Czech::pick(JobReportPayment::cases()),
             'user_id' => User::factory(),
-            'description' => fake()->paragraph(),
-            'price_per_hour' => fake()->randomFloat(2, 0, 10000),
-            'price_per_km' => fake()->randomFloat(2, 0, 10000),
+            'description' => Czech::pick(self::DESCRIPTIONS),
+            'price_per_hour' => Czech::pick([150, 180, 200, 250]),
+            'price_per_km' => Czech::pick([5, 6, 7]),
         ];
     }
 }

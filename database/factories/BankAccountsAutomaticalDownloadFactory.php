@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\BankAccount;
 use App\Models\BankAccountsAutomaticalDownload;
 use App\Models\Enums\ActivityRule;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,7 +23,7 @@ class BankAccountsAutomaticalDownloadFactory extends Factory
     {
         return [
             'bank_account_id' => BankAccount::factory(),
-            'type' => fake()->randomElement(ActivityRule::cases()),
+            'type' => Czech::pick(ActivityRule::cases()),
         ];
     }
 }

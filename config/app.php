@@ -61,15 +61,12 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Pásmo, ve kterém instalace čte a píše čas. Stará verze ho má natvrdo
-    | (`application/bootstrap.php:66`, i s poznámkou, že to není čisté) a
-    | převod z MySQL podle něj naivní `DATETIME` vykládá (N3), takže je to
-    | zároveň pásmo, ve kterém byla stará data zapsaná. Ukládá se dál v UTC
-    | (`timestamptz`); tohle je hodina, kterou uživatel vidí na zdi.
+    | The zone the installation reads and writes time in. Legacy hardcodes it
+    | and the conversion reads naive MySQL `DATETIME` values in it. Storage
+    | stays UTC (`timestamptz`).
     |
-    | Stejné pásmo dostává i sezení Postgresu (`config/database.php`), aby
-    | `CURRENT_DATE`, `to_char()` a datum ve filtru znamenaly týž den jako
-    | buňka v tabulce. Jiná instalace si ho přestaví `APP_TIMEZONE`.
+    | The Postgres session gets the same zone (`config/database.php`), so that
+    | `CURRENT_DATE`, `to_char()` and a filter date mean the day the user sees.
     |
     */
 
@@ -90,7 +87,7 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
-    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+    'faker_locale' => env('APP_FAKER_LOCALE', 'cs_CZ'),
 
     /*
     |--------------------------------------------------------------------------

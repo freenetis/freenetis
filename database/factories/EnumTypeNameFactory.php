@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\EnumTypeName;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<EnumTypeName>
@@ -20,7 +20,7 @@ class EnumTypeNameFactory extends Factory
     public function definition(): array
     {
         return [
-            'type_name' => Str::limit(fake()->sentence(), 255, ''),
+            'type_name' => Czech::pick(['Member types', 'Device types', 'Contact types', 'Fees types', 'Ticket types', 'Media']),
         ];
     }
 }

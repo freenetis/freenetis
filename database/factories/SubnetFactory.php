@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Subnet;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,6 +19,9 @@ class SubnetFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        return [];
+        return [
+            'name' => Czech::site().' - klienti',
+            'network_address' => Czech::network(),
+        ];
     }
 }

@@ -4,22 +4,20 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\AddressPoint;
 use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
 use App\Models\UserFavouritePage;
 use App\Models\Vlan;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 /**
- * Vývojová databáze, do které se dá přihlásit (P3) — jen pro lokální
- * vývoj, produkční dump do ní nepatří.
- *
- * Účet `vyvoj` / heslo `vyvoj-heslo` má roli se všemi oprávněními.
- * Úvodní stránkou mu jsou VLANy, první skutečné stránky nové verze.
+ * A development database one can log in to: the account `vyvoj` / `vyvoj-heslo` holds a role with every permission.
  */
 class DevelopmentSeeder extends Seeder
 {
@@ -32,8 +30,18 @@ class DevelopmentSeeder extends Seeder
         $role = Role::findOrCreate('Vývoj');
         $role->syncPermissions(Permission::all());
 
+        // Id 1 is the association, so on a database with no member yet the sequence is moved past it.
+        if (! Member::query()->exists()) {
+            DB::statement("select setval(pg_get_serial_sequence('members', 'id'), ?)", [Member::ASSOCIATION]);
+        }
+
         $user = User::query()->where('login', self::LOGIN)->first() ?? User::factory()->createOne([
-            'member_id' => Member::factory(),
+            // An existing place where there is one, so that a seeded database gets no stray town and country.
+            'member_id' => Member::factory()->state(array_filter([
+                'name' => 'Vývojový Účet',
+                'type' => 2,
+                'address_point_id' => AddressPoint::query()->value('id'),
+            ])),
             'login' => self::LOGIN,
             'name' => 'Vývojový',
             'surname' => 'Účet',

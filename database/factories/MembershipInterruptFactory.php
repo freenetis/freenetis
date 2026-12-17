@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Member;
 use App\Models\MembershipInterrupt;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,8 @@ class MembershipInterruptFactory extends Factory
     {
         return [
             'member_id' => Member::factory(),
-            'end_after_interrupt_end' => fake()->numberBetween(1, 1000),
+            'end_after_interrupt_end' => 0,
+            'comment' => Czech::pick(['Pobyt v zahraničí', 'Rekonstrukce domu', 'Dlouhodobá nemoc', 'Sezónní pobyt']),
         ];
     }
 }

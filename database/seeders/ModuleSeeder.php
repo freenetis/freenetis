@@ -8,12 +8,10 @@ use App\Support\Settings\Settings;
 use Illuminate\Database\Seeder;
 
 /**
- * Moduly, bez kterých by se nasypaná data nedala ukázat.
+ * Switches on the modules whose seeded data would otherwise stay hidden.
  *
- * Nastavení se jinak neseeduje — co v tabulce není, platí z výchozí
- * hodnoty katalogu. Jenže tikety, přerušení členství ani přesměrování
- * nejsou ve výchozím stavu zapnuté, takže by jejich stránky odpověděly
- * „tahle instalace to nevede" a data pod nimi by nikdo neviděl.
+ * Tickets, membership interrupts and redirection are off by default, so
+ * their pages would answer that the installation does not run them.
  */
 class ModuleSeeder extends Seeder
 {

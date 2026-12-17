@@ -8,6 +8,7 @@ use App\Models\Enums\VoteChoice;
 use App\Models\Enums\VotedKind;
 use App\Models\User;
 use App\Models\Vote;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,13 +23,14 @@ class VoteFactory extends Factory
     public function definition(): array
     {
         return [
-            'vote' => fake()->randomElement(VoteChoice::cases()),
+            'vote' => Czech::pick(VoteChoice::cases()),
             'user_id' => User::factory(),
-            'type' => fake()->randomElement(VotedKind::cases()),
-            'fk_id' => fake()->numberBetween(1, 1000),
-            'aro_group_id' => fake()->numberBetween(1, 1000),
-            'priority' => fake()->numberBetween(1, 1000),
-            'comment' => fake()->paragraph(),
+            'type' => Czech::pick(VotedKind::cases()),
+            'fk_id' => Czech::faker()->numberBetween(1, 1000),
+            'aro_group_id' => Czech::faker()->numberBetween(1, 40),
+            'priority' => Czech::faker()->numberBetween(1, 5),
+            'time' => Czech::faker()->dateTimeBetween('-3 months'),
+            'comment' => Czech::pick(['Souhlasím.', 'Bez připomínek.', 'Cena mi přijde vysoká.', 'Odpovídá odvedené práci.', 'Prosím doplnit počet hodin.']),
         ];
     }
 }

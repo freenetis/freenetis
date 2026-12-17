@@ -6,8 +6,8 @@ namespace Database\Factories;
 
 use App\Models\AddressPoint;
 use App\Models\Member;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Member>
@@ -21,8 +21,8 @@ class MemberFactory extends Factory
     public function definition(): array
     {
         return [
-            'registration' => fake()->boolean(),
-            'name' => Str::limit(fake()->sentence(), 100, ''),
+            'registration' => Czech::faker()->boolean(),
+            'name' => Czech::faker()->boolean(8) ? Czech::company() : Czech::fullName(),
             'address_point_id' => AddressPoint::factory(),
         ];
     }

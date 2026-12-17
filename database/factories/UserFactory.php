@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -21,14 +22,18 @@ class UserFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        $person = Czech::person();
+
         return [
             'member_id' => Member::factory(),
-            'password_is_onetime' => fake()->boolean(),
-            // Pevně, ne náhodně: na typu uživatele závisí, kam ho přihlášení
-            // pošle (`App\Domain\Auth\Queries\LandingPage`), takže náhodná
-            // hodnota by udělala z každého takového testu losování.
+            'name' => $person['name'],
+            'surname' => $person['surname'],
+            'login' => Czech::login($person['name'], $person['surname']),
+            'birthday' => Czech::faker()->dateTimeBetween('-75 years', '-18 years')->format('Y-m-d'),
+            'password_is_onetime' => Czech::faker()->boolean(),
+            // Fixed, not random: where the login lands depends on the kind of user (`LandingPage`).
             'type' => UserKind::MainUser,
-            'application_password' => Str::limit(fake()->sentence(), 50, ''),
+            'application_password' => Str::random(12),
             'settings' => [],
         ];
     }

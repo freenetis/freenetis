@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Device;
 use App\Models\Enums\MonitorState;
 use App\Models\MonitorHost;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,8 +23,10 @@ class MonitorHostFactory extends Factory
     {
         return [
             'device_id' => Device::factory(),
-            'state' => fake()->randomElement(MonitorState::cases()),
-            'state_changed' => fake()->boolean(),
+            'state' => Czech::pick(MonitorState::cases()),
+            'state_changed' => Czech::faker()->boolean(),
+            'state_changed_date' => Czech::faker()->dateTimeBetween('-1 month', '-1 hour'),
+            'last_attempt_date' => Czech::faker()->dateTimeBetween('-1 hour'),
         ];
     }
 }

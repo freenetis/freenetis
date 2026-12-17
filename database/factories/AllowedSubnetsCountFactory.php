@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\AllowedSubnetsCount;
 use App\Models\Member;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,7 @@ class AllowedSubnetsCountFactory extends Factory
     {
         return [
             'member_id' => Member::factory(),
-            'count' => fake()->numberBetween(1, 1000),
+            'count' => Czech::faker()->numberBetween(1, 5),
         ];
     }
 }

@@ -6,8 +6,8 @@ namespace Database\Factories;
 
 use App\Models\DnsZone;
 use App\Models\IpAddress;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<DnsZone>
@@ -20,15 +20,19 @@ class DnsZoneFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        $zone = Czech::pick(['freenet.example', 'sit-vlara.example', 'clenove.example', 'spolek.example']);
+
         return [
-            'zone' => Str::limit(fake()->sentence(), 255, ''),
-            'fqdn' => Str::limit(fake()->sentence(), 255, ''),
-            'ttl' => Str::limit(fake()->sentence(), 30, ''),
-            'sn' => Str::limit(fake()->sentence(), 12, ''),
-            'refresh' => Str::limit(fake()->sentence(), 30, ''),
-            'retry' => Str::limit(fake()->sentence(), 30, ''),
-            'expire' => Str::limit(fake()->sentence(), 30, ''),
-            'nx' => Str::limit(fake()->sentence(), 30, ''),
+            'zone' => $zone,
+            'fqdn' => 'ns1.'.$zone,
+            'ttl' => '3600',
+            'nameserver' => 'ns1.'.$zone,
+            'email' => 'hostmaster@'.$zone,
+            'sn' => now()->format('Ymd').'01',
+            'refresh' => '10800',
+            'retry' => '3600',
+            'expire' => '604800',
+            'nx' => '3600',
             'ip_address_id' => IpAddress::factory(),
         ];
     }

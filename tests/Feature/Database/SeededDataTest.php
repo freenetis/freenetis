@@ -10,23 +10,21 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Po `freenetis:init` se dá aplikace proklikat.
+ * After `freenetis:init` the application can be clicked through.
  *
- * Prázdná tabulka znamená stránku, na které není co ukázat — a stránka,
- * nad kterou nikdo nic neviděl, se těžko portuje. Pojistka je tenhle test,
- * ne kázeň: tabulka, která vznikne a nikdo jí data nedá, tady spadne.
+ * An empty table means a page with nothing to show, and such a page is
+ * hard to port; a table that is created and given no data fails here.
  */
 class SeededDataTest extends TestCase
 {
     use RefreshDatabase;
 
     /**
-     * Co data nepotřebuje, protože to není agenda aplikace.
+     * Tables that need no data because they are not the application's agenda.
      *
-     * Rámec si fronty, cache a sezení plní sám; `spatial_ref_sys` přináší
-     * PostGIS; `migrations` je historie. `model_has_permissions` zůstává
-     * prázdná záměrně — oprávnění se udělují rolím, ne uživatelům přímo
-     * (5.5).
+     * The framework fills queues, cache and sessions itself; PostGIS brings
+     * `spatial_ref_sys`; `migrations` is history. `model_has_permissions`
+     * stays empty on purpose: permissions are granted to roles, not to users.
      *
      * @var list<string>
      */

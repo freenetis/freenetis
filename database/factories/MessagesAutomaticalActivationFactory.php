@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Enums\ActivityRule;
 use App\Models\Message;
 use App\Models\MessagesAutomaticalActivation;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,7 +23,7 @@ class MessagesAutomaticalActivationFactory extends Factory
     {
         return [
             'message_id' => Message::factory(),
-            'type' => fake()->randomElement(ActivityRule::cases()),
+            'type' => Czech::pick(ActivityRule::cases()),
         ];
     }
 }

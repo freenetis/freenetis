@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\IpAddress;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,6 +19,8 @@ class IpAddressFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        return [];
+        return [
+            'ip_address' => Czech::ip(),
+        ];
     }
 }

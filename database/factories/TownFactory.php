@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Town;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Town>
@@ -19,9 +19,12 @@ class TownFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        [$zip, $town, $quarter] = Czech::town();
+
         return [
-            'zip_code' => Str::limit(fake()->sentence(), 10, ''),
-            'town' => Str::limit(fake()->sentence(), 50, ''),
+            'zip_code' => $zip,
+            'town' => $town,
+            'quarter' => $quarter,
         ];
     }
 }

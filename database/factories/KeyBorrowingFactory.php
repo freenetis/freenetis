@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\KeyBorrowing;
 use App\Models\User;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,7 @@ class KeyBorrowingFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'note' => fake()->paragraph(),
+            'note' => Czech::pick(['Montáž antény na střeše.', 'Servis rozvaděče.', 'Výměna zdroje.', 'Revize elektroinstalace.', 'Přepojení nového člena.']),
         ];
     }
 }

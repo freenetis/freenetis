@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\ApprovalTemplateItem;
 use App\Models\ApprovalType;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,7 @@ class ApprovalTemplateItemFactory extends Factory
     {
         return [
             'approval_type_id' => ApprovalType::factory(),
-            'priority' => fake()->numberBetween(1, 1000),
+            'priority' => Czech::faker()->numberBetween(1, 5),
         ];
     }
 }

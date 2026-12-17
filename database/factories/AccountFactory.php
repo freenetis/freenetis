@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Account;
 use App\Models\AccountAttribute;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,6 +22,7 @@ class AccountFactory extends Factory
     {
         return [
             'account_attribute_id' => AccountAttribute::factory(),
+            'name' => Czech::fullName(),
         ];
     }
 }

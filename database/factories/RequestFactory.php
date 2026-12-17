@@ -8,6 +8,7 @@ use App\Models\Enums\ApprovalState;
 use App\Models\Enums\RequestKind;
 use App\Models\Request;
 use App\Models\User;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,15 +19,26 @@ class RequestFactory extends Factory
     /** @var class-string<Request> */
     protected $model = Request::class;
 
+    /** @var list<string> */
+    private const array DESCRIPTIONS = [
+        'Nákup dvou antén pro spoj na vodojem',
+        'Příspěvek na pronájem střechy',
+        'Záložní zdroj do serverovny',
+        'Svářečka optických vláken',
+        'Školení techniků',
+        'Nový switch do rozvaděče na Nádražní',
+    ];
+
     /** @return array<string, mixed> */
     public function definition(): array
     {
         return [
-            'type' => fake()->randomElement(RequestKind::cases()),
+            'type' => Czech::pick(RequestKind::cases()),
             'user_id' => User::factory(),
-            'suggest_amount' => fake()->randomFloat(2, 0, 10000),
-            'date' => fake()->date(),
-            'state' => fake()->randomElement(ApprovalState::cases()),
+            'description' => Czech::pick(self::DESCRIPTIONS),
+            'suggest_amount' => Czech::pick([500, 1200, 2500, 4800, 9000, 15000]),
+            'date' => Czech::faker()->dateTimeBetween('-6 months')->format('Y-m-d'),
+            'state' => Czech::pick(ApprovalState::cases()),
         ];
     }
 }

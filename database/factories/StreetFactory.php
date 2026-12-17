@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Street;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Street>
@@ -20,7 +20,7 @@ class StreetFactory extends Factory
     public function definition(): array
     {
         return [
-            'street' => Str::limit(fake()->sentence(), 30, ''),
+            'street' => Czech::street(),
         ];
     }
 }

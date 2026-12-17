@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Generovaný soubor — needitovat ručně.
- * Vzniká příkazem `python3 docs/settings/build.py`.
+ * A generated file - do not edit by hand.
+ * Written by `python3 docs/settings/build.py`.
  */
 
 return [

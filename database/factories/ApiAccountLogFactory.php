@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\ApiAccount;
 use App\Models\ApiAccountLog;
 use App\Models\Enums\ApiRequestKind;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,7 +23,8 @@ class ApiAccountLogFactory extends Factory
     {
         return [
             'api_account_id' => ApiAccount::factory(),
-            'type' => fake()->randomElement(ApiRequestKind::cases()),
+            'type' => Czech::pick(ApiRequestKind::cases()),
+            'date' => Czech::faker()->dateTimeBetween('-3 months'),
         ];
     }
 }

@@ -7,15 +7,12 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 
 /**
- * Data, se kterými se dá aplikace proklikat.
+ * Data to click through the application with.
  *
- * Členěno po doménách, ne po modelech: řádek, který nikam nepatří, se na
- * žádné stránce neukáže, takže každý seeder skládá souvislý graf — člen
- * má uživatele, ti kontakty, zařízení rozhraní a adresy. Že při tom
- * nezůstala prázdná tabulka, hlídá `SeededDataTest`.
- *
- * Málo, ale úplné: desítky členů a k nim všechno ostatní, aby naplnění
- * databáze trvalo sekundy.
+ * Split by domain, not by model: a row that belongs nowhere shows on no
+ * page, so each seeder builds a connected graph. `SeededDataTest` guards
+ * that no table stays empty. Few rows, but complete, so seeding takes
+ * seconds.
  */
 class TestDataSeeder extends Seeder
 {

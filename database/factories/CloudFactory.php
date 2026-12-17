@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Cloud;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Cloud>
@@ -20,7 +20,7 @@ class CloudFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => Str::limit(fake()->sentence(), 50, ''),
+            'name' => 'spoj '.Czech::site(),
         ];
     }
 }

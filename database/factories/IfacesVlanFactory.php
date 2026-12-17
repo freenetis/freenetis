@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Iface;
 use App\Models\IfacesVlan;
 use App\Models\Vlan;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,6 +24,7 @@ class IfacesVlanFactory extends Factory
         return [
             'iface_id' => Iface::factory(),
             'vlan_id' => Vlan::factory(),
+            'tagged' => Czech::faker()->boolean(),
         ];
     }
 }

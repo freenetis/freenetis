@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\AddressPoint;
 use App\Models\Country;
 use App\Models\Town;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,6 +24,7 @@ class AddressPointFactory extends Factory
         return [
             'country_id' => Country::factory(),
             'town_id' => Town::factory(),
+            'street_number' => Czech::houseNumber(),
         ];
     }
 }

@@ -16,9 +16,8 @@ class InitCommandTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Schéma se tu nechává stát (`--keep`): `migrate:fresh` by shodil
-     * transakci, ve které test běží. Že se databáze postaví od nuly,
-     * ověřuje sám `migrate:fresh`.
+     * The schema is kept (`--keep`): `migrate:fresh` would drop the
+     * transaction the test runs in.
      */
     public function test_it_fills_the_database_with_something_to_work_with(): void
     {

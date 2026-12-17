@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Enums\WatchedKind;
 use App\Models\Enums\WatcherSubject;
 use App\Models\Watcher;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,10 +22,10 @@ class WatcherFactory extends Factory
     public function definition(): array
     {
         return [
-            'aro_type' => fake()->randomElement(WatcherSubject::cases()),
-            'aro_id' => fake()->numberBetween(1, 1000),
-            'type' => fake()->randomElement(WatchedKind::cases()),
-            'fk_id' => fake()->numberBetween(1, 1000),
+            'aro_type' => Czech::pick(WatcherSubject::cases()),
+            'aro_id' => Czech::faker()->numberBetween(1, 1000),
+            'type' => Czech::pick(WatchedKind::cases()),
+            'fk_id' => Czech::faker()->numberBetween(1, 1000),
         ];
     }
 }

@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Enums\LinkMedium;
 use App\Models\Link;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,7 +21,10 @@ class LinkFactory extends Factory
     public function definition(): array
     {
         return [
-            'medium' => fake()->randomElement(LinkMedium::cases()),
+            'name' => 'spoj '.Czech::site(),
+            'medium' => Czech::pick(LinkMedium::cases()),
+            'bitrate' => Czech::pick([100, 300, 1000]) * 1_000_000,
+            'duplex' => true,
         ];
     }
 }

@@ -6,8 +6,8 @@ namespace Database\Factories;
 
 use App\Models\Enums\SequenceKind;
 use App\Models\Sequence;
+use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Sequence>
@@ -21,9 +21,9 @@ class SequenceFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => Str::limit(fake()->sentence(), 100, ''),
-            'prefix' => Str::limit(fake()->sentence(), 20, ''),
-            'type' => fake()->randomElement(SequenceKind::cases()),
+            'name' => Czech::town()[1],
+            'prefix' => Czech::pick(['A', 'B', 'C', 'K', 'F']),
+            'type' => Czech::pick(SequenceKind::cases()),
         ];
     }
 }

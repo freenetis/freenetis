@@ -12,8 +12,8 @@ use App\Models\UserFavouritePage;
 use Illuminate\Database\Seeder;
 
 /**
- * Co si uživatel nastavil sám: úvodní stránka, oblíbené odkazy, uložené
- * pohledy na výpisy a stopa po přihlášení.
+ * What a user sets up for themselves: dashboard, favourite links, saved
+ * views of listings and a login trail.
  */
 class UserSurfaceSeeder extends Seeder
 {

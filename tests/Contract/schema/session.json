@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.8.0/session.json",
+  "$id": "https://freenetis.org/contract/0.9.0/session.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -59,6 +59,9 @@
           "type": "null"
         }
       ]
+    },
+    "max_upload_size": {
+      "type": "number"
     },
     "member_account_id": {
       "anyOf": [
@@ -129,6 +132,7 @@
     "favourites",
     "ip_address",
     "mapycz_token",
+    "max_upload_size",
     "member_account_id",
     "member_id",
     "menu_badges",

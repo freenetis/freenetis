@@ -14,6 +14,7 @@ use App\Http\Requests\LoginRequest;
 use App\Models\User;
 use App\Models\UserFavouritePage;
 use App\Support\Settings\Settings;
+use App\Support\Uploads\UploadLimit;
 use App\Ui\Envelope\UiView;
 use App\Ui\Session\SessionPayload;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +27,7 @@ use Illuminate\Support\Facades\Auth;
 class SessionController extends Controller
 {
     /** The frontend builds the menu, the header and the favourites from this. */
-    public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account, LandingPage $landing): UiView
+    public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account, LandingPage $landing, UploadLimit $uploads): UiView
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -50,6 +51,7 @@ class SessionController extends Controller
             )->all()),
             ipAddress: $request->ip(),
             landing: $landing->for($user),
+            maxUploadSize: $uploads->bytes(),
         ))->toUiArray());
     }
 

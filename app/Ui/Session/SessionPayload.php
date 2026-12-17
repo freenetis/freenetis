@@ -29,6 +29,7 @@ final readonly class SessionPayload implements UiPayload
         private array $favourites,
         private ?string $ipAddress,
         private string $landing,
+        private int $maxUploadSize,
     ) {}
 
     /** @return array<string, mixed> */
@@ -40,6 +41,7 @@ final readonly class SessionPayload implements UiPayload
             'ip_address' => $this->ipAddress,
             'mapycz_token' => $this->mapyczToken,
             'member_account_id' => $this->memberAccountId,
+            'max_upload_size' => $this->maxUploadSize,
             'member_id' => $this->memberId,
             'menu_badges' => new \stdClass,
             'user_full_name' => $this->fullName,

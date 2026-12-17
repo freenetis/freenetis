@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Member;
 use App\Models\User;
 use App\Models\UserFavouritePage;
+use App\Support\Uploads\UploadLimit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Support\ContractSchema;
@@ -49,6 +50,7 @@ class SessionInfoTest extends TestCase
             ->assertJsonPath('data.member_id', $member->id)
             ->assertJsonPath('data.user_type', 1)
             ->assertJsonPath('data.menu_badges', [])
+            ->assertJsonPath('data.max_upload_size', app(UploadLimit::class)->bytes())
             ->assertJsonPath('data.landing', 'members/show/'.$member->id);
     }
 

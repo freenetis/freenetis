@@ -42,6 +42,12 @@ class MemberPolicy
         return $user->can('members.new');
     }
 
+    /** Whether the reader deletes members at all; which ones, `delete` says. */
+    public function deleteAny(User $user): bool
+    {
+        return $user->can('members.delete');
+    }
+
     /** A former member is not edited; the old version drops the link. */
     public function update(User $user, Member $member): bool
     {

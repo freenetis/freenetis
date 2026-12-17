@@ -14,5 +14,5 @@ namespace App\Ui;
  */
 final class ContractVersion
 {
-    public const string VERSION = '0.8.0';
+    public const string VERSION = '0.9.0';
 }

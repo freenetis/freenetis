@@ -1,0 +1,39 @@
+{
+  "$id": "https://freenetis.org/contract/app/navigationCounts.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "success",
+              "warning",
+              "danger",
+              "info"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "data"
+  ],
+  "additionalProperties": false
+}

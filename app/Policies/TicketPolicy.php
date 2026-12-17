@@ -17,6 +17,11 @@ class TicketPolicy
 
     public function __construct(private readonly Modules $modules) {}
 
+    public function viewAny(User $user): Response
+    {
+        return $this->behind(Module::TicketSystem, $user->can('ticket_system.ticket.view'));
+    }
+
     public function view(User $user, Ticket $ticket): Response
     {
         return $this->behind(Module::TicketSystem, $user->can('ticket_system.ticket.view'));

@@ -16,6 +16,7 @@ use App\Http\Controllers\Members\MemberInterruptController;
 use App\Http\Controllers\Members\MemberIpAddressController;
 use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
+use App\Http\Controllers\Navigation\NavigationCountController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
@@ -57,6 +58,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('session', [SessionController::class, 'show'])
         ->name('app.session')
         ->withoutAuthorization('a signed-in user may ask about themselves');
+
+    Route::get('navigation/counts', [NavigationCountController::class, 'index'])
+        ->name('app.navigation.counts')
+        ->withoutAuthorization('each count answers for itself: its Policy decides whether the reader gets it');
 
     Route::get('dashboard', [DashboardController::class, 'show'])
         ->name('app.dashboard')

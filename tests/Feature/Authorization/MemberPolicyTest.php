@@ -113,6 +113,7 @@ class MemberPolicyTest extends TestCase
         return [
             'viewAny' => ['viewAny', ['members.view']],
             'create' => ['create', ['members.new']],
+            'deleteAny' => ['deleteAny', ['members.delete']],
             'viewOrganizationIdentifier' => ['viewOrganizationIdentifier', ['members.organization_id.view']],
             'viewVatOrganizationIdentifier' => ['viewVatOrganizationIdentifier', ['members.vat_organization_identifier.view']],
             'createTransfers' => ['createTransfers', ['accounts.transfers.new']],

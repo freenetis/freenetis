@@ -2,67 +2,81 @@
 
 Závazný popis výpisů `/app/v1` a akcí, které backend nabízí. Backend říká,
 co výpis ukazuje, jak se filtruje a co se s řádkem smí dělat; frontend to
-jen vykreslí. Vrstva vzniká v úkolech F4.10 (akce, tabulka členské
-stránky), F4.12 (ostatní výpisy) a F4.13 (pohledy); do té doby je tenhle
-soubor zadání. Dnešní `TableFields` nahradí.
+jen vykreslí. Vrstva stojí od úkolu F4.10 (členská stránka); ostatní
+výpisy přijdou v F4.12, pohledy v F4.13, smazané záznamy v F4.14 — pro ně je tenhle
+soubor zadání.
 
 ## Jedna deklarace, dvě čtení
 
 Tabulka je třída v `app/Http/Tables/{Agenda}/`, stavební díly (`Table`,
-`Column`, `Filter`, `Action`, `Icon`) jsou v `app/Http/Tables/Schema/`.
+`Column`, `Filter`, `Action`, `RecordActions`, `Icon`, `Mobile`) jsou
+v `app/Http/Tables/Schema/`. Vzorem je `app/Http/Tables/Members/`.
 
 ```php
-final class TicketTable extends Table
+/** @extends Table<Member> */
+final class MemberTicketTable extends Table
 {
+    protected string $key = 'members.tickets';
+
     protected string $translations = 'tickets';
 
-    public function columns(): array
+    protected string $resource = TicketResource::class;
+
+    protected array $defaultSort = ['-create_date', '-id'];
+
+    protected function columns(): array
     {
         return [
             Column::number('id')->sortable(),
             Column::badge('state')->options(TicketState::class)->sortable(),
-            Column::link('title')->to('tickets')->sortable()->searchable(),
-            Column::link('member_name')->to('members', key: 'member_id'),
+            Column::text('type_name')->sortable(by: 'type'),
+            Column::text('title')->sortable()->searchable(),
+            Column::text('comment')->searchable()->hiddenByDefault(),
             Column::datetime('create_date')->sortable(),
-            Column::money('price')->hiddenByDefault(),
         ];
     }
 
-    public function filters(): array
+    protected function filters(): array
     {
         return [
-            Filter::select('state')->options(TicketState::class),
+            Filter::select('state')->options(TicketState::class)->negatable(),
             Filter::date('create_date'),
-            Filter::text('title'),
         ];
     }
 
-    public function actions(): array
+    protected function actions(): array
     {
         return [
-            Action::create('tickets'),
-            Action::show('tickets'),
-            Action::edit('tickets'),
-            Action::delete('tickets'),
+            Action::create("tickets/create?member={$this->parent->id}")->can('create', Ticket::class),
+            Action::show('tickets')->can('view'),
+            Action::edit('tickets')->can('update'),
+            Action::delete('tickets')->can('delete'),
         ];
     }
-
-    protected array $defaultSort = ['-create_date', '-id'];
-    protected int $perPage = 25;
-    protected array $perPageOptions = [25, 50, 100];
 }
 ```
 
-Z deklarace se čte:
+Velikost stránky (`$perPage`, výchozí 25) a nabídku (`$perPageOptions`,
+výchozí 25/50/100) tabulka přepíše, když potřebuje jiné.
 
-Tabulka se staví pro čtenáře a případně pro záznam, pod kterým výpis
-visí: `TicketTable::for($user, $member)`. Podle čtenáře vynechá sloupce,
-filtry a akce za právem, z nadřazeného záznamu doplní adresy akcí.
+Controller tabulku postaví pro čtenáře a pro záznam, pod kterým výpis
+visí, a nechá ji odpovědět:
 
-- **dotaz** — `$table->query($member->tickets())` vrátí
-  `spatie/laravel-query-builder` omezený na deklarované řazení, hledání
-  a filtry, s výchozím řazením a stránkováním tabulky;
-- **popis pro frontend** — `TicketResource::collection($rows)->additional(['meta' => $table->meta()])`.
+```php
+public function index(Request $request, Member $member, #[CurrentUser] User $user): AnonymousResourceCollection
+{
+    $table = MemberTicketTable::for($user, $member);
+
+    return $table->answer($table->rows($member->tickets()->with('ticketType.translations'), $request));
+}
+```
+
+- `rows()` omezí dotaz na deklarované řazení, hledání a filtry
+  (`spatie/laravel-query-builder`) a stránkuje.
+- `answer()` pošle řádky přes Resource tabulky, každému doplní akce,
+  které u něj platí, a do `meta` dá popis výpisu.
+- Podle čtenáře tabulka vynechá sloupce, filtry a akce za právem;
+  z nadřazeného záznamu (`$this->parent`) doplní adresy akcí.
 
 Sloupec, filtr ani akce, které nejsou v deklaraci, v adrese nejdou použít
 (400) a frontend je nenabídne.
@@ -140,6 +154,10 @@ Sloupec, filtr ani akce, které nejsou v deklaraci, v adrese nejdou použít
   jiného sloupce zápisem `->sortable(by: 'type')`.
 - `->hiddenByDefault()` posílá `visible: false`; uživatel si sloupec
   zapne.
+- Výčet, ze kterého sloupec nebo filtr bere možnosti, implementuje
+  `App\Models\Enums\Labelled` (`label()`, `tone()`); krátký číselník jde
+  předat jako pole `hodnota => popisek`. Odstíny: `success`, `warning`,
+  `danger`, `info`.
 - **Sloupec za právem se nedeklaruje** čtenáři, který právo nemá
   (`->when($user->can(...))`): pak ho nejde zobrazit, řadit ani hledat
   a Resource jeho klíč neposílá.
@@ -172,6 +190,24 @@ výše.
 - `->default(...)` dá filtru výchozí hodnotu (převody za posledních
   sedm dní); popis ji nese jako `default` a platí, dokud adresa filtr
   neuvede.
+- Filtr uvedený bez hodnoty (`filter[state]=`, `filter[price_from]=`,
+  `filter[price_to]=`, `filter[state_not]=`) znamená „nefiltrovat": nic
+  neomezí, výchozí hodnotu filtru vypne a nikdy neodpoví 400. Bez klíče
+  v adrese platí výchozí hodnota. Frontend tak pošle prázdnou hodnotu,
+  když čtenář filtr s výchozí hodnotou zruší.
+- `select` s deklarovanými `options` bere jen hodnoty, které nabízí;
+  jiná hodnota odpoví 400. Hodnota, která není skalár, odpoví 400 vždy.
+  `select` bez `options` bere jen celá čísla (nejvýš 18 číslic, jinak
+  400) — sloupec za ním je typicky cizí klíč; filtr nad textovým
+  sloupcem to řekne `->ofText()` a bere pak jakýkoli skalár.
+- `number` bere celé nebo desetinné číslo (nejvýš 30 číslic před
+  čárkou a 10 za ní, jinak 400). Mez mimo rozsah sloupce se neořezává:
+  porovná se, jak je, takže `filter[priority_from]=99999999999` nenajde
+  nic.
+- `page` je kladné celé číslo o nejvýš devíti číslicích, jinak 400;
+  stránka za koncem výpisu je prázdná.
+- `empty` bere za prázdné `NULL` i prázdný řetězec; zápor (`_not`)
+  u `text`, `select` i `network` řádky bez hodnoty ponechá.
 - Filtr podle sloupce za právem se čtenáři bez práva nedeklaruje, takže
   v adrese odpoví 400 jako každý neznámý.
 - Zápor a přesnou shodu filtr nabízí jen tam, kde to tabulka povolí:
@@ -193,7 +229,7 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 | klíč | význam |
 | --- | --- |
 | `name` | jméno akce, `snake_case` |
-| `label` | přeložený text, z `{agenda}.actions.{name}` (společné akce z `actions.{name}`) |
+| `label` | přeložený text, z `{agenda}.actions.{name}` (společné akce z `tables.actions.{name}`) |
 | `icon` | klíč z výčtu `Icon`; frontend má ke každému klíči ikonu a pro neznámý klíč náhradní |
 | `scope` | `table` (tlačítko nad výpisem), `row` (u řádku), `record` (na detailu) |
 | `kind` | `navigate` — přejít na stránku · `form` — otevřít formulář popsaný na `uri` · `request` — poslat `method` na `uri` · `download` — stáhnout z `uri` |
@@ -205,6 +241,10 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 | `confirm` | přeložená otázka, na kterou se frontend zeptá před provedením |
 | `tone` | `primary` u hlavní akce výpisu, `danger` u akce, která ničí; pořadí akcí je pořadí deklarace |
 
+- **Akce se deklaruje, až když její cíl v tomhle backendu existuje.**
+  Test každého výpisu ověřuje, že adresa každé akce vede na registrovanou
+  routu. Rozhodnutí (metoda Policy) se při portu píše a testuje hned,
+  i když akce na svůj cíl ještě čeká.
 - **Každá akce stojí na metodě Policy** (`Action::edit()` na `update`,
   vlastní akce `->can('sendSms')`). Akci, kterou čtenář nesmí u žádného
   řádku, `meta.actions` neobsahuje.
@@ -213,8 +253,9 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
   která má přesměrování" jsou v Policy, ne ve frontendu.
 - Policy se u řádku ptá jen na to, co je načtené (atributy a relace
   z `with()`); dotaz na řádek je chyba, kterou chytí test stropu dotazů.
-- Akce, která míří na jiný záznam než řádek (`->on(Account::class, key:
-  'account_id')`), se ptá Policy toho záznamu; výpis ho načítá s řádky.
+- Akce, která míří na jiný záznam než řádek (`->on('account')`), se ptá
+  Policy záznamu z té relace; výpis ji načítá s řádky (`with('account')`).
+  Akce nad výpisem jmenuje, čeho se ptá: `->can('create', Ticket::class)`.
 - Kam se formulář akce odešle, říká popis formuláře (`meta.submit`).
 - Hodnotu, která patří k výpisu jako celku (člen je na bílé listině),
   nese `meta.summary` — seznam `{name, label, value, tone}`.
@@ -230,7 +271,8 @@ Action::make('cancel_redirection')->icon(Icon::Cancel)
 ```
 
 - Detail záznamu nese akce stejně: `data.actions` je seznam jmen,
-  `meta.actions` jejich popis se `scope: "record"`. Klíč `abilities`
+  `meta.actions` jejich popis se `scope: "record"`. Deklaruje je třída
+  `RecordActions` vedle tabulek agendy (`MemberActions`). Klíč `abilities`
   proto v odpovědích není; co není akce (které záložky stránka má), říká
   `sections`.
 - Frontend z oprávnění ani ze stavu záznamu nic neodvozuje.
@@ -300,7 +342,7 @@ tvoří, říká tabulka:
 protected function mobile(): Mobile
 {
     return Mobile::card(title: 'title', identifier: 'id')
-        ->badges('state')->lines('member_name', 'create_date');
+        ->badges('state')->lines('type_name', 'create_date');
 }
 ```
 

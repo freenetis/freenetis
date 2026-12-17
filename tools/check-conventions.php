@@ -3,27 +3,28 @@
 declare(strict_types=1);
 
 /**
- * Hlídá tři pravidla, která žádný hotový nástroj nezná: délku metody,
- * hranice mezi vrstvami (kapitola 6) a syntaxi MySQL v dotazech (F3.3).
+ * Guards the rules no ready-made tool knows: the length of a method, the
+ * borders between layers, MySQL syntax in queries, where a permission name
+ * may be written and which controllers the frontend's routes may name.
  *
- *     php tools/check-conventions.php [adresář]
+ *     php tools/check-conventions.php [directory]
  *
- * Bez argumentu kontroluje `app/` a `database/migrations/` — v migracích
- * stojí syrové SQL a `AUTO_INCREMENT` nebo `COLLATE utf8` by se tam dostaly
- * nejsnáz. Délku metody a hranice vrstev měří jen `app/`. Adresář v argumentu
- * bere test, který kontrolu samotnou zkouší na nastrčených souborech; tam
- * platí všechna pravidla.
- *
- * Pravidlo, které hlídá jen dohoda, se do roka přestane dodržovat — proto
- * tohle běží v CI a shazuje build.
+ * Without an argument it checks `app/`, `database/migrations/` and
+ * `routes/`; the length of a method and the layers are measured in `app/`
+ * only. The directory in the argument is for the test that tries the check
+ * on planted files, and every rule holds there.
  */
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Use_;
 use PhpParser\NodeFinder;
@@ -34,20 +35,18 @@ use PhpParser\ParserFactory;
 require __DIR__.'/../vendor/autoload.php';
 require __DIR__.'/sql-strings.php';
 
-/** Metoda se vejde na obrazovku. Číslo potvrdí nebo posune fáze 4. */
+/** A method fits on a screen. */
 const MAX_METHOD_LINES = 40;
 
-/** Cíl, ne závora: překročení je upozornění, ne chyba. */
+/** A target, not a bar: going over it is a warning. */
 const FILE_LINES_WARNING = 300;
 
 /**
- * Co která vrstva nesmí znát. Klíč je prefix cesty pod `app/`.
+ * What each layer may not know, keyed by the path prefix under `app/`.
  *
- * `imports` jsou zakázané `use`, `classes` jména tříd ve statickém volání
- * (po rozpuštění aliasů, takže zabírají i plně kvalifikovaná jména zapsaná
- * rovnou ve volání) a `functions` globální funkce. Rozdíl mezi `imports`
- * a `classes` je potřeba: controller model importovat smí — pro typ
- * parametru a `::class` —, ale dotaz jím položit ne.
+ * `imports` are forbidden `use` statements, `classes` class names in a
+ * static call and `functions` global functions; a controller may import a
+ * model for a type and `::class`, which is why the first two differ.
  *
  * @var array<string, array{imports: list<string>, classes: list<string>, functions: list<string>, why: string}>
  */
@@ -85,19 +84,38 @@ const LAYERS = [
 ];
 
 /**
- * Vrstva, která se ptá staré databáze MySQL. Neplatí tam pravidla označená
- * `legacyOk` — zpětné apostrofy a `COLLATE utf8_bin` jsou pro to spojení
- * správná syntaxe. Ostatní platí: `app/Legacy/Import` i `Verify` píšou
- * syrové SQL taky do Postgresu.
+ * The layer that asks the old MySQL database, where the rules marked
+ * `legacyOk` do not hold because that syntax is right for its connection.
+ * The other rules hold there too: `app/Legacy/Import` and `Verify` write raw SQL to Postgres as well.
  */
 const ASKS_MYSQL = 'Legacy/';
 
+/** What a permission name looks like: `members.edit`, `members.fees.view.own`. */
+const PERMISSION_NAME = '/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/';
+
+/** The only place a permission name may be asked for by name. */
+const POLICIES = 'Policies/';
+
+/**
+ * Controllers of the old listing layer that still ask for a permission by
+ * name; the list ends with task F4.12, which removes them.
+ */
+const ASKS_PERMISSIONS_UNTIL_F4_12 = [
+    'Http/Controllers/Members/MemberController.php',
+    'Http/Controllers/Members/MemberApplicantController.php',
+    'Http/Controllers/Users/UserController.php',
+    'Http/Controllers/Network/VlanController.php',
+];
+
+/** `Api\` means the external API, so the routes of the frontend may not lead there. */
+const EXTERNAL_API_CONTROLLERS = 'App\\Http\\Controllers\\Api\\';
+
 $root = dirname(__DIR__);
 
-/** @var array<string, bool> adresář => platí v něm i délka a vrstvy? */
+/** @var array<string, bool> directory => do the length and the layers hold in it? */
 $roots = isset($argv[1]) && is_string($argv[1])
     ? [rtrim($argv[1], '/') => true]
-    : [$root.'/app' => true, $root.'/database/migrations' => false];
+    : [$root.'/app' => true, $root.'/database/migrations' => false, $root.'/routes' => false];
 
 $rules = require __DIR__.'/mysql-sql-rules.php';
 $parser = (new ParserFactory)->createForNewestSupportedVersion();
@@ -122,9 +140,7 @@ foreach ($files as [$path, $inside, $codeRules]) {
     $relative = str_starts_with($path, $root.'/') ? substr($path, strlen($root) + 1) : $path;
     $code = (string) file_get_contents($path);
 
-    // Aliasy se rozpustí na plná jména, takže `Session::get()` po `use`
-    // i `\Illuminate\Support\Facades\Session::get()` zapsané rovnou ve
-    // volání vypadají pro kontrolu stejně.
+    // Aliases are resolved, so a facade imported and one written out in full look the same.
     $traverser = new NodeTraverser(new NameResolver);
     $ast = $traverser->traverse($parser->parse($code) ?? []);
 
@@ -133,8 +149,7 @@ foreach ($files as [$path, $inside, $codeRules]) {
         $warnings[] = sprintf('%s má %d řádků (cíl je %d)', $relative, $lines, FILE_LINES_WARNING);
     }
 
-    // Uzávěrky se měří taky: dvousetřádková uzávěrka uvnitř pětiřádkové
-    // metody je přesně `callback.php`, kvůli kterému se přepisuje.
+    // A closure is measured too, or a long one would hide inside a short method.
     /** @var list<FunctionLike> $functions */
     $functions = $codeRules ? $finder->find($ast, static fn (Node $node): bool => $node instanceof ClassMethod
         || $node instanceof Closure
@@ -179,6 +194,24 @@ foreach ($files as [$path, $inside, $codeRules]) {
         }
     }
 
+    if (($codeRules || isRoutes($path)) && ! mayAskPermissions($inside)) {
+        foreach (permissionsAsked($ast, $finder) as [$line, $permission]) {
+            $errors[] = sprintf('%s:%d — oprávnění `%s` se jmenuje jen v app/Policies; tady se ptej metody Policy',
+                $relative, $line, $permission);
+        }
+    }
+
+    if (str_ends_with($path, '/routes/app.php')) {
+        /** @var list<Name> $names */
+        $names = $finder->findInstanceOf($ast, Name::class);
+        foreach ($names as $name) {
+            if (str_starts_with($name->toString(), EXTERNAL_API_CONTROLLERS)) {
+                $errors[] = sprintf('%s:%d — routa frontendu míří na %s; `Api\\` je externí API, controller pro frontend patří do své agendy',
+                    $relative, $name->getStartLine(), $name->toString());
+            }
+        }
+    }
+
     foreach (LAYERS as $layer => $rule) {
         if (! str_starts_with($inside, $layer.'/')) {
             continue;
@@ -203,7 +236,7 @@ foreach ($files as [$path, $inside, $codeRules]) {
         foreach ($calls as $call) {
             $name = $call instanceof FuncCall ? $call->name : $call->class;
 
-            if (! $name instanceof Node\Name) {
+            if (! $name instanceof Name) {
                 continue;
             }
 
@@ -236,3 +269,57 @@ foreach ($errors as $error) {
 echo sprintf("\nkontrola konvencí: %d chyb, %d upozornění\n", count($errors), count($warnings));
 
 exit($errors === [] ? 0 : 1);
+
+function isRoutes(string $path): bool
+{
+    return str_contains($path, '/routes/');
+}
+
+function mayAskPermissions(string $inside): bool
+{
+    return str_starts_with($inside, POLICIES) || in_array($inside, ASKS_PERMISSIONS_UNTIL_F4_12, true);
+}
+
+/**
+ * Permission names passed first to `can()`, `->can()` and its kin or to the `Gate` facade.
+ *
+ * @param  array<Node>  $ast
+ * @return list<array{int, string}> the line and the name
+ */
+function permissionsAsked(array $ast, NodeFinder $finder): array
+{
+    $asked = [];
+
+    /** @var list<FuncCall|MethodCall|NullsafeMethodCall|StaticCall> $calls */
+    $calls = $finder->find($ast, static fn (Node $node): bool => asksAbility($node));
+
+    foreach ($calls as $call) {
+        $first = $call->isFirstClassCallable() ? null : ($call->getArgs()[0] ?? null)?->value;
+        $named = $first instanceof Node\Expr\Array_
+            ? array_map(static fn (?Node\ArrayItem $item): ?Node => $item?->value, $first->items)
+            : [$first];
+
+        foreach ($named as $value) {
+            if ($value instanceof String_ && preg_match(PERMISSION_NAME, $value->value) === 1) {
+                $asked[] = [$value->getStartLine(), $value->value];
+            }
+        }
+    }
+
+    return $asked;
+}
+
+function asksAbility(Node $node): bool
+{
+    if ($node instanceof StaticCall) {
+        return $node->class instanceof Name && $node->class->toString() === 'Illuminate\\Support\\Facades\\Gate';
+    }
+
+    if ($node instanceof FuncCall) {
+        return $node->name instanceof Name && $node->name->toString() === 'can';
+    }
+
+    return ($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
+        && $node->name instanceof Node\Identifier
+        && in_array($node->name->toString(), ['can', 'cannot', 'cant', 'canAny'], true);
+}

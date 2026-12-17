@@ -17,9 +17,7 @@ use Tests\Support\ContractSchema;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
-/**
- * `members/applicants` — zájemci o členství.
- */
+/** `members/applicants`: applicants for membership. */
 class ApplicantGridTest extends TestCase
 {
     use RefreshDatabase;
@@ -32,7 +30,7 @@ class ApplicantGridTest extends TestCase
         $this->actingAs($this->userWith())->getJson('/app/v1/members/applicants')->assertForbidden();
     }
 
-    /** Výpis je zúžený na typ „zájemce“, takže členy neukazuje. */
+    /** The listing is narrowed to the applicant type, so it shows no members. */
     public function test_only_applicants_are_listed(): void
     {
         $applicant = Member::factory()->createOne(['type' => Member::APPLICANT, 'name' => 'Zájemce']);
@@ -47,10 +45,8 @@ class ApplicantGridTest extends TestCase
     }
 
     /**
-     * Zúžení je uvnitř odvozené tabulky, takže ho filtr nerozšíří.
-     *
-     * Uložený pohled ani adresa v prohlížeči nesmí z výpisu zájemců udělat
-     * výpis všech členů (5.2.4).
+     * The narrowing sits inside the derived table, so no filter widens it: a
+     * saved view or an address must not turn applicants into all members.
      */
     public function test_a_filter_cannot_widen_the_list_to_every_member(): void
     {
@@ -66,16 +62,14 @@ class ApplicantGridTest extends TestCase
     }
 
     /**
-     * Datum a čas odcházejí tak, jak je posílala stará verze — tvarem
-     * i hodinou.
+     * Date and time leave in the legacy shape and hour.
      *
-     * Buňka bez callbacku hodnotu jen vypíše, takže Eloquentní
-     * `2026-03-01T08:30:00.000000Z` by se v tabulce ukázal i s těmi
-     * mikrosekundami. Hodina je pražská: uloženo je v UTC, ale stará
-     * verze psala i zobrazovala pražský čas, a nová taky: `app.timezone`
-     * i sezení Postgresu jsou `Europe/Prague`, takže se 8:30 zapíše jako
-     * okamžik 7:30 UTC a přečte zase jako 8:30. Čtení se o pásmo sezení
-     * neopírá — `serializeDate()` převádí výslovně.
+     * A cell without a callback prints the value as is, so Eloquent's
+     * `2026-03-01T08:30:00.000000Z` would show with its microseconds. The hour
+     * is Prague's: storage is UTC, but `app.timezone` and the Postgres session
+     * are `Europe/Prague`, so 8:30 is written as 7:30 UTC and read back as
+     * 8:30. Reading does not lean on the session zone; `serializeDate()`
+     * converts explicitly.
      */
     public function test_the_list_carries_the_dates_and_the_comment_the_old_version_shows(): void
     {
@@ -104,11 +98,9 @@ class ApplicantGridTest extends TestCase
     }
 
     /**
-     * Řádek nese jen deklarované sloupce.
-     *
-     * Dotaz staré verze vybírá i účet, jeho variabilní symboly a
-     * komentáře, ale její grid pro ně nemá sloupec — čtyři spojení za
-     * hodnoty, které nikdo neuvidí. Tady tím pádem nejsou vůbec.
+     * A row carries only declared columns: the legacy query also selects the
+     * account, its variable symbols and comments, four joins for values its
+     * grid has no column for.
      */
     public function test_the_row_carries_nothing_the_list_does_not_show(): void
     {
@@ -144,7 +136,7 @@ class ApplicantGridTest extends TestCase
         $this->assertSame(['members/show'], $this->actionTargets($this->list()));
     }
 
-    /** Schválit jde zájemce, který podal přihlášku — a jen on. */
+    /** Only an applicant who submitted a registration can be approved. */
     public function test_approving_is_offered_only_where_the_application_arrived(): void
     {
         Member::factory()->createOne(['type' => Member::APPLICANT, 'registration' => true]);

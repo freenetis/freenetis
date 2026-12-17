@@ -1,0 +1,241 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Tables\Schema;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use LogicException;
+
+/** Every action stands on a Policy method; the frontend only draws and performs it. */
+final class Action
+{
+    public const string SCOPE_TABLE = 'table';
+
+    public const string SCOPE_ROW = 'row';
+
+    public const string SCOPE_RECORD = 'record';
+
+    private ?Icon $icon = null;
+
+    private string $scope = self::SCOPE_ROW;
+
+    private ?string $kind = null;
+
+    /** @var array<string, mixed>|null */
+    private ?array $to = null;
+
+    private ?string $uri = null;
+
+    private ?string $method = null;
+
+    private string $target = 'page';
+
+    private string $after = 'none';
+
+    private bool $confirm = false;
+
+    private ?string $tone = null;
+
+    private ?string $ability = null;
+
+    private mixed $subject = null;
+
+    private ?string $relation = null;
+
+    private function __construct(public readonly string $name) {}
+
+    public static function make(string $name): self
+    {
+        return new self($name);
+    }
+
+    /** A button above the listing that opens the form of a new record. */
+    public static function create(string $uri): self
+    {
+        return self::make('create')->icon(Icon::Add)->scope(self::SCOPE_TABLE)
+            ->form($uri)->target('dialog')->after('reload')->tone('primary');
+    }
+
+    public static function show(string $resource): self
+    {
+        return self::make('show')->icon(Icon::Show)->navigate($resource);
+    }
+
+    public static function edit(string $resource): self
+    {
+        return self::make('edit')->icon(Icon::Edit)
+            ->form($resource.'/{id}/edit')->target('dialog')->after('reload');
+    }
+
+    public static function delete(string $resource): self
+    {
+        return self::make('delete')->icon(Icon::Delete)
+            ->request('DELETE', $resource.'/{id}')->confirm()->tone('danger')->after('reload');
+    }
+
+    public static function restore(string $resource): self
+    {
+        return self::make('restore')->icon(Icon::Restore)
+            ->request('PUT', $resource.'/{id}/restoration')->after('reload');
+    }
+
+    public function icon(Icon $icon): self
+    {
+        $this->icon = $icon;
+
+        return $this;
+    }
+
+    public function scope(string $scope): self
+    {
+        $this->scope = $scope;
+
+        return $this;
+    }
+
+    /**
+     * Goes to a page: of one record, or of another listing with a filter.
+     *
+     * @param  array<string, string>  $query  parameters of the listing, `{key}` filled from the row
+     */
+    public function navigate(string $resource, ?string $id = '{id}', array $query = []): self
+    {
+        $this->kind = 'navigate';
+        $this->to = $query === []
+            ? ['resource' => $resource, 'id' => $id]
+            : ['resource' => $resource, 'query' => $query];
+
+        return $this;
+    }
+
+    public function form(string $uri): self
+    {
+        $this->kind = 'form';
+        $this->uri = $uri;
+
+        return $this;
+    }
+
+    public function request(string $method, string $uri): self
+    {
+        $this->kind = 'request';
+        $this->method = $method;
+        $this->uri = $uri;
+
+        return $this;
+    }
+
+    public function download(string $uri): self
+    {
+        $this->kind = 'download';
+        $this->uri = $uri;
+
+        return $this;
+    }
+
+    /** `page`, `dialog` or `new_tab`. */
+    public function target(string $target): self
+    {
+        $this->target = $target;
+
+        return $this;
+    }
+
+    /** `reload`, `open_record` or `none`. */
+    public function after(string $after): self
+    {
+        $this->after = $after;
+
+        return $this;
+    }
+
+    public function confirm(): self
+    {
+        $this->confirm = true;
+
+        return $this;
+    }
+
+    /** `primary` or `danger`. */
+    public function tone(string $tone): self
+    {
+        $this->tone = $tone;
+
+        return $this;
+    }
+
+    /** A row action asks the row unless a subject is given; any other action names its subject. */
+    public function can(string $ability, mixed $subject = null): self
+    {
+        $this->ability = $ability;
+        $this->subject = $subject;
+
+        return $this;
+    }
+
+    /** Asks the Policy of a record the row has loaded, not of the row itself. */
+    public function on(string $relation): self
+    {
+        $this->relation = $relation;
+
+        return $this;
+    }
+
+    public function isFor(string $scope): bool
+    {
+        return $this->scope === $scope;
+    }
+
+    public function allows(User $user, ?Model $row = null): bool
+    {
+        if ($this->ability === null) {
+            throw new LogicException("Action {$this->name} stands on no Policy method.");
+        }
+
+        $subject = $this->subject ?? $this->subjectOf($row);
+
+        return $subject !== null && $user->can($this->ability, $subject);
+    }
+
+    /** @return array<string, mixed> */
+    public function toMeta(string $label, ?string $confirmation): array
+    {
+        if ($this->kind === null) {
+            throw new LogicException("Action {$this->name} does not say what it does.");
+        }
+
+        return array_filter([
+            'name' => $this->name,
+            'label' => $label,
+            'icon' => $this->icon?->value,
+            'scope' => $this->scope,
+            'kind' => $this->kind,
+            'to' => $this->to,
+            'uri' => $this->uri,
+            'method' => $this->method,
+            'target' => $this->target,
+            'after' => $this->after,
+            'confirm' => $this->confirm ? $confirmation : null,
+            'tone' => $this->tone,
+        ], static fn (mixed $value): bool => $value !== null);
+    }
+
+    public function asksConfirmation(): bool
+    {
+        return $this->confirm;
+    }
+
+    private function subjectOf(?Model $row): ?Model
+    {
+        if (! $row instanceof Model || $this->relation === null) {
+            return $row;
+        }
+
+        // Only what the listing loaded is asked, so a row never starts a query.
+        $related = $row->relationLoaded($this->relation) ? $row->getRelation($this->relation) : null;
+
+        return $related instanceof Model ? $related : null;
+    }
+}

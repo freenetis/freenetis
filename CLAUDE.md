@@ -312,30 +312,49 @@ Hlídá to Pint, Larastan na `max`, Rector a `tools/check-conventions.php`;
 ## Stav přechodu — co ještě není v tomhle tvaru
 
 Tyhle části jsou starší než pravidla výše. **Nový kód je nekopíruje**;
-zanikají v úkolech F4.10 až F4.12 z plánu.
+zanikají v úkolech F4.11 až F4.14 z plánu.
+
+### Předloha pro převod další agendy
+
+Nová stránka se píše podle členské stránky, chování se bere ze staré verze.
+
+| co hledáš | kde je předloha |
+| --- | --- |
+| jak stránka vypadá v novém tvaru | `docs/api/members.md` — rozcestník po souborech členské stránky |
+| detail a jeho části | `app/Http/Controllers/Members/MemberDetailController.php`, `MemberAccountController.php`, `app/Http/Resources/MemberResource.php` |
+| výpis | `app/Http/Tables/Members/MemberTicketTable.php` a `MemberTicketController.php` |
+| práva, stav záznamu, modul | `app/Policies/MemberPolicy.php`, `app/Policies/TicketPolicy.php` |
+| testy stránky | `tests/Feature/Http/Controllers/Members/`, `tests/Feature/Authorization/MemberPolicyTest.php`, `tests/Support/ListingCases.php` |
+| frontendová půlka | v repozitáři frontendu `app/[lang]/(pages)/(formatted)/members/show/[id]/` a `contract/app/` |
+| co stránka dělala ve staré verzi | Kohana `../Freenetis/application` (větev `develop-frontend`) a tatáž stránka ve frontendu, dokud čte starou obálku |
+| uložené pohledy staré obálky (podklad pro F4.13) | `app/Ui/Grid/Views/` |
+
+Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
+úkolu, který ho nahradil.
 
 | co | kde | úkol |
 | --- | --- | --- |
 | obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `show_all` routy, `VlanController`, dashboard | F4.11, F4.12 |
-| controllery pro frontend v `Api\` | `app/Http/Controllers/Api/` | F4.10 |
-| requesty jen kvůli `authorize()`, modul v `authorize()`, middleware `module:` | `app/Http/Requests/Members/`, `EnsureModuleIsEnabled` | F4.10 |
-| `MemberAbilities`, `MemberListingAbilities`, klíč `abilities`, jména oprávnění mimo Policy | `app/Http/Resources/` | F4.10 |
-| `TableFields` a `meta.fields` místo třídy tabulky | `app/Http/Resources/Table/` | F4.10 |
 | uložené pohledy nad starou obálkou | `app/Ui/Grid/Views/`, `GridView` | F4.13 |
 | měkké mazání jen u části modelů, bez práv `viewTrashed` a `restore` | `app/Models/`, katalog oprávnění | F4.14 |
 | hlášky po uložení přes session (`CollectStatusMessages`) | skupina `web` | F4.11 |
-| `userOf()` v základním controlleru | `Controller.php` | F4.10 |
-| datum jako `Y-m-d H:i:s` v pražském čase | `Model::serializeDate()` | F4.10 |
-| zákaz `create`/`update` nad modelem v controlleru | `tools/check-conventions.php` | F4.10 |
+| `userOf()` v základním controlleru | `Controller.php`, volají ho už jen staré controllery | F4.12 |
+| datum jako `Y-m-d H:i:s` v pražském čase | `Model::serializeDate()`, čte ho starý grid; Resource nové vrstvy píšou okamžik přes `FormatsMoments` | F4.12 |
+| zákaz `create`/`update` nad modelem v controlleru | `tools/check-conventions.php` | F4.11 |
 | české komentáře a vyprávěcí docblocky | napříč `app/` | průběžně |
 | kontrakt a `ContractVersion` staré obálky | `tests/Contract/`, `App\Ui\ContractVersion` | F4.12 |
 | formulářová vrstva z `docs/forms.md` | zatím neexistuje | F4.11 |
-| schémata nové vrstvy (`member`, `formMeta`, …) a jejich kopie | zatím neexistují; `tests/Contract/schema/` drží jen starou obálku | F4.10, F4.11 |
-| `Http::preventStrayRequests()` v `TestCase` | zatím není | F4.10 |
+| schéma `formMeta` | zatím neexistuje | F4.11 |
+| jména oprávnění ve starých controllerech | výjimka v `tools/check-conventions.php` | F4.12 |
+| `MemberDetailController` vedle starého `MemberController` | po odchodu starého převezme jeho jméno | F4.12 |
+| změna hesla hlavního uživatele, který je administrátor, jiným čtenářem (stará verze: skupina ADMINS) | `MemberPolicy::editPassword` to nehlídá; chybí spolehlivý pojem role administrátora | úkol, který ten pojem zavede |
+| menu z backendu (`GET navigation`, `navigation/counts`) | zatím neexistuje; menu drží frontend | F4.15 |
+| ochrana souběžné úpravy (`meta.version`, `If-Match`, 409) | existuje jen výjimka `Conflict` a její překlad | F4.16 |
+| hlášky po uložení v `meta.message` a `meta.warnings` | zatím neexistují | F4.11 |
+| akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce | fáze 5 |
 | `Api\V1\`, `Machine\V1\`, `app/Services/`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
 | překlady ve tvaru `{agenda}.fields.{name}` | `lang/` má ploché klíče (`vlans.name_field`) | F4.11 |
 | controllery staré obálky ve stejném jmenném prostoru | poznají se podle návratového typu `UiView` | F4.12 |
-| `docs/api/members.md` | popisuje stav před F4.10 | F4.10 |
 
 ## Vývojová databáze
 

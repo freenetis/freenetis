@@ -4,22 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * One member, as their own page reads them.
- *
- * Every field the old version blanks for a reader without the right is
- * `when()`ed here against a policy ability, so a field the reader may not
- * see is **absent** rather than present and false. The page asks whether
- * the key is there; `abilities` tells it what it may offer, and the links
- * themselves are the page's to build.
- *
- * Relations are `whenLoaded()`: what the controller did not load does not
- * appear, and nothing here can start a query of its own.
+ * A field the reader may not see is absent, and nothing here starts a query of its own.
  *
  * @mixin Member
  *
@@ -27,39 +19,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class MemberResource extends JsonResource
 {
-    /** @var array<string, bool> */
-    private array $abilities = [];
-
-    /** @var array<string, bool> */
-    private array $sections = [];
-
-    /** @var array<string, bool> */
-    private array $userAbilities = [];
+    use ListsActions;
 
     private bool $numbersMembers = false;
 
-    /**
-     * What the reader may do on this page, and which of its listings are
-     * there at all.
-     *
-     * The controller works both out and hands them over, rather than the
-     * resource reaching into the container for the settings and modules it
-     * would need.
-     *
-     * @param  array<string, bool>  $abilities
-     * @param  array<string, bool>  $sections
-     * @param  array<string, bool>  $userAbilities
-     * @param  bool  $numbersMembers  whether this installation numbers its members at all
-     */
-    public function withAbilities(
-        array $abilities,
-        array $sections,
-        array $userAbilities = [],
-        bool $numbersMembers = false,
-    ): self {
-        $this->abilities = $abilities;
-        $this->sections = $sections;
-        $this->userAbilities = $userAbilities;
+    /** Whether this installation numbers its members at all. */
+    public function numbered(bool $numbersMembers): self
+    {
         $this->numbersMembers = $numbersMembers;
 
         return $this;
@@ -76,37 +42,23 @@ final class MemberResource extends JsonResource
             'type' => $this->type,
             'type_name' => $this->whenLoaded('memberType', fn (): ?string => $this->typeName()),
             'is_association' => $this->id === Member::ASSOCIATION,
-            // The page branches on these; `type` is a row id an
-            // administrator may add to, so the numbers behind them are not
-            // the page's to know.
+            // `type` is a row id an administrator may add to, so the page branches on these instead.
             'is_former' => $this->type === Member::FORMER,
             'is_applicant' => $this->type === Member::APPLICANT,
             'registration' => $this->registration,
             'locked' => $this->locked,
             ...$this->kept(),
-            'entrance_fee' => $this->entrance_fee,
-            'debt_payment_rate' => $this->debt_payment_rate,
             ...$this->restricted($reader),
             ...$this->membership($reader),
             ...$this->people($request),
             ...$this->places(),
-            'credit_account' => AccountResource::make($this->whenLoaded('creditAccount')),
-            'abilities' => $this->abilities,
-            'sections' => $this->sections,
+            'sections' => $this->sections($reader),
+            'actions' => $this->actions(),
         ];
     }
 
     /**
-     * Fields an installation may or may not keep.
-     *
-     * Neither is behind a right; both are behind whether there is
-     * anything to say. A sequence number exists only where the
-     * installation numbers its members, and the old version puts it in
-     * front of the member's name wherever a name is composed
-     * (`models/member.php:133`). The date an applicant was connected is
-     * written by the enterprise branch when a device of theirs is set up
-     * (`controllers/devices.php:1610`), so it outlives the
-     * self-registration module it used to be shown behind.
+     * Sent only when there is something to say; neither is behind a right.
      *
      * @return array<string, mixed>
      */
@@ -132,9 +84,7 @@ final class MemberResource extends JsonResource
     private function restricted(?User $reader): array
     {
         return [
-            // A cast attribute is a `Carbon`, and a `Carbon` serializes
-            // itself in ISO-8601 with a zone. These are dates, not moments,
-            // so the resource says how they go out.
+            // These are dates, not moments, so they go out without the zone a `Carbon` would add.
             'entrance_date' => $this->when(
                 $reader?->can('viewEntranceDate', $this->resource) === true,
                 fn (): ?string => $this->entrance_date?->toDateString(),
@@ -159,9 +109,6 @@ final class MemberResource extends JsonResource
     }
 
     /**
-     * The state of the membership: interrupted now, and ending when the
-     * interrupt does. The old version marks both with a star in the title.
-     *
      * @return array<string, mixed>
      */
     private function membership(?User $reader): array
@@ -186,10 +133,7 @@ final class MemberResource extends JsonResource
     }
 
     /**
-     * The member's own user, and the one who entered the member.
-     *
-     * Both carry fields keyed on **this** member's rights, which is why
-     * they are told which member's page they are on.
+     * Both carry fields keyed on this member's rights, so they are told whose page they are on.
      *
      * @return array<string, mixed>
      */
@@ -199,36 +143,16 @@ final class MemberResource extends JsonResource
             'main_user' => $this->whenLoaded(
                 'mainUser',
                 fn (): mixed => $this->mainUser instanceof User
-                    ? UserResource::make($this->mainUser)->forMember($this->resource, $this->userAbilities)
+                    ? UserResource::make($this->mainUser)->forMember($this->resource)
                     : null,
             ),
             'added_by' => $this->whenLoaded(
                 'user',
-                fn (): mixed => $this->user instanceof User && $this->mayReach($request->user(), $this->user)
+                fn (): mixed => $this->user instanceof User && $request->user()?->can('view', $this->user) === true
                     ? UserResource::make($this->user)->forMember($this->resource)
                     : null,
             ),
         ];
-    }
-
-    /**
-     * The user who entered the member belongs to a member of their own, and
-     * that is the one the right is asked with (`members.php:2396`) — usually
-     * a member of the staff. Asked with the viewed member instead, a reader
-     * holding only `users.view.own` would meet an administrator's record on
-     * their own page.
-     */
-    private function mayReach(?User $reader, User $addedBy): bool
-    {
-        if (! $reader instanceof User) {
-            return false;
-        }
-
-        if ($reader->can('users.view')) {
-            return true;
-        }
-
-        return $reader->member_id === $addedBy->member_id && $reader->can('users.view.own');
     }
 
     /** @return array<string, mixed> */
@@ -244,5 +168,20 @@ final class MemberResource extends JsonResource
     private function typeName(): ?string
     {
         return $this->memberType?->translatedIn(app()->getLocale());
+    }
+
+    /** @return array<string, bool> */
+    private function sections(?User $reader): array
+    {
+        $may = fn (string $ability): bool => $reader?->can($ability, $this->resource) === true;
+
+        return [
+            'users' => true,
+            'contacts' => true,
+            'tickets' => $may('viewTickets'),
+            'membership_interrupts' => $may('viewMembershipInterrupts'),
+            'ip_addresses' => $may('viewIpAddresses'),
+            'account' => $may('viewAccount'),
+        ];
     }
 }

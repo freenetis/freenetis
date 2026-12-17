@@ -24,10 +24,10 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * `members/show_all` — co výpis členů ukazuje a komu.
+ * `members/show_all`: what the member listing shows and to whom.
  *
- * Ten, kdo se dívá, je uživatel nějakého člena, takže je jeho člen ve
- * výpisu taky; testy ho zakládají jednou a počítají s ním.
+ * The reader is a user of some member, so that member is listed too; the
+ * tests create it once and count it in.
  */
 class MemberGridTest extends TestCase
 {
@@ -65,13 +65,12 @@ class MemberGridTest extends TestCase
     }
 
     /**
-     * Řádek nese jen deklarované sloupce — a všechna pole, na která se
-     * callbacky ptají.
+     * A row carries only declared columns, plus every field the callbacks ask
+     * for.
      *
-     * `balance_field` kreslí tlačítko „přidat komentář ke stavu“ jen
-     * tehdy, když v řádku najde `member_id` jiné než 1 a k tomu
-     * `a_comments_thread_id` nebo `aid`. Stará verze je posílá všechny
-     * tři; bez nich tlačítko z výpisu tiše zmizí a nic to nehlásí.
+     * `balance_field` draws the "comment the balance" button only when the row
+     * has a `member_id` other than 1 and `a_comments_thread_id` or `aid`.
+     * Without them the button vanishes from the listing silently.
      */
     public function test_the_row_carries_what_the_balance_cell_needs(): void
     {
@@ -93,7 +92,7 @@ class MemberGridTest extends TestCase
         $this->assertSame($member->id, $row['member_id']);
     }
 
-    /** Karta na telefonu má svoje sloty, nezávisle na tom, co si uživatel vybral. */
+    /** The phone card has its own slots, whatever columns the user picked. */
     public function test_the_list_says_which_columns_carry_the_record_on_a_phone(): void
     {
         $this->list()->assertJsonPath('data.table.data.mobile_layout', [
@@ -103,7 +102,7 @@ class MemberGridTest extends TestCase
         ]);
     }
 
-    /** Číselné řady jsou nastavení: bez něj výpis dva sloupce nemá. */
+    /** Number series are a setting: without it the listing lacks two columns. */
     public function test_the_sequence_columns_arrive_only_with_the_setting(): void
     {
         $this->assertSame([], $this->fieldsNamed('sequence_id', 'sequence_number'));
@@ -114,10 +113,9 @@ class MemberGridTest extends TestCase
     }
 
     /**
-     * V buňce číselné řady je její jméno a vede do jejího detailu.
-     *
-     * Stará verze to umí jako `order_link_field`; frontend na to potřebuje
-     * `url` a `data_name`, jinak by v buňce bylo číslo.
+     * A number series cell shows its name and links to its detail, the legacy
+     * `order_link_field`; the frontend needs `url` and `data_name` for it or
+     * the cell would show a number.
      */
     public function test_the_sequence_cell_is_a_link_carrying_its_name(): void
     {
@@ -133,7 +131,7 @@ class MemberGridTest extends TestCase
         $this->assertSame('Řada A', $answer->json('data.table.data.datasource.0.sequence_name'));
     }
 
-    /** Finance jsou modul: bez něj není ani zůstatek, ani cesta k převodům. */
+    /** Finance is a module: without it there is neither a balance nor a way to transfers. */
     public function test_the_balance_and_the_way_to_transfers_go_with_the_finance_module(): void
     {
         $member = Member::factory()->createOne();
@@ -170,8 +168,8 @@ class MemberGridTest extends TestCase
     }
 
     /**
-     * Sloupec vypnutého modulu se nedeklaruje, takže se podle něj nedá ani
-     * filtrovat — filtr smí jmenovat jen deklarovaný sloupec (5.2.4).
+     * A column of a switched-off module is not declared, so it cannot be
+     * filtered by either: a filter may name declared columns only.
      */
     public function test_a_filter_on_a_column_the_module_turned_off_is_refused(): void
     {
@@ -227,8 +225,8 @@ class MemberGridTest extends TestCase
     }
 
     /**
-     * Velká instalace si tabulku nechá skrytou, dokud se uživatel nezeptá
-     * (#442) — a exporty, které by nad ní nic neznamenaly, s ní.
+     * A large installation keeps the table hidden until the user asks, and
+     * with it the exports, meaningless without it.
      */
     public function test_with_the_setting_on_the_first_load_lists_nothing(): void
     {
@@ -245,11 +243,9 @@ class MemberGridTest extends TestCase
     }
 
     /**
-     * Přidat člena jde i nad skrytou tabulkou.
-     *
-     * Stará verze drží tlačítka pro přidání mimo `hide_grid` a uvnitř má
-     * jen exporty (`members.php:148` proti `:188`) — jinak by správce na
-     * velké instalaci neměl jak člena založit, dokud něco nevyfiltruje.
+     * A member can be added over a hidden table too: the legacy app keeps the
+     * add buttons outside `hide_grid` and only the exports inside, or a large
+     * installation could add nobody before filtering.
      */
     public function test_adding_a_member_survives_the_hidden_grid(): void
     {
@@ -265,7 +261,7 @@ class MemberGridTest extends TestCase
         );
     }
 
-    /** Filtr na bílou listinu měla stará verze taky (`members.php:4746`). */
+    /** The legacy app had a whitelist filter too. */
     public function test_the_whitelist_can_be_filtered_on(): void
     {
         $member = Member::factory()->createOne();
@@ -283,12 +279,12 @@ class MemberGridTest extends TestCase
     }
 
     /**
-     * Hodnota, kterou sloupec mít nemůže, je odmítnutá podmínka, ne chyba
-     * serveru.
+     * A value the column cannot hold is a refused condition, not a server
+     * error.
      *
-     * Podmínka chodí z adresy i z uloženého pohledu, který se mezitím se
-     * sloupcem rozešel, a jde do dotazu jako vázaná hodnota: `id` rovno
-     * `abc` je `SQLSTATE 22P02`. `incomplete_filter` je přesně na to.
+     * A condition comes from the address or from a saved view that drifted
+     * from its column, and is bound into the query: `id` equal to `abc` is
+     * `SQLSTATE 22P02`. `incomplete_filter` is for exactly that.
      */
     public function test_a_value_the_column_cannot_hold_is_refused_instead_of_failing(): void
     {
@@ -298,9 +294,9 @@ class MemberGridTest extends TestCase
             ['whitelisted', 'eq', 'abc'],
             ['redirect_types', 'has_any', 'abc'],
             ['entrance_date', 'eq', 'abc'],
-            // Co `is_numeric()` a `strtotime()` berou a sloupec ne:
-            // mocnina mimo rozsah, neexistující den, posuvné „zítra“
-            // a časové razítko jako `@123`.
+            // What `is_numeric()` and `strtotime()` accept and the column does not:
+            // an exponent out of range, a day that does not exist, a relative
+            // "tomorrow" and a timestamp such as `@123`.
             ['id', 'eq', '99999999999999999999'],
             ['redirect_types', 'has_any', '1.5'],
             ['entrance_date', 'eq', '2026-02-30'],
@@ -316,7 +312,7 @@ class MemberGridTest extends TestCase
         }
     }
 
-    /** A co sloupec unese, projít musí — jinak by pojistka brala i poctivé dotazy. */
+    /** And what the column can hold must pass, or the guard would refuse honest queries. */
     public function test_a_value_the_column_can_hold_goes_through(): void
     {
         $right = [
@@ -336,12 +332,11 @@ class MemberGridTest extends TestCase
     }
 
     /**
-     * Člen bez ulice, bez města, bez účtu a bez uživatele je pořád řádek.
+     * A member without a street, town, account or user is still a row.
      *
-     * Přípojné místo i město mít musí (`NOT NULL`), ale ulici, číslo,
-     * účet ani uživatele ne — a výpis stojí na samých levých spojeních,
-     * takže se na takovém členovi pozná, jestli některé z nich řádek
-     * nezahodí.
+     * Only the access point and town are `NOT NULL`, and the listing stands on
+     * left joins alone, so such a member shows whether one of them drops the
+     * row.
      */
     public function test_a_member_with_nothing_attached_is_still_listed(): void
     {

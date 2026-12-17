@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Models\Enums\UserKind;
+use App\Models\IpAddress;
 use App\Models\Member;
 use App\Models\User;
+use App\Policies\Concerns\AnswersForModules;
+use App\Support\Modules\Module;
+use App\Support\Modules\Modules;
+use App\Support\Settings\Settings;
+use Illuminate\Auth\Access\Response;
 
-/**
- * Vzor pro všechny Policy v portu.
- *
- * spatie drží katalog a přiřazení, Policy rozhoduje nad konkrétním
- * záznamem (5.5). Dnešní `$axo_section` × `$axo_value` je jméno oprávnění
- * (`members.edit`), dnešní `own` varianta druhé oprávnění
- * (`members.edit.own`). Volající píše `$this->authorize('update', $member)`
- * a **vlastnictví nejde nepředat**, protože záznam je argument — na rozdíl
- * od staré verze, kde se `$member_id` předával zvlášť a dal se vynechat.
- */
+/** A permission is asked before the module, so a reader without the right learns nothing about which modules run. */
 class MemberPolicy
 {
+    use AnswersForModules;
+
+    /** Over this many addresses the old version does not offer to redirect them all at once. */
+    public const int TOO_MANY_TO_REDIRECT = 1000;
+
+    public function __construct(
+        private readonly Modules $modules,
+        private readonly Settings $settings,
+    ) {}
+
     public function viewAny(User $user): bool
     {
         return $user->can('members.view');
@@ -34,162 +42,65 @@ class MemberPolicy
         return $user->can('members.new');
     }
 
+    /** A former member is not edited; the old version drops the link. */
     public function update(User $user, Member $member): bool
     {
-        return $this->allows($user, 'members.edit', 'members.edit.own', $member);
+        return ! $this->isFormer($member) && $this->mayEdit($user, $member);
     }
 
-    /** Mazání `own` variantu nemá: stará verze se ptá bez záznamu (`MY_Controller:941`) a v katalogu `members.delete.own` není. */
+    /** Only a former member who left longer ago than the settings say is deleted; one with no leaving date counts as long gone. */
     public function delete(User $user, Member $member): bool
     {
-        return $user->can('members.delete');
+        if (! $user->can('members.delete') || ! $this->isFormer($member)) {
+            return false;
+        }
+
+        $limit = now()->subYears($this->settings->int('member_former_limit_years'))->toDateString();
+
+        return $member->leaving_date === null || $member->leaving_date->toDateString() <= $limit;
     }
 
-    /**
-     * Actions of the member's page that carry a right of their own.
-     *
-     * Each is the pair the old version asks with the member's id, so the
-     * `own` variant answers for a reader looking at their own member. Both
-     * names are spelled out so the catalogue test can see them.
-     */
-    public function viewTransfers(User $user, Member $member): bool
+    public function viewTickets(User $user, Member $member): Response
     {
-        return $this->allows($user, 'accounts.transfers.view', 'accounts.transfers.view.own', $member);
-    }
-
-    public function viewFees(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'members.fees.view', 'members.fees.view.own', $member);
-    }
-
-    public function viewAllowedSubnets(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'allowed_subnets.allowed_subnet.view',
-            'allowed_subnets.allowed_subnet.view.own',
-            $member,
+        return $this->behind(
+            Module::TicketSystem,
+            $this->view($user, $member) && $user->can('ticket_system.ticket.view'),
         );
     }
 
-    public function viewRegistrationExport(User $user, Member $member): bool
+    /** An applicant has no membership to interrupt, so the old version draws no such grid. */
+    public function viewMembershipInterrupts(User $user, Member $member): Response
     {
-        return $this->allows($user, 'members.registration_export.view', 'members.registration_export.view.own', $member);
+        if (! $this->view($user, $member)) {
+            return Response::deny();
+        }
+
+        if ($member->type === Member::APPLICANT) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->behind(Module::MembershipInterrupt, true);
     }
 
-    public function viewConnectionRequests(User $user, Member $member): bool
+    public function viewIpAddresses(User $user, Member $member): Response
     {
-        return $this->allows($user, 'connection_requests.request.view', 'connection_requests.request.view.own', $member);
+        return $this->behind(Module::Redirection, $this->view($user, $member));
     }
 
-    public function viewWorks(User $user, Member $member): bool
+    /** The association pays nothing, so it has no account to show. */
+    public function viewAccount(User $user, Member $member): Response
     {
-        return $this->allows($user, 'works.work.view', 'works.work.view.own', $member);
+        if (! $this->view($user, $member)) {
+            return Response::deny();
+        }
+
+        if ($this->isAssociation($member)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->behind(Module::Finance, true);
     }
 
-    public function viewRequests(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'requests.request.view', 'requests.request.view.own', $member);
-    }
-
-    public function viewDevices(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'devices.view', 'devices.view.own', $member);
-    }
-
-    public function viewUsers(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'users.view', 'users.view.own', $member);
-    }
-
-    public function createUsers(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'users.new', 'users.new.own', $member);
-    }
-
-    public function editUsers(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'users.edit', 'users.edit.own', $member);
-    }
-
-    public function deleteUsers(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'users.delete', 'users.delete.own', $member);
-    }
-
-    public function editWorks(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'works.work.edit', 'works.work.edit.own', $member);
-    }
-
-    public function newMembershipInterrupt(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'members.membership_interrupts.new',
-            'members.membership_interrupts.new.own',
-            $member,
-        );
-    }
-
-    public function editMembershipInterrupt(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'members.membership_interrupts.edit',
-            'members.membership_interrupts.edit.own',
-            $member,
-        );
-    }
-
-    public function editPassword(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'users.password.edit', 'users.password.edit.own', $member);
-    }
-
-    public function editApplicationPassword(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'users.application_password.edit', 'users.application_password.edit.own', $member);
-    }
-
-    public function newMembershipTransfer(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'membership_transfers.membership_transfer.new',
-            'membership_transfers.membership_transfer.new.own',
-            $member,
-        );
-    }
-
-    public function editMembershipTransfer(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'membership_transfers.membership_transfer.edit',
-            'membership_transfers.membership_transfer.edit.own',
-            $member,
-        );
-    }
-
-    public function deleteMembershipTransfer(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'membership_transfers.membership_transfer.delete',
-            'membership_transfers.membership_transfer.delete.own',
-            $member,
-        );
-    }
-
-    /**
-     * Fields the detail only sends to a reader who may see them.
-     *
-     * The old version asks a separate right per field and blanks the value
-     * otherwise (`members.php:2380-2405`). As policy abilities they are
-     * reachable from `$user->can(...)` and from a resource's `when()`,
-     * which is where the decision belongs.
-     */
     public function viewEntranceDate(User $user, Member $member): bool
     {
         return $this->allows($user, 'members.entrance_date.view', 'members.entrance_date.view.own', $member);
@@ -215,11 +126,6 @@ class MemberPolicy
         return $user->can('members.vat_organization_identifier.view');
     }
 
-    public function manageVariableSymbols(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'variable_symbols.view', 'variable_symbols.view.own', $member);
-    }
-
     public function viewMembershipTransfers(User $user, Member $member): bool
     {
         return $this->allows(
@@ -230,12 +136,7 @@ class MemberPolicy
         );
     }
 
-    /**
-     * The application password and the comment of a user are asked with the
-     * **member** whose page it is, not with the user who owns them — that is
-     * how the old version keys them (`members.php:2390`), and the field
-     * belongs to the page, not to the record.
-     */
+    /** Asked with the member whose page it is, not with the user who owns the password. */
     public function viewApplicationPassword(User $user, Member $member): bool
     {
         return $this->allows(
@@ -251,13 +152,345 @@ class MemberPolicy
         return $this->allows($user, 'users.comment.view', 'users.comment.view.own', $member);
     }
 
-    /**
-     * Právo na všechny záznamy, nebo právo na vlastní a je to vlastní.
-     *
-     * Obě jména jsou ve volání vypsaná, aby šlo strojem ověřit, že jsou
-     * v katalogu: na jméno, které v katalogu není, odpoví spatie „nesmí“,
-     * takže by překlep vypadal jako fungující autorizace.
-     */
+    /** The transfers of a member are those of their credit account, so without one there is nothing to open. */
+    public function viewTransfers(User $user, Member $member): Response
+    {
+        $allowed = $this->allows($user, 'accounts.transfers.view', 'accounts.transfers.view.own', $member);
+
+        if ($allowed && ! $this->hasCreditAccount($member)) {
+            return Response::deny();
+        }
+
+        return $this->behind(Module::Finance, $allowed);
+    }
+
+    /** The calculator reckons with the transfers of the account, and an applicant pays no fees to reckon with. */
+    public function usePaymentCalculator(User $user, Member $member): Response
+    {
+        if ($member->type === Member::APPLICANT) {
+            return Response::deny();
+        }
+
+        return $this->viewTransfers($user, $member);
+    }
+
+    /** A comment on the financial state is added by whoever may read the member's comment. */
+    public function createAccountComment(User $user, Member $member): Response
+    {
+        $allowed = $this->viewComment($user, $member);
+
+        if ($allowed && ! $this->hasCreditAccount($member)) {
+            return Response::deny();
+        }
+
+        return $this->behind(Module::Finance, $allowed);
+    }
+
+    public function viewFees(User $user, Member $member): Response
+    {
+        return $this->behind(
+            Module::Finance,
+            $this->allows($user, 'members.fees.view', 'members.fees.view.own', $member),
+        );
+    }
+
+    public function createTransfers(User $user): bool
+    {
+        return $user->can('accounts.transfers.new');
+    }
+
+    public function manageVariableSymbols(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'variable_symbols.view', 'variable_symbols.view.own', $member);
+    }
+
+    public function viewAllowedSubnets(User $user, Member $member): Response
+    {
+        if ($this->isAssociation($member) || $this->isFormer($member)) {
+            return Response::deny();
+        }
+
+        return $this->behind(Module::AllowedSubnets, $this->allows(
+            $user,
+            'allowed_subnets.allowed_subnet.view',
+            'allowed_subnets.allowed_subnet.view.own',
+            $member,
+        ));
+    }
+
+    /** Asked without the member, so an `own` right does not unlock it even on one's own page. */
+    public function createNotification(User $user, Member $member): Response
+    {
+        return $this->behind(
+            Module::Notification,
+            ! $this->isAssociation($member) && $user->can('notifications.member.new'),
+        );
+    }
+
+    public function viewWhitelists(User $user, Member $member): Response
+    {
+        return $this->behind(
+            Module::Notification,
+            ! $this->isAssociation($member) && $user->can('members_whitelists.whitelist.view'),
+        );
+    }
+
+    public function exportContacts(User $user, Member $member): bool
+    {
+        return ! $this->isAssociation($member) && $user->can('members.view');
+    }
+
+    public function viewRegistrationExport(User $user, Member $member): bool
+    {
+        return ! $this->isAssociation($member) && $this->allows(
+            $user,
+            'members.registration_export.view',
+            'members.registration_export.view.own',
+            $member,
+        );
+    }
+
+    /** The catalogue has no `members.notification_settings.edit.own`, so there is no `own` branch. */
+    public function editNotificationSettings(User $user, Member $member): bool
+    {
+        return ! $this->isAssociation($member) && $user->can('members.notification_settings.edit');
+    }
+
+    /** Not while an interrupt is already set to end the membership when it ends. */
+    public function endMembership(User $user, Member $member): bool
+    {
+        return $this->hasMembership($member)
+            && ! $this->isFormer($member)
+            && $user->can('members.edit')
+            && $member->runningInterrupts->every(
+                static fn (object $interrupt): bool => ! $interrupt->end_after_interrupt_end,
+            );
+    }
+
+    /** The old action accepts `members.edit.own` on one's own member, so this does too. */
+    public function restoreMembership(User $user, Member $member): bool
+    {
+        return $this->hasMembership($member)
+            && $member->leaving_date !== null
+            && $this->mayEdit($user, $member);
+    }
+
+    public function newMembershipTransfer(User $user, Member $member): bool
+    {
+        return $this->mayBeTransferred($member)
+            && $member->outgoingMembershipTransfers->isEmpty()
+            && $this->allows(
+                $user,
+                'membership_transfers.membership_transfer.new',
+                'membership_transfers.membership_transfer.new.own',
+                $member,
+            );
+    }
+
+    public function editMembershipTransfer(User $user, Member $member): bool
+    {
+        return $this->mayBeTransferred($member)
+            && $member->outgoingMembershipTransfers->isNotEmpty()
+            && $this->allows(
+                $user,
+                'membership_transfers.membership_transfer.edit',
+                'membership_transfers.membership_transfer.edit.own',
+                $member,
+            );
+    }
+
+    public function deleteMembershipTransfer(User $user, Member $member): bool
+    {
+        return $this->mayBeTransferred($member)
+            && $member->outgoingMembershipTransfers->isNotEmpty()
+            && $this->allows(
+                $user,
+                'membership_transfers.membership_transfer.delete',
+                'membership_transfers.membership_transfer.delete.own',
+                $member,
+            );
+    }
+
+    /** Only an applicant who filed the application is approved. */
+    public function approveApplicant(User $user, Member $member): bool
+    {
+        return $member->type === Member::APPLICANT
+            && ! $this->isAssociation($member)
+            && (bool) $member->registration
+            && $this->mayEdit($user, $member);
+    }
+
+    public function newMembershipInterrupt(User $user, Member $member): Response
+    {
+        return $this->behind(Module::MembershipInterrupt, $this->allows(
+            $user,
+            'members.membership_interrupts.new',
+            'members.membership_interrupts.new.own',
+            $member,
+        ));
+    }
+
+    public function viewUsers(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.view', 'users.view.own', $member);
+    }
+
+    /** The plain right, or the right over one's own member held by a main user. */
+    public function createUsers(User $user, Member $member): bool
+    {
+        return $user->can('users.new')
+            || ($this->isMainUser($user) && $this->allows($user, 'users.new', 'users.new.own', $member));
+    }
+
+    /** The same double rule as adding one. */
+    public function editUsers(User $user, Member $member): bool
+    {
+        return $user->can('users.edit')
+            || ($this->isMainUser($user) && $this->allows($user, 'users.edit', 'users.edit.own', $member));
+    }
+
+    public function deleteUsers(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'users.delete', 'users.delete.own', $member);
+    }
+
+    /** The card of the main user offers editing by the plain pair, and not for a former member. */
+    public function editMainUser(User $user, Member $member): bool
+    {
+        return ! $this->isFormer($member) && $this->allows($user, 'users.edit', 'users.edit.own', $member);
+    }
+
+    public function editPassword(User $user, Member $member): bool
+    {
+        return ! $this->isFormer($member)
+            && $this->allows($user, 'users.password.edit', 'users.password.edit.own', $member);
+    }
+
+    public function editApplicationPassword(User $user, Member $member): bool
+    {
+        return ! $this->isFormer($member) && $this->allows(
+            $user,
+            'users.application_password.edit',
+            'users.application_password.edit.own',
+            $member,
+        );
+    }
+
+    /** Favourite pages are one's own: only the member's main user sees the link to theirs. */
+    public function viewFavouritePages(User $user, Member $member): bool
+    {
+        return $member->mainUser instanceof User && $member->mainUser->id === $user->id;
+    }
+
+    public function viewDevices(User $user, Member $member): Response
+    {
+        return $this->behind(
+            Module::Networks,
+            $this->allows($user, 'devices.view', 'devices.view.own', $member),
+        );
+    }
+
+    public function viewConnectionRequests(User $user, Member $member): Response
+    {
+        return $this->behind(Module::ConnectionRequest, $this->allows(
+            $user,
+            'connection_requests.request.view',
+            'connection_requests.request.view.own',
+            $member,
+        ));
+    }
+
+    /** The association has no works; the works module itself stands on approval. */
+    public function viewWorks(User $user, Member $member): Response
+    {
+        $allowed = ! $this->isAssociation($member)
+            && $this->allows($user, 'works.work.view', 'works.work.view.own', $member);
+
+        return $this->behind(Module::Works, $allowed);
+    }
+
+    public function editWorks(User $user, Member $member): Response
+    {
+        return $this->behind(
+            Module::Works,
+            $this->allows($user, 'works.work.edit', 'works.work.edit.own', $member),
+        );
+    }
+
+    public function viewRequests(User $user, Member $member): Response
+    {
+        $allowed = ! $this->isAssociation($member)
+            && $this->allows($user, 'requests.request.view', 'requests.request.view.own', $member);
+
+        return $this->behind(Module::Approval, $allowed);
+    }
+
+    /** Redirecting every address of the member at once, offered only below the limit. */
+    public function activateRedirection(User $user, Member $member): Response
+    {
+        $allowed = $user->can('redirect.new')
+            && IpAddress::query()->ofMember($member)->count() < $this->tooManyToRedirect();
+
+        return $this->behind(Module::Redirection, $allowed);
+    }
+
+    protected function tooManyToRedirect(): int
+    {
+        return self::TOO_MANY_TO_REDIRECT;
+    }
+
+    private function mayEdit(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'members.edit', 'members.edit.own', $member);
+    }
+
+    private function isFormer(Member $member): bool
+    {
+        return $member->type === Member::FORMER;
+    }
+
+    private function isAssociation(Member $member): bool
+    {
+        return $member->id === Member::ASSOCIATION;
+    }
+
+    private function hasCreditAccount(Member $member): bool
+    {
+        if ($this->isAssociation($member)) {
+            return false;
+        }
+
+        return $member->relationLoaded('creditAccount')
+            ? $member->creditAccount !== null
+            : $member->creditAccount()->exists();
+    }
+
+    private function isMainUser(User $user): bool
+    {
+        return $user->type === UserKind::MainUser;
+    }
+
+    /** Neither the association nor an applicant has a membership to end, restore or transfer. */
+    private function hasMembership(Member $member): bool
+    {
+        return ! $this->isAssociation($member) && $member->type !== Member::APPLICANT;
+    }
+
+    /** A member with no credit account has no debt either. */
+    private function mayBeTransferred(Member $member): bool
+    {
+        if (! $this->hasMembership($member) || ! $this->isFormer($member)) {
+            return false;
+        }
+
+        $balance = $member->relationLoaded('creditAccount')
+            ? $member->creditAccount?->balance
+            : $member->creditAccount()->value('balance');
+
+        return ! is_numeric($balance) || (float) $balance >= 0.0;
+    }
+
+    /** Both names are written out at the call so the catalogue test can check them. */
     private function allows(User $user, string $all, string $own, Member $member): bool
     {
         if ($user->can($all)) {

@@ -33,11 +33,11 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * Co o členovi říkají jeho řádky — `Member_Model::get_all_members`.
+ * What a member's row says, after `Member_Model::get_all_members`.
  *
- * Všechno, co by řádky znásobilo, je slité předem; tyhle testy drží, že
- * se tím žádná hodnota neztratila a že filtr vidí všechny, ne jen tu,
- * kterou by stará verze vybrala náhodou.
+ * Everything that would multiply rows is aggregated beforehand; these
+ * tests guard that no value got lost and that a filter sees all of them,
+ * not the one the legacy app picked at random.
  */
 class MemberListDataTest extends TestCase
 {
@@ -53,7 +53,7 @@ class MemberListDataTest extends TestCase
         $this->list()->assertJsonPath('data.table.data.datasource.0.type', 'Regular member');
     }
 
-    /** Jméno typu je přeložené z `translations`, ne z jazykových souborů. */
+    /** The type name is translated from `translations`, not from language files. */
     public function test_the_type_is_translated_for_the_language_the_request_asks_for(): void
     {
         $this->memberOfType('Regular member');
@@ -71,10 +71,9 @@ class MemberListDataTest extends TestCase
     }
 
     /**
-     * „Řadit podle typu“ znamená podle jeho jména.
-     *
-     * Čísla v `enum_types` nejsou v abecedním pořadí, takže řazení podle
-     * `type` by míchalo členy v pořadí, které na obrazovce není vidět.
+     * Sorting by type means by its name: numbers in `enum_types` are not
+     * alphabetical, so sorting by `type` would give an order nobody can see on
+     * screen.
      */
     public function test_sorting_by_type_sorts_by_its_name_not_by_its_number(): void
     {
@@ -86,13 +85,13 @@ class MemberListDataTest extends TestCase
     }
 
     /**
-     * Každý typ zprávy má svou zkratku a svou větu.
+     * Every message type has its abbreviation and its sentence.
      *
-     * Větve `CASE` a popisky jsou dvě poloviny jedné věci a dosazují se
-     * podle pořadí — kdyby se minuly, výpis by u dlužníka napsal
-     * „přerušení členství“ a nic by nespadlo.
+     * The `CASE` branches and the labels are two halves of one thing joined by
+     * position; if they slipped, a debtor would read "membership interrupt"
+     * and nothing would fail.
      *
-     * @param  int  $type  typ zprávy ve staré verzi
+     * @param  int  $type  the legacy message type
      */
     #[DataProvider('redirections')]
     public function test_each_kind_of_redirection_is_named_as_the_old_version_names_it(
@@ -133,7 +132,7 @@ class MemberListDataTest extends TestCase
             ->assertJsonPath('data.table.data.datasource.0.redirect_text', "Debtor, \nPayment notice");
     }
 
-    /** Zpráva, která visí na adrese zařízení, patří členovi jeho uživatele. */
+    /** A message hanging on a device's address belongs to the member of the device's user. */
     public function test_a_redirection_on_a_device_reaches_the_member_through_its_user(): void
     {
         $member = Member::factory()->createOne();
@@ -148,10 +147,9 @@ class MemberListDataTest extends TestCase
     }
 
     /**
-     * Filtr na přesměrování se ptá na typ, ne na slitý text.
-     *
-     * Podřetězec v textu zkratek závisí na jazyku popisků a `5` by našlo
-     * i `15`; proto je sloupec seznam a operátor `has_any`.
+     * The redirection filter asks for the type, not the aggregated text: a
+     * substring of abbreviations depends on the label language and `5` would
+     * find `15`, so the column is a list with the `has_any` operator.
      */
     public function test_filtering_by_the_kind_of_redirection_narrows_the_list(): void
     {
@@ -165,7 +163,7 @@ class MemberListDataTest extends TestCase
         $answer->assertJsonPath('data.table.data.datasource.0.id', $debtor->id);
     }
 
-    /** Trvalá bílá listina je silnější stav než dočasná, takže vyhrává. */
+    /** A permanent whitelist is a stronger state than a temporary one, so it wins. */
     public function test_a_member_on_the_whitelist_twice_counts_as_permanent(): void
     {
         $member = Member::factory()->createOne();
@@ -195,7 +193,7 @@ class MemberListDataTest extends TestCase
         $this->list()->assertJsonPath('data.table.data.datasource.0.whitelisted', 0);
     }
 
-    /** Přerušení členství platí jen po dobu příspěvku, kterým se vede. */
+    /** A membership interrupt holds only for the time of the fee that carries it. */
     public function test_an_interrupt_shows_only_while_its_fee_is_running(): void
     {
         app(Settings::class)->set('membership_interrupt_enabled', true);
@@ -217,7 +215,7 @@ class MemberListDataTest extends TestCase
             ->assertJsonCount(0, 'data.table.data.datasource');
     }
 
-    /** Stará verze z několika symbolů vybrala jeden náhodný; filtr našel jen ten. */
+    /** The legacy app picked one of several symbols at random and the filter found only that one. */
     public function test_the_filter_finds_the_second_variable_symbol_of_an_account(): void
     {
         $account = $this->creditAccount(Member::factory()->createOne());
@@ -246,11 +244,9 @@ class MemberListDataTest extends TestCase
     }
 
     /**
-     * Ptát se „komu patří login X" smí ten, kdo smí vidět uživatele.
-     *
-     * Přihlašovací jméno ve výpisu vidět není a odpověď by jinak dostal
-     * i čtenář, který má jen `members.view` — sloupec, na který uživatel
-     * nemá právo, se nedeklaruje (5.2).
+     * Only who may view users may ask whose login X is: the login is not
+     * visible in the listing, and a column the user has no right to is not
+     * declared.
      */
     public function test_the_login_filter_is_refused_to_someone_who_may_not_see_users(): void
     {
@@ -266,8 +262,8 @@ class MemberListDataTest extends TestCase
     }
 
     /**
-     * Komentáře účtu nese bublina u zůstatku, nejnovější první, ve tvaru
-     * staré verze: „Příjmení Jméno (datum):\nText“.
+     * The balance bubble carries the account's comments, newest first, in the
+     * legacy shape: "Příjmení Jméno (datum):\nText".
      */
     public function test_the_comments_of_the_account_arrive_in_the_shape_the_tooltip_expects(): void
     {
@@ -296,12 +292,12 @@ class MemberListDataTest extends TestCase
     }
 
     /**
-     * Dvakrát zapsaný překlad nezdvojí člena.
+     * A translation stored twice does not double the member.
      *
-     * `translations` nemá na dvojici termín + jazyk unikátní index a
-     * v kopii produkce je dvanáct dvojic dvakrát; spojení přímo přes ni
-     * by takového člena ve výpisu ukázalo dvakrát. Stará verze to
-     * zametla `GROUP BY q.id`, odvozená tabulka žádné seskupení nemá.
+     * `translations` has no unique index on term and language, and the
+     * production copy has twelve pairs twice; a direct join would list such a
+     * member twice. The legacy app hid it with `GROUP BY q.id`, which the
+     * derived table lacks.
      */
     public function test_a_term_translated_twice_still_lists_the_member_once(): void
     {
@@ -320,7 +316,7 @@ class MemberListDataTest extends TestCase
             ->assertJsonCount(2, 'data.table.data.datasource');
     }
 
-    /** Druhý kreditní účet člena ho ve výpisu taky nezdvojí. */
+    /** A member's second credit account does not double them in the listing either. */
     public function test_a_second_credit_account_still_lists_the_member_once(): void
     {
         $member = Member::factory()->createOne();
@@ -339,7 +335,7 @@ class MemberListDataTest extends TestCase
             ->assertJsonPath('data.table.data.datasource.0.balance', '10.00');
     }
 
-    /** Oblast se připojí teprve, když se podle ní filtruje — stojí šest tabulek. */
+    /** The area is joined only when filtered by: it costs six tables. */
     public function test_filtering_by_the_cloud_narrows_the_list(): void
     {
         $member = Member::factory()->createOne();
@@ -361,16 +357,15 @@ class MemberListDataTest extends TestCase
     }
 
     /**
-     * Výpis členů nemá akci „Smazat člena“ — stará verze ji taky nemá.
+     * The member listing has no "Delete member" action, as in the legacy app.
      *
-     * Deklaruje ji pod podmínkou `is_former_for_more_than_limit_years`,
-     * jenže ta volá `test::object_has_attributes($item, 'type',
-     * 'leaving_date')` se dvěma řetězci místo pole, takže vrací `false`
-     * vždycky (`helpers/test.php:43`). Akce se proto nevykreslí nikdy
-     * a `members/delete_former` se stejnou podmínkou odmítne i přímý
-     * přístup. Jestli to nová verze má oživit, rozhodne F4.5 spolu s tou
-     * akcí; do té doby se tu nenabízí ani bývalému členovi, který odešel
-     * dávno.
+     * There the action hangs on `is_former_for_more_than_limit_years`, which
+     * calls `test::object_has_attributes($item, 'type', 'leaving_date')` with
+     * two strings instead of an array and so is always `false`
+     * (`helpers/test.php`). The action is never drawn and
+     * `members/delete_former` refuses direct access on the same condition.
+     * Until reviving it is decided, it is offered not even to a long-gone
+     * former member.
      */
     public function test_the_list_offers_no_way_to_delete_a_member(): void
     {

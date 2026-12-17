@@ -23,4 +23,16 @@ return [
     'show' => 'Ukaž uživatele',
     'show_devices' => 'Ukaž zařízení',
     'show_works' => 'Ukaž práce',
+    'fields' => [
+        'id' => 'ID',
+        'name' => 'Jméno',
+        'middle_name' => 'Prostřední jméno',
+        'surname' => 'Příjmení',
+        'login' => 'Uživatelské jméno',
+        'type' => 'Typ',
+    ],
+    'kinds' => [
+        'main_user' => 'hlavní',
+        'other' => 'další',
+    ],
 ];

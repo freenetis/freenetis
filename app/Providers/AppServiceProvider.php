@@ -19,13 +19,14 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
-class AppServiceProvider extends ServiceProvider
+final class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
+    /** The route parameters that name a record by its numeric id. */
+    private const array RECORD_KEYS = ['member', 'vlan'];
+
     public function register(): void
     {
         $this->app->singleton(SettingCatalogue::class);
@@ -44,21 +45,18 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         PostgresTypes::register();
+
+        // A number longer than a bigint would reach the database and fail there instead of answering 404.
+        Route::patterns(array_fill_keys(self::RECORD_KEYS, '[0-9]{1,18}'));
         AuthorizationWaiver::register();
         MemberCallbacks::register($this->app->make(BackendCallbacks::class));
 
-        // Session a CSRF token si drží server frontendu ve vlastních cookies
-        // `httpOnly` a posílá je zpátky (15.3); prohlížeč backend nevidí.
-        // Šifrovaná cookie má při každé odpovědi jiný tvar (nový IV), takže
-        // by ji frontend musel přepisovat po každém požadavku — a zápis
-        // cookie v Nextu obnoví stránku. Nešifrované zůstávají stejné, dokud
-        // se session neobnoví; token pak jde jako `X-CSRF-TOKEN`.
+        // The frontend's server keeps the session and CSRF cookies as its own `httpOnly` ones and sends them back; the
+        // browser never sees the backend. An encrypted cookie changes with every response (new IV), and rewriting a
+        // cookie in Next reloads the page; unencrypted ones stay until the session renews, the token going as `X-CSRF-TOKEN`.
         EncryptCookies::except([Config::string('session.cookie'), 'XSRF-TOKEN']);
 
         Hash::extend('freenetis', fn (): LegacyAwareHasher => new LegacyAwareHasher(

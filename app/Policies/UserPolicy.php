@@ -6,16 +6,7 @@ namespace App\Policies;
 
 use App\Models\User;
 
-/**
- * Oprávnění nad záznamem uživatele (`Users_Controller`).
- *
- * `own` tu neznamená „jsem to já“, ale **uživatel téhož člena**: stará
- * verze se ptá `acl_check_view('Users_Controller', 'users',
- * $user->member_id)` (`controllers/users.php:619`) a `AclService::can()`
- * porovnává předané `member_id` se `member_id` v relaci. Kdyby se tu
- * porovnávalo `id`, přišel by hlavní uživatel o další uživatele svého
- * člena.
- */
+/** `own` means a user of the reader's member, not the reader alone. */
 class UserPolicy
 {
     public function viewAny(User $user): bool

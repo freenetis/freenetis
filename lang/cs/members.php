@@ -38,18 +38,6 @@ return [
     'show_transfers' => 'Zobrazit převody',
     'delete_confirm' => 'Chcete opravdu smazat tento záznam?',
 
-    'tickets' => [
-        'refused' => 'Tikety tahle instalace nevede.',
-    ],
-
-    'interrupts' => [
-        'refused' => 'Přerušení členství tahle instalace nevede.',
-    ],
-
-    'redirections' => [
-        'refused' => 'Přesměrování tahle instalace nevede.',
-    ],
-
     'redirect' => [
         'interrupted_membership' => ['short' => 'PČ', 'text' => 'Přerušení členství'],
         'debtor' => ['short' => 'DŽ', 'text' => 'Dlužník'],

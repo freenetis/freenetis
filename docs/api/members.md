@@ -1,118 +1,87 @@
-# Členská stránka (`/app/v1/members/{member}` a její výpisy)
+# Členská stránka (`/app/v1/members/{member}` a její části)
 
-> **Zastaralé, nepiš podle něj.** Soubor popisuje členskou stránku, jak
-> je napsaná dnes, před úkolem F4.10. Proti `CLAUDE.md` v něm neplatí:
-> `abilities`, `meta.fields`, modul v middleware a autorizace čtení
-> v requestu. Přepíše se v F4.10.
+Referenční řez nové vrstvy: podle něj se píšou ostatní agendy. Pravidla
+jsou v `CLAUDE.md`, `docs/tables.md` a `docs/forms.md`; tady je, jak je
+naplňuje jedna stránka a kde co leží.
 
-## Co kam patří
+## Adresy
 
-| rozhodnutí | kde se dělá |
-| --- | --- |
-| smí sem čtenář vůbec? | `FormRequest::authorize()` |
-| smí vidět tohle pole? | Policy, přes `JsonResource::when()` |
-| smí udělat tuhle akci? | `*Abilities`, výsledek cestuje jako `abilities` |
-| kam ta akce vede? | **frontend**, backend adresy nestaví |
-| co se natáhne z databáze? | controller, jedním `load()` |
-| jak se to přečte z databáze? | model — vazba, scope, metoda |
+Každá část stránky má vlastní adresu, načítá se zvlášť a chyba jedné
+neshodí ostatní.
 
-Controller do databáze nesahá: ptá se modelu a předává hotové resource.
-V `app/Http` se nepoužívá fasáda `DB` (hlídá `tools/check-conventions.php`).
+| adresa | controller | autorizace (`MemberPolicy`) |
+| --- | --- | --- |
+| `GET members/{member}` | `MemberDetailController@show` | `view` |
+| `GET members/{member}/account` | `MemberAccountController@show` | `viewAccount` — modul Finance; sdružení účet nemá |
+| `GET members/{member}/users` | `MemberUserController@index` | `view` |
+| `GET members/{member}/contacts` | `MemberContactController@index` | `view` |
+| `GET members/{member}/tickets` | `MemberTicketController@index` | `viewTickets` — právo na tikety a modul |
+| `GET members/{member}/membership-interrupts` | `MemberInterruptController@index` | `viewMembershipInterrupts` — modul; zájemce přerušení nemá |
+| `GET members/{member}/ip-addresses` | `MemberIpAddressController@index` | `viewIpAddresses` — modul Přesměrování |
 
-## Detail
+Čtenář bez práva dostane 403. Čtenář s právem na část, kterou instalace
+nevede (vypnutý modul) nebo která pro tohoto člena neexistuje, dostane 404.
+To pravidlo platí pro části stránky, tedy pro adresy. Brány odkazů
+a tlačítek (`viewTransfers`, `usePaymentCalculator`, `createAccountComment`
+a další) odpovídají u člena, pro kterého cíl neexistuje — sdružení, člen
+bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
 
-`GET /app/v1/members/{member}` — jeden člen, bez obálky. Vazba záznamu je
-route model binding, takže `authorize()` se ptá Policy **se záznamem**;
-`members.view.own` tím pádem nejde obejít vynecháním id.
+## Základ stránky
 
-Pole, na které má čtenář zvláštní právo, v odpovědi **chybí** — není tam
-`null` ani `false`. Stránka se ptá, jestli klíč dorazil
-(`has("comment")`), ne jestli má hodnotu. Takhle jsou chráněné
-`entrance_date`, `leaving_date`, `comment`, `organization_identifier`,
-`vat_organization_identifier`, `membership_transfer_in` a
-`membership_transfer_out`.
+`MemberResource`: totožnost, členství, osoby (`main_user`, `added_by`)
+a adresy.
 
-Vazby jsou `whenLoaded()`. Co controller nenatáhl, v odpovědi není, a
-resource si nemůže sáhnout do databáze sám. Kolik dotazů detail položí,
-hlídá test se stropem.
+- Pole za vlastním právem (`entrance_date`, `leaving_date`, `comment`,
+  `organization_identifier`, `vat_organization_identifier`, převody
+  členství, aplikační heslo a komentář uživatele) v odpovědi **chybí**,
+  když ho čtenář nemá.
+- `sections` říká, které další části stránka pro čtenáře má. Každý klíč
+  odpovídá týmž voláním Policy, které hlídá adresu té části, takže se
+  nemohou rozejít.
+- `actions` a `meta.actions` nesou akce (`MemberActions`). **Zatím žádnou:**
+  akce se deklaruje, až když její cíl v tomhle backendu existuje.
+  Rozhodnutí všech akcí staré stránky už jsou v `MemberPolicy` a mají
+  testy; port cíle přidá do `MemberActions` jeden řádek.
 
-```jsonc
-{
-  "data": {
-    "id": 5,
-    "name": "Novákovi",
-    "type": 2,                    // řádek číselníku, ne výčet
-    "type_name": "Řádný člen",    // přeložený, podle `?lang`
-    "is_association": false,      // příznaky, na kterých stránka větví,
-    "is_former": false,           // aby nemusela znát čísla typů
-    "is_applicant": false,
-    "interrupted": false,
-    "ending_after_interrupt": false,
-    "main_user": { "id": 5, "abilities": { "edit": true, "…": false } },
-    "added_by": { "id": 3 },
-    "address_point": { "street": "…", "latitude": 49.2, "…": null },
-    "domicile": null,
-    "credit_account": { "id": 12, "balance": "1500.00", "…": null },
-    "abilities": { "update": true, "approve_applicant": false, "…": false },
-    "sections": { "users": true, "tickets": false, "…": true }
-  }
-}
-```
+## Finance
 
-`abilities` je **úplný**: každá akce, kterou stránka umí nabídnout, má svůj
-klíč, i když je `false`. Stránka tak nemusí nic dopočítávat z práv — a
-`sections` jí řekne, které záložky vůbec existují, dřív než se na kterýkoli
-výpis zeptá.
-
-Adresy odkazů nese frontend. Backend je přestal stavět ve chvíli, kdy
-přestal vědět, jak stránka vypadá.
+`MemberAccountResource`: vstupní příspěvek, splátka dluhu a kreditní účet
+(zůstatek, zaplaceno na vstupní příspěvek, variabilní symboly, poznámky).
+Člen bez účtu má `account: null`.
 
 ## Výpisy
 
-Každý výpis je vlastní endpoint, `GET /app/v1/members/{member}/…`:
-`users`, `contacts`, `tickets`, `membership-interrupts`, `ip-addresses`.
-Čtou se právem na člena — jsou to části té stránky, ne agendy samy o sobě.
+Každý výpis je třída v `app/Http/Tables/Members/` a tenký controller,
+který ji postaví pro čtenáře a člena:
 
-Pořadí dvou otázek je dané: **nejdřív právo, pak modul.** Čtenáři, který
-na člena nemá právo, se neříká, které moduly instalace provozuje; věta
-„tahle instalace tikety nevede" je odpověď na druhou otázku, ne na první.
+| výpis | tabulka | zvláštnost |
+| --- | --- | --- |
+| uživatelé | `MemberUserTable` | druh uživatele je štítek z výčtu `UserKind` |
+| kontakty | `MemberContactTable` | kontakty hlavního uživatele; hodnotu kreslí vlastní buňka frontendu (předvolba + číslo) |
+| tikety | `MemberTicketTable` | filtry stavu (i záporný), priority a data založení |
+| přerušení | `MemberInterruptTable` | data jsou na poplatku, kterým je přerušení vedeno; podle nich se neřadí |
+| IP adresy | `MemberIpAddressTable` | přesměrování kreslí vlastní buňka; stav bílé listiny je v `meta.summary` |
 
-```jsonc
-{
-  "data": [ { "id": 9001, "type": 21, "value": "777111222", "…": null } ],
-  "links": { "first": "…", "last": "…", "prev": null, "next": null },
-  "meta": {
-    "current_page": 1, "last_page": 1, "per_page": 25, "total": 2,
-    "fields": [
-      { "name": "value", "sortable": true, "searchable": true }
-    ],
-    "abilities": { "add": true, "edit": true, "delete": false }
-  }
-}
-```
+Řádky nesou `actions` (zatím prázdné). Práva k řádkům jsou v Policy jejich
+modelů: `ContactPolicy`, `TicketPolicy`, `MembershipInterruptPolicy`,
+`IpAddressPolicy`; co se ptá s členem, je v `MemberPolicy`.
 
-`meta.fields` je **jedna deklarace čtená dvakrát**: staví allow-list, na
-který je dotaz omezený (`TableFields`), a říká stránce, které sloupce smí
-nabídnout v menu, v šipkách řazení a ve vyhledávání. Pole, které není
-sloupec tabulky — přeložené jméno, předvolba z jiné tabulky — se deklaruje
-taky, jen není `sortable` ani `searchable`.
+## Co se proti staré verzi liší
 
-Protože stránka kreslí jen to, co v `fields` dorazilo, dá se tudy sloupec
-schovat za právo: `fields()` se sestaví podle čtenáře a sloupec, na který
-nemá, se nedeklaruje — pak ho nejde ani zobrazit, ani podle něj řadit nebo
-hledat. **Žádný z pěti výpisů členské stránky to zatím nedělá**, protože
-žádný jejich sloupec za právem není; až takový bude, patří to sem a ne na
-stránku.
-
-Filtrování a řazení jde přes `spatie/laravel-query-builder`:
-`?filter[search]=…`, `?sort=-create_date`, stránkování `?page=`,
-`?per_page=`. Řazení má vždycky deterministický rozpad (druhý sloupec), aby
-se řádky mezi stránkami neopakovaly.
-
-`meta.abilities` říká, co se smí s výpisem a jeho řádky dělat. **Jestli se
-na akci hodí konkrétní řádek, se tam neptá** — stará verze se na to ptá
-řádku samotného (kontakt je telefon, na adrese stojí přesměrování), takže
-se na to může zeptat i stránka.
+- Vypnutý modul neodpovídá větou, ale tím, že část stránky není (`sections`)
+  a její adresa dá 404.
+- Přerušení členství se nenabízí u zájemce (stará verze mřížku taky skrývá).
+- Úpravu člena Policy odmítne u bývalého člena; stará verze jen skryla
+  odkaz a formulář pustila.
+- Tlačítka a odkazy stránky se vrátí s porty svých cílů.
+- Odkazy na provoz člena (`ulogd`) nejsou: modul `ulogd` se s přepisem
+  ruší a v `Module` není; oprávnění `ulogd.*` v katalogu zůstala jen
+  kvůli převodu rolí ze staré verze a žádná Policy se na ně neptá.
+- Platební kalkulačku Policy nabídne jen tomu, kdo smí vidět převody účtu
+  (to žádá její cíl); stará stránka odkaz kreslila každému a cíl pak odmítl.
+- Smazání člena Policy dovolí jen u bývalého člena, který je bývalý déle
+  než `member_former_limit_years`; bývalý člen bez data ukončení se bere
+  jako dávno odešlý, protože tak vychází porovnání staré verze.
 
 ## Než něco zahodíš
 
@@ -139,21 +108,11 @@ pole modul přežívá. Obojí se vrátilo. `external_type` je naproti tomu
 neumí vůbec: `import_id`, kód OKU, číselná řada a pořadové číslo, smlouvy,
 rodné číslo, specifické symboly, fakturační část (řada pro faktury, bankovní
 účet) a VoIP. Až se větve budou slučovat, všechno tohle potřebuje svoje
-`abilities` a svoje pole — tvar na to stačí, ale počítá se s tím, že těch
+akce a svoje pole — tvar na to stačí, ale počítá se s tím, že těch
 klíčů přibude.
 
-## Čeho se to netýká
+## Verze
 
-`App\Ui\ContractVersion` a zmrazená schémata v `tests/Contract/schema/`
-popisují **obálku `UiView`**, kterou mluví stará frontendová větev
-v `Freenetis/frontend`. Nové endpointy obálku nemají — to bylo rozhodnutí —
-takže do té verze nepatří a bumpnout ji by znamenalo rozejít se
-s produkční větví, která se nemění (hlídá `ContractVersionTest`).
-
-To číslo je ale přetížené: `/version` ho publikuje jako
-`app_api.contract` vedle `app_api.current = 'v1'`, a `/app/v1` je právě
-ten povrch, na kterém tyhle endpointy žijí (`ServerDescription.php:44`).
-**Nová vrstva tedy zatím nemá verzi, podle které by si frontend ověřil, že
-s backendem funguje** — dokud obě větve běží vedle sebe, nejde to číslo
-použít na obojí. Rozhodnout se to musí, až stará větev skončí; do té doby
-je závazný tenhle soubor.
+Nová vrstva nemá číslo verze: backend a frontend se nasazují jako pár.
+`App\Ui\ContractVersion` a schémata v `tests/Contract/schema/` (mimo
+`app/`) patří staré obálce a zanikají s ní v F4.12.

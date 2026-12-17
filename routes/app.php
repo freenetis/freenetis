@@ -2,19 +2,20 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Api\MemberContactController;
-use App\Http\Controllers\Api\MemberController as ApiMemberController;
-use App\Http\Controllers\Api\MemberInterruptController;
-use App\Http\Controllers\Api\MemberIpAddressController;
-use App\Http\Controllers\Api\MemberTicketController;
-use App\Http\Controllers\Api\MemberUserController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
+use App\Http\Controllers\Members\MemberAccountController;
 use App\Http\Controllers\Members\MemberApplicantController;
+use App\Http\Controllers\Members\MemberContactController;
 use App\Http\Controllers\Members\MemberController;
+use App\Http\Controllers\Members\MemberDetailController;
+use App\Http\Controllers\Members\MemberInterruptController;
+use App\Http\Controllers\Members\MemberIpAddressController;
+use App\Http\Controllers\Members\MemberTicketController;
+use App\Http\Controllers\Members\MemberUserController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
@@ -25,51 +26,49 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| /app/v1 — surface frontendu
+| /app/v1 - the surface of the frontend
 |--------------------------------------------------------------------------
 |
-| Běží ve skupině `web`, takže nese session v cookie i CSRF. Sanctum tu
-| není: frontend sahá na backend ze serveru Nextu a jeho fetch neposílá
-| `Origin` ani `Referer`, podle kterých Sanctum rozhoduje, jestli je
-| požadavek „od frontendu“ — session by ignoroval. Tokeny pro stroje
-| přijdou s fází 7.
+| It runs in the `web` group, so it carries the session cookie and CSRF.
+| Sanctum is not here: Next calls from its server without the `Origin` and
+| `Referer` Sanctum decides by, so it would ignore the session.
 |
 */
 
 Route::get('csrf', CsrfCookieController::class)
     ->name('app.csrf')
-    ->withoutAuthorization('jen vydá session a CSRF cookie, aby šel odeslat první POST');
+    ->withoutAuthorization('it only hands out the session and the CSRF cookie the first POST needs');
 
 Route::post('login', [SessionController::class, 'store'])
     ->name('app.login')
     ->middleware(ThrottleLoginAttempts::class)
-    ->withoutAuthorization('přihlášení nemůže vyžadovat přihlášení');
+    ->withoutAuthorization('signing in cannot ask for being signed in');
 
 Route::post('logout', [SessionController::class, 'destroy'])
     ->name('app.logout')
-    ->withoutAuthorization('odhlásit se smí každý, kdo je přihlášený');
+    ->withoutAuthorization('whoever is signed in may sign out');
 
 Route::post('password/one-time', [OneTimePasswordController::class, 'update'])
     ->name('app.password.one-time')
-    ->withoutAuthorization('mění heslo uživatel, který se ještě nepřihlásil — '
-        .'povolení drží session, ne oprávnění');
+    ->withoutAuthorization('the password is changed by a user who has not signed in yet; '
+        .'the session holds the leave, not a permission');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('session', [SessionController::class, 'show'])
         ->name('app.session')
-        ->withoutAuthorization('přihlášený se smí ptát sám na sebe');
+        ->withoutAuthorization('a signed-in user may ask about themselves');
 
     Route::get('dashboard', [DashboardController::class, 'show'])
         ->name('app.dashboard')
-        ->withoutAuthorization('úvodní stránku má každý přihlášený; které widgety na ní smí vidět, rozhoduje katalog');
+        ->withoutAuthorization('everybody signed in has a dashboard; the catalogue decides which widgets they may see on it');
 
     Route::put('dashboard', [DashboardController::class, 'update'])
         ->name('app.dashboard.update')
-        ->withoutAuthorization('uživatel si uspořádává jen vlastní úvodní stránku');
+        ->withoutAuthorization('a user arranges only their own dashboard');
 
     Route::get('dashboard/widgets/{widget}', WidgetController::class)
         ->name('app.dashboard.widget')
-        ->withoutAuthorization('widget mimo katalog uživatele odpoví 404 — rozhoduje katalog podle modulů a oprávnění');
+        ->withoutAuthorization('a widget outside the reader\'s catalogue answers 404; the catalogue decides by modules and permissions');
 
     Route::get('members/applicants', [MemberApplicantController::class, 'index'])
         ->name('app.members.applicants')
@@ -80,40 +79,38 @@ Route::middleware('auth')->group(function (): void {
         ->can('viewAny', Member::class);
 
     /*
-     * The member detail in the shape the rewrite settles on: a REST URI, a
-     * form request that authorizes, and a resource for the answer. The
-     * listings that belong to a member get endpoints of their own; none of
-     * them travels inside this one.
+     * The member's page. Its base and every other part of it has an address
+     * of its own, so a part that fails or is refused leaves the rest alone.
+     * Users and contacts are read with the right to the member; the parts
+     * below them ask the Policy for more.
      */
-    Route::apiResource('members', ApiMemberController::class)
-        ->only(['show'])
-        ->names(['show' => 'app.members.show'])
-        ->whereNumber('member');
+    Route::get('members/{member}', [MemberDetailController::class, 'show'])
+        ->name('app.members.show')
+        ->can('view', 'member');
 
-    /*
-     * A listing that belongs to a member is a resource of its own, so it
-     * gets its own controller and its own address. The right is the
-     * member's: these users are a part of that page.
-     */
+    Route::get('members/{member}/account', [MemberAccountController::class, 'show'])
+        ->name('app.members.account.show')
+        ->can('viewAccount', 'member');
+
     Route::get('members/{member}/users', [MemberUserController::class, 'index'])
         ->name('app.members.users.index')
-        ->whereNumber('member');
+        ->can('view', 'member');
 
     Route::get('members/{member}/contacts', [MemberContactController::class, 'index'])
         ->name('app.members.contacts.index')
-        ->whereNumber('member');
+        ->can('view', 'member');
 
     Route::get('members/{member}/tickets', [MemberTicketController::class, 'index'])
         ->name('app.members.tickets.index')
-        ->whereNumber('member');
+        ->can('viewTickets', 'member');
 
     Route::get('members/{member}/membership-interrupts', [MemberInterruptController::class, 'index'])
         ->name('app.members.interrupts.index')
-        ->whereNumber('member');
+        ->can('viewMembershipInterrupts', 'member');
 
     Route::get('members/{member}/ip-addresses', [MemberIpAddressController::class, 'index'])
         ->name('app.members.ip_addresses.index')
-        ->whereNumber('member');
+        ->can('viewIpAddresses', 'member');
 
     Route::get('users/show_all', [UserController::class, 'showAll'])
         ->name('app.users.show_all')
@@ -125,7 +122,6 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('vlans/show/{vlan}', [VlanController::class, 'show'])
         ->name('app.vlans.show')
-        ->whereNumber('vlan')
         ->can('viewAny', Vlan::class);
 
     Route::get('vlans/add', [VlanController::class, 'add'])

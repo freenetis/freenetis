@@ -38,18 +38,6 @@ return [
     'show_transfers' => 'Show transfers',
     'delete_confirm' => 'Do you really want to delete this record?',
 
-    'tickets' => [
-        'refused' => 'This installation does not keep tickets.',
-    ],
-
-    'interrupts' => [
-        'refused' => 'This installation does not keep membership interrupts.',
-    ],
-
-    'redirections' => [
-        'refused' => 'This installation does not keep redirections.',
-    ],
-
     'redirect' => [
         'interrupted_membership' => ['short' => 'IM', 'text' => 'Membership interrupt'],
         'debtor' => ['short' => 'DB', 'text' => 'Debtor'],

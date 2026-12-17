@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\FormatsMoments;
+use App\Http\Resources\Concerns\ListsActions;
 use App\Models\IpAddress;
 use App\Models\Message;
 use Carbon\CarbonInterface;
@@ -12,12 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * An address of a member, and the redirection standing on it.
- *
- * An address can carry several messages. The old version grouped by the
- * address and showed whichever one the database handed it; the winner here
- * is named by the order the listing loads them in — the message that
- * cancels itself, and of those the oldest.
+ * Of several messages on an address the first one the listing loaded is shown.
  *
  * @mixin IpAddress
  *
@@ -25,6 +22,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class IpAddressResource extends JsonResource
 {
+    use FormatsMoments;
+    use ListsActions;
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
@@ -32,13 +32,12 @@ final class IpAddressResource extends JsonResource
             'id' => $this->id,
             'ip_address' => $this->ip_address,
             'redirection' => $this->whenLoaded('messages', fn (): ?array => $this->redirection()),
+            'actions' => $this->actions(),
         ];
     }
 
     /**
-     * The redirection standing on the address, or nothing when there is
-     * none. `type` is what says which kind of message it is, and a page
-     * with no kind has no redirection to show.
+     * A message with no kind is no redirection to show.
      *
      * @return array<string, mixed>|null
      */
@@ -57,9 +56,7 @@ final class IpAddressResource extends JsonResource
             'message_id' => $message->id,
             'name' => $message->name,
             'type' => $message->type,
-            'activated_at' => $activatedAt instanceof CarbonInterface
-                ? $activatedAt->toDateTimeString()
-                : $activatedAt,
+            'activated_at' => $activatedAt instanceof CarbonInterface ? $this->moment($activatedAt) : $activatedAt,
         ];
     }
 }

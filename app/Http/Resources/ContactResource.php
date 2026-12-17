@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Contact;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\Request;
@@ -11,12 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\App;
 
 /**
- * A way to reach somebody.
- *
- * The country code travels beside the number rather than glued to the
- * front of it, the way the old version sends it. Both are needed: the
- * number as stored is what the listing orders by, and the number with its
- * prefix is what a message is sent to.
+ * The country code travels beside the number, because the listing orders by the number as stored.
  *
  * @mixin Contact
  *
@@ -24,6 +20,8 @@ use Illuminate\Support\Facades\App;
  */
 final class ContactResource extends JsonResource
 {
+    use ListsActions;
+
     /** The note a user wrote beside this contact, which lives on the pivot. */
     private function pivotComment(): mixed
     {
@@ -49,6 +47,7 @@ final class ContactResource extends JsonResource
             ),
             'verify' => $this->verify,
             'comment' => $this->whenPivotLoaded('users_contacts', fn (): mixed => $this->pivotComment()),
+            'actions' => $this->actions(),
         ];
     }
 }

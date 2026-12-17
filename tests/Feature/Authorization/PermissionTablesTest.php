@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * Migrace oprávnění má jména tabulek napevno, aby se dala přečíst
- * i staticky ověřit. Tenhle test je ta pojistka, že se nerozejdou
- * s konfigurací, podle které se spatie ptá.
+ * The permission migration hardcodes its table names; this guards that
+ * they match the configuration spatie asks by.
  */
 class PermissionTablesTest extends TestCase
 {

@@ -1,0 +1,320 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Tables\Schema;
+
+use App\Http\Resources\Concerns\ListsActions;
+use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\QueryBuilder;
+
+/**
+ * Built for a reader and the record it hangs under, so what the reader may not see is never declared.
+ *
+ * @template TParent of Model|null
+ */
+abstract class Table
+{
+    /** The key the frontend, saved views and custom cells know the listing by. */
+    protected string $key;
+
+    /** The language file the labels come from. */
+    protected string $translations;
+
+    /** @var class-string<JsonResource> */
+    protected string $resource;
+
+    /** @var list<string> ends with a column that tells every two rows apart */
+    protected array $defaultSort = ['id'];
+
+    protected int $perPage = 25;
+
+    /** @var list<int> */
+    protected array $perPageOptions = [25, 50, 100];
+
+    /** @param  TParent  $parent */
+    final public function __construct(
+        protected readonly User $user,
+        protected readonly ?Model $parent = null,
+    ) {}
+
+    /** @param  TParent  $parent */
+    public static function for(User $user, ?Model $parent = null): static
+    {
+        return new static($user, $parent);
+    }
+
+    /** @return list<Column> */
+    abstract protected function columns(): array;
+
+    /** @return list<Filter> */
+    protected function filters(): array
+    {
+        return [];
+    }
+
+    /** @return list<Action> */
+    protected function actions(): array
+    {
+        return [];
+    }
+
+    protected function mobile(): ?Mobile
+    {
+        return null;
+    }
+
+    /**
+     * Values that belong to the listing as a whole.
+     *
+     * @return list<array{name: string, label: string, value: mixed, tone?: string}>
+     */
+    protected function summary(): array
+    {
+        return [];
+    }
+
+    /**
+     * The page of rows the address asks for.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>|Relation<TModel, *, *>  $source
+     * @return LengthAwarePaginator<int, TModel>
+     */
+    public function rows(Builder|Relation $source, Request $request): LengthAwarePaginator
+    {
+        $this->refuseUnknownColumns($request);
+        $this->refuseUnreadablePage($request);
+
+        return QueryBuilder::for($source, $request)
+            ->allowedFilters(...$this->allowedFilters())
+            ->allowedSorts(...$this->allowedSorts())
+            ->defaultSort(...$this->defaultSorts())
+            ->paginate($this->pageSize($request))
+            ->appends($request->query());
+    }
+
+    /**
+     * @param  LengthAwarePaginator<int, covariant Model>  $rows
+     */
+    public function answer(LengthAwarePaginator $rows): AnonymousResourceCollection
+    {
+        $rowActions = array_values(array_filter(
+            $this->actions(),
+            static fn (Action $action): bool => $action->isFor(Action::SCOPE_ROW),
+        ));
+        $offered = [];
+
+        $collection = $this->resource::collection($rows);
+        $collection->collection?->each(function (mixed $row) use ($rowActions, &$offered): void {
+            if (! $row instanceof JsonResource || ! $row->resource instanceof Model) {
+                return;
+            }
+
+            $names = $this->namesAllowed($rowActions, $row->resource);
+            $offered = [...$offered, ...$names];
+
+            if (in_array(ListsActions::class, class_uses_recursive($row), true)) {
+                /** @phpstan-ignore method.notFound (the trait was just checked) */
+                $row->withActions($names);
+            }
+        });
+
+        return $collection->additional(['meta' => $this->meta(array_values(array_unique($offered)))]);
+    }
+
+    /**
+     * @param  list<string>  $offeredRowActions  the row actions at least one row of the page lists
+     * @return array<string, mixed>
+     */
+    public function meta(array $offeredRowActions = []): array
+    {
+        return [
+            'key' => $this->key,
+            'per_page_options' => $this->perPageOptions,
+            'default_sort' => $this->defaultSort,
+            'columns' => array_map(
+                fn (Column $column): array => $column->toMeta($this->label('fields', $column->name)),
+                $this->declaredColumns(),
+            ),
+            'filters' => array_map(
+                fn (Filter $filter): array => $filter->toMeta($this->label('fields', $filter->name)),
+                $this->declaredFilters(),
+            ),
+            'actions' => $this->actionsMeta($offeredRowActions),
+            'summary' => $this->summary(),
+            'mobile' => $this->mobile()?->toMeta(),
+        ];
+    }
+
+    /** @return list<Column> */
+    private function declaredColumns(): array
+    {
+        return array_values(array_filter($this->columns(), static fn (Column $column): bool => $column->isDeclared()));
+    }
+
+    /** @return list<Filter> */
+    private function declaredFilters(): array
+    {
+        return array_values(array_filter($this->filters(), static fn (Filter $filter): bool => $filter->isDeclared()));
+    }
+
+    /** @return list<AllowedSort> */
+    private function allowedSorts(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (Column $column): ?AllowedSort => $column->sort(),
+            $this->declaredColumns(),
+        )));
+    }
+
+    /**
+     * The default order uses the listing's own names, so a column sorted by another one orders the same way.
+     *
+     * @return list<AllowedSort|string>
+     */
+    private function defaultSorts(): array
+    {
+        $columns = [];
+
+        foreach ($this->declaredColumns() as $column) {
+            $columns[$column->name] = $column;
+        }
+
+        return array_map(static function (string $sort) use ($columns): AllowedSort|string {
+            $column = $columns[ltrim($sort, '-')] ?? null;
+
+            return $column?->sort(str_starts_with($sort, '-')) ?? $sort;
+        }, $this->defaultSort);
+    }
+
+    /** @return list<AllowedFilter> */
+    private function allowedFilters(): array
+    {
+        $filters = array_merge(...array_map(
+            static fn (Filter $filter): array => $filter->allowed(),
+            $this->declaredFilters(),
+        ), ...[[]]);
+
+        $searched = array_values(array_filter(array_map(
+            static fn (Column $column): ?string => $column->searchColumn(),
+            $this->declaredColumns(),
+        )));
+
+        if ($searched !== []) {
+            $filters[] = AllowedFilter::callback(
+                'search',
+                static function (Builder $query, mixed $value) use ($searched): void {
+                    self::search($query, $searched, $value);
+                },
+            );
+        }
+
+        return $filters;
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $columns
+     */
+    private static function search(Builder $query, array $columns, mixed $value): void
+    {
+        // The query builder splits on commas; here a comma is part of what was typed.
+        $term = is_array($value) ? implode(',', array_filter($value, is_scalar(...))) : $value;
+
+        if (! is_scalar($term) || (string) $term === '') {
+            return;
+        }
+
+        $needle = '%'.addcslashes((string) $term, '%_\\').'%';
+
+        $query->where(static function (Builder $any) use ($columns, $needle): void {
+            foreach ($columns as $column) {
+                $any->orWhere($any->qualifyColumn($column), 'ilike', $needle);
+            }
+        });
+    }
+
+    private function pageSize(Request $request): int
+    {
+        if (! $request->has('per_page')) {
+            return $this->perPage;
+        }
+
+        $asked = $request->query('per_page');
+        $size = is_numeric($asked) ? (int) $asked : 0;
+
+        abort_unless(in_array($size, $this->perPageOptions, true), 400, 'Requested page size is not offered.');
+
+        return $size;
+    }
+
+    /** A page number the database cannot count an offset from would fail there instead of answering 400. */
+    private function refuseUnreadablePage(Request $request): void
+    {
+        $asked = $request->query('page');
+
+        abort_unless(
+            $asked === null || $asked === '' || (is_string($asked) && preg_match('/^[1-9]\d{0,8}$/', $asked) === 1),
+            400,
+            'Requested page is not a page number.',
+        );
+    }
+
+    private function refuseUnknownColumns(Request $request): void
+    {
+        $asked = $request->query('columns');
+
+        if (! is_string($asked) || $asked === '') {
+            return;
+        }
+
+        $known = array_map(static fn (Column $column): string => $column->name, $this->declaredColumns());
+        $unknown = array_diff(explode(',', $asked), $known);
+
+        abort_unless($unknown === [], 400, 'Requested column(s) `'.implode(', ', $unknown).'` are not declared.');
+    }
+
+    /**
+     * @param  list<Action>  $actions
+     * @return list<string>
+     */
+    private function namesAllowed(array $actions, Model $row): array
+    {
+        return array_values(array_map(
+            static fn (Action $action): string => $action->name,
+            array_filter($actions, fn (Action $action): bool => $action->allows($this->user, $row)),
+        ));
+    }
+
+    /**
+     * @param  list<string>  $offeredRowActions
+     * @return list<array<string, mixed>>
+     */
+    private function actionsMeta(array $offeredRowActions): array
+    {
+        $shown = array_filter($this->actions(), fn (Action $action): bool => $action->isFor(Action::SCOPE_ROW)
+            ? in_array($action->name, $offeredRowActions, true)
+            : $action->allows($this->user));
+
+        return array_values(array_map(fn (Action $action): array => $action->toMeta(
+            $this->label('actions', $action->name),
+            $action->asksConfirmation() ? $this->label('confirm', $action->name) : null,
+        ), $shown));
+    }
+
+    private function label(string $group, string $name): string
+    {
+        return Labels::of($this->translations, $group, $name);
+    }
+}

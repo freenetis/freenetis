@@ -9,13 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A place on the map, in parts.
- *
- * The old version sent the address already composed into one line
- * ("Osvobození 123, Slavičín-Hrádek, 763 21") because its views could not
- * do it themselves. The parts travel separately here and the page writes
- * the line it needs — a card, a map query and an export each want a
- * different one.
+ * Legacy sent the address composed into one line; the parts travel separately
+ * because a card, a map query and an export each need a different line.
  *
  * @mixin AddressPoint
  */
@@ -38,13 +33,9 @@ final class AddressPointResource extends JsonResource
     }
 
     /**
-     * Latitude and longitude, named after what they are.
-     *
-     * The old version calls them `gpsx` and `gpsy`, where `gpsx` is the
-     * latitude — `gps::degrees()` renders it as "N". PostGIS stores the
-     * longitude as X, so the two swap on the way out, and the names are the
-     * only thing that kept it straight. `withCoordinates()` is what puts
-     * them on the model; without it they are absent rather than null.
+     * Legacy `gpsx` is the latitude, while PostGIS stores the longitude as X, so
+     * the two swap on the way out. Without `withCoordinates()` they are absent
+     * rather than null.
      *
      * @return array<string, float|null>
      */

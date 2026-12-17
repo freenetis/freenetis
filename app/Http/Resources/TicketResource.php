@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\FormatsMoments;
+use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Ticket;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\App;
  */
 final class TicketResource extends JsonResource
 {
+    use FormatsMoments;
+    use ListsActions;
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
@@ -32,7 +37,8 @@ final class TicketResource extends JsonResource
             'title' => $this->title,
             'comment' => $this->comment,
             'priority' => $this->priority,
-            'create_date' => $this->create_date?->toDateTimeString(),
+            'create_date' => $this->moment($this->create_date),
+            'actions' => $this->actions(),
         ];
     }
 }

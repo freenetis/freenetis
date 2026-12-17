@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\ListsActions;
 use App\Models\MembershipInterrupt;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * An interruption of a membership.
- *
- * It lasts as long as the fee period it hangs on, so the dates come from
- * that fee and not from the interrupt itself.
+ * The dates come from the fee period the interrupt hangs on.
  *
  * @mixin MembershipInterrupt
  *
@@ -20,6 +18,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class MembershipInterruptResource extends JsonResource
 {
+    use ListsActions;
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
@@ -29,6 +29,7 @@ final class MembershipInterruptResource extends JsonResource
             'end_after_interrupt_end' => (bool) $this->end_after_interrupt_end,
             'from' => $this->whenLoaded('membersFee', fn (): ?string => $this->membersFee?->activation_date?->toDateString()),
             'to' => $this->whenLoaded('membersFee', fn (): ?string => $this->membersFee?->deactivation_date?->toDateString()),
+            'actions' => $this->actions(),
         ];
     }
 }

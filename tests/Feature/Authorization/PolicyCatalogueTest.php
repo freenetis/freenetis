@@ -5,53 +5,24 @@ declare(strict_types=1);
 namespace Tests\Feature\Authorization;
 
 use App\Domain\Dashboard\WidgetRegistry;
-use App\Models\Member;
-use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
-use ReflectionClass;
-use ReflectionMethod;
 use RuntimeException;
-use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
- * Jméno oprávnění, které v katalogu není, se chová jako „nesmí“.
+ * A permission name the catalogue lacks behaves as "may not".
  *
- * spatie neznámé jméno nehlásí, jen odmítne — překlep v Policy tedy vypadá
- * jako fungující autorizace a projde i testem, který si oprávnění vyrobí
- * sám. Tenhle test proto dá uživateli **celý katalog** a žádá, aby mu
- * každá Policy všechno dovolila: co se ptá na jméno mimo katalog, zůstane
- * zamčené i jemu.
+ * spatie does not report an unknown name, it only refuses, so a typo in a
+ * Policy looks like working authorization. Every name a Policy writes is
+ * therefore read from its source and looked up in the catalogue; what each
+ * method decides with it is proved by the Policy's own test.
  */
 class PolicyCatalogueTest extends TestCase
 {
-    use RefreshDatabase;
-
-    public function test_every_policy_asks_only_for_permissions_the_catalogue_holds(): void
-    {
-        $this->seed(PermissionSeeder::class);
-
-        $user = $this->userWithTheWholeCatalogue();
-
-        foreach ($this->policies() as $policy => $model) {
-            foreach ((new ReflectionClass($policy))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-                if ($method->isStatic() || $method->isConstructor()) {
-                    continue;
-                }
-
-                $this->assertTrue(
-                    $user->can($method->name, $this->subjectOf($method, $model)),
-                    sprintf('%s::%s() nedovolí ani uživateli, který má celý katalog.', $policy, $method->name),
-                );
-            }
-        }
-    }
-
     public function test_every_permission_a_policy_names_is_in_the_catalogue(): void
     {
         $catalogue = app(PermissionSeeder::class)->catalogue();
@@ -73,10 +44,10 @@ class PolicyCatalogueTest extends TestCase
             }
         }
 
-        $this->assertNotSame([], $named, 'Žádná Policy nejmenuje oprávnění — test by neměřil nic.');
+        $this->assertNotSame([], $named, 'No Policy names a permission, so the test would measure nothing.');
 
         foreach ($named as $permission => $policy) {
-            $this->assertContains($permission, $catalogue, "{$policy} se ptá na `{$permission}`, které v katalogu není.");
+            $this->assertContains($permission, $catalogue, "{$policy} asks for `{$permission}`, which the catalogue does not hold.");
         }
     }
 
@@ -90,13 +61,13 @@ class PolicyCatalogueTest extends TestCase
         foreach ($widgets as $widget) {
             $this->assertTrue(
                 $widget->permission === null || in_array($widget->permission, $catalogue, true),
-                "Widget `{$widget->id}` se ptá na `{$widget->permission}`, které v katalogu není.",
+                "Widget `{$widget->id}` asks for `{$widget->permission}`, which the catalogue does not hold.",
             );
         }
     }
 
     /**
-     * Policy a model, o jehož záznamech rozhoduje.
+     * Every Policy with the model whose records it decides about.
      *
      * @return array<class-string, class-string<Model>>
      */
@@ -110,36 +81,12 @@ class PolicyCatalogueTest extends TestCase
             $model = 'App\\Models\\'.str_replace('Policy', '', $name);
 
             if (! class_exists($policy) || ! is_subclass_of($model, Model::class)) {
-                throw new RuntimeException("K Policy `{$policy}` nejde najít model `{$model}`.");
+                throw new RuntimeException("No model `{$model}` is found for the Policy `{$policy}`.");
             }
 
             $policies[$policy] = $model;
         }
 
         return $policies;
-    }
-
-    /**
-     * Záznam, nad kterým se Policy rozhoduje, nebo jeho třída u metod bez něj.
-     *
-     * Záznam se nemusí ukládat: uživatel s celým katalogem má u každé akce
-     * i právo na cizí záznamy, takže se na vlastnictví nikde nedojde.
-     *
-     * @param  class-string<Model>  $model
-     * @return Model|class-string<Model>
-     */
-    private function subjectOf(ReflectionMethod $method, string $model): Model|string
-    {
-        return count($method->getParameters()) === 1 ? $model : new $model;
-    }
-
-    private function userWithTheWholeCatalogue(): User
-    {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-        $user = User::factory()->createOne(['member_id' => Member::factory()]);
-        $user->givePermissionTo(app(PermissionSeeder::class)->catalogue());
-
-        return $user;
     }
 }

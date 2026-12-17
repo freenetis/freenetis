@@ -23,4 +23,16 @@ return [
     'show' => 'Show user',
     'show_devices' => 'Show devices',
     'show_works' => 'Show works',
+    'fields' => [
+        'id' => 'ID',
+        'name' => 'Name',
+        'middle_name' => 'Middle name',
+        'surname' => 'Surname',
+        'login' => 'Login',
+        'type' => 'Type',
+    ],
+    'kinds' => [
+        'main_user' => 'main',
+        'other' => 'other',
+    ],
 ];

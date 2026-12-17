@@ -10,23 +10,20 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Pojistka na úplnost (5.5): každá routa, kterou aplikace nabízí, buď
- * ohlásí oprávnění přes `->can()`, nebo výslovně řekne, že žádné
- * nepotřebuje, a napíše proč.
+ * Every route either declares its authorization through `->can()` or says
+ * explicitly, with a reason, that it needs none.
  *
- * Stará verze má těch kontrol zhruba 400 rozsypaných po controllerech
- * a není jak poznat, že na některou se zapomnělo. Tenhle test je ten
- * způsob — a selže na routě, kterou někdo přidá bez rozhodnutí.
+ * The legacy app had some 400 such checks scattered over controllers with
+ * no way to tell a forgotten one; this fails on a route added without a
+ * decision.
  */
 class RouteAuthorizationTest extends TestCase
 {
     /**
-     * Co patří frameworku a balíčkům, ne aplikaci: zdraví, veřejný disk,
-     * vývojové nástroje.
+     * What belongs to the framework and packages: health, public disk, dev tools.
      *
-     * Vyjmenované je tohle, ne naopak cesty aplikace: routa, která vznikne
-     * mimo `/app/v1` — další verze API, stroje, captive portal — se tím
-     * do dohledu dostane sama, místo aby mlčky propadla.
+     * These are listed, not the application's paths, so a route created
+     * outside `/app/v1` comes under the guard by itself.
      */
     private const array FRAMEWORK = ['up', 'storage/', '_boost/', '_ignition/', 'sanctum/', 'telescope', 'horizon'];
 
@@ -83,7 +80,7 @@ class RouteAuthorizationTest extends TestCase
         $this->fail("Routa {$uri} nevznikla.");
     }
 
-    /** @return list<string> routy bez rozhodnutí, ve tvaru `GET /cesta` */
+    /** @return list<string> undecided routes, as `GET /path` */
     private function undecided(): array
     {
         $undecided = [];

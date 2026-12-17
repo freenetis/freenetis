@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\RefusalRenderer;
 use App\Http\Middleware\CollectStatusMessages;
-use App\Http\Middleware\EnsureModuleIsEnabled;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,16 +25,16 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['module' => EnsureModuleIsEnabled::class]);
         $middleware->append(SetLocale::class);
         $middleware->web(append: CollectStatusMessages::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // `/app/*` odpovídá frontendu, který čeká JSON i u chyby — včetně
-        // 419 z CSRF a 422 z validace, kde by HTML stránka jen zmátla.
+        // The frontend behind `/app/*` reads JSON even from an error, a 419 and a 422 included.
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*')
                 || $request->is('app/*')
                 || $request->expectsJson(),
         );
+
+        $exceptions->render(new RefusalRenderer);
     })->create();

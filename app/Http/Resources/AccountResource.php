@@ -19,16 +19,9 @@ use Illuminate\Http\Resources\MissingValue;
  */
 final class AccountResource extends JsonResource
 {
-    /**
-     * The notes left on this account, newest first.
-     *
-     * An account without a thread has none rather than nothing: the page
-     * draws an empty list either way.
-     */
     private function notes(): mixed
     {
-        // No thread is not the same as "not asked": an account that hangs
-        // on none provably has no notes, and the page draws an empty list.
+        // An account on no thread provably has no notes, which is not the same as "not asked".
         if ($this->comments_thread_id === null) {
             return CommentResource::collection(collect());
         }
@@ -44,15 +37,7 @@ final class AccountResource extends JsonResource
         );
     }
 
-    /**
-     * What was paid towards the entrance fee, as a sum the page can show.
-     *
-     * A sum over no rows is null, and nothing paid is **zero** — the old
-     * version formats it that way (`number_format(..., 2)`), and a page
-     * that subtracts it from the member's own fee would otherwise be
-     * subtracting nothing from something. The caller puts it there with
-     * `withSum`; without it there is nothing to say.
-     */
+    /** Nothing paid is zero, not null, so the page can subtract it from the fee. */
     private function entranceFeePaid(): mixed
     {
         $paid = $this->resource->getAttribute('entrance_fee_paid');

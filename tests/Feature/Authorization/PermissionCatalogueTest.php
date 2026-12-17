@@ -10,8 +10,8 @@ use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
- * Katalog je generovaný ze staré verze (`docs/permissions/`) a jeho tvar
- * rozhoduje o přístupu k osobním údajům a k financím, takže se hlídá.
+ * The catalogue is generated from the legacy app (`docs/permissions/`) and
+ * its shape decides access to personal data and finance, hence the guard.
  */
 class PermissionCatalogueTest extends TestCase
 {
@@ -42,8 +42,8 @@ class PermissionCatalogueTest extends TestCase
     {
         $catalogue = (new PermissionSeeder)->catalogue();
 
-        // `Members_Controller` × `members` je členská agenda,
-        // `Notifications_Controller` × `members` jen notifikace.
+        // `Members_Controller` × `members` is the member agenda,
+        // `Notifications_Controller` × `members` only notifications.
         $this->assertContains('members.edit', $catalogue);
         $this->assertContains('notifications.members.edit', $catalogue);
     }

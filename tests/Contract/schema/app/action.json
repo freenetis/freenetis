@@ -1,0 +1,142 @@
+{
+  "$id": "https://freenetis.org/contract/app/action.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "table",
+        "row",
+        "record"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "navigate",
+        "form",
+        "request",
+        "download"
+      ]
+    },
+    "to": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "resource": {
+              "type": "string"
+            },
+            "id": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "resource",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "resource": {
+              "type": "string"
+            },
+            "query": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "resource",
+            "query"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "uri": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "POST",
+        "PUT",
+        "DELETE"
+      ]
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "page",
+        "dialog",
+        "new_tab"
+      ]
+    },
+    "after": {
+      "type": "string",
+      "enum": [
+        "reload",
+        "open_record",
+        "none"
+      ]
+    },
+    "confirm": {
+      "type": "string"
+    },
+    "tone": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "danger"
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "label",
+    "scope",
+    "kind",
+    "target",
+    "after"
+  ],
+  "additionalProperties": false
+}

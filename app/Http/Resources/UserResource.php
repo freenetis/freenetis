@@ -11,18 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\MissingValue;
 
 /**
- * A user as another page shows them.
- *
- * Two fields are not the reader's by default. The application password is
- * stored in the clear — the old version shows it to whoever may see it and
- * the import cannot invent a hash for it — so it only travels when the
- * policy says so. The password hash never leaves at all; `$hidden` on the
- * model is what keeps it out, this resource never names it.
- *
- * The right to both is asked with the **member whose page this is**, not
- * with this user's own member, because that is the question the old
- * version asks (`members.php:2390`). `forMember()` is how the page says
- * which member that is; without it neither field is sent.
+ * The application password and the comment are asked with the member whose page this is, named by `forMember()`.
  *
  * @mixin User
  */
@@ -30,16 +19,9 @@ final class UserResource extends JsonResource
 {
     private ?Member $forMember = null;
 
-    /** @var array<string, bool> */
-    private array $abilities = [];
-
-    /**
-     * @param  array<string, bool>  $abilities
-     */
-    public function forMember(Member $member, array $abilities = []): self
+    public function forMember(Member $member): self
     {
         $this->forMember = $member;
-        $this->abilities = $abilities;
 
         return $this;
     }
@@ -64,7 +46,6 @@ final class UserResource extends JsonResource
                 fn (): mixed => $this->application_password,
             ),
             'comment' => $this->whenAllowed($request, 'viewUserComment', fn (): mixed => $this->comment),
-            'abilities' => $this->when($this->abilities !== [], $this->abilities),
         ];
     }
 

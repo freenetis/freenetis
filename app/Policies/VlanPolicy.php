@@ -7,8 +7,7 @@ namespace App\Policies;
 use App\Models\User;
 
 /**
- * `Vlans_Controller` × `vlan` staré verze. VLAN nemá vlastníka, takže
- * varianty `.own` z katalogu tu nic neznamenají.
+ * What a reader may do with a VLAN, which has no owner, so the `.own` variants of the catalogue mean nothing here.
  */
 class VlanPolicy
 {

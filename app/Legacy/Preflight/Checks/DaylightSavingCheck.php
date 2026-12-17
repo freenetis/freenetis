@@ -10,16 +10,16 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Časy bez zóny, které se převádějí na `timestamptz` jako pražský čas (N3).
+ * Zoneless times that become `timestamptz` as Prague time.
  *
- * Při návratu na zimní čas (poslední neděle v říjnu) existuje hodina
- * 02:00–02:59 dvakrát; rozhodnuto: první výskyt (letní čas). Při přechodu
- * na letní (poslední neděle v březnu) neexistuje vůbec — o tom rozhodnuto
- * není, a tak to převod zastaví.
+ * On the return to winter time (last Sunday of October) the hour
+ * 02:00–02:59 occurs twice; the decision is the first occurrence (summer
+ * time). On the switch to summer time (last Sunday of March) it does not
+ * exist at all; that is undecided, so it stops the conversion.
  *
- * Jen `DATETIME`. `TIMESTAMP` je okamžik uložený v UTC a čtený v UTC
- * (připojení `legacy`), žádnou místní hodinu nemá — a vypadal by jako
- * stovky časů „v hodině, která neexistuje".
+ * `DATETIME` only: a `TIMESTAMP` is an instant stored and read in UTC
+ * (connection `legacy`), has no local hour and would show as hundreds of
+ * times "in an hour that does not exist".
  */
 final class DaylightSavingCheck implements Check
 {

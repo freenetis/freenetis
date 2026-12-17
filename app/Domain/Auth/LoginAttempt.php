@@ -6,12 +6,7 @@ namespace App\Domain\Auth;
 
 use App\Models\User;
 
-/**
- * Výsledek pokusu o přihlášení i s uživatelem, pokud se našel.
- *
- * Uživatel je k dispozici i u `PasswordChangeRequired`, protože změna
- * jednorázového hesla ho potřebuje, aniž by byl kdokoliv přihlášený.
- */
+/** The user is carried for `PasswordChangeRequired` too: the password change needs them while nobody is signed in. */
 final readonly class LoginAttempt
 {
     private function __construct(

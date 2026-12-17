@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Domain\Auth\AttemptLogin;
+use App\Domain\Auth\Actions\AttemptLogin;
 use App\Domain\Auth\LoginOutcome;
 use App\Domain\Auth\Queries\FirstMemberAccount;
 use App\Domain\Auth\Queries\LandingPage;
@@ -21,14 +21,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Přihlášení a odhlášení frontendu.
- *
- * Session je cookie v `web` skupině, takže sem chodí i CSRF; `/app/v1`
- * vrací JSON i u chyb.
+ * The session is a cookie in the `web` group, so CSRF applies here too.
  */
 class SessionController extends Controller
 {
-    /** Kdo je přihlášený — z toho frontend staví menu, hlavičku a oblíbené. */
+    /** The frontend builds the menu, the header and the favourites from this. */
     public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account, LandingPage $landing): UiView
     {
         $user = $request->user();
@@ -58,7 +55,7 @@ class SessionController extends Controller
 
     public function store(LoginRequest $request, AttemptLogin $attempt, LandingPage $landing): JsonResponse|UiView
     {
-        $result = $attempt(
+        $result = $attempt->handle(
             $request->string('username')->toString(),
             $request->string('password')->toString(),
             $request->ip(),

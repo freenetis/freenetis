@@ -15,8 +15,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
- * `GET /version` (5.3) — podle něj frontend pozná, že je s backendem
- * dvojice, která spolu funguje, a cizí volající, co server nabízí.
+ * `GET /version` tells the frontend that it and the backend are a working
+ * pair, and tells a foreign caller what the server offers.
  */
 class VersionTest extends TestCase
 {

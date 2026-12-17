@@ -8,13 +8,13 @@ use App\Legacy\Preflight\Checks\SchemaVersionCheck;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Zámek převodu a stará řada v repu musí ukazovat na tutéž verzi.
+ * The conversion lock and the legacy branch in the repository must name the
+ * same version.
  *
- * Předpoklad „alpha29 je poslední" nevydržel: `alpha30` a `alpha31` přišly
- * den a dva po tom, co se vzal snímek schématu. Tenhle test proto spadne,
- * jak stará verze přidá další `db_upgrades` — ten se má přečíst a rozhodnout,
- * co dělá se schématem, a teprve pak se zámek zvedne. Bez toho je pravidlo
- * jen próza v dokumentaci.
+ * "alpha29 is the last" did not hold: `alpha30` and `alpha31` came a day or
+ * two after the schema snapshot. So this fails as soon as the legacy app
+ * adds a `db_upgrades` file, which must be read and decided on before the
+ * lock is raised.
  */
 class SchemaVersionLockTest extends TestCase
 {
@@ -23,7 +23,7 @@ class SchemaVersionLockTest extends TestCase
         $this->assertSame(SchemaVersionCheck::EXPECTED, $this->newestUpgrade());
     }
 
-    /** `DatabaseInitService` zapisuje `db_schema_version` z téhle konstanty. */
+    /** `DatabaseInitService` writes `db_schema_version` from this constant. */
     public function test_the_old_application_in_the_repository_is_at_the_locked_version(): void
     {
         $version = file_get_contents($this->legacyPath().'/version.php');
@@ -38,10 +38,9 @@ class SchemaVersionLockTest extends TestCase
     }
 
     /**
-     * Dev stack startuje ze seedu, ne z upgradů — i ten musí být na zámku.
-     *
-     * Jinak převod odmítne vlastní vývojovou databázi hláškou „dotáhni ji
-     * vlastními db_upgrades", a tohle je třetí místo, kde zámek žije.
+     * The dev stack starts from the seed, not from upgrades, and must be on
+     * the lock too; otherwise the conversion refuses its own development
+     * database.
      */
     public function test_the_development_seed_is_at_the_locked_version(): void
     {
@@ -54,7 +53,7 @@ class SchemaVersionLockTest extends TestCase
         $this->assertStringContainsString("('db_schema_version','".SchemaVersionCheck::EXPECTED."')", $seed);
     }
 
-    /** Nejvyšší `db_upgrades`, který stará řada v repu má. */
+    /** The highest `db_upgrades` the legacy branch in the repository has. */
     private function newestUpgrade(): string
     {
         $files = glob($this->legacyPath().'/db_upgrades/upgrade_*.php');

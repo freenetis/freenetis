@@ -8,10 +8,8 @@ use App\Support\Version\ServerDescription;
 use Illuminate\Http\JsonResponse;
 
 /**
- * `GET /version` — nezverzované, bez přihlášení a bez session (5.3).
- *
- * `no-cache`, protože moduly přepíná správce za běhu a frontend se na ně
- * ptá právě proto, aby věděl, co je teď zapnuté.
+ * Unversioned, no login, no session. `no-cache` because an administrator
+ * toggles modules at runtime and the frontend asks what is enabled now.
  */
 class VersionController extends Controller
 {

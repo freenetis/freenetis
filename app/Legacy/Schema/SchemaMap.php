@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Legacy\Schema;
 
 /**
- * Co ze staré databáze kam patří. Tabulky ani sloupce se nepřejmenovávají
- * (5.8, O2), takže párování jde podle jména: tabulka, která v cíli není,
- * se nepřenáší (zrušený modul, místní rozšíření); sloupec, který ve staré
- * databázi není, je nový (`deleted_at`, doplněné `id`).
+ * Tables and columns are not renamed, so they pair by name: a table
+ * missing from the target is not converted (dropped module, local
+ * extension); a column missing from the legacy database is new
+ * (`deleted_at`, an added `id`).
  */
 final readonly class SchemaMap
 {
@@ -18,18 +18,18 @@ final readonly class SchemaMap
     ) {}
 
     /**
-     * Tabulky nové aplikace, které se jmenují stejně jako tabulka staré
-     * verze, ale nesou něco jiného: `sessions` Kohany nejsou sezení Laravelu.
+     * Target tables named like a legacy table but holding something else:
+     * Kohana's `sessions` are not Laravel's sessions.
      */
     public const array FRAMEWORK = ['sessions'];
 
-    /** @return list<string> Tabulky, které se přenášejí. */
+    /** @return list<string> tables that are converted */
     public function convertedTables(): array
     {
         return array_values(array_diff(array_intersect($this->legacy->tables(), $this->target->tables()), self::FRAMEWORK));
     }
 
-    /** @return list<string> Tabulky staré databáze, pro které cíl místo nemá. */
+    /** @return list<string> legacy tables the target has no place for */
     public function leftBehind(): array
     {
         return array_values(array_diff($this->legacy->tables(), $this->convertedTables()));
@@ -50,7 +50,7 @@ final readonly class SchemaMap
         return $pairs;
     }
 
-    /** @return list<ColumnPair> Sloupce všech přenášených tabulek. */
+    /** @return list<ColumnPair> columns of all converted tables */
     public function allColumns(): array
     {
         $pairs = [];

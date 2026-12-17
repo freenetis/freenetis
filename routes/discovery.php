@@ -5,16 +5,8 @@ declare(strict_types=1);
 use App\Http\Controllers\VersionController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Discovery — co server umí
-|--------------------------------------------------------------------------
-|
-| Mimo skupinu `web`: odpověď nezakládá session ani cookie. Volá ji
-| frontend při startu, cizí systémy a stroje; nginx ji pouští rovnou
-| na backend (15.3).
-|
-*/
+// Outside the `web` group, so the answer creates no session or cookie for anyone: the frontend calls it on start, as do
+// foreign systems and machines, and nginx passes it straight to the backend.
 
 Route::get('version', VersionController::class)
     ->name('version')

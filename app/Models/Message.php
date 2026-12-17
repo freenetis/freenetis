@@ -16,13 +16,9 @@ class Message extends Model
     use HasFactory;
 
     /**
-     * Typy přesměrování, které výpis členů umí pojmenovat
-     * (`Message_Model`).
-     *
-     * `type` zůstává číslem: dvě konstanty staré verze si berou totéž
-     * číslo 20 a v datech jsou pod ním obě zprávy, takže výčet by na něj
-     * nestačil (F3.2). Co pod žádnou z těchhle hodnot nepadne, je ve
-     * výpisu „zpráva uživatele", stejně jako ve staré verzi.
+     * `type` stays an integer: two legacy constants share the number 20 and the
+     * data hold both messages under it. Anything outside these values is listed
+     * as a user message, as in legacy.
      */
     public const int USER = 0;
 

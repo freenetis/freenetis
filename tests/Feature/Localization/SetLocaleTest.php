@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Jazyk přišel z URL do hlavičky (4.2): frontend si `/{lang}/` ve svých
- * adresách nechává, backendu ho posílá v `Accept-Language`.
+ * The language moved from the URL to a header: the frontend keeps `/{lang}/`
+ * in its addresses and sends `Accept-Language` to the backend.
  */
 class SetLocaleTest extends TestCase
 {
@@ -31,8 +31,7 @@ class SetLocaleTest extends TestCase
 
     public function test_without_a_header_it_speaks_czech(): void
     {
-        // Prázdná, ne vynechaná: testovací požadavek Symfony jinak sám
-        // doplní `en-us`.
+        // Empty, not omitted: Symfony's test request would otherwise fill in `en-us`.
         $this->get('test-locale', ['Accept-Language' => ''])->assertSeeText('cs');
     }
 

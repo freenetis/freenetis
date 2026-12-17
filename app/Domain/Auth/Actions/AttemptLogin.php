@@ -2,27 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Auth;
+namespace App\Domain\Auth\Actions;
 
+use App\Domain\Auth\LoginAttempt;
 use App\Models\LoginLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Ověří přihlašovací údaje a rozhodne, co se má stát dál.
- *
- * Drží pořadí staré verze (`controllers/login.php:52`), protože se liší
- * tím, co uživatel uvidí: zamčený člen se nedozví, že heslo bylo správně,
- * a jednorázové heslo nepřihlašuje — jen opravňuje ke změně hesla.
- *
- * O samotné přihlášení ani o session se nestará; to patří k HTTP.
+ * The checks run in the order of the legacy login: a locked member never learns that the password
+ * was right, and a one-time password does not sign in, it only entitles to a password change.
  */
 final class AttemptLogin
 {
-    /** Hash hesla, které nikdo nezná — jen aby bylo co ověřovat, když uživatel není. */
+    /** A hash of a password nobody knows, so there is something to verify when the user does not exist. */
     private const string ABSENT_USER = '$2y$12$o2LiPKXCEF6Ar65zdIj1.eCRzo7lAxdnLUyhCH4SD67hEVBkGAYYu';
 
-    public function __invoke(string $login, string $password, ?string $ipAddress): LoginAttempt
+    public function handle(string $login, string $password, ?string $ipAddress): LoginAttempt
     {
         $user = User::query()->where('login', $login)->first();
 
@@ -46,9 +42,7 @@ final class AttemptLogin
             return LoginAttempt::passwordChangeRequired($user);
         }
 
-        // Adresu, kterou neznáme, nese NULL — vymyslet ji by znamenalo
-        // zápis, který lže, a zahodit kvůli ní celý záznam znamená, že se
-        // přihlášení nestalo. Sloupec proto NULL připouští (5.8).
+        // An unknown address is stored as NULL: inventing one would make the log lie, dropping the row would hide the login.
         LoginLog::query()->create([
             'user_id' => $user->id,
             'time' => now(),
@@ -58,19 +52,13 @@ final class AttemptLogin
         return LoginAttempt::ok($user);
     }
 
-    /**
-     * Neexistující jméno musí trvat stejně dlouho jako špatné heslo.
-     *
-     * Stará verze porovnávala heslo v témže dotazu, takže oba případy
-     * trvaly stejně; bcrypt bez uživatele vůbec nepočítá, a z doby odpovědi
-     * by tak šlo vyčíst, která přihlašovací jména existují.
-     */
+    /** An unknown login must take as long as a wrong password, or the response time tells which logins exist. */
     private function hashAbsentUser(string $password): void
     {
         Hash::check($password, self::ABSENT_USER);
     }
 
-    /** Staré `sha1` se při prvním úspěšném přihlášení tiše přepíše na bcrypt. */
+    /** A legacy `sha1` hash is silently replaced by bcrypt on the first successful login. */
     private function upgradeHash(User $user, string $password): void
     {
         if (! Hash::needsRehash((string) $user->password)) {

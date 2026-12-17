@@ -10,17 +10,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Zájemci o členství — `Member_Model::get_registered_applicants`.
- *
- * Je to týž výpis jako členové, zúžený na typ „zájemce“ a bez toho, co
- * u zájemce nic neznamená: přesměrování, bílá listina, číselná řada.
- * Zúžení je **uvnitř** odvozené tabulky, aby ho filtr ani uložený pohled
- * nemohly rozšířit (5.2.4).
- *
- * Účet, jeho variabilní symboly a komentáře tu nejsou, přestože je dotaz
- * staré verze vybírá: její grid pro ně nemá sloupec, takže čtyři spojení
- * platila za hodnoty, které nikdo neuvidí. Do odpovědi jde jen to, co je
- * deklarované (5.2), a tím zmizela i ta spojení.
+ * The narrowing to applicants sits inside the derived table, so no filter or saved view can widen it.
+ * The account joins of the legacy `Member_Model::get_registered_applicants` are left out: its grid has no column for them.
  */
 final readonly class ApplicantsOverview
 {

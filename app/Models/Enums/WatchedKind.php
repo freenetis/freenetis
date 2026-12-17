@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Co se sleduje (`Watcher_Model`). Rozlišovač polymorfní vazby `fk_id`.
+ * What is watched (`Watcher_Model`). Discriminator of the polymorphic `fk_id`.
  */
 enum WatchedKind: int
 {

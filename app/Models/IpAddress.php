@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Database\Factories\IpAddressFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -30,6 +32,23 @@ class IpAddress extends Model
         'service',
         'dns',
     ];
+
+    /**
+     * The addresses of a member are their own and those on the devices of their users.
+     *
+     * @param  Builder<$this>  $query
+     * @return Builder<$this>
+     */
+    #[Scope]
+    protected function ofMember(Builder $query, Member $member): Builder
+    {
+        return $query->where(fn (Builder $either): Builder => $either
+            ->where('ip_addresses.member_id', $member->id)
+            ->orWhereHas(
+                'iface.device.user',
+                fn (Builder $user): Builder => $user->where('users.member_id', $member->id),
+            ));
+    }
 
     /** @return BelongsTo<Iface, $this> */
     public function iface(): BelongsTo

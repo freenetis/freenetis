@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Legacy\Verify;
 
 /**
- * Jedno změřené číslo po převodu: co se čekalo a co v nové databázi je.
+ * One number measured after the conversion: expected and found.
  *
- * Nese jen čísla, nikdy obsah řádků — report se čte, ukládá a přeposílá,
- * a stará databáze je kopie produkce s osobními údaji členů.
+ * Numbers only, never row content: the report is read, stored and
+ * forwarded, and the legacy database is a production copy with members'
+ * personal data.
  */
 final readonly class Measurement
 {
-    /** Peníze se porovnávají na haléř; půlhaléř je práh, ne tolerance. */
+    /** Money is compared to the haléř; half a haléř is the threshold, not a tolerance. */
     private const float HALER = 0.005;
 
     public function __construct(
@@ -23,7 +24,7 @@ final readonly class Measurement
         public ?string $note = null,
     ) {}
 
-    /** Nezměřené není chyba — jen se neví, proti čemu by se to porovnávalo. */
+    /** Not measured is not a failure: there was nothing to compare against. */
     public function measured(): bool
     {
         return $this->expected !== null && $this->measured !== null;

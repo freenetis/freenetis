@@ -8,32 +8,31 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Tvar cílové databáze, jak ho vidí Postgres, v kanonickém pořadí.
+ * The shape of the target database as Postgres sees it, in canonical order.
  *
- * Odpovídá na jedinou otázku (F2b.6, 5.8): nechal převod schéma tak, jak
- * ho postavily migrace? Čte se proto všechno, čím by do něj mohl zasáhnout
- * — schémata, tabulky, sloupce, omezení, indexy, sekvence, pohledy,
- * materializované pohledy, triggery, funkce, vlastní typy, komentáře
- * a rozšíření.
+ * It answers one question: did the conversion leave the schema as the
+ * migrations built it? So it reads everything the conversion could touch:
+ * schemas, tables, columns, constraints, indexes, sequences, views,
+ * materialized views, triggers, functions, custom types, comments and
+ * extensions.
  *
- * Co se nečte, a proč:
+ * Not read, and why:
  *
- * - **hodnoty sekvencí** — ty import posouvá za nahraná id a je to tak
- *   správně (drží to `ImportTest`); bere se jen definice sekvence;
- * - **objekty, které patří rozšíření** (`pg_depend`, `deptype = 'e'`) —
- *   PostGIS sám přidá 857 funkcí a 118 typů; že tam je, hlídá aspekt
- *   `extensions` s jeho verzí;
- * - **dočasné tabulky** (`pg_temp`) — ze schématu zmizí se spojením,
- *   takže převedená instalace je nemá; že po sobě krok uklidí, je na
- *   testu toho kroku, ne na tomhle;
- * - **práva, RLS, parametry úložiště a vlastníci** — mimo dosah převodu,
- *   který umí jen `Schema::create`/`drop` a `setval`.
+ * - sequence values: the import rightly moves them past the loaded ids
+ *   (`ImportTest` guards it); only the definition is taken;
+ * - objects owned by an extension (`pg_depend`, `deptype = 'e'`): PostGIS
+ *   alone adds 857 functions and 118 types; the `extensions` aspect guards
+ *   its presence and version;
+ * - temporary tables (`pg_temp`): they leave with the connection; that a
+ *   step cleans up after itself is for that step's test;
+ * - privileges, RLS, storage parameters and owners: out of reach of the
+ *   conversion, which only does `Schema::create`/`drop` and `setval`.
  *
- * Co je v řádcích, měří `legacy:verify`.
+ * What is in the rows is measured by `legacy:verify`.
  */
 final class SchemaFingerprint
 {
-    /** Schémata, na která se koukáme: ne systémová, ne dočasná. */
+    /** The schemas looked at: neither system nor temporary. */
     private const string SCHEMAS = "n.nspname NOT IN ('pg_catalog', 'information_schema')
         AND n.nspname NOT LIKE 'pg\\_temp%' AND n.nspname NOT LIKE 'pg\\_toast%'";
 
@@ -132,9 +131,9 @@ final class SchemaFingerprint
     }
 
     /**
-     * Co se mezi dvěma snímky změnilo: řádky, které přibyly (`+`) nebo
-     * zmizely (`-`). Porovnání dvou seznamů by u jednoho přidaného řádku
-     * ukázalo rozdíl i ve všech následujících a hledalo by se v tom.
+     * What changed between two snapshots: lines added (`+`) or gone (`-`).
+     * Comparing two lists by position would show one added line as a
+     * difference in every line after it.
      *
      * @param  array<string, list<string>>  $before
      * @param  array<string, list<string>>  $after
@@ -160,9 +159,8 @@ final class SchemaFingerprint
     }
 
     /**
-     * Řádky prvního seznamu, které druhý nemá, i s počtem kopií —
-     * množinový `array_diff` by dvě kopie proti jedné přečetl jako žádný
-     * rozdíl, a snímek by na jedinečnost řádků spoléhal mlčky.
+     * Lines of the first list missing from the second, copies counted: a set
+     * `array_diff` would read two copies against one as no difference.
      *
      * @param  list<string>  $lines
      * @param  list<string>  $other

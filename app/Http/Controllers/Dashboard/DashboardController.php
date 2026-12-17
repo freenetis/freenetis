@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Domain\Dashboard\Actions\SaveDashboardLayout;
 use App\Domain\Dashboard\DashboardCatalog;
 use App\Domain\Dashboard\Placement;
-use App\Domain\Dashboard\SaveDashboardLayout;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateDashboardRequest;
 use App\Models\User;
@@ -15,9 +15,8 @@ use App\Ui\Envelope\UiView;
 use Illuminate\Http\Request;
 
 /**
- * Úvodní stránka (5.17): které widgety uživatel má a v jakém pořadí.
- * Data každého widgetu se načítají zvlášť (`WidgetController`), takže
- * pomalý widget neblokuje ostatní.
+ * Each widget's data loads separately (`WidgetController`), so a slow widget
+ * does not block the others.
  */
 class DashboardController extends Controller
 {
@@ -29,7 +28,7 @@ class DashboardController extends Controller
     public function update(UpdateDashboardRequest $request, SaveDashboardLayout $save, DashboardCatalog $catalog): UiView
     {
         $user = $this->userOf($request);
-        $save($user, $request->layout());
+        $save->handle($user, $request->layout());
 
         return $this->view($catalog, $user);
     }

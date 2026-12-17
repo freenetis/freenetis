@@ -23,11 +23,11 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Preflight (F2b.1, 5.8): co ze staré databáze v Postgresu neprojde.
+ * Preflight: what of the legacy database will not pass in Postgres.
  *
- * Kontroly se zkoušejí na dvojici tabulek `probe_*`, kterou si test postaví
- * v cíli (uvnitř transakce testu) i ve staré databázi — tak jde nastavit
- * přesně tu nullabilitu, vazbu nebo unikátnost, o kterou jde.
+ * Checks run on a pair of `probe_*` tables the test builds in the target
+ * (inside its transaction) and in the legacy database, to set exactly the
+ * nullability, reference or uniqueness in question.
  */
 class PreflightTest extends TestCase
 {
@@ -228,11 +228,9 @@ class PreflightTest extends TestCase
     }
 
     /**
-     * Jedna selhavší kontrola nesmí shodit celý běh.
-     *
-     * Nad kopií produkce trvá preflight dvě minuty a končil by
-     * stacktracem bez jediného nálezu — třeba na sloupci v jiné znakové
-     * sadě, než s jakou kontrola počítá.
+     * One failed check must not bring down the whole run: over the production
+     * copy preflight takes two minutes and would end in a stack trace without
+     * a single finding, say on a column in an unexpected character set.
      */
     public function test_a_check_that_fails_is_reported_as_a_blocker_and_the_rest_runs(): void
     {
@@ -279,7 +277,7 @@ class PreflightTest extends TestCase
         return $pending;
     }
 
-    /** Tabulka, která je v obou databázích — bez ní není co párovat a preflight to blokuje. */
+    /** A table present in both databases; without one there is nothing to pair and preflight blocks. */
     private function pairedProbe(): void
     {
         Schema::create('probe', static function (Blueprint $table): void {

@@ -50,13 +50,10 @@ return [
         ],
 
         /*
-         * Nahrané soubory — fotky adresních bodů a přílohy tiketů (5.15).
-         *
-         * Privátní, mimo `public/` a bez symlinku. Stará verze je servíruje
-         * přímo přes Apache: `.htaccess:10` vyjímá `media` z přepisu URL
-         * a uvnitř `media/` žádný `.htaccess` není, takže jsou dostupné
-         * bez přihlášení. Jsou to osobní údaje členů; tady ke stažení vede
-         * jen routa, která se předtím zeptá Policy.
+         * Uploaded files: address point photos and ticket attachments.
+         * Private, outside `public/`, no symlink: legacy serves `media/`
+         * straight through Apache without login although it is members'
+         * personal data. Here only a route that asks the policy downloads.
          */
         'files' => [
             'driver' => 'local',

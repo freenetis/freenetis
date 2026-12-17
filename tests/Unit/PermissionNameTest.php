@@ -10,13 +10,12 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * Jméno oprávnění ze staré trojice (5.5, F2b.4).
+ * A permission name from the legacy triple.
  *
- * Katalog staví jednou skript u vývojáře (`docs/permissions/rules.py`),
- * převod běží u každé instalace znovu v PHP. Dvě implementace téhož
- * pravidla se rozejít můžou, a kdyby se rozešly, udělil by převod jména,
- * která v katalogu nejsou a žádná Policy je nekontroluje — proto se měří
- * proti sobě nad snímkem živých pravidel.
+ * A developer's script builds the catalogue once (`docs/permissions/rules.py`);
+ * the conversion runs the same rule in PHP at every installation. If the
+ * two drifted, the conversion would grant names no policy checks, so they
+ * are measured against each other over a snapshot of live rules.
  */
 class PermissionNameTest extends TestCase
 {
@@ -25,14 +24,14 @@ class PermissionNameTest extends TestCase
         $this->assertSame('notifications.members.edit', PermissionName::of('Notifications_Controller', 'members', 'edit', false));
     }
 
-    /** Sekce se vynechá jen tam, kde se s hodnotou kryje. */
+    /** The section is left out only where it equals the value. */
     public function test_a_section_that_repeats_the_value_is_said_once(): void
     {
         $this->assertSame('members.edit', PermissionName::of('Members_Controller', 'members', 'edit', false));
         $this->assertSame('members.edit.own', PermissionName::of('Members_Controller', 'members', 'edit', true));
     }
 
-    /** Překlep z dokumentace; pravidlo ho má odříznout stejně jako `rules.py`. */
+    /** A typo from the documentation; the rule must cut it as `rules.py` does. */
     public function test_a_misspelled_controller_is_read_as_a_controller(): void
     {
         $this->assertSame('dns.view', PermissionName::of('Dns_Contoller', 'dns', 'view', false));
@@ -45,10 +44,10 @@ class PermissionNameTest extends TestCase
     }
 
     /**
-     * Udělení se nesmí ztratit proto, že instalace má v `aco` hodnotu
-     * mimo tvar `<akce>_<rozsah>`. Generátor katalogu tady dělá něco
-     * jiného (uřízne poslední podtržítko) — v produkci taková hodnota
-     * není, viz `PermissionName::action()`.
+     * A grant must not be lost because an installation has an `aco` value
+     * outside `<action>_<scope>`. The catalogue generator cuts at the last
+     * underscore instead; production has no such value, see
+     * `PermissionName::action()`.
      */
     public function test_a_value_without_a_scope_is_the_action_itself(): void
     {
@@ -57,9 +56,9 @@ class PermissionNameTest extends TestCase
     }
 
     /**
-     * Snímek nese akci a rozsah už rozdělené (`build.py` je dělí při
-     * čtení), takže se tu měří obojí: že PHP rozdělí stejnou hodnotu
-     * stejně a že jméno z ní složené katalog zná.
+     * The snapshot carries action and scope already split (by `build.py`), so
+     * this measures both that PHP splits the same value the same way and that
+     * the catalogue knows the name built from it.
      */
     public function test_every_rule_in_production_names_a_permission_the_catalogue_holds(): void
     {

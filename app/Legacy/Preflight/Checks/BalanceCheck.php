@@ -10,14 +10,15 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * `accounts.balance` je cache, kterou stará verze přepočítává v PHP (N2) —
- * a mohla se rozejít se součtem převodů. Dnes je čistá, ale preflight se
- * pouští těsně před převodem, ne jednou.
+ * `accounts.balance` is a cache legacy recalculates in PHP, and it may
+ * have drifted from the sum of transfers. It is clean today, but preflight
+ * runs right before the conversion, not once.
  *
- * Rozejitý zůstatek zastaví: převod ho nemá tiše přenést a kontrola na
- * haléř (F2b.5) by pak selhala. Rozhodne `resolutions` — přepočítat, nebo
- * nechat. Jednostranné převody (jedna strana NULL) jsou konstrukce, ne
- * chyba; jen se vypíšou, protože o ně se liší globální součet.
+ * A drifted balance blocks: the conversion must not carry it silently and
+ * the verification to the haléř would then fail. The admin decides to
+ * recalculate or to keep. One-sided transfers (one side NULL) are by
+ * design, not an error; they are only listed, because the global sum
+ * differs by them.
  */
 final class BalanceCheck implements Check
 {
@@ -27,15 +28,14 @@ final class BalanceCheck implements Check
             return;
         }
 
-        // Měří se stav **po převodu**: ten zaokrouhluje zůstatek i každý
-        // převod zvlášť na haléře (`ValueConverter`), takže rozdíl může
-        // vzniknout až jím — dva převody po 55,295999 dají 110,60, zůstatek
-        // 110,591998 se zaokrouhlí na 110,59. Nezaokrouhlená čísla by
-        // odpověděla na jinou otázku, než o kterou u převodu jde.
-        // Zaokrouhluje se přetypováním, ne `ROUND`: import zaokrouhluje
-        // v PHP (půlku nahoru), zatímco `ROUND` v MySQL k sudé číslici —
-        // a kontrola po převodu (F2b.5) měří touž otázku, takže se obě
-        // musí ptát stejně.
+        // The state after the conversion is measured: the import rounds the
+        // balance and every transfer to the haléř separately
+        // (`ValueConverter`), so the difference may arise only then: two
+        // transfers of 55,295999 give 110,60 while the balance 110,591998
+        // rounds to 110,59.
+        // Rounding is by cast, not `ROUND`: the import rounds in PHP (half
+        // up) while MySQL `ROUND` rounds to the even digit, and the
+        // verification after the conversion must ask the same way.
         $sums = 'SELECT account, SUM(delta) AS total FROM ('
             .'SELECT destination_id AS account, CAST(amount AS DECIMAL(20,2)) AS delta FROM transfers WHERE destination_id IS NOT NULL '
             .'UNION ALL SELECT origin_id, -CAST(amount AS DECIMAL(20,2)) FROM transfers WHERE origin_id IS NOT NULL'

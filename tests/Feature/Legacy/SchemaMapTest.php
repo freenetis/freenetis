@@ -14,8 +14,9 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Převod páruje starou databázi s cílovým schématem podle jmen — nic se
- * nepřejmenovává (5.8). Co v cíli místo nemá, se nepřenáší.
+ * The conversion pairs the legacy database with the target schema by
+ * name; nothing is renamed, and what has no place in the target is not
+ * carried over.
  */
 class SchemaMapTest extends TestCase
 {
@@ -68,9 +69,10 @@ class SchemaMapTest extends TestCase
     }
 
     /**
-     * Na stejném serveru leží kopie produkce. Úklid před testem nesmí sáhnout
-     * na nic mimo testovací databázi — `getTableListing()` bez schématu
-     * vrací tabulky všech databází a jedna verze pomůcky je tak mazala.
+     * A production copy lies on the same server, so the cleanup must touch
+     * nothing outside the test database: `getTableListing()` without a schema
+     * returns the tables of all databases, and one version of the helper
+     * deleted them.
      */
     public function test_cleaning_up_never_touches_another_database_on_the_server(): void
     {

@@ -7,11 +7,11 @@ namespace Tests\Support;
 use RuntimeException;
 
 /**
- * Pojistka na to, do které databáze smí testy.
+ * Guards which database the tests may use.
  *
- * Testy migrují načisto. `phpunit.xml` jméno nastavuje bez `force`, aby si
- * ho CI mohlo přepsat, takže exportovaná `DB_DATABASE` vyhraje — a po
- * zkušebním běhu převodu (F2b.7) může mířit na převedenou kopii produkce.
+ * Tests migrate from scratch. `phpunit.xml` sets the name without `force`
+ * so CI can override it, which lets an exported `DB_DATABASE` win, and
+ * after a trial conversion that may point at a converted production copy.
  */
 final class TestDatabase
 {

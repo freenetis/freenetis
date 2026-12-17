@@ -26,13 +26,10 @@ use App\Legacy\Preflight\Checks\ZeroDateCheck;
 use App\Legacy\Preflight\Preflight;
 use Illuminate\Support\ServiceProvider;
 
-/**
- * Převod staré instalace (fáze 2b). Celé `app/Legacy/` po okně přepnutí
- * odchází (5.8) — i s tímhle providerem.
- */
-class LegacyServiceProvider extends ServiceProvider
+/** Leaves together with `app/Legacy/` once the cutover window closes. */
+final class LegacyServiceProvider extends ServiceProvider
 {
-    /** Pořadí je pořadí v reportu: nejdřív to, co rozhoduje o všem. */
+    /** The order is the order in the report: what decides about everything comes first. */
     private const array CHECKS = [
         SchemaVersionCheck::class,
         TargetSchemaCheck::class,

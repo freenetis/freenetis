@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Legacy\Preflight;
 
 /**
- * Jak vážný je nález (5.8).
- *
- * Blokující zastaví převod, dokud o něm nerozhodne `resolutions`. Varování
- * převod nezastaví, ale má ho někdo přečíst. Informace popisuje
- * deterministický převod, který proběhne sám a zapíše se do protokolu.
+ * A blocker stops the conversion until the admin decides on it. A warning
+ * does not, but somebody should read it. Information describes
+ * a deterministic conversion that happens by itself and is written to
+ * the protocol.
  */
 enum Severity: string
 {

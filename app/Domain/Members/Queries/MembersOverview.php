@@ -13,29 +13,15 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Členové se vším, co o nich výpis ukazuje — `Member_Model::get_all_members`.
- *
- * Stojí na **odvozené tabulce pojmenované `members`**, stejně jako to dělá
- * stará verze se svým `q`: uvnitř se spojuje a slévá, venku grid filtruje,
- * řadí a stránkuje podle jmen, která deklaroval. `town` ani `balance` na
- * `members` nejsou, takže by `WHERE members.town` byla chyba, ne výsledek.
- *
- * Všechno, co by řádky znásobilo, je slité nebo zúžené předem
- * v podotázce — uživatelé člena, variabilní symboly účtu, komentáře,
- * přesměrování, bílá listina. Stará verze je připojovala přímo a výsledek
- * srovnávala až `GROUP BY q.id`, takže z několika hodnot vybrala jednu
- * náhodnou: filtr na druhý variabilní symbol člena nenašel.
+ * A derived table named `members`: the grid filters and sorts by declared names such as `town` or `balance`,
+ * which are not columns of `members`. Whatever would multiply rows is aggregated in a subquery first;
+ * the legacy `Member_Model::get_all_members` joined directly and `GROUP BY q.id` kept one random value.
  */
 final readonly class MembersOverview
 {
     /**
-     * Typy zpráv, kterým výpis říká „přesměrování“.
-     *
-     * Větve a popisky jsou dvě poloviny jedné věci a musí jít ve stejném
-     * pořadí: popisky se dosazují za `?` v tom pořadí, v jakém tu stojí
-     * `WHEN`. Co pod žádnou větev nepadne, je zpráva uživatele — stejně
-     * jako v `IF(ms.type = 4, …)` staré verze, kde je `UM` poslední
-     * větev. Že se obě poloviny neminuly, drží `MemberListDataTest`.
+     * The branches must keep the order of `REDIRECTS`: the labels are bound to `?` in the order of the `WHEN`s.
+     * Whatever falls under no branch is a user message, as in the legacy query.
      */
     private const string REDIRECT_CASE = 'CASE messages.type'
         .' WHEN '.Message::INTERRUPTED_MEMBERSHIP.' THEN ?'
@@ -46,7 +32,7 @@ final readonly class MembersOverview
         .' WHEN '.Message::FORMER_MEMBER.' THEN ?'
         .' ELSE ? END';
 
-    /** @var array<int, string> popisky v témž pořadí jako větve výše */
+    /** @var array<int, string> label keys in the order of the branches above */
     private const array REDIRECTS = [
         Message::INTERRUPTED_MEMBERSHIP => 'interrupted_membership',
         Message::DEBTOR => 'debtor',
@@ -59,9 +45,7 @@ final readonly class MembersOverview
     public function __construct(private MemberParts $parts) {}
 
     /**
-     * @param  bool  $withCloud  spojení na cloudy stojí šest tabulek, takže
-     *                           se přidá, jen když se podle nich filtruje —
-     *                           stará verze to dělá týmž „hackem“
+     * @param  bool  $withCloud  the cloud join costs six tables, so it is added only when the listing filters by it
      * @return Builder<Member>
      */
     public function query(string $locale, bool $withCloud = false): Builder
@@ -79,8 +63,7 @@ final readonly class MembersOverview
         $this->joinPeople($query);
         $this->joinState($query, $locale);
 
-        // Sloupec je deklarovaný vždy, takže ho dotaz musí mít vždy —
-        // jinak by výpis bez filtru na oblast skončil chybou SQL.
+        // The column is always declared, so the query must always select it.
         if ($withCloud) {
             $query->leftJoinSub($this->cloudsOfMember(), 'cloud', 'cloud.member_id', '=', 'members.id')
                 ->selectRaw('cloud.clouds AS cloud');
@@ -103,22 +86,13 @@ final readonly class MembersOverview
             'notification_by_sms', 'deleted_at',
         ]);
 
-        // `id` ještě jednou pod jménem `member_id`: callback `balance_field`
-        // podle něj pozná, že řádek je člen a který, a teprve pak nabídne
-        // přidání komentáře k jeho stavu — stará verze ho vybírá ze stejného
-        // důvodu (`models/member.php:394`).
+        // The `balance_field` callback tells by `member_id` that the row is a member before it offers a comment on the balance.
         $columns[] = 'members.id AS member_id';
 
         return $columns;
     }
 
-    /**
-     * Jméno typu člena z katalogu, přeložené, když překlad je.
-     *
-     * `enum_types` je katalog, do kterého správce přidává, takže jméno
-     * typu je data, ne výčet (F3.2) — a přeložené je přes `translations`,
-     * ne přes jazykové soubory.
-     */
+    /** `enum_types` is a catalogue the administrator extends, so a type name is data translated through `translations`, not `lang/`. */
     private function joinType(QueryBuilder $query, string $locale): void
     {
         $query->leftJoin('enum_types', 'enum_types.id', '=', 'members.type')
@@ -133,12 +107,8 @@ final readonly class MembersOverview
     }
 
     /**
-     * Jeden překlad na termín.
-     *
-     * `translations` nemá na dvojici termín + jazyk unikátní index a v kopii
-     * produkce je dvanáct dvojic dvakrát. Spojení přímo přes ni by člena
-     * takového typu ve výpisu zdvojilo: stará verze to zametla až
-     * `GROUP BY q.id`, odvozená tabulka žádné seskupení nemá.
+     * One translation per term: `translations` has no unique index on term and language and the production copy holds
+     * twelve pairs twice, which would double the member; legacy hid that behind its `GROUP BY q.id`.
      */
     private function translationsIn(string $locale): QueryBuilder
     {
@@ -157,12 +127,7 @@ final readonly class MembersOverview
             ->selectRaw('sequences.name AS sequence_name');
     }
 
-    /**
-     * Kreditní účet člena, jeho zůstatek, symboly a komentáře.
-     *
-     * Člen číslo 1 je spolek sám a svůj účet ve výpisu nemá — podmínka je
-     * ve spojení, aby řádek člena zmizet nemohl.
-     */
+    /** Member 1 is the association itself and shows no account; the condition sits in the join so the member's row stays. */
     private function joinFinance(QueryBuilder $query): void
     {
         $query->leftJoinSub($this->creditAccounts(), 'accounts', static function (JoinClause $join): void {
@@ -185,14 +150,7 @@ final readonly class MembersOverview
             ]);
     }
 
-    /** Přihlašovací jména uživatelů člena a toho, kdo ho zavedl. */
-    /**
-     * Kreditní účet člena, a to jeden.
-     *
-     * Druhý kreditní účet by člena ve výpisu zdvojil; stará verze je
-     * srovnala `GROUP BY q.id` a nechala si náhodný, tady vyhrává ten
-     * starší. V kopii produkce nemá dva kreditní účty nikdo.
-     */
+    /** A second credit account would double the member; the legacy query kept a random one, here the older one wins. */
     private function creditAccounts(): QueryBuilder
     {
         return DB::table('accounts')
@@ -226,7 +184,7 @@ final readonly class MembersOverview
             );
     }
 
-    /** Smazaný uživatel člena nedělá dohledatelným — stará verze mazala natvrdo. */
+    /** A soft-deleted user does not make the member findable: the legacy app deleted users for good. */
     private function loginsOfMember(): QueryBuilder
     {
         return DB::table('users')
@@ -236,14 +194,7 @@ final readonly class MembersOverview
             ->groupBy('users.member_id');
     }
 
-    /**
-     * Přesměrování člena: zkratky do buňky, celé věty do bubliny, typy do
-     * filtru.
-     *
-     * Člen zprávy nenese sám — vede k němu adresa, na které zpráva visí:
-     * buď přes rozhraní a zařízení k jeho uživateli, nebo rovnou
-     * vlastníkem adresy.
-     */
+    /** A message reaches the member through its IP address: by the device's user, or by the address's own member. */
     private function redirectsOfMember(string $locale): QueryBuilder
     {
         return DB::query()->fromSub($this->redirectedAddresses($locale), 'redirect')
@@ -285,13 +236,7 @@ final readonly class MembersOverview
         return $labels;
     }
 
-    /**
-     * Bílá listina: trvalá je 1, dočasná 2, žádná 0 — tak je čte frontend
-     * (`Ip_address.PERMANENT_WHITELIST`).
-     *
-     * Člen může mít platných záznamů víc a stará verze z nich vybrala
-     * jeden náhodný; tady vyhrává trvalý, protože je to ten silnější stav.
-     */
+    /** Permanent is 1, temporary 2, none 0, as the frontend reads it; of several valid records the permanent one wins. */
     private function whitelistsOfMember(): QueryBuilder
     {
         return DB::table('members_whitelists')

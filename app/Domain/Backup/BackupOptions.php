@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Backup;
 
-/**
- * Co se do zálohy pustí.
- *
- * Výchozí hodnoty říká nastavení — příkaz bez rozvrhu a bez cíle není
- * záloha —, přepínače na příkazové řádce je přebijí pro jeden běh.
- */
+/** The defaults come from the settings; command-line switches override them for a single run. */
 final readonly class BackupOptions
 {
-    /** @param list<string> $disks cíle; jména disků z `config/filesystems.php` */
+    /** @param list<string> $disks targets, disk names from `config/filesystems.php` */
     public function __construct(
         public array $disks,
         public string $path = 'freenetis-backup',

@@ -7,18 +7,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `requests.comments_thread_id` míří na vlákno, ne na komentář (F3.1).
+ * `requests.comments_thread_id` points at a thread, not at a comment.
  *
- * Stará verze klíč deklaruje proti `comments`
- * (`db_upgrades/upgrade_1.1.0.php:430`), ale sloupec nese vlákno a aplikace
- * ho tak používá: `controllers/requests.php:909` jím čte komentáře vlákna
- * a `:921` odkazuje na `comments/add/<id>`. Baseline tu záměnu převzala.
+ * The legacy schema declared the key against `comments`, though the column
+ * holds a thread and the application uses it as one; the baseline copied
+ * the mistake.
  *
- * Co by to v novém schématu dělalo: `ON DELETE SET NULL` odpojí vlákno
- * žádosti ve chvíli, kdy zmizí **komentář** s týmž číslem, a zápis vlákna,
- * jehož číslo mezi komentáři není, se odmítne. Na kopii produkce má sloupec
- * hodnotu u 14 z 59 žádostí a všech 14 čísel je i v `comments_threads`,
- * takže převod se tím nezdrží.
+ * Left as it was, `ON DELETE SET NULL` would detach a request's thread when
+ * a comment of the same id is deleted, and a thread whose id is no comment's
+ * would be refused. In the production copy 14 of 59 requests have a value
+ * and all 14 exist in `comments_threads`, so the conversion is not held up.
  */
 return new class extends Migration
 {

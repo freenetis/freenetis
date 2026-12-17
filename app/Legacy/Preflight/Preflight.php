@@ -10,9 +10,8 @@ use Closure;
 use Throwable;
 
 /**
- * `freenetis:legacy:preflight` (F2b.1, 5.8) — co v Postgresu neprojde.
- * Jen čte, nic nemění. Při blokujícím nálezu bez rozhodnutí se převod
- * nespustí.
+ * Finds what Postgres will not accept. It only reads; with an undecided
+ * blocking finding the conversion does not start.
  */
 final readonly class Preflight
 {
@@ -22,13 +21,13 @@ final readonly class Preflight
         private Cascades $cascades = new Cascades,
     ) {}
 
-    /** Kolik kontrol proběhne — pro ukazatel průběhu. */
+    /** The number of checks, for the progress bar. */
     public function steps(): int
     {
         return count($this->checks);
     }
 
-    /** @param  (Closure(): mixed)|null  $advance  zavolá se po každé kontrole */
+    /** @param  (Closure(): mixed)|null  $advance  called after each check */
     public function run(SchemaMap $map, Resolutions $resolutions, ?Closure $advance = null): Report
     {
         $findings = [];
@@ -39,10 +38,11 @@ final readonly class Preflight
                     $findings[] = $finding;
                 }
             } catch (Throwable $failure) {
-                // Jedna selhavší kontrola nesmí shodit celý běh: nad kopií
-                // produkce trvá dvě minuty a bez reportu neví správce nic.
-                // Hlášení nese jen jméno kontroly a druh chyby — podrobnost
-                // patří do logu, protože výjimka databáze nese i hodnoty.
+                // One failed check must not bring the whole run down: over a
+                // production copy it takes two minutes, and without a report the
+                // admin knows nothing. The finding carries only the check's name
+                // and the kind of error; details go to the log, because a database
+                // exception carries values too.
                 report($failure);
 
                 $findings[] = new Finding(
@@ -65,8 +65,8 @@ final readonly class Preflight
     }
 
     /**
-     * Týž report pod jinými rozhodnutími — bez nového čtení dat. Kaskády se
-     * počítají znovu, protože na rozhodnutích závisejí.
+     * The same report under other decisions, without reading the data again.
+     * Cascades are recomputed because they depend on the decisions.
      */
     public function decided(SchemaMap $map, Report $report, Resolutions $resolutions): Report
     {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Legacy\Schema;
 
-/** Týž sloupec ve staré databázi a v cílovém schématu. */
+/** The same column in the legacy database and in the target schema. */
 final readonly class ColumnPair
 {
     public function __construct(

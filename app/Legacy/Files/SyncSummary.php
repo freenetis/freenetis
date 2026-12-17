@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Legacy\Files;
 
-/** Co synchronizace souborů udělala — jen počty a velikosti. */
+/** Counts and sizes only. */
 final class SyncSummary
 {
     public int $records = 0;

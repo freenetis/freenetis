@@ -3,20 +3,15 @@
 declare(strict_types=1);
 
 /**
- * Spočítá syntaxi MySQL v dotazech staré verze a vypíše tabulku pro
- * `docs/porting/postgres-traps.md`.
+ * Counts MySQL syntax in legacy queries for `docs/porting/postgres-traps.md`.
  *
- *     php tools/count-mysql-sql.php            # vypíše tabulku
- *     php tools/count-mysql-sql.php --write    # zapíše ji do katalogu
+ *     php tools/count-mysql-sql.php            # prints the table
+ *     php tools/count-mysql-sql.php --write    # writes it into the catalogue
  *
- * Měří **touž** sadou pravidel a týmž čtením řetězců, jakými kontrola
- * konvencí hlídá nový kód (`tools/mysql-sql-rules.php`,
- * `tools/sql-strings.php`) — jinak by čísla v katalogu a to, co kontrola
- * zakazuje, mluvily o dvou různých věcech.
- *
- * Počítá se **výskyt v napsaném řetězci**, ne řádek a ne komentář: dotaz
- * sestavený konkatenací se bere jako jeden řetězec, takže `LIMIT ".$a.",
- * ".$b` se počítá jednou.
+ * Uses the rules and string reading of the conventions check
+ * (`tools/mysql-sql-rules.php`, `tools/sql-strings.php`), so the catalogue
+ * and the check measure the same thing. An occurrence is counted per written
+ * string: a concatenated query is one string.
  */
 
 use PhpParser\NodeFinder;
@@ -26,45 +21,43 @@ require __DIR__.'/../vendor/autoload.php';
 require __DIR__.'/sql-strings.php';
 
 /**
- * Soubory, které zanikají s rozhodnutím o rozsahu (kapitola 8), takže
- * jejich dotazy se nikam neportují. Porovnává se jméno souboru.
+ * Files dropped by the scope decision, whose queries are not ported; matched
+ * by file name.
  *
  * @var list<string>
  */
 const DROPPED = [
-    'members_traffic',          // modul ulogd/traffic (8.2)
-    'ip_addresses_traffic',     // tabulka ulogd (8.2)
-    'ulog2_ct',                 // tabulka ulogd (8.2)
-    'traffic',                  // controller modulu ulogd (8.2)
-    'phone_',                   // telefonní agenda (8.2)
-    'private_phone_contact',    // telefonní agenda (8.2)
-    'device_autobackup',        // zálohování konfigurací (8.2)
-    'eon',                      // integrace E.ON (8.2)
-    'vtiger',                   // integrace vTiger (8.2)
-    'invoice_template',         // šablony faktur (8.2)
-    'api_account_device',       // mobilní aplikace (8.2)
-    'acl', 'aco', 'axo', 'aro_group',  // správa oprávnění → spatie (8.2)
-    'ssh',                      // konzole v prohlížeči (8.2)
-    'office',                   // slučuje se do keys (8.1)
-    'cgi', 'iptv', 'bth', 'cash',  // zaniká bez rozhodnutí (8.2, 8.4)
-    'stats',                    // přepisuje se od nuly (8.1)
-    'network_map',              // přepisuje se na Leaflet (8.1)
-    'js.php', 'json.php',       // zaniká automaticky (8.4)
-    'ExcelWriterXML',           // zápis XLS pro exporty, které se ruší (8.2, 8.4)
-    'SqlScriptParser',          // pouští `db_upgrades`, které zanikají (8.4)
-    'installation.php',         // instalátor → `freenetis:install` (8.4, fáze 8)
-    'setup_config.php',         // instalátor (8.4)
-    'unit_tester',              // zaniká automaticky (8.4)
+    'members_traffic',          // ulogd/traffic module
+    'ip_addresses_traffic',     // ulogd table
+    'ulog2_ct',                 // ulogd table
+    'traffic',                  // ulogd module controller
+    'phone_',                   // phone agenda
+    'private_phone_contact',    // phone agenda
+    'device_autobackup',        // configuration backups
+    'eon',                      // E.ON integration
+    'vtiger',                   // vTiger integration
+    'invoice_template',         // invoice templates
+    'api_account_device',       // mobile application
+    'acl', 'aco', 'axo', 'aro_group',  // permission administration, replaced by spatie
+    'ssh',                      // in-browser console
+    'office',                   // merged into keys
+    'cgi', 'iptv', 'bth', 'cash',  // dropped without a decision
+    'stats',                    // rewritten from scratch
+    'network_map',              // rewritten on Leaflet
+    'js.php', 'json.php',       // dropped automatically
+    'ExcelWriterXML',           // XLS writer for exports that are dropped
+    'SqlScriptParser',          // runs `db_upgrades`, which are dropped
+    'installation.php',         // installer, replaced by `freenetis:install`
+    'setup_config.php',         // installer
+    'unit_tester',              // dropped automatically
 ];
 
 /**
- * Pozor na smysl seznamu: jde o **funkci, která zaniká**, ne o soubor, který
- * se jen přesune. `Filter_form` nebo `Settings` v něm proto nejsou — jejich
- * dotazy mají v nové verzi následovníka (gridový filtr, tabulka `settings`),
- * takže se portují, i když ta třída zmizí.
+ * Lists features that go away, not files that merely move: `Filter_form` and
+ * `Settings` are absent because their queries have a successor and are ported.
  */
 
-/** Značky, mezi které tabulka v katalogu patří. */
+/** Markers the table sits between in the catalogue. */
 const TABLE_BEGIN = '<!-- tabulka: php tools/count-mysql-sql.php --write -->';
 
 const TABLE_END = '<!-- /tabulka -->';

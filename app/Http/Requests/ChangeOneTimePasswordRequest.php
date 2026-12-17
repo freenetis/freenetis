@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 /**
- * Stará verze porovnává jen `password` a `confirm_password`
- * (`controllers/login.php:281`) a sílu hesla u jednorázového nekontroluje.
+ * Legacy only compares `password` with `confirm_password` and does not check
+ * the strength of a one-time password.
  */
 class ChangeOneTimePasswordRequest extends AuthFormRequest
 {

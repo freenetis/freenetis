@@ -2,26 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Backup;
+namespace App\Domain\Backup\Actions;
 
+use App\Domain\Backup\Archive;
+use App\Domain\Backup\DatabaseDump;
+use App\Domain\Backup\Manifest;
+use App\Domain\Backup\RestoreReport;
+use App\Domain\Backup\SchemaVersion;
+use App\Domain\Backup\UnreadableArchive;
 use App\Support\StringKeys;
 use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Filesystem\Filesystem;
 
 /**
- * Obnova ze zálohy (5.15).
- *
- * Je **destruktivní**, takže volající musí potvrdit, co přepíše.
- *
- * Archiv z jiné verze schématu se **odmítne**, stejně jako u převodu
- * (`check-upgrade-path`, 5.8): data nasazená do schématu, které je jinde,
- * neselžou hned — selžou tím, že něco chybí, a pozná se to pozdě.
- *
- * ⚠️ Past, kterou je vidět až tady: přístupové údaje v nastavení jsou
- * zašifrované `APP_KEY`, a ten v archivu záměrně není. Obnova na čisté
- * instalaci potřebuje **nejdřív `APP_KEY`, teprve pak archiv** — jinak
- * se nastavení obnoví, ale žádné tajemství se z něj nepřečte.
+ * Destructive, so the caller confirms what gets overwritten; an archive of another schema version is refused.
+ * A clean installation needs its `APP_KEY` before the archive: the secrets in settings are encrypted with it
+ * and the key is deliberately not archived.
  */
 final readonly class RestoreBackup
 {
@@ -33,7 +30,7 @@ final readonly class RestoreBackup
         private DatabaseManager $connections,
     ) {}
 
-    public function from(string $archivePath, string $workingDirectory, ?string $password = null): RestoreReport
+    public function handle(string $archivePath, string $workingDirectory, ?string $password = null): RestoreReport
     {
         $archive = Archive::open($archivePath, $password);
         $manifest = $this->manifestOf($archive);
@@ -48,9 +45,7 @@ final readonly class RestoreBackup
             throw new UnreadableArchive('Výpis databáze v archivu neodpovídá kontrolnímu součtu.');
         }
 
-        // Vlastní spojení musí pryč: `pg_restore --clean` ruší tabulky
-        // a čeká na zámky, které drží každá otevřená relace — včetně té,
-        // ze které obnova běží. Bez tohohle se příkaz zasekne sám na sobě.
+        // Our own connection must go: `pg_restore --clean` waits for locks every open session holds, this one included.
         $this->connections->purge();
         $this->database->readFrom($dump);
         $this->connections->reconnect();
@@ -63,7 +58,6 @@ final readonly class RestoreBackup
         return new RestoreReport($manifest, $restored['count'], $restored['missing'], $restored['corrupted']);
     }
 
-    /** Verze schématu v archivu proti té, co je v databázi teď. */
     public function wouldRefuse(Manifest $manifest): ?string
     {
         $current = $this->schema->last();
@@ -93,11 +87,7 @@ final readonly class RestoreBackup
         }
     }
 
-    /**
-     * Soubory se zapisují až po databázi a hned se ověřují.
-     *
-     * @return array{count: int, missing: list<string>, corrupted: list<string>}
-     */
+    /** @return array{count: int, missing: list<string>, corrupted: list<string>} */
     private function files(Archive $archive, Manifest $manifest): array
     {
         $disk = $this->filesystems->disk('files');

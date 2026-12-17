@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Legacy\Import;
 
 /**
- * Jeden krok importu — jedna transakce v cíli. Buď se nahraje celá tabulka,
- * nebo se doplní odložený sloupec, nebo se převede něco, co v cíli tabulku
- * jedna ku jedné nemá (oprávnění, F2b.4). Přerušený import pokračuje prvním
- * krokem, který nedoběhl.
+ * One import step, one transaction in the target: a whole table is
+ * loaded, a deferred column is filled, or something without a one-to-one
+ * target table is converted (permissions).
  */
 final readonly class Step
 {
@@ -23,13 +22,13 @@ final readonly class Step
         return new self($table);
     }
 
-    /** Sloupec, který odkazuje na tabulku nahranou až po něm (sám na sebe, cyklus). */
+    /** A column referring to a table loaded after it (itself, or a cycle). */
     public static function fill(string $table, string $column): self
     {
         return new self($table, $column);
     }
 
-    /** Sémantický převod — jméno je předmět převodu, ne tabulka v cíli. */
+    /** The name is the subject of the conversion, not a target table. */
     public static function semantic(string $subject): self
     {
         return new self($subject, null, true);

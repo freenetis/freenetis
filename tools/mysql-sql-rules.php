@@ -3,17 +3,14 @@
 declare(strict_types=1);
 
 /**
- * Syntaxe, která v Postgresu neexistuje, nebo tam znamená něco jiného.
+ * Syntax that does not exist in Postgres or means something else there.
+ * `check-conventions.php` looks for it in new code and `count-mysql-sql.php`
+ * counts it in legacy.
  *
- * Používá to dvakrát: `check-conventions.php` ji hledá v novém kódu
- * a `count-mysql-sql.php` ji počítá ve staré verzi, aby čísla v katalogu
- * `docs/porting/postgres-traps.md` a pravidla kontroly měřila totéž.
- *
- * - `instead` je to, co se píše místo toho; `ambiguous` znamená, že vzor má
- *   i nevinné použití (`MONTH (1-12)` v popisku, `IF` v české větě), takže
- *   se hlásí jen v řetězci, který vypadá jako dotaz.
- * - `legacyOk` je pravda u syntaxe, kterou `app/Legacy` opravdu potřebuje:
- *   ta vrstva se ptá staré databáze MySQL.
+ * - `instead` is what to write; `ambiguous` marks a pattern with innocent uses
+ *   (`MONTH (1-12)` in a label), reported only in a string that looks like a
+ *   query.
+ * - `legacyOk` marks syntax `app/Legacy` needs: it queries the legacy MySQL.
  *
  * @return array<string, array{pattern: string, instead: string, ambiguous?: true, legacyOk?: true}>
  */

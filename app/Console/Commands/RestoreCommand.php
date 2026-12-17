@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Backup\Actions\RestoreBackup;
 use App\Domain\Backup\Archive;
-use App\Domain\Backup\RestoreBackup;
 use App\Domain\Backup\UnreadableArchive;
 use Illuminate\Console\Command;
 
-/**
- * `php artisan freenetis:restore cesta/k/archivu`
- *
- * Přepíše databázi i nahrané soubory, takže bez `--force` se nejdřív
- * zeptá a vypíše, čeho se to týká.
- */
+/** Overwrites the database and the uploaded files, so without `--force` it lists what is affected and asks. */
 final class RestoreCommand extends Command
 {
     protected $signature = 'freenetis:restore
@@ -53,7 +48,7 @@ final class RestoreCommand extends Command
                 return self::FAILURE;
             }
 
-            $report = $restore->from(
+            $report = $restore->handle(
                 $archive,
                 storage_path('app/backup-work'),
                 is_string($password) ? $password : null,
@@ -75,7 +70,6 @@ final class RestoreCommand extends Command
         return $report->isClean() ? self::SUCCESS : self::FAILURE;
     }
 
-    /** Vypíše, co se přepíše, a bez `--force` se zeptá. */
     private function confirmed(RestoreBackup $restore, string $archive, ?string $password): bool
     {
         $manifest = $restore->manifestOf(Archive::open($archive, $password));

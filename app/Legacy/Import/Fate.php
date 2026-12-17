@@ -9,9 +9,9 @@ use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 
 /**
- * Co import udělá s řádky jednoho nálezu: u blokujícího to, co rozhodl
- * správce, u ostatních deterministický převod, který preflight ohlásil
- * (5.8: „aplikuje se samo a vypíše do protokolu").
+ * What the import does with the rows of one finding: the admin's decision
+ * for a blocking one, the deterministic conversion preflight announced
+ * for the others.
  */
 final readonly class Fate
 {
@@ -19,7 +19,7 @@ final readonly class Fate
 
     public const string SET_NULL = 'set-null';
 
-    /** Řádek se nemění, jen se započítá do protokolu. */
+    /** The row is unchanged, only counted in the protocol. */
     public const string KEEP = 'keep';
 
     private const array DETERMINISTIC = [
@@ -37,7 +37,7 @@ final readonly class Fate
         'gps.shape' => self::KEEP,
     ];
 
-    /** Akce, které se týkají celé tabulky, ne řádků — provede je samostatný krok. */
+    /** Actions on a whole table, not on rows; a separate step performs them. */
     private const array TABLE_WIDE = ['recalculate', 'keep'];
 
     private function __construct(
@@ -48,9 +48,9 @@ final readonly class Fate
     ) {}
 
     /**
-     * @param  list<Finding>  $findings  nálezy preflightu s rozhodnutími
-     * @param  callable(Finding): ?string  $valueOf  hodnota doplňovaná rozhodnutím `set-value`
-     * @return list<self> osudy řádků tabulky
+     * @param  list<Finding>  $findings  preflight findings with decisions
+     * @param  callable(Finding): ?string  $valueOf  the value supplied by the decision `set-value`
+     * @return list<self> fates of the table's rows
      */
     public static function forTable(string $table, array $findings, callable $valueOf): array
     {

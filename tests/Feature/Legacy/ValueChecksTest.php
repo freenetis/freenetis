@@ -17,8 +17,8 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Hodnoty, které cílový typ nepřijme nebo v něm změní význam (5.8).
- * Každý test postaví dvojici tabulek `probe` — v cíli a ve staré databázi.
+ * Values the target type refuses or gives another meaning. Each test builds
+ * a pair of `probe` tables, in the target and in the legacy database.
  */
 class ValueChecksTest extends TestCase
 {
@@ -41,10 +41,8 @@ class ValueChecksTest extends TestCase
     }
 
     /**
-     * Nula nemusí být jen v celém datu.
-     *
-     * Stará instalace běží s prázdným `sql_mode`, takže MySQL vzala
-     * i `2011-05-00`; Postgres ho odmítne stejně jako `0000-00-00`.
+     * The zero need not be the whole date: with its empty `sql_mode` MySQL
+     * took `2011-05-00` too, and Postgres refuses it like `0000-00-00`.
      */
     public function test_a_date_with_a_zero_month_or_day_is_found_too(): void
     {
@@ -54,10 +52,9 @@ class ValueChecksTest extends TestCase
     }
 
     /**
-     * `double` unese řádově víc než `numeric(14,2)`.
-     *
-     * Bez nálezu by `COPY` spadl uprostřed importu na „numeric field
-     * overflow" — a týká se to i zůstatků a částek převodů.
+     * `double` holds far more than `numeric(14,2)`: without a finding `COPY`
+     * would fail mid-import on "numeric field overflow", balances and transfer
+     * amounts included.
      */
     public function test_a_number_too_big_for_the_target_blocks(): void
     {
@@ -67,10 +64,9 @@ class ValueChecksTest extends TestCase
     }
 
     /**
-     * MySQL bajt NUL v textu dovolí, Postgres ne.
-     *
-     * Bez nálezu projede import ostatní tabulky a spadne až na tomhle
-     * řádku — v okně přepnutí je to hodina práce ve staré databázi.
+     * MySQL allows a NUL byte in text, Postgres does not: without a finding
+     * the import would pass the other tables and fail on this row, an hour of
+     * work lost in the switchover window.
      */
     public function test_a_nul_byte_in_text_blocks_before_anything_is_written(): void
     {
@@ -138,8 +134,8 @@ class ValueChecksTest extends TestCase
     }
 
     /**
-     * `alpha30` sloupec rozšířila na `varchar(45)`, uříznuté adresy v něm
-     * ale zůstaly — nález je proto na hodnotě, ne na šířce sloupce.
+     * `alpha30` widened the column to `varchar(45)` but the truncated
+     * addresses stayed, so the finding is on the value, not the column width.
      */
     public function test_an_ipv6_cut_by_the_old_column_is_found_after_it_was_widened(): void
     {
@@ -153,9 +149,9 @@ class ValueChecksTest extends TestCase
     }
 
     /**
-     * Patnáct znaků samo o sobě uříznutá adresa není — musí to být začátek
-     * platné IPv6. Jinak by se na NULL bez dotazu převedla i hodnota, ze
-     * které se adresa přečíst dá (`192.168.10.1:80`).
+     * Fifteen characters alone do not make a truncated address; it must be
+     * the start of a valid IPv6. Otherwise a readable value
+     * (`192.168.10.1:80`) would become NULL unasked.
      */
     public function test_fifteen_characters_that_do_not_begin_an_address_are_not_a_cut_ipv6(): void
     {
@@ -169,7 +165,7 @@ class ValueChecksTest extends TestCase
         $this->assertNoFinding('value.truncated_ipv6');
     }
 
-    /** Uřízlo se na patnácti znacích — kratší ani delší hodnota tím nevznikla. */
+    /** The cut happened at fifteen characters; no shorter or longer value comes from it. */
     public function test_a_cut_ipv6_is_exactly_fifteen_characters_long(): void
     {
         $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(45)', [
@@ -190,7 +186,7 @@ class ValueChecksTest extends TestCase
         $this->assertFinding('value.truncated_ipv6', Severity::Info, 1, [1]);
     }
 
-    /** Dvojtečky nese i `macaddr`; tam patnáct znaků uříznutou adresu neznamená. */
+    /** `macaddr` has colons too; fifteen characters there mean no truncated address. */
     public function test_only_an_address_column_has_a_cut_ipv6(): void
     {
         $this->probe(static fn (Blueprint $t) => $t->macAddress('mac')->nullable(), 'mac varchar(45)', [
@@ -202,8 +198,8 @@ class ValueChecksTest extends TestCase
     }
 
     /**
-     * Uříznutí, které skončilo na `::`, platnou adresu dává — jen ukazuje
-     * na jiný prefix, než odkud se někdo přihlásil. Převod ji nechá být.
+     * A cut that ended on `::` gives a valid address, only of another prefix
+     * than the login came from. The conversion leaves it alone.
      */
     public function test_a_cut_ipv6_that_still_parses_is_taken_as_an_address(): void
     {
@@ -269,8 +265,8 @@ class ValueChecksTest extends TestCase
     }
 
     /**
-     * `TIMESTAMP` je okamžik v UTC, ne místní čas — u `email_queues`
-     * vypadal jako stovky časů v hodině, která neexistuje.
+     * `TIMESTAMP` is an instant in UTC, not local time; in `email_queues` it
+     * looked like hundreds of times in an hour that does not exist.
      */
     public function test_a_timestamp_has_no_local_hour_to_be_missing(): void
     {

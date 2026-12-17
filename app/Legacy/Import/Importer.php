@@ -17,13 +17,12 @@ use Illuminate\Support\Facades\DB;
 use PDOException;
 
 /**
- * `freenetis:legacy:import` (F2b.2, 5.8) — data ze staré databáze do
- * zmigrovaného Postgresu, tabulku po tabulce.
+ * Loads legacy data into the migrated Postgres, table by table.
  *
- * Běží jen nad reportem preflightu bez otevřeného blokujícího nálezu
- * a jen do prázdného cíle; seedovaný katalog (role, oprávnění, nastavení)
- * se nepočítá, ve staré databázi takové tabulky nejsou. Každý krok je
- * transakce; přerušený import pokračuje prvním nedokončeným.
+ * It runs only over a preflight report with no open blocking finding and
+ * only into an empty target; the seeded catalogue (roles, permissions,
+ * settings) does not count, legacy has no such tables. Every step is
+ * a transaction; an interrupted import resumes at the first unfinished one.
  */
 final readonly class Importer
 {
@@ -41,15 +40,15 @@ final readonly class Importer
         return ImportPlan::for($this->map);
     }
 
-    /** @return list<Step> všechny kroky, které import nad reportem udělá */
+    /** @return list<Step> every step the import takes over the report */
     public function steps(Report $report): array
     {
         return [...$this->plan()->steps, ...$this->closing($report)];
     }
 
     /**
-     * @param  (Closure(Step, StepResult|null): mixed)|null  $after  po každém kroku; null = krok byl hotový z dřívějška
-     * @return list<StepResult> protokol celého importu
+     * @param  (Closure(Step, StepResult|null): mixed)|null  $after  called after each step; null means the step was done earlier
+     * @return list<StepResult> the protocol of the whole import
      */
     public function run(Report $report, Resolutions $resolutions, ?Closure $after = null): array
     {
@@ -76,11 +75,9 @@ final readonly class Importer
     }
 
     /**
-     * Rozhodnutí se ověří nad všemi tabulkami, než se zapíše první řádek.
-     *
-     * `Fate::forTable()` odmítne nález, který nejmenuje řádky, takže by se
-     * jinak import zastavil až u té tabulky — v půlce, s hotovými kroky za
-     * sebou.
+     * Decisions are checked over all tables before the first row is written:
+     * `Fate::forTable()` rejects a finding that names no rows, and the import
+     * would otherwise stop at that table, half-way, with steps already done.
      */
     private function checkFates(Report $report, Resolutions $resolutions): void
     {
@@ -89,11 +86,11 @@ final readonly class Importer
         }
     }
 
-    /** Do cíle s daty se nenahrává — leda pokračuje import, který tam data dal. */
+    /** Nothing is loaded into a target with data, unless the import that put them there resumes. */
     private function prepare(ImportPlan $plan, Resolutions $resolutions): void
     {
-        // Párování podle jména dá nad nezmigrovaným cílem prázdný plán
-        // a import by „proběhl" bez jediného zápisu.
+        // Pairing by name gives an empty plan over an unmigrated target, and
+        // the import would "finish" without a single write.
         if ($plan->steps === []) {
             throw new ImportFailure('Není co nahrát: cíl nemá ani jednu tabulku staré verze. Zmigroval jsi ho (`php artisan migrate`) a míří připojení, kam má?');
         }
@@ -121,8 +118,8 @@ final readonly class Importer
     }
 
     /**
-     * Kroky po nahrání všech tabulek: oprávnění až tady, protože je přiřazují
-     * uživatelům, a ti musí být v cíli celí.
+     * Permissions come after all tables: they are assigned to users, who
+     * must all be in the target.
      *
      * @return list<Step>
      */
@@ -136,13 +133,13 @@ final readonly class Importer
         ];
     }
 
-    /** Instalace bez ACL tabulek není chyba — nemá jen co převádět. */
+    /** An installation without ACL tables is not an error; it has nothing to convert. */
     private function convertsAcl(): bool
     {
         return array_diff(AclConversion::TABLES, $this->map->legacy->tables()) === [];
     }
 
-    /** Krok i záznam o něm v jedné transakci; chyba databáze řekne, ve kterém kroku nastala. */
+    /** The step and its record share a transaction; a database error says in which step it happened. */
     private function transaction(Step $step, ImportPlan $plan, Report $report, Resolutions $resolutions): StepResult
     {
         try {
@@ -172,8 +169,8 @@ final readonly class Importer
     }
 
     /**
-     * Hodnoty, které správce doplnil u nastavení, co se do svého typu
-     * nevejde; kde rozhodl `keep`, zůstává výchozí a tady není.
+     * Values the admin supplied for settings that do not fit their type;
+     * where the decision was `keep` the default holds and nothing is here.
      *
      * @return array<string, string>
      */

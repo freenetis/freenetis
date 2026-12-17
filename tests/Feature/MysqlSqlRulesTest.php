@@ -7,16 +7,15 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Každé pravidlo v `tools/mysql-sql-rules.php` musí na něčem zabrat
- * (F3.3). Bez toho jde pravidlo napsat špatně — nebo ho smazat — a nikdo
- * si toho nevšimne: kontrola je zelená, protože v `app/` ta syntaxe není.
+ * Every rule in `tools/mysql-sql-rules.php` must catch something.
+ * Otherwise a rule can be written wrong, or deleted, unnoticed: the check
+ * stays green because `app/` has no such syntax.
  *
- * Vzorek je tu u každého pravidla jmenovitě, takže nové pravidlo bez
- * vzorku tenhle test shodí.
+ * Each rule has its sample by name, so a new rule without one fails here.
  */
 class MysqlSqlRulesTest extends TestCase
 {
-    /** @var array<string, string> pravidlo => dotaz, na kterém má zabrat */
+    /** @var array<string, string> rule => a query it must catch */
     private const array SAMPLES = [
         'IFNULL()' => 'SELECT IFNULL(a, b) FROM t',
         'GROUP_CONCAT()' => 'SELECT GROUP_CONCAT(a) FROM t',
@@ -88,10 +87,7 @@ class MysqlSqlRulesTest extends TestCase
         }
     }
 
-    /**
-     * Tabulka v katalogu se generuje z týchž pravidel; když se rozejde,
-     * čtou plán a kontrola dvě různá čísla.
-     */
+    /** The table in the catalogue is generated from the same rules and must not drift from them. */
     public function test_the_catalogue_table_is_what_the_counter_measures(): void
     {
         $measured = [];

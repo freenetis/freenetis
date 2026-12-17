@@ -18,10 +18,10 @@ use App\Ui\Grid\SortDirection;
 use Tests\TestCase;
 
 /**
- * Stav gridu z parametrů dotazu (kapitola 5.2).
+ * Grid state from query parameters.
  *
- * Stará verze držela stav v segmentech cesty, takže jedna stránka unesla
- * jediný stránkovatelný grid. Testy drží to, co se tím mění.
+ * The legacy app kept state in path segments, so a page could hold one
+ * pageable grid only. These tests guard what that changes.
  */
 class GridRequestTest extends TestCase
 {
@@ -36,10 +36,9 @@ class GridRequestTest extends TestCase
     }
 
     /**
-     * Stav gridu je celý v odkazu.
-     *
-     * Co v něm chybí, zmizí kliknutím na hlavičku sloupce nebo na další
-     * stránku — a filtr s vybranými sloupci v něm chyběly.
+     * The whole grid state is in the link: what is missing there vanishes on
+     * a click on a column header or the next page, as the filter and the
+     * selected columns once did.
      */
     public function test_a_link_of_the_grid_carries_its_filter_and_columns_back(): void
     {
@@ -80,7 +79,7 @@ class GridRequestTest extends TestCase
         $this->assertSame([], $devices->sort);
     }
 
-    /** Sdílené odkazy a tlačítko zpět mají dál fungovat. */
+    /** Shared links and the back button must keep working. */
     public function test_an_unnamed_page_belongs_to_the_primary_grid_only(): void
     {
         $query = ['page' => 4, 'per_page' => 25];

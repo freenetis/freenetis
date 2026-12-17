@@ -20,8 +20,8 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Průvodce převodem (5.8): o blokujících nálezech rozhoduje správce
- * instalace a průvodce si jeho rozhodnutí pamatuje.
+ * The conversion wizard: the installation's administrator decides on
+ * blocking findings and the wizard remembers the decisions.
  */
 class MigrateFromLegacyTest extends TestCase
 {
@@ -167,11 +167,11 @@ class MigrateFromLegacyTest extends TestCase
     }
 
     /**
-     * U nastavení se průvodce ptá podle katalogu, ne podle cílového sloupce.
+     * For settings the wizard asks by the catalogue, not by the target column.
      *
-     * `config` v cíli není, takže obecná cesta by nenabídla typ ani
-     * nevalidovala — a hodnota, kterou typ nevezme, by zastavila převod až
-     * v posledním kroku importu.
+     * The target has no `config`, so the general path would offer no type and
+     * validate nothing, and a value the type refuses would stop the conversion
+     * in the last import step.
      */
     public function test_a_setting_is_asked_about_with_its_type_from_the_catalogue(): void
     {

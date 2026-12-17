@@ -11,11 +11,9 @@ use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Jazyk požadavku z `Accept-Language`, ne ze segmentu URL (4.2).
- *
- * `Vary: Accept-Language` u odpovědi je nutnost, ne zdvořilost: bez něj by
- * cache mezi frontendem a backendem vrátila českou odpověď anglickému
- * čtenáři.
+ * The language comes from `Accept-Language`, not a URL segment. `Vary` is
+ * required: a cache between frontend and backend would otherwise serve a Czech
+ * response to an English reader.
  */
 class SetLocale
 {

@@ -10,10 +10,8 @@ use Illuminate\Http\Request;
 abstract class Controller
 {
     /**
-     * Přihlášený uživatel jako `User`, ne jako „něco přihlášeného“.
-     *
-     * Routy `/app/v1` běží za `auth`, takže uživatel tu je; typ to ale
-     * neví a bez téhle kontroly by Policy dostaly `Authenticatable`.
+     * `/app/v1` runs behind `auth`, but the type does not know it; without this
+     * check policies would get an `Authenticatable`.
      */
     protected function userOf(Request $request): User
     {

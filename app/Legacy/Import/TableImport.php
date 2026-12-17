@@ -13,11 +13,9 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Jedna tabulka ze staré databáze do cíle: přečte řádky s příznaky nálezů,
- * provede rozhodnutí a deterministické převody, převede hodnoty na cílové
- * typy a zapíše je. Sloupce, které cíl nemá, odpadnou; sloupce, které stará
- * databáze nemá, dostanou výchozí hodnotu cíle. U `files` se cesta mění na
- * klíč v novém úložišti (`FilesRow`).
+ * Loads one legacy table: columns the target lacks are dropped, columns
+ * the legacy database lacks get the target's default, and for `files`
+ * the path becomes a key in the new store (`FilesRow`).
  */
 final readonly class TableImport
 {
@@ -29,7 +27,7 @@ final readonly class TableImport
 
     /**
      * @param  list<Fate>  $fates
-     * @param  list<string>  $deferred  sloupce, které se nahrají prázdné a doplní později
+     * @param  list<string>  $deferred  columns loaded empty and filled later
      */
     public function run(string $table, array $fates, array $deferred): StepResult
     {
@@ -40,7 +38,7 @@ final readonly class TableImport
             $pairs[$pair->name()] = $pair;
         }
 
-        // Co se týká jen odloženého sloupce, provede až jeho doplnění.
+        // What concerns only a deferred column is left to its fill.
         $fates = array_values(array_filter($fates, static fn (Fate $fate): bool => $fate->deletes() || array_diff($fate->columns(), $deferred) !== []));
         $writer = new CopyWriter($table, array_keys($pairs));
         $files = $table === 'files' ? new FilesRow(FileManifest::load(Config::string('freenetis.legacy_files_manifest'))) : null;
@@ -68,7 +66,7 @@ final readonly class TableImport
      * @param  array<string, ColumnPair>  $pairs
      * @param  array<string, mixed>  $row
      * @param  list<string>  $deferred
-     * @param  list<string>  $keepAxes  sloupce, u kterých se osy neprohazují
+     * @param  list<string>  $keepAxes  columns whose axes are not swapped
      * @return list<?string>
      */
     private function values(array $pairs, array $row, array $deferred, array $keepAxes): array
@@ -84,7 +82,7 @@ final readonly class TableImport
         return $values;
     }
 
-    /** Další id z posloupnosti musí navázat na převedená, jinak by první nový záznam narazil na existující. */
+    /** The sequence must continue after the converted ids, or the first new record would hit an existing one. */
     private function resetSequence(string $table): void
     {
         if (! in_array($this->map->target->column($table, 'id')?->typeName, ['int2', 'int4', 'int8'], true)) {

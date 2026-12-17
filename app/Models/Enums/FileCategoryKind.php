@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * K čemu kategorie souborů patří (`File_category_Model`). Stará verze
- * má pro hodnotu 1 dvě jména — `T_EMAIL_ATTACHMENT` a `FILE` —
- * a druhým se ptá, jestli jde soubor otevřít (`controllers/files.php:125`).
+ * What a file category belongs to (`File_category_Model`). Legacy names value 1
+ * twice, `T_EMAIL_ATTACHMENT` and `FILE`, and asks the latter whether a file
+ * can be opened.
  */
 enum FileCategoryKind: int
 {

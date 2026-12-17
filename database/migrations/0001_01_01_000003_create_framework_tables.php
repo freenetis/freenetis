@@ -7,10 +7,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Tabulky frameworku, které stará verze neměla nebo si je vedla po svém.
- *
- * Starou tabulku `sessions` baseline nepřenáší — session si vede Laravel
- * (5.4), takže tahle vzniká v jeho tvaru, ne v tom starém.
+ * Laravel keeps the session itself, so `sessions` has its shape here and the
+ * legacy table of that name is not carried over.
  */
 return new class extends Migration
 {

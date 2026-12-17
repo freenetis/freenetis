@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Jak sonda naposled viděla zařízení (`Monitor_host_Model`).
+ * How the probe last saw the device (`Monitor_host_Model`).
  */
 enum MonitorState: int
 {

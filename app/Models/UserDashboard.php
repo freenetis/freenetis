@@ -9,8 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Rozložení úvodní stránky jednoho uživatele (5.17) — pořadí widgetů
- * a které skryl. Čte a zapisuje ho `App\Domain\Dashboard\DashboardLayout`.
+ * One user's dashboard layout: widget order and the hidden ones.
  */
 class UserDashboard extends Model
 {

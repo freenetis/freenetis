@@ -12,20 +12,19 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Stará verze CSRF neřeší vůbec (5.4). `/app/v1` proto běží ve skupině
- * `web`, kde session i token hlídá Laravel — samotné ověření je jeho věc
- * (v testech ho záměrně přeskakuje), tady se hlídá, že tam ty routy
- * opravdu jsou a že chyba dojde jako JSON.
+ * `/app/v1` runs in the `web` group so Laravel guards session and CSRF,
+ * which the legacy app ignored; this guards that the routes are really
+ * there and that an error arrives as JSON.
  *
- * Sanctum tu není schválně: frontend sahá na backend ze serveru Nextu
- * a jeho fetch neposílá `Origin` ani `Referer`, podle kterých Sanctum
- * rozhoduje, jestli je požadavek „od frontendu“ — session by ignoroval.
+ * Sanctum is left out on purpose: the frontend calls from the Next server,
+ * whose fetch sends neither `Origin` nor `Referer`, so Sanctum would
+ * ignore the session.
  */
 class AppSurfaceTest extends TestCase
 {
     public function test_it_runs_every_app_route_with_session_and_csrf(): void
     {
-        // Skupiny middlewaru registruje až HTTP kernel, takže napřed požadavek.
+        // Middleware groups are registered by the HTTP kernel, so a request goes first.
         $this->post('/app/v1/login');
 
         $routes = array_filter(
@@ -44,13 +43,11 @@ class AppSurfaceTest extends TestCase
     }
 
     /**
-     * Neočekávaná chyba je na `/app/*` taky JSON (ERR-01).
+     * An unexpected error on `/app/*` is JSON too.
      *
-     * Požadavek záměrně nežádá JSON hlavičkou `Accept`: frontend sahá na
-     * backend ze serveru Nextu a odpověď musí být JSON proto, že jde
-     * o `/app/*`, ne proto, že si o ni někdo řekl. HTML stránka s chybou
-     * by u něj skončila jako „neplatný stavový kód" bez jediného slova
-     * o tom, co se stalo.
+     * The request sends no `Accept` header on purpose: the answer must be JSON
+     * because the path is `/app/*`, not because somebody asked. An HTML error
+     * page would reach the Next server as a bare invalid status code.
      */
     public function test_an_unexpected_failure_on_the_app_surface_is_json_too(): void
     {

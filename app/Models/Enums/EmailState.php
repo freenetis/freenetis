@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Stav e-mailu ve frontě (`Email_queue_Model`).
+ * State of a queued e-mail (`Email_queue_Model`).
  */
 enum EmailState: int
 {

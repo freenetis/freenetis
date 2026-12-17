@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 /**
- * Stará verze na přihlašovacím formuláři žádné pravidlo nemá — ptá se
- * databáze rovnou. Povinnost obou polí je tedy jediné, co se přidává, a to
- * proto, že prázdný dotaz nemá co hledat.
+ * Legacy has no rule on the login form; requiring both fields is the only
+ * addition, because an empty query has nothing to look up.
  */
 class LoginRequest extends AuthFormRequest
 {

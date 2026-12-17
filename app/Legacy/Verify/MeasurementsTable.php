@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Legacy\Verify;
 
-/**
- * Výsledek kontroly po převodu jako tabulka pro čtení.
- */
 final class MeasurementsTable
 {
     public const array HEADERS = ['kde', 'co', 'očekáváno', 'naměřeno', 'rozdíl', 'stav'];
@@ -28,9 +25,9 @@ final class MeasurementsTable
     }
 
     /**
-     * Co se neměřilo a proč — jednou větou za každý důvod. Do tabulky se
-     * to nevejde a při odchylce se tiskne jen to, co nesedí, takže by to
-     * jinak zmizelo právě v běhu, kde na tom záleží.
+     * One sentence per reason something was not measured: it does not fit
+     * the table, and on a mismatch only the differing rows are printed, so
+     * it would vanish in the very run where it matters.
      *
      * @param  list<Measurement>  $measurements
      * @return list<string>

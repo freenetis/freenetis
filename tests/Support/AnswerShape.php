@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * Tvar odpovědi: jména klíčů a typy hodnot, bez samotných hodnot.
+ * The shape of an answer: key names and value types, without the values.
  *
- * Proti schématu měří něco jiného. Schéma říká, co se smí objevit — a
- * protože jsou objekty volné, přejmenovaný nebo zmizelý klíč jím projde.
- * Zachycená odpověď říká, co se objevilo doopravdy, a tohle je porovnání
- * obojího bez hodnot, které se mezi daty liší (id, jména, adresy).
+ * Objects in the schema are open, so a renamed or vanished key passes it;
+ * a captured answer says what really appeared, and this compares the two
+ * without the values that differ between data sets.
  *
- * `null` se snese s čímkoli: zachycená data měla někde prázdno a živá
- * nemusí (a naopak), což o tvaru nic neříká.
+ * `null` matches anything: an empty value in one data set says nothing
+ * about the shape.
  */
 final class AnswerShape
 {
@@ -35,7 +34,7 @@ final class AnswerShape
         };
     }
 
-    /** @return list<string> místa, kde se tvary liší */
+    /** @return list<string> places where the shapes differ */
     public static function differences(mixed $captured, mixed $live, string $path = ''): array
     {
         $expected = self::of($captured);
@@ -81,8 +80,8 @@ final class AnswerShape
             return [sprintf('%s je %s, zachycený byl %s', $path, is_array($actual) ? 'složený' : $actual, is_array($expected) ? 'složený' : $expected)];
         }
 
-        // Počty chodí z databáze jednou jako číslo a jednou jako text; tvar
-        // to neříká, a kontrakt obojí dovoluje.
+        // Counts come from the database as a number or as text; the contract
+        // allows both.
         $numbers = ['int', 'float', 'string'];
 
         return in_array($expected, $numbers, true) && in_array($actual, $numbers, true)

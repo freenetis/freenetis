@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Enums;
 
-/**
- * Jak se hlasovalo (`Vote_Model`).
- */
+/** How a vote was cast (`Vote_Model`). */
 enum VoteChoice: int
 {
     case Disagree = -1;

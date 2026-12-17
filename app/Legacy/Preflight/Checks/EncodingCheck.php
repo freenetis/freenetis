@@ -10,21 +10,22 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Text uložený dvakrát zakódovaný (N12) — UTF-8 přečtené jako Latin-1,
- * takže z „š" je „Å¡". Převod by ho přenesl tak, jak je, a nikdo by si
- * toho nevšiml, dokud by to nevyšlo na faktuře.
+ * Double-encoded text: UTF-8 read as Latin-1, so "š" became "Å¡". The
+ * conversion would carry it as it is and nobody would notice until it
+ * showed up on an invoice.
  *
- * Hledají se dvojznaky, které takhle vzniknou z českých písmen; v české
- * databázi se jinak neobjeví. Je to heuristika, proto varování.
+ * Searched by the character pairs Czech letters turn into, which a Czech
+ * database does not otherwise contain. A heuristic, hence a warning.
  */
 final class EncodingCheck implements Check
 {
     /**
-     * á é í ó ú ý č ď ě ň ř š ť ů ž po dvojím zakódování.
+     * á é í ó ú ý č ď ě ň ř š ť ů ž after double encoding.
      *
-     * Druhý bajt `č` (0x8D) a `ď` (0x8F) nemá cp1252 znak; latin1 v MySQL
-     * je ale mapuje na řídicí U+008D a U+008F, takže i ty dvě dvojice jdou
-     * napsat celé. Samotné „Ä" by hledat nešlo — to je německé písmeno.
+     * The second byte of `č` (0x8D) and `ď` (0x8F) has no cp1252 character,
+     * but MySQL's latin1 maps them to the controls U+008D and U+008F, so both
+     * pairs can be written whole. A lone "Ä" cannot be searched for: it is
+     * a German letter.
      */
     private const array DOUBLE_ENCODED = ['Ã¡', 'Ã©', 'Ã­', 'Ã³', 'Ãº', 'Ã½', "Ä\u{8D}", "Ä\u{8F}", 'Ä›', 'Åˆ', 'Å™', 'Å¡', 'Å¥', 'Å¯', 'Å¾'];
 

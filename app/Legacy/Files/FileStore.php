@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Nové úložiště souborů (5.15): privátní disk `files`, jméno podle
- * SHA-256 obsahu, `3f/a9/3fa9c1e5…`. Jméno je zároveň kontrolní součet,
- * tentýž obsah má tentýž klíč (duplicity se sloučí samy) a druhé spuštění
- * vyrobí táž jména, takže přerušený přenos jde dokončit.
+ * The new file store: the private disk `files`, names by the SHA-256 of
+ * the content, `3f/a9/3fa9c1e5…`. The name doubles as a checksum, equal
+ * content gets an equal key (duplicates merge by themselves) and a second
+ * run yields the same names, so an interrupted transfer can be finished.
  */
 final class FileStore
 {
@@ -28,9 +28,9 @@ final class FileStore
     }
 
     /**
-     * Zkopíruje soubor a cestou spočítá oba součty: SHA-1 kvůli ověření proti
-     * staré databázi, SHA-256 kvůli jménu. Zapisuje se do dočasného souboru
-     * a přejmenuje až po ověření, takže pod klíčem nikdy neleží půlka.
+     * Computes both digests while copying: SHA-1 to verify against the legacy
+     * database, SHA-256 for the name. The copy goes to a temporary file
+     * renamed only after verification, so a key never holds half a file.
      *
      * @return array{sha1: string, key: string, size: int}
      */
@@ -50,9 +50,9 @@ final class FileStore
 
             return ['sha1' => $sha1, 'key' => $key, 'size' => $size];
         } finally {
-            // Po přejmenování tu soubor není; po pádu uprostřed kopie nebo
-            // u obsahu, který v úložišti už je, ano — a 5,7 GB přenosu by
-            // takových zbytků nasbíralo.
+            // After a rename the file is gone; after a failure mid-copy or for
+            // content already stored it is not, and a 5.7 GB transfer would pile
+            // such leftovers up.
             if (is_file($temporary)) {
                 unlink($temporary);
             }
@@ -60,9 +60,9 @@ final class FileStore
     }
 
     /**
-     * Zbytky po přerušeném přenosu. Přenosy se nepřekrývají, takže na
-     * začátku dalšího běhu nemá co zůstat — a `damaged()` je nevidí,
-     * protože k žádnému záznamu nepatří.
+     * Leftovers of an interrupted transfer. Transfers do not overlap, so
+     * nothing should remain when the next run starts, and `damaged()` cannot
+     * see them because they belong to no record.
      */
     public function sweep(): int
     {
@@ -77,7 +77,7 @@ final class FileStore
         return $removed;
     }
 
-    /** Velikost uloženého obsahu, nebo `null`, když pod klíčem nic není. */
+    /** The size of the stored content, or null when the key holds nothing. */
     public function size(string $key): ?int
     {
         $path = $this->path($key);
@@ -86,7 +86,7 @@ final class FileStore
         return $size === false ? null : $size;
     }
 
-    /** Přečte uložený soubor znovu a porovná ho se jménem (5.15, krok 3). */
+    /** Reads the stored file again and compares it with its name. */
     public function intact(string $key): bool
     {
         return is_file($this->path($key)) && hash_file('sha256', $this->path($key)) === basename($key);

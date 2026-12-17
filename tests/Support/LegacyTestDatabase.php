@@ -12,12 +12,11 @@ use PDO;
 use RuntimeException;
 
 /**
- * Stará databáze pro testy převodu: prázdná MariaDB `*_test`, do které si
- * test postaví jen tabulky, které potřebuje.
+ * The legacy database for conversion tests: an empty MariaDB `*_test` where
+ * a test builds only the tables it needs.
  *
- * **Jinou databázi neotevře.** Na stejném serveru leží kopie produkce
- * (`freenetis`) a tahle pomůcka na začátku každého testu maže všechny
- * tabulky.
+ * It opens no other database: a production copy (`freenetis`) lies on the
+ * same server and this helper drops all tables at the start of every test.
  */
 trait LegacyTestDatabase
 {
@@ -29,8 +28,8 @@ trait LegacyTestDatabase
             throw new RuntimeException("Testy převodu smí jen do databáze *_test, ne do `{$name}`.");
         }
 
-        // Manifest souborů a protokol importu patří vývojové instanci; test
-        // si je založí stranou.
+        // The file manifest and the import log belong to the development
+        // instance; a test creates its own elsewhere.
         $scratch = sys_get_temp_dir().'/freenetis-legacy-'.bin2hex(random_bytes(6));
         Config::set('freenetis.legacy_files_manifest', $scratch.'/files.json');
         Config::set('freenetis.legacy_protocol', $scratch.'/import-protocol.json');
@@ -41,17 +40,17 @@ trait LegacyTestDatabase
         $legacy = DB::connection(LegacySchema::CONNECTION);
         $legacy->statement('SET FOREIGN_KEY_CHECKS = 0');
 
-        // Výpis jen této databáze a mazání plně kvalifikovaným jménem v ní:
-        // `getTableListing()` bez schématu vrací tabulky všech databází na
-        // serveru — i kopie produkce.
+        // Listing this database only and dropping by fully qualified name:
+        // `getTableListing()` without a schema returns the tables of every
+        // database on the server, the production copy included.
         foreach ($legacy->getSchemaBuilder()->getTableListing($name, schemaQualified: false) as $table) {
             $legacy->statement("DROP TABLE `{$name}`.`{$table}`");
         }
     }
 
     /**
-     * Soubor s rozhodnutími v dočasném adresáři, ne ten skutečný ve
-     * `storage/` — ten patří vývojové instanci a test ho nesmí číst ani psát.
+     * A decisions file in a temporary directory: the real one in `storage/`
+     * belongs to the development instance and a test must not read or write it.
      */
     protected function scratchResolutions(): string
     {
@@ -61,7 +60,7 @@ trait LegacyTestDatabase
         return $path;
     }
 
-    /** Tabulka staré databáze, jak ji zakládá stará verze — `CREATE TABLE …`. */
+    /** A legacy table as the legacy app creates it, by `CREATE TABLE …`. */
     protected function legacyTable(string $definition): void
     {
         DB::connection(LegacySchema::CONNECTION)->statement($definition.' ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci');

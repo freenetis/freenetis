@@ -18,9 +18,6 @@ use function Laravel\Prompts\table;
 
 use RuntimeException;
 
-/**
- * Poslední krok průvodce: sedí převedená databáze na starou (F2b.5)?
- */
 final readonly class VerifyStep
 {
     public function __construct(private Verifier $verifier) {}

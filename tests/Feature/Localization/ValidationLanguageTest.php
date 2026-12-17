@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 /**
- * Hlášky validace v češtině. Bez nich přišla hláška pravidla, které nemá
- * token frontendu, a odmítnuté přihlášení anglicky i čtenáři v češtině.
+ * Validation messages in Czech. Without them a rule without a frontend
+ * token, and a refused login, reached a Czech reader in English.
  */
 class ValidationLanguageTest extends TestCase
 {
@@ -47,8 +47,8 @@ class ValidationLanguageTest extends TestCase
         $response->assertJsonPath('_view.name', 'statesbox');
         $response->assertJsonPath('data.message', 'Pole Uživatelské jméno musí být vyplněno. (a ještě 1 chyba)');
 
-        // Věta patří do obálky, jinak ji frontend nepřečte — a chyby po
-        // polích jsou tu k ničemu, obrazovka ukazuje jednu větu.
+        // The sentence belongs in the envelope or the frontend will not read it;
+        // errors per field are useless here, the screen shows one sentence.
         $response->assertJsonMissingPath('message');
         $response->assertJsonMissingPath('errors');
     }

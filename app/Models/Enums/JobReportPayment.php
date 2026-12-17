@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Čím se výkaz platí (`Job_report_Model`).
+ * How a work report is paid (`Job_report_Model`).
  */
 enum JobReportPayment: int
 {

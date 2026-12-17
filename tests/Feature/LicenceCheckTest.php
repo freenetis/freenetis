@@ -7,10 +7,9 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Kontrola licencí shazuje pipeline (P8, F2.1), takže musí být vidět, že
- * opravdu vidí: že se zastaví na `GPL-2.0-only`, že vývojové závislosti
- * nekontroluje — ty se nedistribuují — a že balíček s víc licencemi stačí
- * mít použitelný pod jednou z nich.
+ * The licence check fails the pipeline, so it must be shown to see: that it
+ * stops on `GPL-2.0-only`, that it skips dev dependencies (they are not
+ * distributed) and that one usable licence of several is enough.
  */
 class LicenceCheckTest extends TestCase
 {

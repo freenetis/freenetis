@@ -47,9 +47,8 @@ class Invoice extends Model
     ];
 
     /**
-     * Stará verze té vazbě říká `partner` (`models/invoice.php:67`)
-     * a když je `member_id` prázdné, bere odběratele ze sloupců
-     * `partner_*` (`:179`).
+     * Legacy calls the relation `partner`; with an empty `member_id` it takes
+     * the customer from the `partner_*` columns.
      *
      * @return BelongsTo<Member, $this>
      */

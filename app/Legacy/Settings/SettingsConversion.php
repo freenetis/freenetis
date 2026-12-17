@@ -15,39 +15,39 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Nastavení staré verze do typované tabulky (F2b.8, 5.5).
+ * Converts legacy settings into the typed `settings` table.
  *
- * Stará verze drží `config` jako k/v tabulku, kde je všechno text a typ se
- * nehlídá. Nová má katalog (`docs/settings/`, 154 klíčů): typ, výchozí
- * hodnotu a jestli je klíč tajemství. V `settings` proto stojí jen to, co
- * instalace doopravdy nastavila — co tam není, platí z katalogu.
+ * Legacy `config` is a key/value table of untyped text; the new catalogue
+ * (`docs/settings/`, 154 keys) knows the type, the default and whether
+ * the key is a secret. `settings` holds only what the installation really
+ * set; anything else comes from the catalogue.
  *
- * **Nese se uložený text, i když je prázdný.** `Settings::init()` natáhne
- * celou tabulku do cache (`libraries/Settings.php:332`) a `get()` do té
- * cache sahá **dřív** než na `!empty($value) ? $value : $default`
- * (`:357`, `:376`). Klíč, který v `config` řádek má, se tedy čte přesně
- * tak, jak je uložený — `''` i `'0'`. Vypnutý přepínač proto musí přijít
- * vypnutý: `Settings::set($key, 0)` je ve staré verzi způsob, jak se modul
- * vypíná (`controllers/settings.php:196`), a nechat ho dojít na výchozí
- * hodnotu by moduly nad penězi a osobními údaji zapnulo zpátky.
+ * The stored text is carried even when empty. `Settings::init()` loads
+ * the whole table into a cache (`libraries/Settings.php`) and `get()`
+ * reads that cache before it reaches `!empty($value) ? $value : $default`,
+ * so a key with a row in `config` reads exactly as stored, `''` and `'0'`
+ * included. A switched-off toggle must arrive switched off:
+ * `Settings::set($key, 0)` is how legacy turns a module off
+ * (`controllers/settings.php`), and falling back to the default would
+ * turn modules over money and personal data back on.
  *
- * **Výjimka jsou klíče s `pass` v názvu.** Ty `Config_Model::get_all_values()`
- * do cache nebere (`models/config.php:62`, `name not like '%pass%'`), takže
- * se u nich na `!empty()` dojde — a prázdné heslo tam doopravdy znamená
- * výchozí hodnotu.
+ * Keys with `pass` in the name are the exception:
+ * `Config_Model::get_all_values()` keeps them out of the cache
+ * (`models/config.php`, `name not like '%pass%'`), so they do reach
+ * `!empty()` and an empty password really means the default.
  *
- * **Prázdný přepínač je nepravda.** `get()` vrátí `''`, což každé čtení
- * bere jako vypnuto; `monitoring_notification` je v produkci prázdné, takže
- * se monitorovací e-maily dnes neposílají a po převodu se posílat nezačnou.
+ * An empty toggle is false: `get()` returns `''`, which every reader
+ * takes as off. `monitoring_notification` is empty in production, so
+ * monitoring e-mails are not sent today and must not start after the
+ * conversion.
  *
- * **Klíč mimo katalog se nepřevádí** — patří modulu, který se ruší, nebo
- * provoznímu stavu, který si nová verze vede jinak (`docs/settings/rules.py`).
- * Protokol je spočítá, aby se na to nepřišlo až za provozu.
+ * A key outside the catalogue is not converted: it belongs to a dropped
+ * module or to operational state the new version keeps differently
+ * (`docs/settings/rules.py`). The protocol counts them.
  *
- * **Zapisuje se typovaným setterem, ne vložkou do tabulky.** Tajemství
- * (hesla, tokeny) leží v `settings` zašifrovaná a čtení je dešifruje;
- * jediná hodnota uložená v čistém textu by `Settings::load()` shodila
- * výjimkou, a tím pádem čtení **všech** nastavení.
+ * Values are written by the typed setter, not inserted: secrets lie
+ * encrypted in `settings`, and a single plain-text value would make
+ * `Settings::load()` throw and with it the reading of all settings.
  */
 final readonly class SettingsConversion
 {
@@ -57,15 +57,15 @@ final readonly class SettingsConversion
 
     public function __construct(private SettingCatalogue $catalogue, private Settings $settings) {}
 
-    /** Hodnota, kterou PHP nad textem vidí jako prázdnou: `''` a `'0'`. */
+    /** A value PHP sees as empty over text: `''` and `'0'`. */
     public static function isEmpty(string $value): bool
     {
         return $value === '' || $value === '0';
     }
 
     /**
-     * Klíč, u kterého stará verze při prázdné hodnotě opravdu čte výchozí:
-     * do cache se nedostane (`models/config.php:62`), takže `get()` jde na
+     * A key legacy really reads as its default when empty: it never enters
+     * the cache (`models/config.php`), so `get()` reaches
      * `!empty($value) ? $value : $default`.
      */
     public static function fallsBackToDefault(string $name): bool
@@ -74,8 +74,8 @@ final readonly class SettingsConversion
     }
 
     /**
-     * Uložený text jako hodnota svého typu. Prázdný přepínač je nepravda:
-     * `get()` vrátí `''` a každé čtení ho bere jako vypnuto.
+     * An empty toggle is false: legacy `get()` returns `''` and every reader
+     * takes it as off.
      */
     public static function convert(SettingDefinition $definition, string $value): bool|int|string
     {
@@ -84,7 +84,7 @@ final readonly class SettingsConversion
             : $definition->type->fromStorage($value);
     }
 
-    /** @param  array<string, string>  $decided  hodnoty doplněné rozhodnutím správce */
+    /** @param  array<string, string>  $decided  values supplied by the admin's decision */
     public function run(array $decided = []): StepResult
     {
         $started = microtime(true);
@@ -99,7 +99,7 @@ final readonly class SettingsConversion
     /**
      * @param  array<string, ?string>  $values
      * @param  array<string, string>  $decided
-     * @return array{int, array<string, int>} kolik se zapsalo a co se nepřeneslo
+     * @return array{int, array<string, int>} how many were written, and what was not carried over
      */
     private function write(array $values, array $decided): array
     {
@@ -117,8 +117,6 @@ final readonly class SettingsConversion
     }
 
     /**
-     * Co se s jedním klíčem stalo.
-     *
      * @param  array<string, string>  $decided
      * @return 'written'|'onDefault'|'outside'|'kept'
      */
@@ -143,8 +141,8 @@ final readonly class SettingsConversion
         try {
             $typed = self::convert($definition, $value);
         } catch (InvalidArgumentException) {
-            // Nález `setting.not_its_type` s rozhodnutím `keep`: hodnota se
-            // nepřevede a platí výchozí. Bez rozhodnutí by import nezačal.
+            // Finding `setting.not_its_type` decided as `keep`: the default holds.
+            // Without a decision the import would not have started.
             return 'kept';
         }
 
@@ -154,11 +152,9 @@ final readonly class SettingsConversion
     }
 
     /**
-     * Hodnota, kterou doplnil správce. Rozhodnutí, které se neprovede, je
-     * horší než žádné, takže když se do typu nevejde, převod se zastaví
-     * a řekne u kterého klíče — hodnotu nevypisuje, klíč může být
-     * tajemství. Pravidlo o prázdné hodnotě se na ni nevztahuje: tohle
-     * správce napsal, není to pozůstatek ve staré tabulce.
+     * A value the admin supplied that does not fit the type stops the
+     * conversion and names the key, never the value: the key may be a secret.
+     * The empty-value rule does not apply, since the admin wrote this value.
      */
     private function decided(SettingDefinition $definition, string $value): bool|int|string
     {
@@ -170,8 +166,8 @@ final readonly class SettingsConversion
     }
 
     /**
-     * Nastavení nahrává jen do instalace, která žádné nemá — jinak by se
-     * k převedeným přimíchala ta, která si mezitím někdo nastavil.
+     * Loads only into an installation without settings; otherwise the
+     * converted ones would mix with those somebody set meanwhile.
      */
     private function refuseIfSettingsExist(): void
     {
@@ -180,7 +176,7 @@ final readonly class SettingsConversion
         }
     }
 
-    /** @return array<string, ?string> klíč => hodnota ve staré `config` */
+    /** @return array<string, ?string> key => value in the legacy `config` */
     private function legacy(): array
     {
         $values = [];

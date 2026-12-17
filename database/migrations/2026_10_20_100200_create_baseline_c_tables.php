@@ -7,15 +7,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Baseline, skupina c — síť a monitoring.
+ * Baseline, group c: network and monitoring.
  *
- * Cílové schéma podle `docs/schema-baseline/`; typy, nullabilita, primární
- * klíče a indexy jsou tam rozhodnuté se zdrojem. Tabulky ani sloupce se
- * nepřejmenovávají (5.8).
- *
- * Cizí klíče zakládá až poslední migrace baseline — `members.user_id`
- * a `users.member_id` míří na sebe navzájem, takže na pořadí tabulek je
- * nelze navázat.
+ * The schema is decided in `docs/schema-baseline/`; tables and columns keep
+ * their legacy names. Foreign keys come in the last baseline migration,
+ * because `members.user_id` and `users.member_id` point at each other.
  */
 return new class extends Migration
 {

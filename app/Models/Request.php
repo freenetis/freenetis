@@ -36,9 +36,8 @@ class Request extends Model
     }
 
     /**
-     * Cizí klíč staré verze míří na `comments`
-     * (`db_upgrades/upgrade_1.1.0.php:430`), ale sloupec nese vlákno —
-     * aplikace ho tak používá (`controllers/requests.php:909`).
+     * The legacy foreign key points at `comments`, but the column holds a thread
+     * and legacy uses it so.
      *
      * @return BelongsTo<CommentsThread, $this>
      */

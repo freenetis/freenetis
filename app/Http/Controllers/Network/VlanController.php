@@ -29,11 +29,8 @@ use App\Ui\Page\PageLinks;
 use Illuminate\Http\Request;
 
 /**
- * VLANy — `Vlans_Controller::show_all` a `::add` staré verze, první
- * skutečný grid a formulář nové verze (DoD fáze 2).
- *
- * Cesty drží tvar staré verze (`vlans/show_all`, `vlans/add`), protože na
- * nich stojí generický router frontendu a uložené odkazy.
+ * The paths keep the legacy shape (`vlans/show_all`, `vlans/add`): the
+ * frontend's generic router and saved links depend on them.
  */
 class VlanController extends Controller
 {
@@ -52,7 +49,7 @@ class VlanController extends Controller
         ]);
     }
 
-    /** Detail VLANu a zařízení, která na něm mají rozhraní (`Vlans_Controller::show`). */
+    /** The VLAN and the devices with an interface on it (`Vlans_Controller::show`). */
     public function show(Request $request, Vlan $vlan, DevicesOnVlan $devices): UiView
     {
         $user = $this->userOf($request);
@@ -89,7 +86,7 @@ class VlanController extends Controller
             return $this->form($this->userOf($request), $request->all(), $request->failures())->withStatus(422);
         }
 
-        $vlan = $create(
+        $vlan = $create->handle(
             $request->string('name')->toString(),
             $request->integer('tag_802_1q'),
             $request->filled('comment') ? $request->string('comment')->toString() : null,

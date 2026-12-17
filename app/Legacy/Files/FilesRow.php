@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Legacy\Files;
 
 /**
- * Řádek `files` při importu: `path` se z cesty s uživatelským jménem stává
- * klíčem v novém úložišti a `size` s `hash` popisují obsah, který se opravdu
- * přenesl. Bez obsahu je `path` prázdný — co s takovým záznamem, rozhodl
- * správce (`files.missing`, `files.changed`).
+ * A `files` row on import: `path` turns from a path with a user-given name
+ * into a key in the new store, and `size` with `hash` describe the content
+ * really transferred. Without content `path` is empty; what happens to
+ * such a record was decided by the admin (`files.missing`, `files.changed`).
  */
 final readonly class FilesRow
 {
@@ -16,13 +16,13 @@ final readonly class FilesRow
 
     /**
      * @param  array<string, mixed>  $row
-     * @param  bool  $withoutContent  rozhodnutí `keep-record`: záznam zůstane, obsah ne
+     * @param  bool  $withoutContent  decision `keep-record`: the record stays, the content does not
      * @return array<string, mixed>
      */
     public function rewrite(array $row, bool $withoutContent = false): array
     {
-        // Velikost a haš pak zůstanou z staré databáze: popisují obsah,
-        // o kterém záznam mluví, ne ten, který se vědomě nepřevzal.
+        // Size and hash then stay as in the legacy database: they describe the
+        // content the record speaks of, not the one knowingly left behind.
         if ($withoutContent) {
             return ['path' => null] + $row;
         }

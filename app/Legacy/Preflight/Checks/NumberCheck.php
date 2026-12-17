@@ -11,14 +11,14 @@ use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Čísla, která se do cílového typu nevejdou nebo v něm změní hodnotu.
+ * Numbers that do not fit the target type or change value in it.
  *
- * - `tinyint` → `boolean` dostaly jen sloupce s 0/1 (preflight 2026-10-03);
- *   jiná hodnota znamená, že se data od té doby změnila.
- * - `double` → `numeric` se zaokrouhlí na haléře (N1): deterministicky,
- *   ale mění to hodnotu, takže to jde do protokolu.
- * - `double` → `bigint`/`text` (čísla faktur, symboly, N11) musí být celé.
- * - menší celočíselný typ musí hodnotu unést.
+ * - `tinyint` → `boolean` was given only to columns holding 0/1 (preflight
+ *   of 2026-10-03); another value means the data changed since.
+ * - `double` → `numeric` is rounded to the haléř: deterministic, but it
+ *   changes the value, so it goes into the protocol.
+ * - `double` → `bigint`/`text` (invoice numbers, symbols) must be whole.
+ * - a smaller integer type must hold the value.
  */
 final class NumberCheck implements Check
 {
@@ -50,12 +50,10 @@ final class NumberCheck implements Check
     }
 
     /**
-     * Číslo, které se do `numeric(p,s)` nevejde.
-     *
-     * `double` unese řádově víc než `numeric(14,2)`, a `COPY` takovou
-     * hodnotu odmítne uprostřed importu („numeric field overflow"), takže
-     * se musí poznat předem — týká se to i `accounts.balance`
-     * a `transfers.amount`.
+     * A `double` holds orders of magnitude more than `numeric(14,2)`, and
+     * `COPY` rejects such a value in the middle of the import ("numeric field
+     * overflow"), so it must be found beforehand; this concerns
+     * `accounts.balance` and `transfers.amount` too.
      */
     private function overflow(SchemaMap $map, ColumnPair $pair): ?Finding
     {
@@ -82,8 +80,8 @@ final class NumberCheck implements Check
     {
         $column = ColumnSql::column($pair);
         $scale = (int) $pair->target->scale();
-        // `float` nese jen ~7 platných číslic: bez zaokrouhlení na jeho
-        // přesnost by i 0.1 vypadalo jako „víc desetinných míst".
+        // A `float` carries only ~7 significant digits: unless rounded to its
+        // precision even 0.1 would look like "more decimal places".
         $precision = $pair->legacy->dataType === 'float' ? 6 : 9;
 
         return ColumnSql::finding(

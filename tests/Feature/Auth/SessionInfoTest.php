@@ -14,8 +14,8 @@ use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
- * `GET /app/v1/session` — náhrada `frontend/user_info` staré verze. Z ní
- * frontend staví menu, hlavičku a oblíbené.
+ * `GET /app/v1/session` replaces the legacy `frontend/user_info`; the
+ * frontend builds its menu, header and favourites from it.
  */
 class SessionInfoTest extends TestCase
 {
@@ -79,7 +79,7 @@ class SessionInfoTest extends TestCase
         $answer = $this->actingAs(User::factory()->createOne())->getJson('/app/v1/session')->assertOk();
 
         ContractSchema::assertMatches('envelope', (string) $answer->getContent());
-        // Bez převodu na pole: prázdné `menu_badges` musí zůstat objektem.
+        // Not decoded to an array: an empty `menu_badges` must stay an object.
         ContractSchema::assertMatches('session', json_encode(data_get(json_decode((string) $answer->getContent()), 'data')));
     }
 

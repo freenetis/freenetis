@@ -27,9 +27,8 @@ class DeviceActiveLink extends Model
     ];
 
     /**
-     * Jen řádky typu „zařízení". Bez toho by se mezi zařízení připletly
-     * šablony: `device_id` je u typu 2 id z `device_templates` a rozsahy
-     * id se překrývají, takže by join tiše vrátil cizí řádek.
+     * Device rows only: for type 2 `device_id` is a `device_templates` id and the
+     * id ranges overlap, so the join would silently return a foreign row.
      *
      * @return BelongsToMany<Device, $this>
      */

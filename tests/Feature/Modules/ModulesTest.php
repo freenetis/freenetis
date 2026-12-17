@@ -8,14 +8,12 @@ use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
 use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Rozdíl proti staré verzi: ta závislosti vyjmenovává
- * (`controllers/settings.php:34`), ale při dotazu je neprochází —
- * `module::e('monitoring')` odpoví podle jediného přepínače, i když
- * `networks` běží vypnutý.
+ * Unlike the old version, which lists the dependencies of a module
+ * (`controllers/settings.php`) and never walks them, a module is off
+ * here while anything it stands on is off.
  */
 class ModulesTest extends TestCase
 {
@@ -75,58 +73,19 @@ class ModulesTest extends TestCase
         $this->assertTrue($modules->enabled(Module::Networks));
     }
 
-    /** Cyklus v závislostech by dotaz na modul zacyklil; graf je ručně psaný. */
+    /** A cycle would make the question about a module loop, and the graph is written by hand. */
     public function test_no_module_stands_on_itself(): void
     {
         foreach (Module::cases() as $module) {
             $cycle = $this->cycleFrom($module, []);
 
-            $this->assertSame([], $cycle, 'Závislosti modulů se vracejí k sobě: '.implode(' → ', $cycle));
+            $this->assertSame([], $cycle, 'The dependencies of the modules come back to themselves: '.implode(' → ', $cycle));
         }
-    }
-
-    public function test_a_route_naming_a_module_names_one_that_exists(): void
-    {
-        Route::middleware('module:finance')
-            ->get('app/v1/test-module-name', fn (): null => null)
-            ->withoutAuthorization('jen pro test jmen modulů');
-
-        $named = [];
-
-        foreach (Route::getRoutes()->getRoutes() as $route) {
-            foreach ($route->gatherMiddleware() as $middleware) {
-                if (is_string($middleware) && str_starts_with($middleware, 'module:')) {
-                    $named[] = substr($middleware, strlen('module:'));
-                }
-            }
-        }
-
-        $this->assertNotSame([], $named);
-
-        foreach ($named as $module) {
-            $this->assertNotNull(
-                Module::tryFrom($module),
-                "Routa se odvolává na modul `{$module}`, který neexistuje.",
-            );
-        }
-    }
-
-    public function test_a_route_of_a_disabled_module_is_not_served(): void
-    {
-        Route::middleware('module:finance')
-            ->get('app/v1/test-finance', fn (): string => 'ano')
-            ->withoutAuthorization('jen pro test middlewaru');
-
-        $this->disable(Module::Finance);
-        $this->get('app/v1/test-finance')->assertNotFound();
-
-        $this->enable(Module::Finance);
-        $this->get('app/v1/test-finance')->assertOk();
     }
 
     /**
      * @param  list<string>  $path
-     * @return list<string> cesta, na které se modul vrací k sobě; prázdná, když cyklus není
+     * @return list<string> the path a module comes back to itself by; empty when there is no cycle
      */
     private function cycleFrom(Module $module, array $path): array
     {

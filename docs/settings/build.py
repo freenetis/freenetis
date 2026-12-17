@@ -133,8 +133,8 @@ def main():
 
     with open(CATALOGUE, "w", encoding="utf-8") as fh:
         fh.write("<?php\n\ndeclare(strict_types=1);\n\n")
-        fh.write("/*\n * Generovaný soubor — needitovat ručně.\n"
-                 " * Vzniká příkazem `python3 docs/settings/build.py`.\n */\n\n")
+        fh.write("/*\n * A generated file - do not edit by hand.\n"
+                 " * Written by `python3 docs/settings/build.py`.\n */\n\n")
         fh.write("return [\n")
         for entry in entries:
             fh.write("    '%s' => ['type' => '%s', 'default' => %s, 'secret' => %s],\n"

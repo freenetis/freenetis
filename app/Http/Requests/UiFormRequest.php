@@ -10,12 +10,9 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Odeslaný formulář, který frontend vykresluje z metadat.
- *
- * Když neprojde, frontend nečeká holé `{message, errors}`, ale **tentýž
- * formulář znovu** — s tím, co uživatel napsal, a s chybou u pole (tak to
- * dělá stará verze a tak to frontend kreslí). Proto se tu nevyhazuje
- * výjimka: controller se zeptá `isInvalid()` a formulář vrátí sám.
+ * On failure the frontend expects the same form again, with the user's input
+ * and per-field errors, as legacy does. Hence no exception: the controller
+ * asks `isInvalid()` and returns the form itself.
  */
 abstract class UiFormRequest extends FormRequest implements ProvidesRules
 {
@@ -27,8 +24,8 @@ abstract class UiFormRequest extends FormRequest implements ProvidesRules
     }
 
     /**
-     * Chyby po polích: tokeny pravidel, která frontend přeloží sám,
-     * a hlášky tam, kde pravidlo token nemá.
+     * Rule tokens the frontend translates itself, and messages where a rule has
+     * no token.
      *
      * @return array<string, array{rules: list<string>, messages: list<string>}>
      */

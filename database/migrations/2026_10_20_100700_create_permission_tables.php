@@ -7,16 +7,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Tabulky `spatie/laravel-permission` — katalog oprávnění, role a jejich
- * přiřazení (5.5).
+ * Tables of `spatie/laravel-permission`.
  *
- * Psané napevno, ne přes `config('permission.table_names')` jako
- * publikovaný stub: jména tabulek v tomhle projektu nikdo měnit nebude,
- * a migrace, která si je čte z konfigurace, nejde přečíst ani staticky
- * ověřit. Že se se skutečnou konfigurací shodují, hlídá test.
- *
- * Časy jsou `timestamptz` jako ve zbytku schématu; stub by je založil bez
- * zóny. Režim `teams` se nepoužívá.
+ * Table names are written out instead of read from `config('permission.table_names')`
+ * as the published stub does, so the migration can be read and checked
+ * statically; a test guards that they match the configuration. Times are
+ * `timestamptz` like the rest of the schema, and `teams` mode is not used.
  */
 return new class extends Migration
 {

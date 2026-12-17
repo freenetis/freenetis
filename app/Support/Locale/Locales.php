@@ -5,12 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Locale;
 
 /**
- * Povolené jazyky a výběr jednoho z nich pro požadavek (4.2).
- *
- * Stará verze (`hooks/site_lang.php`) bere z `Accept-Language` první dva
- * znaky každé položky popořadě a co nezná, přeskočí; nakonec češtinu. Tady
- * totéž, jen podle vah `q` místo pořadí — a jazyk v URL nahradil explicitní
- * `?lang=`.
+ * As the legacy `hooks/site_lang.php`: the first two letters of each accepted language, unknown ones skipped, the default last.
+ * Two deliberate differences: languages go by their `q` weights instead of their order, and `?lang=` replaces the language in the URL.
  */
 final readonly class Locales
 {
@@ -32,8 +28,8 @@ final readonly class Locales
     }
 
     /**
-     * @param  string|null  $explicit  `?lang=` z požadavku
-     * @param  array<string>  $accepted  jazyky z `Accept-Language`, seřazené podle vah
+     * @param  string|null  $explicit  the `?lang=` of the request
+     * @param  array<string>  $accepted  the languages of `Accept-Language`, ordered by weight
      */
     public function negotiate(?string $explicit, array $accepted): string
     {

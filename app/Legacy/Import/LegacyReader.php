@@ -13,9 +13,9 @@ use PDO;
 use Pdo\Mysql;
 
 /**
- * Čte tabulku staré databáze řádek po řádku, bez načtení do paměti
- * (`email_queues` má 2 GB), spolu s příznaky nálezů: příznak `__f<n>` je 1,
- * když řádek splňuje podmínku n-tého nálezu.
+ * Reads a legacy table row by row without loading it into memory
+ * (`email_queues` has 2 GB), together with finding flags: `__f<n>` is 1
+ * when the row meets the condition of the n-th finding.
  */
 final readonly class LegacyReader
 {
@@ -24,7 +24,7 @@ final readonly class LegacyReader
     public function __construct(private SchemaMap $map) {}
 
     /**
-     * @param  list<string>|null  $columns  null = všechny sloupce tabulky
+     * @param  list<string>|null  $columns  null means all columns of the table
      * @param  list<Rows>  $flags
      * @return Generator<int, array<string, mixed>>
      */

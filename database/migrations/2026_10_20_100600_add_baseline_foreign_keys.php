@@ -7,12 +7,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Cizí klíče baseline — všechny naráz, až jsou všechny tabulky na světě.
+ * All baseline foreign keys at once, after every table exists.
  *
- * Stará verze jich měla 167 deklarovaných; baseline přidává šest, které
- * chyběly, a nepřebírá tři, které mířily na `aro_groups` (zaniká s přechodem
- * na spatie, 5.5). Osiřelé řádky neřeší schéma, ale `legacy:preflight`
- * se zápisem do `resolutions`.
+ * The legacy schema declared 167; this adds the six that were missing and
+ * drops the three that pointed at `aro_groups`, which spatie replaces.
+ * Orphaned rows are `legacy:preflight`'s business, not the schema's.
  */
 return new class extends Migration
 {

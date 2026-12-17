@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Přijatá, nebo odeslaná SMS (`Sms_message_Model`). Sloupec `state`
- * výčet nedostal: u přijaté znamená přečteno, u odeslané výsledek
- * odeslání, takže jeho význam závisí na tomhle sloupci.
+ * Received or sent SMS (`Sms_message_Model`). `state` got no enum: it means
+ * read for a received message and the send result for a sent one.
  */
 enum SmsDirection: int
 {

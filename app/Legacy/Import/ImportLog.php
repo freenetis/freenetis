@@ -9,19 +9,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Které kroky importu doběhly — v cílové databázi, ve stejné transakci
- * jako krok sám. Krok je tak buď hotový i zapsaný, nebo ani jedno, a
- * přerušený import ví přesně, kde pokračovat.
+ * Finished import steps, kept in the target database in the same
+ * transaction as the step: a step is either done and recorded or neither,
+ * so an interrupted import knows where to resume.
  *
- * Tabulka do schématu nepatří: vznikne se začátkem importu a po jeho
- * dokončení zmizí, aby převedená databáze měla stejné schéma jako čerstvá
- * instalace (F2b.6).
+ * The table is not part of the schema: it appears when the import starts
+ * and goes when it ends, so the converted database has the schema of a
+ * fresh installation.
  */
 final class ImportLog
 {
     public const string TABLE = 'legacy_import_steps';
 
-    /** Rozhodnutí, pod kterými běh začal — podle nich se pozná, že se mezitím změnila. */
+    /** The decisions the run started under, to tell that they have changed since. */
     public const string RUN = 'legacy_import_run';
 
     public function exists(): bool
@@ -45,7 +45,7 @@ final class ImportLog
         DB::table(self::RUN)->insert(['resolutions' => $resolutions]);
     }
 
-    /** Otisk rozhodnutí přerušeného běhu; `null`, když tu po něm nezůstal. */
+    /** The fingerprint of the interrupted run's decisions; null when none is left. */
     public function resolutions(): ?string
     {
         if (! Schema::hasTable(self::RUN)) {
@@ -62,7 +62,7 @@ final class ImportLog
         return DB::table(self::TABLE)->where('step', $step->key())->exists();
     }
 
-    /** Zapisuje se uvnitř transakce kroku. */
+    /** Must be called inside the step's transaction. */
     public function record(StepResult $result): void
     {
         DB::table(self::TABLE)->insert(['step' => $result->step, 'result' => json_encode($result->toArray(), JSON_THROW_ON_ERROR)]);

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Faktura vydaná, nebo přijatá (`Invoice_Model`). Není to pravda/nepravda,
- * i když je sloupec `tinyint(1)` — proto výčet.
+ * Issued or received invoice (`Invoice_Model`). Not a boolean although the
+ * column is `tinyint(1)`, hence an enum.
  */
 enum InvoiceDirection: int
 {

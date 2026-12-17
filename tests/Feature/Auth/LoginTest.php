@@ -17,9 +17,8 @@ use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
- * Přihlášení drží pořadí staré verze (`controllers/login.php:52`): jméno
- * a heslo, pak zámek člena, pak jednorázové heslo. Každý z těch kroků mění,
- * co uživatel uvidí.
+ * Login keeps the legacy order: name and password, then the member's lock,
+ * then the one-time password. Each step changes what the user sees.
  */
 class LoginTest extends TestCase
 {
@@ -73,10 +72,8 @@ class LoginTest extends TestCase
     }
 
     /**
-     * Doba odpovědi nesmí prozradit, která jména existují.
-     *
-     * Bez uživatele by se bcrypt nepočítal vůbec a odpověď by přišla
-     * řádově dřív než u existujícího jména se špatným heslem.
+     * Response time must not reveal which names exist: without a user bcrypt
+     * would not run at all and the answer would come an order of magnitude sooner.
      */
     public function test_it_verifies_a_password_even_when_the_login_does_not_exist(): void
     {
@@ -101,9 +98,8 @@ class LoginTest extends TestCase
     }
 
     /**
-     * Odmítnuté přihlášení je odmítnutí jako každé jiné — `statesbox` se
-     * zprávou v obálce. Frontend čte odmítnutí jen takhle: kdyby si tenhle
-     * endpoint psal větu po svém, zůstala by v prohlížeči nepřečtená.
+     * A refused login is a refusal like any other: a `statesbox` message in
+     * the envelope, the only place the frontend reads refusals from.
      */
     public function test_a_refused_login_is_a_refusal_like_any_other(): void
     {

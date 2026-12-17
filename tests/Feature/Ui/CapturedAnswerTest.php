@@ -19,15 +19,14 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * Živá odpověď proti té, kterou si frontend zachytil (DoD fáze 2).
+ * The live answer against the one the frontend captured.
  *
- * Schéma kontraktu říká, co se smí objevit, a protože jsou objekty volné,
- * přejmenovaný nebo zmizelý klíč jím projde — zachycená odpověď říká, co
- * se objevilo doopravdy. Porovnávají se jména klíčů a typy, ne hodnoty:
- * id, jména a adresy se mezi daty liší a o tvaru nic neříkají.
+ * Objects in the contract schema are open, so a renamed or vanished key
+ * passes it; the captured answer says what really appeared. Key names and
+ * types are compared, not values, which differ between data sets.
  *
- * Zachycené soubory leží ve frontendu (`tests/fixtures/*.laravel.json`),
- * takže bez něj se test přeskočí; `FREENETIS_FRONTEND` řekne, kde je.
+ * The captures live in the frontend (`tests/fixtures/*.laravel.json`), so
+ * the test is skipped without it; `FREENETIS_FRONTEND` says where it is.
  */
 class CapturedAnswerTest extends TestCase
 {
@@ -79,8 +78,8 @@ class CapturedAnswerTest extends TestCase
     {
         $answer = $this->actingAs($this->reader())->getJson('/app/v1/dashboard');
 
-        // Zachycené jsou samotné widgety, ne obálka kolem nich: kontrakt je
-        // má pod jménem `dashboard` (`tests/fixtures/manifest.ts`).
+        // The widgets themselves are captured, not their envelope: the contract
+        // has them under the name `dashboard` (`tests/fixtures/manifest.ts`).
         $this->assertShape('dashboard.laravel.json', $answer->json('data'));
     }
 

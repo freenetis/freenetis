@@ -6,10 +6,7 @@ namespace App\Support\Settings;
 
 use InvalidArgumentException;
 
-/**
- * Typy, které nastavení umí. Textový sloupec v databázi je společný, typ
- * rozhoduje o tom, jak se hodnota čte a co se do ní smí uložit.
- */
+/** The database column is text for every setting; the type decides how a value is read and what may be stored. */
 enum SettingType: string
 {
     case Bool = 'bool';
@@ -17,12 +14,8 @@ enum SettingType: string
     case String = 'string';
 
     /**
-     * Hodnota z databáze převedená na svůj typ; co do typu nepatří, ohlásí.
-     *
-     * Přetypování by z `'yes'` udělalo vypnuto a z `'1 500'` nulu, a nikdo
-     * by se nic nedozvěděl — přitom hodnoty do tabulky přinese převod staré
-     * instalace, kde `config` typy nehlídá. Hlášení nenese hodnotu: klíč
-     * může být tajemství.
+     * Throws instead of casting: a cast would turn `'yes'` into off and `'1 500'` into zero without a word.
+     * The message carries no value, the key may be a secret.
      */
     public function fromStorage(string $value): bool|int|string
     {
@@ -33,7 +26,6 @@ enum SettingType: string
         };
     }
 
-    /** Hodnota připravená k uložení; odmítne, co do typu nepatří. */
     public function toStorage(bool|int|string $value): string
     {
         return match ($this) {

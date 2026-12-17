@@ -82,7 +82,7 @@ final class BaselineRelationsTest extends TestCase
     public function test_it_answers_every_foreign_key_with_a_belongs_to_on_the_table_that_holds_it(): void
     {
         $missing = [];
-        foreach (self::modelForeignKeys() as $key) {
+        foreach ($this->modelForeignKeys() as $key) {
             if (in_array($key['table'], ModelRelations::PIVOTS, true)) {
                 continue;
             }
@@ -91,7 +91,7 @@ final class BaselineRelationsTest extends TestCase
                 ?? throw new RuntimeException($key['table'].' nemá model.');
 
             $matching = array_filter(
-                self::owningSides($class),
+                $this->owningSides($class),
                 static fn (array $side): bool => $side['column'] === $key['column']
                     && $side['target'] === $key['target'],
             );
@@ -107,7 +107,7 @@ final class BaselineRelationsTest extends TestCase
     public function test_it_answers_every_foreign_key_with_a_relation_on_the_table_it_points_at(): void
     {
         $missing = [];
-        foreach (self::modelForeignKeys() as $key) {
+        foreach ($this->modelForeignKeys() as $key) {
             if (in_array($key['table'], ModelRelations::PIVOTS, true)) {
                 continue;
             }
@@ -116,7 +116,7 @@ final class BaselineRelationsTest extends TestCase
                 ?? throw new RuntimeException($key['target'].' nemá model.');
 
             $matching = array_filter(
-                self::dependentSides($class),
+                $this->dependentSides($class),
                 static fn (array $side): bool => $side['column'] === $key['column']
                     && $side['target'] === $key['table'],
             );
@@ -154,7 +154,7 @@ final class BaselineRelationsTest extends TestCase
 
         $relations = [];
         foreach (ModelRelations::classes() as $class) {
-            foreach (self::pivotRelations($class, $pivot) as $relation) {
+            foreach ($this->pivotRelations($class, $pivot) as $relation) {
                 $relations[] = $relation;
             }
         }
@@ -204,7 +204,7 @@ final class BaselineRelationsTest extends TestCase
         sort($single);
 
         $this->assertSame([
-            // A thread belongs to the one record that opened it (`models/comments_thread.php:28`).
+            // A thread belongs to the one record that opened it (`models/comments_thread.php`).
             'CommentsThread::account',
             'CommentsThread::connectionRequest',
             'CommentsThread::job',
@@ -212,15 +212,15 @@ final class BaselineRelationsTest extends TestCase
             'CommentsThread::request',
             // The conversion turns the pair around one to one (`App\Legacy\Files\ThumbnailLinks`).
             'File::thumbnail',
-            // The computed quota is one row per member (`models/member.php:98`).
+            // The computed quota is one row per member (`models/member.php`).
             'Member::allowedSubnetsCount',
             // One member of the production copy has two credit accounts, so the relation picks the lowest id, as the old version does.
             'Member::creditAccount',
             // No member of the production copy has two main users.
             'Member::mainUser',
-            // One address of domicile per member (`controllers/members.php:3399`).
+            // One address of domicile per member (`controllers/members.php`).
             'Member::membersDomicile',
-            // A subnet has one owner (`models/subnet.php:46`).
+            // A subnet has one owner (`models/subnet.php`).
             'Subnet::subnetsOwner',
             // The unique index on `user_dashboards.user_id`.
             'User::dashboard',
@@ -295,12 +295,12 @@ final class BaselineRelationsTest extends TestCase
             $pair->columns[1] => $second->getKey(),
         ]);
 
-        $this->assertSame($first->getKey(), self::relatedKey($row, $pair->relations[0]));
-        $this->assertSame($second->getKey(), self::relatedKey($row, $pair->relations[1]));
-        $this->assertSame([$row->getKey()], self::relatedKeys($first, $pair->inverse[0]));
-        $this->assertSame([], self::relatedKeys($first, $pair->inverse[1]));
-        $this->assertSame([$row->getKey()], self::relatedKeys($second, $pair->inverse[1]));
-        $this->assertSame([], self::relatedKeys($second, $pair->inverse[0]));
+        $this->assertSame($first->getKey(), $this->relatedKey($row, $pair->relations[0]));
+        $this->assertSame($second->getKey(), $this->relatedKey($row, $pair->relations[1]));
+        $this->assertSame([$row->getKey()], $this->relatedKeys($first, $pair->inverse[0]));
+        $this->assertSame([], $this->relatedKeys($first, $pair->inverse[1]));
+        $this->assertSame([$row->getKey()], $this->relatedKeys($second, $pair->inverse[1]));
+        $this->assertSame([], $this->relatedKeys($second, $pair->inverse[0]));
     }
 
     /** @return array<string, array{KeyPair}> */
@@ -402,15 +402,15 @@ final class BaselineRelationsTest extends TestCase
             ],
         ]);
 
-        $this->assertSame([$device->getKey()], self::relatedKeys($link, 'devices'));
-        $this->assertSame([$link->getKey()], self::relatedKeys($device, 'activeLinks'));
+        $this->assertSame([$device->getKey()], $this->relatedKeys($link, 'devices'));
+        $this->assertSame([$link->getKey()], $this->relatedKeys($device, 'activeLinks'));
     }
 
     /**
      * @param  class-string<Model>  $class
      * @return list<array{column: string, target: string}>
      */
-    private static function owningSides(string $class): array
+    private function owningSides(string $class): array
     {
         $sides = [];
         foreach (ModelRelations::of($class) as $relation) {
@@ -429,7 +429,7 @@ final class BaselineRelationsTest extends TestCase
      * @param  class-string<Model>  $class
      * @return list<array{column: string, target: string}>
      */
-    private static function dependentSides(string $class): array
+    private function dependentSides(string $class): array
     {
         $sides = [];
         foreach (ModelRelations::of($class) as $relation) {
@@ -450,7 +450,7 @@ final class BaselineRelationsTest extends TestCase
      *
      * @return list<array{table: string, column: string, target: string}>
      */
-    private static function modelForeignKeys(): array
+    private function modelForeignKeys(): array
     {
         $keys = [];
         foreach (ModelRelations::foreignKeys() as $key) {
@@ -472,7 +472,7 @@ final class BaselineRelationsTest extends TestCase
      * @param  class-string<Model>  $class
      * @return list<BelongsToMany<Model, Model, Pivot>>
      */
-    private static function pivotRelations(string $class, string $pivot): array
+    private function pivotRelations(string $class, string $pivot): array
     {
         $found = [];
         foreach (ModelRelations::of($class) as $relation) {
@@ -484,7 +484,7 @@ final class BaselineRelationsTest extends TestCase
         return $found;
     }
 
-    private static function relatedKey(Model $model, string $relation): mixed
+    private function relatedKey(Model $model, string $relation): mixed
     {
         $value = $model->getRelationValue($relation);
 
@@ -492,7 +492,7 @@ final class BaselineRelationsTest extends TestCase
     }
 
     /** @return list<mixed> */
-    private static function relatedKeys(Model $model, string $relation): array
+    private function relatedKeys(Model $model, string $relation): array
     {
         $value = $model->getRelationValue($relation);
 

@@ -10,13 +10,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
 
-/**
- * Nastavení aplikace — typovaně, nad tabulkou `settings` (5.5).
- *
- * Proti `config()` je rozdíl v tom, kdo hodnotu mění: tyhle klíče přenastavuje
- * správce za běhu, takže musí být v databázi. Proti staré `Settings::get()`
- * je rozdíl v tom, že vrací typ, ne text, a neznámý klíč ohlásí.
- */
+/** Over the `settings` table, not `config()`: the administrator changes these keys at runtime. An unknown key throws. */
 final class Settings
 {
     /** @var array<string, bool|int|string>|null */
@@ -57,7 +51,6 @@ final class Settings
         $this->forget();
     }
 
-    /** Zahodí načtené hodnoty; další čtení sáhne do databáze. */
     public function forget(): void
     {
         $this->values = null;

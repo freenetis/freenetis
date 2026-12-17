@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Backup;
 
-/** Co obnova udělala a co po ní nesedí. */
 final readonly class RestoreReport
 {
     /**
-     * @param  list<string>  $missing  soubory, které archiv slíbil a nedodal
-     * @param  list<string>  $corrupted  soubory, jejichž obsah neodpovídá manifestu
+     * @param  list<string>  $missing  files the manifest lists and the archive lacks
+     * @param  list<string>  $corrupted  files whose content differs from the manifest
      */
     public function __construct(
         public Manifest $manifest,

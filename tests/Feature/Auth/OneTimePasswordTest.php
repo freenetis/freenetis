@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
-use App\Domain\Auth\ChangeOneTimePassword;
+use App\Domain\Auth\Actions\ChangeOneTimePassword;
 use App\Models\LoginLog;
 use App\Models\Member;
 use App\Models\User;
@@ -16,9 +16,9 @@ use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
- * Jednorázové heslo **nepřihlašuje**. Stará verze si do session uloží jen
- * povolení heslo změnit (`onetime_username`) a odpoví frontendu pokynem
- * `password_change_required` (`controllers/login.php:84`).
+ * A one-time password does not log in. As in the legacy app, the session
+ * only gets the permission to change the password (`onetime_username`) and
+ * the frontend is told `password_change_required`.
  */
 class OneTimePasswordTest extends TestCase
 {
@@ -36,10 +36,7 @@ class OneTimePasswordTest extends TestCase
         $this->assertFalse(LoginLog::query()->where('user_id', $user->id)->exists());
     }
 
-    /**
-     * Odmítnutá změna je odmítnutí jako každé jiné — `statesbox` se zprávou
-     * v obálce, ne věta napsaná po svém, kterou frontend nepřečte.
-     */
+    /** A refused change is a refusal like any other: a `statesbox` message in the envelope. */
     public function test_a_refused_change_is_a_refusal_like_any_other(): void
     {
         $this->userWithOneTimePassword();
@@ -52,10 +49,7 @@ class OneTimePasswordTest extends TestCase
         ContractSchema::assertMatches('envelope', $response->getContent());
     }
 
-    /**
-     * Pravidlo, které neprošlo, je odmítnutí taky — a svou větu si nese
-     * s sebou: obrazovka ukazuje jednu, ne chyby po polích.
-     */
+    /** A failed rule is a refusal too, with its own sentence: the screen shows one, not errors per field. */
     public function test_a_rule_that_did_not_pass_refuses_the_same_way(): void
     {
         $this->userWithOneTimePassword();
@@ -109,7 +103,7 @@ class OneTimePasswordTest extends TestCase
         $this->changePassword(confirmation: 'jine-heslo')->assertStatus(422);
     }
 
-    /** Stará verze povolení po hodině zahodí (`controllers/login.php:238`). */
+    /** The permission expires after an hour, as in the legacy app. */
     public function test_it_refuses_a_change_an_hour_after_the_login_that_permits_it(): void
     {
         $this->userWithOneTimePassword();

@@ -11,25 +11,14 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Uživatelé se jménem svého člena a s kontakty — `User_Model::get_all_users`.
- *
- * Výpis stojí na **odvozené tabulce pojmenované `users`**. Grid filtruje
- * a řadí podle deklarovaných jmen sloupců a kvalifikuje si je tabulkou
- * modelu; `member_name` ani `email` ale na `users` nejsou, takže by
- * `WHERE users.member_name` byla chyba, ne výsledek. Uvnitř se spojuje,
- * venku se filtruje — stejně jako to dělá stará verze se svým `q`.
- *
- * Kontakty ve sloupci vidět nejsou, jen se podle nich filtruje. Uživatel
- * bez kontaktu má `NULL`; stará verze na témž místě píše
- * `IFNULL(email.value,'')` (`models/user.php:184`), aby ho „neobsahuje"
- * a „je prázdné" našly, a to je tady věc operátorů, ne sloupce
- * (`FilterApplier`). Slité jsou po typu: uživatel má e-mailů kolik chce a stará verze z nich
- * přes `GROUP BY u.id` vybrala jeden náhodný, takže filtr druhý e-mail
- * neviděl. Slitý řetězec vidí všechny.
+ * A derived table named `users`: the grid qualifies its columns with the model's table, and `member_name`
+ * or `email` are not columns of `users`. Contacts are aggregated per type so a filter sees every e-mail,
+ * where the legacy `GROUP BY u.id` kept a random one. A user without a contact has `NULL`: legacy wrote
+ * `IFNULL(email.value, '')` so that "does not contain" and "is empty" find him, which is the filter operators' job here.
  */
 final class UsersOverview
 {
-    /** @var array<string, int> Sloupec výpisu a typ kontaktu, který ho plní. */
+    /** @var array<string, int> listing column => the contact type that fills it */
     private const array CONTACT_TYPES = [
         'email' => Contact::EMAIL,
         'phone' => Contact::PHONE,
@@ -63,13 +52,8 @@ final class UsersOverview
     }
 
     /**
-     * Kontakty jednoho uživatele v jednom řádku.
-     *
-     * Jedno seskupení nad `users_contacts` místo čtyř spojení na
-     * `contacts` — stará verze se každým z nich připojila zvlášť a řádky
-     * si tím znásobila. `FILTER` je postgresová podoba `GROUP_CONCAT`
-     * s podmínkou; `citext` se musí přetypovat, protože `string_agg` ho
-     * neumí, a řadí se podle hodnoty, aby pořadí nezáviselo na plánu.
+     * One grouping instead of the legacy four joins on `contacts`, which multiplied the rows.
+     * `citext` is cast because `string_agg` does not take it; the order by value keeps the result off the query plan.
      */
     private function contactsOfUser(): QueryBuilder
     {

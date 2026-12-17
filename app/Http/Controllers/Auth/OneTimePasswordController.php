@@ -4,24 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Domain\Auth\ChangeOneTimePassword;
+use App\Domain\Auth\Actions\ChangeOneTimePassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangeOneTimePasswordRequest;
 use App\Ui\Envelope\UiView;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Změna jednorázového hesla.
- *
- * Uživatel u ní **není přihlášený** — v session leží jen povolení heslo
- * změnit, stejně jako `onetime_username` ve staré verzi. Po změně se musí
- * přihlásit znovu.
+ * The user is not signed in here: the session only holds the permission to
+ * change the password, like the legacy `onetime_username`. They sign in again
+ * afterwards.
  */
 class OneTimePasswordController extends Controller
 {
     public function update(ChangeOneTimePasswordRequest $request, ChangeOneTimePassword $change): JsonResponse|UiView
     {
-        $changed = $change(
+        $changed = $change->handle(
             $this->stored($request, 'one_time_password_user'),
             $this->stored($request, 'one_time_password_at'),
             $request->string('password')->toString(),

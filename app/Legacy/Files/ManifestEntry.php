@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Legacy\Files;
 
 /**
- * Co synchronizace zjistila o souboru jednoho záznamu `files`: jak vypadal
- * na disku staré instalace a pod jakým klíčem leží v novém úložišti.
- * Chybějící soubor nemá ani velikost, ani klíč.
+ * What the sync found about the file of one `files` record: how it looked
+ * on the legacy disk and under which key it lies in the new store. A
+ * missing file has neither size nor key.
  */
 final readonly class ManifestEntry
 {
@@ -30,7 +30,7 @@ final readonly class ManifestEntry
         return $this->key !== null;
     }
 
-    /** Sedí s tím, co o souboru říká databáze? Bez kontrolního součtu v DB se ověří jen velikost. */
+    /** Without a checksum in the database only the size is verified. */
     public function matches(int $size, ?string $sha1): bool
     {
         return $this->size === $size && ($sha1 === null || $this->sha1 === $sha1);

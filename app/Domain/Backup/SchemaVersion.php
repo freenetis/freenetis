@@ -7,13 +7,8 @@ namespace App\Domain\Backup;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Verze schématu: poslední provedená migrace a jejich počet.
- *
- * Obnova podle ní archiv přijme, nebo odmítne — stejně jako
- * `check-upgrade-path` u převodu (5.8). Nasadit data do schématu, které
- * je jinde, nedopadne chybou hned, ale až v tom, že něco chybí.
- *
- * Verze aplikace (`/version`) je něco jiného a přijde s F2.7.
+ * The last migration run and how many there are; a restore accepts or refuses an archive by it, because data loaded
+ * into another schema fail late, by something missing. The application's version (`/version`) is a different thing.
  */
 final readonly class SchemaVersion
 {

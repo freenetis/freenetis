@@ -12,12 +12,9 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Formulář přihlašovacích obrazovek.
- *
- * Ty si frontend kreslí sám a ukazují jednu větu, ne chyby po polích jako
- * formuláře z metadat (`UiFormRequest`). Když pravidlo neprojde, je to
- * odmítnutí jako každé jiné — `statesbox` se zprávou v obálce — aby
- * endpoint neodpovídal na odmítnutí dvěma tvary podle toho, co ho odmítlo.
+ * The auth screens show one sentence, not per-field errors, so a failed rule
+ * is a refusal like any other (`statesbox` in the envelope) and the endpoint
+ * refuses in one shape only.
  */
 abstract class AuthFormRequest extends FormRequest implements ProvidesRules
 {

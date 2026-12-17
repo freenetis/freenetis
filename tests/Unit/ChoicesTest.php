@@ -11,11 +11,12 @@ use App\Legacy\Wizard\Choices;
 use Tests\TestCase;
 
 /**
- * Průvodce nabízí jen to, co převod umí a co cílový sloupec snese (5.8).
+ * The wizard offers only what the conversion can do and the target column
+ * takes.
  *
- * U složeného klíče nese nález sloupců víc (`a,b`) a jako jedno jméno se
- * v cíli nenajde žádný — dřív se tím kontrola nullability obešla a
- * průvodce nabídl vyprázdnit povinný sloupec, což si zakazuje.
+ * A finding on a composite key names several columns (`a,b`), which match
+ * no single target column; that used to bypass the nullability check and
+ * offer to empty a required column.
  */
 class ChoicesTest extends TestCase
 {

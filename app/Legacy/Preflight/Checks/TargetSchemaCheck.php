@@ -10,12 +10,10 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Cíl musí mít schéma nové verze, jinak není co s čím párovat.
- *
- * Tabulky se párují podle jména (5.8, O2), takže nad nezmigrovanou nebo
- * cizí databází je průnik prázdný — a bez tohoto nálezu by preflight řekl
- * „převod může začít" a import by bez jediného zápisu ohlásil, že je
- * hotový.
+ * Tables pair by name, so over an unmigrated or foreign database the
+ * intersection is empty; without this finding preflight would say "the
+ * conversion may start" and the import would report success without
+ * a single write.
  */
 final class TargetSchemaCheck implements Check
 {

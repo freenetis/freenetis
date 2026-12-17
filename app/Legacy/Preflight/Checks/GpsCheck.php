@@ -10,20 +10,20 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Souřadnice, které se stávají PostGIS `geometry(…, 4326)` (9.1, analýza
- * P0-18). Stará verze ukládá `POINT(šířka, délka)`, PostGIS chce (délka,
- * šířka) — převod osy **prohodí**. Proto nesmí existovat bod, který je už
- * prohozený: po převodu by ležel jinde.
+ * Coordinates that become PostGIS `geometry(…, 4326)`. Legacy stores
+ * `POINT(latitude, longitude)`, PostGIS wants (longitude, latitude), so
+ * the conversion swaps the axes. No point may therefore be swapped
+ * already: it would end up elsewhere.
  *
- * Deterministicky na NULL: prázdný řetězec, `POINT(0 0)` a souřadnice
- * v S-JTSK místo WGS 84 (X > 90 nebo Y > 180; zpětný převod z Křováka by
- * šel, ale rozhodnutý není).
+ * Deterministically NULL: an empty string, `POINT(0 0)` and coordinates
+ * in S-JTSK instead of WGS 84 (X > 90 or Y > 180; converting back from
+ * Křovák is possible but not decided).
  */
 final class GpsCheck implements Check
 {
     /**
-     * Pravidla nad jedním sloupcem: kód, závažnost, podmínka (`:c` je sloupec,
-     * `:valid` platná geometrie) a popis.
+     * Rules over one column: code, severity, condition (`:c` is the column,
+     * `:valid` a valid geometry) and message.
      */
     private const array RULES = [
         ['gps.empty', Severity::Info, ':c IS NOT NULL AND AsText(:c) IS NULL', 'Prázdná nebo neplatná geometrie se převede na NULL.'],

@@ -13,14 +13,10 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Omezení pokusů o přihlášení (P4). Stará verze žádné nemá, heslo jde
- * zkoušet bez konce.
- *
- * Počítají se **jen neúspěchy**: úspěšné přihlášení počítadlo účtu smaže,
- * takže kdo se jednou spletl, není potrestaný. Dvě počítadla, protože
- * každé chytá jiný útok — jméno a adresa zkoušení hesel na jeden účet,
- * samotná adresa zkoušení jednoho hesla na mnoho účtů. Limit adresy je
- * štědrý: za jednou veřejnou adresou může v komunitní síti stát víc členů.
+ * Legacy has no limit at all. Only failures count and a successful login
+ * clears the account's counter. Login plus address catches password guessing
+ * on one account, the address alone one password tried on many accounts; the
+ * address limit is generous because many members may share one public address.
  */
 class ThrottleLoginAttempts
 {
@@ -67,7 +63,7 @@ class ThrottleLoginAttempts
         )->toResponse($request)->withHeaders(['Retry-After' => (string) $seconds]);
     }
 
-    /** Jméno jde do klíče zahašované: klíč cache je `varchar(255)`, jméno omezené není. */
+    /** The login is hashed: a cache key is `varchar(255)`, the login is unbounded. */
     private function accountKey(Request $request): string
     {
         return 'login:'.sha1(Str::lower($request->string('username')->toString())).'|'.$request->ip();

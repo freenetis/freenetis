@@ -9,14 +9,7 @@ use App\Models\UserDashboard;
 use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
 
-/**
- * Úvodní stránka konkrétního uživatele (5.17).
- *
- * Výchozí rozložení je jedno pro všechny a skládá se z toho, co uživatel
- * smí vidět; jeho vlastní pořadí a skrytí jde přes to. Widget, který
- * v uloženém rozložení ještě není (přibyl s novou verzí), se přidá na
- * konec a je vidět — jinak by se o něm uživatel nedozvěděl.
- */
+/** A widget missing from the stored layout (added by a newer version) goes to the end, visible, or the user would never learn of it. */
 final readonly class DashboardCatalog
 {
     public function __construct(
@@ -30,8 +23,7 @@ final readonly class DashboardCatalog
         $layout = $this->layoutOf($user);
         $available = $this->available($user);
 
-        // Řazení je stabilní, takže widgety mimo uložené rozložení zůstanou
-        // za ním ve výchozím pořadí.
+        // The sort is stable, so widgets outside the stored layout follow it in the default order.
         $order = static fn (WidgetDefinition $widget): int => $layout->position($widget->id) ?? PHP_INT_MAX;
         usort($available, static fn (WidgetDefinition $a, WidgetDefinition $b): int => $order($a) <=> $order($b));
 

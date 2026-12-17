@@ -11,22 +11,20 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * `freenetis:legacy:verify` (F2b.5, 5.8) — sedí převedená databáze na tu
- * starou?
+ * Checks that the converted database matches the legacy one.
  *
- * Měří se nová databáze proti staré, ne proti protokolu importu: ten říká
- * jen to, kolik řádků se rozhodnutím správce zahodit mělo (`read` minus
- * `written`), a o tolik se čekaný počet sníží. Všechno ostatní musí sedět
- * samo — tabulka, která cestou přišla o řádky, nebo peníze, které se
- * nesečtou na haléř, se tím pozná i tehdy, když import tvrdí, že doběhl.
+ * The new database is measured against the old one, not against the import
+ * protocol: the protocol only says how many rows the admin's decisions
+ * dropped (`read` minus `written`), which lowers the expected count.
+ * Everything else must match by itself, so a table that lost rows or money
+ * that is off by a haléř shows even when the import claims it finished.
  *
- * Co se nedá porovnat, se neměří a řekne proč: po smazaných řádcích se
- * součet identifikátorů ani částek nemá s čím srovnat.
+ * What cannot be compared is not measured and says why: after deleted
+ * rows there is nothing to hold a sum of ids or amounts against.
  *
- * **Na úplnost schématu se tu neptáme** — jestli má převedená databáze
- * tytéž tabulky jako čerstvá instalace, měří F2b.6. Tady se jen odmítne
- * cíl, kde není ani jedna tabulka staré verze, aby se „sedí" nedalo říct
- * o databázi, ve které nic není.
+ * Schema completeness is not asked here; only a target without a single
+ * legacy table is refused, so that "matches" cannot be said of an empty
+ * database.
  */
 final readonly class Verifier
 {
@@ -34,7 +32,7 @@ final readonly class Verifier
 
     private const string AFTER_DELETING = 'rozhodnutí smazalo řádky, nemá se to s čím porovnat';
 
-    /** Krok, kterým import přepočítal zůstatky podle rozhodnutí správce. */
+    /** The step in which the import recalculated balances on the admin's decision. */
     private const string RECALCULATED = 'money.balance_drift accounts.balance (recalculate)';
 
     public function __construct(private SchemaMap $map) {}
@@ -46,7 +44,7 @@ final readonly class Verifier
 
     /**
      * @param  array<string, array{read: int, written: int, changes: array<string, int>, seconds: float}>  $protocol
-     * @param  (Closure(string): mixed)|null  $after  po každé tabulce
+     * @param  (Closure(string): mixed)|null  $after  called after each table
      * @return list<Measurement>
      */
     public function run(array $protocol, ?Closure $after = null): array
@@ -85,8 +83,8 @@ final readonly class Verifier
         $note = $dropped === null ? self::WITHOUT_PROTOCOL : null;
         $measurements = [new Measurement('rows', $table, $rows - (float) ($dropped ?? 0), $targetRows, $note)];
 
-        // Součet identifikátorů řekne, že se přenesly tytéž řádky, ne jen
-        // jejich počet. Po smazaných řádcích nemá proti čemu stát.
+        // A sum of ids says the same rows arrived, not just as many; after
+        // deleted rows there is nothing to hold it against.
         if ($ids !== null && $targetIds !== null) {
             $measurements[] = ($dropped ?? 0) === 0
                 ? new Measurement('ids', $table, $ids, $targetIds, $note)
@@ -97,17 +95,16 @@ final readonly class Verifier
     }
 
     /**
-     * Částky na haléř. Nejen peníze z účtů a převodů: cíl má dvaadvacet
-     * sloupců `numeric`, které stará verze drží v `double` a import je
-     * všechny zaokrouhluje stejně — a součet identifikátorů říká jen,
-     * které řádky dorazily, ne co v nich je.
+     * Not only account and transfer money: the target has twenty-two
+     * `numeric` columns that legacy keeps as `double` and the import rounds
+     * all alike, and a sum of ids says only which rows arrived, not what is
+     * in them.
      *
-     * Sčítá se jako desetinné číslo: sčítat statisíce dvojkových
-     * přibližných čísel se po cestě rozejde o víc než haléř (na kopii
-     * produkce dal `double` o převodech 295 356 900,69999564 místo
-     * 295 356 900,70). `CAST` zaokrouhluje stejně jako PHP, kterým to
-     * zaokrouhluje import — `ROUND` v MySQL ne, ten na půlce zaokrouhlí
-     * k sudé číslici.
+     * Summed as decimals: adding hundreds of thousands of binary floats
+     * drifts by more than a haléř (on a production copy `double` gave
+     * 295 356 900,69999564 for transfers instead of 295 356 900,70). `CAST`
+     * rounds like PHP, which the import rounds with; MySQL `ROUND` does not,
+     * it rounds a half to the even digit.
      *
      * @return list<Measurement>
      */
@@ -138,9 +135,9 @@ final readonly class Verifier
     }
 
     /**
-     * Zůstatek účtu je ve staré verzi cache přepočítávaná v PHP a mohl se
-     * se součtem převodů rozejít (N2). Po převodu musí sedět buď stejně
-     * jako dřív, nebo — když se správce rozhodl přepočítat — vůbec.
+     * A legacy account balance is a cache recalculated in PHP and may have
+     * drifted from the sum of transfers. After the conversion it must drift
+     * exactly as before, or not at all when the admin chose to recalculate.
      *
      * @param  array<string, array{read: int, written: int, changes: array<string, int>, seconds: float}>  $protocol
      * @return list<Measurement>
@@ -153,8 +150,8 @@ final readonly class Verifier
 
         $dropped = ($this->dropped($protocol, 'transfers') ?? 0) + ($this->dropped($protocol, 'accounts') ?? 0);
 
-        // Smazané převody nebo účty posunou součet, se kterým se zůstatek
-        // porovnává, takže se rozcházet mají — proti čemu to měřit, není.
+        // Deleted transfers or accounts shift the sum the balance is compared
+        // with, so they are expected to differ and there is nothing to measure.
         if ($dropped !== 0) {
             return [new Measurement('count', 'accounts.balance_drift', null, null, self::AFTER_DELETING)];
         }
@@ -172,7 +169,7 @@ final readonly class Verifier
         )];
     }
 
-    /** Účty, jejichž zůstatek nesedí se součtem jejich převodů. */
+    /** Accounts whose balance differs from the sum of their transfers. */
     private function drifting(string $amount, string $balance): string
     {
         $sums = 'SELECT account, SUM(delta) AS total FROM ('
@@ -183,7 +180,7 @@ final readonly class Verifier
         return "accounts a LEFT JOIN ({$sums}) s ON s.account = a.id WHERE ABS({$balance} - COALESCE(s.total, 0)) >= 0.005";
     }
 
-    /** @return array<string, int> sloupec s desetinnými místy => jejich počet */
+    /** @return array<string, int> column with decimal places => their count */
     private function decimals(string $table): array
     {
         $columns = [];
@@ -199,7 +196,8 @@ final readonly class Verifier
         return $columns;
     }
 
-    /** Kolik řádků tabulky import zahodil rozhodnutím; `null` = protokol tu není.
+    /**
+     * Rows of the table the import dropped by decision; null when the protocol lacks it.
      *
      * @param  array<string, array{read: int, written: int, changes: array<string, int>, seconds: float}>  $protocol
      */
@@ -210,7 +208,7 @@ final readonly class Verifier
         return $step === null ? null : $step['read'] - $step['written'];
     }
 
-    /** Identifikátor se sčítá, jen když je to číslo — jinak by dotaz spadl. */
+    /** Ids are summed only when numeric; otherwise the query would fail. */
     private function sumOfIds(string $table): string
     {
         $target = $this->map->target->column($table, 'id');

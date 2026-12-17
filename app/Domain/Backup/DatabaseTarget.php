@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Backup;
 
-/** Databáze, ze které se zálohuje a do které se obnovuje. */
 final readonly class DatabaseTarget
 {
     public function __construct(
@@ -15,7 +14,7 @@ final readonly class DatabaseTarget
         public string $database,
     ) {}
 
-    /** @param array<string, mixed> $connection konfigurace z `config/database.php` */
+    /** @param array<string, mixed> $connection a connection from `config/database.php` */
     public static function fromConfig(array $connection): self
     {
         return new self(

@@ -46,7 +46,7 @@ class Iface extends Model
     }
 
     /**
-     * Vazby, ve kterých je rozhraní to nadřízené.
+     * Relationships in which this interface is the parent.
      *
      * @return HasMany<IfacesRelationship, $this>
      */
@@ -68,8 +68,7 @@ class Iface extends Model
     }
 
     /**
-     * Řádek `ifaces_relationships` drží rozhraní a jeho nadřízené; tahle
-     * strana jsou vazby, kde je rozhraní to podřízené.
+     * Relationships in which this interface is the child.
      *
      * @return HasMany<IfacesRelationship, $this>
      */

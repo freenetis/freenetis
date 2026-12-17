@@ -6,12 +6,7 @@ namespace App\Domain\Backup;
 
 use Illuminate\Console\Scheduling\Event;
 
-/**
- * Jak často plánovaná záloha běží.
- *
- * Výčet, ne cron výraz v nastavení: správce vybírá ze seznamu a překlep
- * v cronu nemůže zálohu tiše vypnout.
- */
+/** An enum, not a cron expression in the settings: a typo in cron cannot silently switch the backup off. */
 enum BackupSchedule: string
 {
     case Daily = 'daily';

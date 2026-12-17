@@ -10,12 +10,10 @@ use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Co stará verze komu povoluje (5.5).
- *
- * `aro_groups` je strom skupin, `acl` váže skupinu (`aro_groups_map`) na
- * předmět (`axo_map`) a akci (`aco_map`); práva ke kategoriím souborů visí
- * stranou v `file_categories_permissions` (N5). Čte se jen odtud — co se
- * s tím stane dál, řeší `AclConversion`.
+ * Reads what the legacy ACL grants: `aro_groups` is a tree of groups, `acl`
+ * ties a group (`aro_groups_map`) to a subject (`axo_map`) and an action
+ * (`aco_map`); file category rights sit apart in
+ * `file_categories_permissions`.
  */
 final readonly class LegacyRules
 {
@@ -34,7 +32,7 @@ final readonly class LegacyRules
     }
 
     /**
-     * Skupina a všechno pod ní.
+     * A group and everything below it.
      *
      * @param  array<int, array{parent: int, value: string}>  $groups
      * @return array<int, list<int>>
@@ -87,11 +85,11 @@ final readonly class LegacyRules
     }
 
     /**
-     * Práva ke kategoriím souborů (N5). Stará verze zná u souboru jen
-     * prohlížení a úpravu a mazání hlídá úpravou (`controllers/files.php:880`),
-     * takže právo úpravy přechází na všechna tři globální oprávnění.
+     * Legacy knows only view and edit on a file and guards deletion with edit
+     * (`controllers/files.php`), so the edit right becomes all three global
+     * permissions.
      *
-     * @return array{list<array{group: int, name: string}>, int} udělení a kolik řádků je udělilo
+     * @return array{list<array{group: int, name: string}>, int} grants, and how many rows gave them
      */
     public function fileGrants(): array
     {
@@ -116,11 +114,7 @@ final readonly class LegacyRules
         return [$grants, $rows];
     }
 
-    /**
-     * Kdo je v které skupině.
-     *
-     * @return list<array{group: int, user: int}>
-     */
+    /** @return list<array{group: int, user: int}> */
     public function assignments(): array
     {
         $assignments = [];
@@ -133,12 +127,11 @@ final readonly class LegacyRules
     }
 
     /**
-     * Co která skupina po zploštění má. Udělení skupině platí pro ni i pro
-     * všechny pod ní.
+     * A grant to a group holds for it and for every group below it.
      *
      * @param  list<array{group: int, name: string}>  $grants
      * @param  array<int, array{parent: int, value: string}>  $groups
-     * @param  bool  $fromRoots  platí udělení kořenové skupiny i pro strom pod ní?
+     * @param  bool  $fromRoots  whether a root group's grant also holds for the tree below it
      * @return array<int, array<string, true>>
      */
     public function spread(array $grants, array $groups, bool $fromRoots): array
@@ -161,17 +154,14 @@ final readonly class LegacyRules
     }
 
     /**
-     * Má skupina rodiče, a dědí se tedy od ní dolů?
+     * Legacy adds an ancestor to the user's group only when that ancestor has
+     * a non-zero parent itself (`models/groups_aro_map.php`), so a root never
+     * takes part in inheritance and its rule holds for its own members only;
+     * without this exception the root's rights would spread to the whole tree.
      *
-     * Stará verze počítá uživatelově skupině předky tak, že **předka
-     * přidá, jen když sám má nenulového rodiče**
-     * (`models/groups_aro_map.php:74`) — kořen se do dědičnosti nikdy
-     * nezapočítá a jeho pravidlo platí jen pro jeho vlastní členy. Bez té
-     * výjimky by převod rozdal práva kořene celému stromu.
-     *
-     * Práva ke kategoriím souborů se ptají jinak — vnořenou množinou
-     * `lft`/`rgt` bez výjimky (`models/file_category.php:190`) — a jdou
-     * proto dolů i z kořene.
+     * File category rights are asked differently, by the nested set
+     * `lft`/`rgt` with no exception (`models/file_category.php`), and so go
+     * down from the root as well.
      *
      * @param  array<int, array{parent: int, value: string}>  $groups
      */
@@ -187,7 +177,7 @@ final readonly class LegacyRules
         return DB::connection(LegacySchema::CONNECTION);
     }
 
-    /** Hodnota ze staré databáze, o které schéma říká, že je číslo. */
+    /** A legacy value the schema declares to be a number. */
     private function number(mixed $value): int
     {
         return is_numeric($value)

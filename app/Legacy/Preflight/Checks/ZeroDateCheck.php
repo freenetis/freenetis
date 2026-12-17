@@ -11,13 +11,13 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Datum s nulou místo roku, měsíce nebo dne.
+ * A date with zero for the year, month or day.
  *
- * `0000-00-00` je ve staré verzi běžná konvence pro „žádné datum" a
- * Postgres ho nezná (5.8). Stará instalace běží s prázdným `sql_mode`,
- * takže MySQL vzala i `2011-05-00` a `2011-00-00` — Postgres je odmítne
- * stejně. Kde cíl NULL připouští, převede se na NULL sám; kde ne, převod
- * zastaví.
+ * `0000-00-00` is the usual legacy convention for "no date", which
+ * Postgres does not know. The legacy installation runs with an empty
+ * `sql_mode`, so MySQL also took `2011-05-00` and `2011-00-00`, which
+ * Postgres rejects just the same. Where the target allows NULL it
+ * becomes NULL by itself; where not, it stops the conversion.
  */
 final class ZeroDateCheck implements Check
 {

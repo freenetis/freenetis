@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Zadání schématu z `docs/schema-baseline/` a tvar, který z něj Postgres
- * udělal — aby šly porovnat.
+ * The schema brief from `docs/schema-baseline/` and the shape Postgres made
+ * of it, in a comparable form.
  *
- * Zadání je generované z rozhodnutí se zdrojem (F1.2), baseline je zdroj
- * pravdy pro převod (5.8). Test mezi nimi hlídá, že se nerozejdou.
+ * The brief is generated from sourced decisions and the baseline is the
+ * source of truth for the conversion; a test guards that they do not drift.
  *
  * @phpstan-type Column array{name: string, type: string, nullable: bool}
  * @phpstan-type ForeignKey array{column: string, references: array{table: string, column: string}}
@@ -27,7 +27,7 @@ final class BaselineBrief
 
     private static ?string $lock = null;
 
-    /** Verze staré řady, proti které je zadání ověřené. */
+    /** The legacy version the brief is verified against. */
     public static function schemaLock(): string
     {
         self::load();
@@ -35,7 +35,7 @@ final class BaselineBrief
         return self::$lock ?? throw new RuntimeException('Zadání schématu nenese zámek verze.');
     }
 
-    /** @return list<string> jména tabulek, které baseline staví */
+    /** @return list<string> names of the tables the baseline builds */
     public static function tableNames(): array
     {
         $names = [];
@@ -46,7 +46,7 @@ final class BaselineBrief
         return $names;
     }
 
-    /** @return list<string> tabulky, které podle zadání mažou měkce */
+    /** @return list<string> tables the brief has soft-deleting */
     public static function softDeletedTables(): array
     {
         $names = [];
@@ -60,7 +60,7 @@ final class BaselineBrief
     }
 
     /**
-     * Cílové sloupce tabulky podle zadání.
+     * The table's target columns according to the brief.
      *
      * @return array<string, array{type: string, nullable: bool}>
      */
@@ -83,7 +83,7 @@ final class BaselineBrief
         return self::table($name)['primary_key'];
     }
 
-    /** @return list<string> sloupce, na kterých má tabulka mít cizí klíč */
+    /** @return list<string> columns the table should have a foreign key on */
     public static function foreignKeyColumns(string $name): array
     {
         $columns = [];
@@ -94,7 +94,7 @@ final class BaselineBrief
         return array_values(array_unique($columns));
     }
 
-    /** @return array<string, string> sloupec => tabulka, na kterou má mířit */
+    /** @return array<string, string> column => the table it should point at */
     public static function foreignKeyTargets(string $name): array
     {
         $targets = [];
@@ -120,7 +120,7 @@ final class BaselineBrief
     }
 
     /**
-     * Skutečné sloupce tabulky, zapsané stejnou notací jako zadání.
+     * The table's actual columns, in the notation of the brief.
      *
      * @return array<string, array{type: string, nullable: bool}>
      */
@@ -167,7 +167,7 @@ final class BaselineBrief
         SQL, [$table]), 'name');
     }
 
-    /** @return list<string> sloupce, na kterých tabulka má cizí klíč */
+    /** @return list<string> columns the table has a foreign key on */
     public static function foreignKeyColumnsInDatabase(string $table): array
     {
         return array_values(array_unique(self::column(self::query(<<<'SQL'
@@ -182,7 +182,7 @@ final class BaselineBrief
         SQL, [$table]), 'name')));
     }
 
-    /** @return array<string, string> sloupec => tabulka, na kterou míří */
+    /** @return array<string, string> column => the table it points at */
     public static function foreignKeyTargetsInDatabase(string $table): array
     {
         $rows = self::query(<<<'SQL'
@@ -235,7 +235,7 @@ final class BaselineBrief
         return $indexes;
     }
 
-    /** @return list<list<string>> indexy kromě primárního klíče */
+    /** @return list<list<string>> indexes other than the primary key */
     public static function indexesInDatabase(string $table): array
     {
         $rows = self::query(<<<'SQL'
@@ -258,7 +258,7 @@ final class BaselineBrief
         return $indexes;
     }
 
-    /** @return list<string> jména tabulek, které v databázi stojí */
+    /** @return list<string> names of the tables present in the database */
     public static function tablesInDatabase(): array
     {
         return self::column(self::query(
@@ -266,7 +266,7 @@ final class BaselineBrief
         ), 'name');
     }
 
-    /** Zápis Postgresu převedený na notaci zadání. */
+    /** Postgres's notation converted to that of the brief. */
     public static function normaliseType(string $type): string
     {
         $type = preg_replace('/\s+/', ' ', trim($type)) ?? $type;
@@ -302,7 +302,7 @@ final class BaselineBrief
     }
 
     /**
-     * Řádky jako pole řetězců — `DB::select()` sám vrací `mixed`.
+     * Rows as arrays of strings; `DB::select()` itself returns `mixed`.
      *
      * @param  list<string>  $bindings
      * @return list<array<string, string|null>>
@@ -334,7 +334,7 @@ final class BaselineBrief
     }
 
     /**
-     * Tabulky zadání, které baseline staví.
+     * The tables of the brief the baseline builds.
      *
      * @return list<Table>
      */

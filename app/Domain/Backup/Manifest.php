@@ -6,15 +6,7 @@ namespace App\Domain\Backup;
 
 use App\Support\StringKeys;
 
-/**
- * Co archiv o sobě říká.
- *
- * Bez manifestu je archiv hromada bajtů, o které se při obnově jen
- * doufá. Nese verzi schématu (podle ní obnova archiv přijme, nebo
- * odmítne), kontrolní součty a kdy vznikl.
- *
- * **`.env` v archivu není** — nese tajemství a patří do správy serveru.
- */
+/** The schema version decides whether a restore accepts the archive; the checksums prove what it restored. */
 final readonly class Manifest
 {
     public const int FORMAT = 1;
@@ -22,7 +14,7 @@ final readonly class Manifest
     public const string NAME = 'manifest.json';
 
     /**
-     * @param  string  $schemaVersion  poslední provedená migrace
+     * @param  string  $schemaVersion  the last migration that ran
      * @param  array<string, array{sha256: string, bytes: int}>  $files
      */
     public function __construct(
@@ -79,10 +71,7 @@ final readonly class Manifest
     }
 
     /**
-     * Soubory tak, jak je manifest popisuje.
-     *
-     * Co se číst nedá, se do seznamu nedostane — ověření po obnově pak
-     * ohlásí chybějící soubor, místo aby se spolehlo na poškozený zápis.
+     * An unreadable entry is left out, so the check after a restore reports the file as missing.
      *
      * @param  array<string, mixed>  $files
      * @return array<string, array{sha256: string, bytes: int}>

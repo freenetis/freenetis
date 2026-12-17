@@ -12,10 +12,10 @@ use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 /**
- * Příkazy `freenetis:backup` a `freenetis:restore` (F2.0).
+ * `freenetis:backup` and `freenetis:restore`.
  *
- * Záloha se tu pořizuje doopravdy, takže transakce kolem testu nejdou —
- * viz `BackupTest`.
+ * A real backup is taken here, so no transaction wraps the test; see
+ * `BackupTest`.
  */
 class BackupCommandTest extends TestCase
 {
@@ -64,7 +64,7 @@ class BackupCommandTest extends TestCase
         $this->assertCount(1, $this->archives());
     }
 
-    /** Záloha, která nikam neodešla, se nesmí tvářit jako hotová. */
+    /** A backup that was sent nowhere must not pass for a finished one. */
     public function test_the_command_says_so_when_the_archive_went_nowhere(): void
     {
         app(Settings::class)->set('backup_disks', '');
@@ -74,7 +74,7 @@ class BackupCommandTest extends TestCase
             ->assertSuccessful();
     }
 
-    /** `--out` je „ulož to sem", ne „ulož to sem a ještě to rozešli". */
+    /** `--out` means "save it here", not "save it here and also send it out". */
     public function test_writing_to_a_folder_does_not_also_send_the_archive_away(): void
     {
         Storage::fake('local');

@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Pdo\Pgsql;
 
 /**
- * Řádky do cílové tabulky přes `COPY … FROM STDIN` po dávkách. O řád
- * rychlejší než `INSERT` — okno přepnutí má mít do hodiny (5.8) a jen
- * `email_queues` má 3,7 milionu řádků.
+ * Writes rows by `COPY … FROM STDIN` in batches, an order of magnitude
+ * faster than `INSERT`: the switch-over window should stay under an hour
+ * and `email_queues` alone has 3.7 million rows.
  */
 final class CopyWriter
 {
@@ -27,7 +27,7 @@ final class CopyWriter
         private readonly array $columns,
     ) {}
 
-    /** @param  list<?string>  $values  v pořadí sloupců; null je NULL */
+    /** @param  list<?string>  $values  in column order; null is NULL */
     public function write(array $values): void
     {
         $this->lines[] = implode("\t", array_map($this->escape(...), $values));
@@ -37,7 +37,7 @@ final class CopyWriter
         }
     }
 
-    /** @return int kolik řádků se zapsalo */
+    /** @return int how many rows were written */
     public function finish(): int
     {
         $this->flush();
@@ -58,7 +58,7 @@ final class CopyWriter
         }
 
         $fields = implode(', ', array_map(static fn (string $column): string => '"'.$column.'"', $this->columns));
-        // `COPY … NULL AS E'…'` — značka NULL jde do řetězce s escapováním.
+        // `COPY … NULL AS E'…'`: the NULL marker goes into an escaped string.
         $pdo->copyFromArray('"'.$this->table.'"', $this->lines, "\t", '\\\\N', $fields);
 
         $this->written += count($this->lines);

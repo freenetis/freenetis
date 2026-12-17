@@ -7,15 +7,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `files.path` je klíč souboru v úložišti (5.15, F2b.3), ne cesta
- * s uživatelským jménem: SHA-256 obsahu.
+ * `files.path` is the storage key of a file, the SHA-256 of its content.
  *
- * - **Není jedinečný.** Tentýž obsah nahraný víckrát má jeden klíč a sdílí
- *   ho víc záznamů; obsah se smí smazat, až když na něj neukazuje žádný.
- *   Index zůstává kvůli téhle otázce.
- * - **Smí být prázdný**, když obsah k dispozici není — při převodu na disku
- *   chyběl. Záznam o fotce člena se kvůli tomu nemaže: poctivé „soubor
- *   není k dispozici" je lepší než zmizelý záznam.
+ * - Not unique: the same content uploaded twice shares one key, and may be
+ *   deleted only when no record points at it. The index stays for that
+ *   question.
+ * - Nullable: the content was missing on disk during the conversion, and
+ *   an honest "file not available" beats a vanished record.
  */
 return new class extends Migration
 {

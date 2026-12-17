@@ -12,11 +12,9 @@ use Tests\Support\PayloadReader;
 use Tests\TestCase;
 
 /**
- * Formulář jako metadata a `FormRequest` jako jediný zdroj pravdy
- * o validaci (kapitola 5.2).
- *
- * Stará verze má pravidla ručně psaná v controlleru **a ještě jednou**
- * ve frontendu, takže se tiše rozcházejí.
+ * The form as metadata, with `FormRequest` as the single source of truth
+ * for validation; the legacy app wrote the rules by hand in the controller
+ * and again in the frontend, where they drifted apart.
  */
 class FormContractTest extends TestCase
 {
@@ -58,7 +56,7 @@ class FormContractTest extends TestCase
         $this->assertSame(['valid_numeric'], RuleTranslator::of(['numeric'])['rules']);
     }
 
-    /** `matches` je vedle pravidel, protože se ptá jiného pole. */
+    /** `matches` stands beside the rules because it asks another field. */
     public function test_a_field_that_has_to_equal_another_names_it_rather_than_describing_it(): void
     {
         $translated = RuleTranslator::of(['required', 'same:password']);
@@ -68,8 +66,8 @@ class FormContractTest extends TestCase
     }
 
     /**
-     * `length[n]` je přesná délka, ne minimum — kdyby se minimum bez
-     * maxima poslalo takhle, prohlížeč by odmítal všechno delší.
+     * `length[n]` is an exact length, not a minimum: a minimum without a
+     * maximum sent this way would make the browser refuse anything longer.
      */
     public function test_a_minimum_without_a_maximum_is_left_to_the_server(): void
     {
@@ -78,11 +76,9 @@ class FormContractTest extends TestCase
     }
 
     /**
-     * Na čísle je `max` hranice hodnoty, ne délky.
-     *
-     * `length[0,4094]` by u VLAN tagu pustilo `99999` a hlídalo počet
-     * znaků; token pro rozsah kontrakt nemá, takže pravidlo zůstane na
-     * serveru.
+     * On a number `max` bounds the value, not the length: `length[0,4094]`
+     * would let `99999` through as a VLAN tag. The contract has no range
+     * token, so the rule stays on the server.
      */
     public function test_a_limit_on_a_number_is_not_sent_as_a_length(): void
     {
@@ -151,8 +147,8 @@ class FormContractTest extends TestCase
     }
 
     /**
-     * Frontend nevykresluje jako pole jen to, co nemá jméno. Tlačítko se
-     * jménem se v prohlížeči ukázalo jako textový vstup s nápisem „Uložit“.
+     * The frontend skips only what has no name: a named button showed in the
+     * browser as a text input reading "Uložit".
      */
     public function test_the_submit_button_has_no_name_so_it_is_not_drawn_as_a_field(): void
     {

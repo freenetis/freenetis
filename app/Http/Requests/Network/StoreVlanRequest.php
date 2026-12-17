@@ -7,12 +7,9 @@ namespace App\Http\Requests\Network;
 use App\Http\Requests\UiFormRequest;
 
 /**
- * Nový VLAN — pravidla z `Vlans_Controller::add` staré verze: jméno
- * `length[3,250]`, tag `valid_digit` a jedinečný (`valid_tag_802_1q`),
- * komentář `length[0,254]`.
- *
- * `digits_between:1,9` je `valid_digit` s horní mezí: stará verze pustí
- * libovolně dlouhé číslo a spadne až na rozsahu sloupce.
+ * Rules of the legacy `Vlans_Controller::add`. `digits_between:1,9` is
+ * `valid_digit` with an upper bound: legacy lets any length through and fails
+ * on the column range.
  */
 class StoreVlanRequest extends UiFormRequest
 {

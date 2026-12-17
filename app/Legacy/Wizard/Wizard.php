@@ -25,13 +25,13 @@ use function Laravel\Prompts\select;
 use function Laravel\Prompts\table;
 
 /**
- * Průvodce převodem staré instalace (5.8): odkud čte a kam píše → soubory
- * → preflight → rozhodnutí o blokujících nálezech → shrnutí → převod.
+ * The conversion wizard: source and target → files → preflight →
+ * decisions on blocking findings → summary → conversion.
  *
- * O blokujících nálezech rozhoduje správce instalace, ne kód: jedna instance
- * osiřelé řádky smaže, jiná je chce ponechat bez odkazu. Každé rozhodnutí se
- * hned ukládá, takže přerušený průvodce naváže a další běh se ptá jen na to,
- * co je nové.
+ * Blocking findings are decided by the installation's admin, not by code:
+ * one installation deletes orphaned rows, another keeps them without the
+ * reference. Every decision is saved at once, so an interrupted wizard
+ * resumes and the next run asks only about what is new.
  */
 final readonly class Wizard
 {
@@ -44,7 +44,7 @@ final readonly class Wizard
         private FilesStep $files,
     ) {}
 
-    /** @return bool false = převod nemůže pokračovat */
+    /** @return bool false means the conversion cannot continue */
     public function guide(string $path, Resolutions $resolutions): bool
     {
         if (! $this->introduce($path, $resolutions)) {
@@ -65,7 +65,7 @@ final readonly class Wizard
         return $this->review($report, $this->decideOpen($report, $resolutions, $path), $path);
     }
 
-    /** Bez otázek: rozhodnutí jen ze souboru (opakované zkušební běhy, F2b.7). */
+    /** No questions: decisions come from the file only (repeated trial runs). */
     public function unattended(string $path, Resolutions $resolutions): bool
     {
         $report = $this->check($resolutions, interactive: false);
@@ -146,8 +146,8 @@ final readonly class Wizard
     }
 
     /**
-     * Ptá se, dokud se objevují nové nerozhodnuté nálezy: rozhodnutí smazat
-     * řádky může strhnout další (kaskáda), o kterých je pak potřeba rozhodnout.
+     * Asks as long as new undecided findings appear: a decision to delete
+     * rows may take others with it (cascade), which then need a decision too.
      */
     private function decideOpen(Report $report, Resolutions $resolutions, string $path): Resolutions
     {
@@ -253,7 +253,7 @@ final readonly class Wizard
         return $open === 0;
     }
 
-    /** Nahrát a hned zkontrolovat: převod je hotový, až když sedí (F2b.5). */
+    /** The conversion is done only once the verification matches. */
     private function convert(Report $report, Resolutions $resolutions, bool $interactive = true): bool
     {
         return match ($this->import->run($report, $resolutions, $this->where(Config::string('database.default')), $interactive)) {

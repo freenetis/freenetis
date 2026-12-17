@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Legacy\Schema;
 
-/** Sloupec staré databáze, jak ho popisuje `information_schema` MySQL. */
+/** A legacy column as MySQL's `information_schema` describes it. */
 final readonly class LegacyColumn
 {
     /**
      * @param  string  $dataType  `varchar`, `int`, `datetime`, …
-     * @param  string  $columnType  celý typ včetně délky, např. `tinyint(1)`
+     * @param  string  $columnType  the full type with its length, e.g. `tinyint(1)`
      */
     public function __construct(
         public string $name,

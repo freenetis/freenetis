@@ -15,10 +15,8 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Zádrž archivů a nastavení zálohy (5.15).
- *
- * Nic z toho nesahá na databázi přes `pg_dump`, takže to smí běžet
- * v transakci jako ostatní testy.
+ * Archive retention and backup settings; nothing here runs `pg_dump`, so a
+ * transaction may wrap these tests.
  */
 class RetentionTest extends TestCase
 {
@@ -69,7 +67,7 @@ class RetentionTest extends TestCase
         );
     }
 
-    /** Cíl bez jediné zálohy je horší než cíl, který přetekl. */
+    /** A target without a single backup is worse than one that overflowed. */
     public function test_the_newest_archive_is_never_deleted(): void
     {
         $this->archive('freenetis-ancient.zip', 3650);
@@ -95,7 +93,7 @@ class RetentionTest extends TestCase
         $this->assertSame(3, $options->keepArchives);
     }
 
-    /** Heslo k archivu je tajemství — v databázi leží zašifrované. */
+    /** The archive password is a secret and lies encrypted in the database. */
     public function test_the_archive_password_is_stored_encrypted(): void
     {
         app(Settings::class)->set('backup_password', 'tajné heslo');

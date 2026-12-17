@@ -14,9 +14,9 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * `vlans/add` — první skutečný formulář nové verze (DoD fáze 2), věrně
- * podle `Vlans_Controller::add`. Neprošlý formulář se vrací celý znovu,
- * s tím, co uživatel napsal, a s chybou u pole — tak ho frontend kreslí.
+ * `vlans/add`, after `Vlans_Controller::add`. A failed form comes back
+ * whole, with what the user typed and the error at its field, which is how
+ * the frontend draws it.
  */
 class VlanFormTest extends TestCase
 {

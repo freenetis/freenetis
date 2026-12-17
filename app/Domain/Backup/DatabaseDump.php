@@ -7,14 +7,8 @@ namespace App\Domain\Backup;
 use Illuminate\Process\Factory as Process;
 
 /**
- * Výpis a nasazení databáze přes nástroje Postgresu.
- *
- * Formát `custom`, ne čisté SQL: `pg_restore` z něj umí obnovit bez
- * `psql` a zvládne `--clean --if-exists`, takže obnova nestojí na tom,
- * že se dump podaří proklepat příkaz po příkazu.
- *
- * Heslo jde **proměnnou prostředí**, ne argumentem — argumenty vidí
- * každý, kdo se podívá na seznam procesů.
+ * The `custom` format, not plain SQL: `pg_restore` restores it without `psql` and supports `--clean --if-exists`.
+ * The password goes through the environment, not an argument: arguments show in the process list.
  */
 final readonly class DatabaseDump
 {

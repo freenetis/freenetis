@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Legacy\Files;
 
 /**
- * Co o přenesených souborech říká úložiště proti tomu, co o nich říká
- * manifest. Jen počty, velikosti a identifikátory — obsah ne (5.8).
+ * What the store says about the transferred files against the manifest.
+ * Counts, sizes and ids only, never content.
  */
 final class SyncAudit
 {
-    /** @var list<int> záznamy, pod jejichž klíčem v úložišti nic neleží */
+    /** @var list<int> records whose key holds nothing in the store */
     public array $absent = [];
 
-    /** @var list<int> záznamy, jejichž obsah má jinou velikost, než se přenesla */
+    /** @var list<int> records whose content has a different size than was transferred */
     public array $resized = [];
 
-    /** @var list<int> záznamy, jejichž obsah neodpovídá svému jménu */
+    /** @var list<int> records whose content does not match its name */
     public array $damaged = [];
 
     public int $records = 0;

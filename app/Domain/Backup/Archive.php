@@ -6,13 +6,7 @@ namespace App\Domain\Backup;
 
 use ZipArchive;
 
-/**
- * Archiv zálohy.
- *
- * Šifrování je AES-256 na položku. Je zapínatelné, ale při odesílání
- * mimo server **doporučené**: archiv nese osobní údaje členů i přístupové
- * údaje — totéž, co se našlo v produkčním dumpu (3.9).
- */
+/** Encryption is AES-256 per entry and optional, yet advised off-server: the archive holds members' personal data and credentials. */
 final readonly class Archive
 {
     public const string DATABASE = 'database.dump';

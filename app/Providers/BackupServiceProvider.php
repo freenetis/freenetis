@@ -14,13 +14,8 @@ use Illuminate\Process\Factory as Process;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 
-/**
- * Záloha a obnova (5.15) — poskládání závislostí.
- *
- * Doména o konfiguraci Laravelu neví; přístup k databázi dostane jako
- * hodnotový objekt, aby šla spustit i proti jinému spojení.
- */
-class BackupServiceProvider extends ServiceProvider
+/** The domain does not read Laravel's config: it gets the database access as a value object, so it can run against another connection. */
+final class BackupServiceProvider extends ServiceProvider
 {
     public function register(): void
     {

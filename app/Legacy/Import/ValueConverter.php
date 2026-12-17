@@ -9,15 +9,17 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Hodnota staré databáze jako text, který cílový typ přijme (5.8).
+ * Turns a legacy value into text the target type accepts.
  *
- * Deterministické převody: `tinyint` → `boolean`; `double` → `numeric`
- * zaokrouhlený na měřítko sloupce (N1); naivní `DATETIME` jako pražský čas
- * a v hodině, která je při návratu na zimní čas dvakrát, první výskyt (N3);
- * MySQL `TIMESTAMP` je okamžik v UTC; síť z adresy a masky (`cidr`); osy
- * souřadnic prohozené na (délka, šířka) pro PostGIS (9.1).
+ * Deterministic conversions: `tinyint` → `boolean`; `double` → `numeric`
+ * rounded to the column's scale; a naive `DATETIME` is Prague time, and in
+ * the hour that occurs twice on the return to winter time the first
+ * occurrence; a MySQL `TIMESTAMP` is an instant in UTC; a network is
+ * built from address and mask (`cidr`); coordinate axes are swapped to
+ * (longitude, latitude) for PostGIS.
  *
- * Hodnota, kterou převést nejde, je chyba: preflight ji měl nahlásit.
+ * A value that cannot be converted is an error: preflight should have
+ * reported it.
  */
 final readonly class ValueConverter
 {
@@ -31,7 +33,7 @@ final readonly class ValueConverter
         $this->utc = new DateTimeZone('UTC');
     }
 
-    /** @param  array<string, mixed>  $row  celý řádek — `cidr` bere masku ze sousedního sloupce */
+    /** @param  array<string, mixed>  $row  the whole row: `cidr` takes the mask from a neighbouring column */
     public function convert(ColumnPair $pair, mixed $value, array $row, bool $swapAxes = true): ?string
     {
         if ($value === null) {
@@ -94,8 +96,9 @@ final readonly class ValueConverter
     }
 
     /**
-     * Pražský čas na okamžik. PHP dvojznačnou hodinu bere jako zimní čas;
-     * rozhodnuto je první výskyt, tedy o hodinu dřív, pokud ukazuje stejně.
+     * PHP reads the ambiguous Prague hour as winter time; the decided reading
+     * is the first occurrence, an hour earlier when the wall clock reads the
+     * same.
      */
     private function instant(ColumnPair $pair, string $value): string
     {
@@ -124,7 +127,7 @@ final readonly class ValueConverter
         return $address.'/'.substr_count(decbin($bits), '1');
     }
 
-    /** `POINT(49.5 17.2)` → `POINT(17.2 49.5)`, u čar a ploch každý vrchol. */
+    /** `POINT(49.5 17.2)` → `POINT(17.2 49.5)`; for lines and polygons every vertex. */
     private function swapped(string $wkt): string
     {
         return (string) preg_replace('/(-?[\d.]+(?:e[-+]?\d+)?) (-?[\d.]+(?:e[-+]?\d+)?)/i', '$2 $1', $wkt);

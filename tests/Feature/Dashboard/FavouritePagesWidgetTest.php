@@ -13,10 +13,7 @@ use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Widget Oblíbené stránky — první data úvodní stránky, na kterých se
- * ověřuje kontrakt (F2.8).
- */
+/** The favourite pages widget is the first dashboard data the contract is verified on. */
 class FavouritePagesWidgetTest extends TestCase
 {
     use RefreshDatabase;

@@ -7,11 +7,11 @@ namespace Tests\Support;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Výčty v `App\Models\Enums` a sloupce, které se na ně castují.
+ * The enums in `App\Models\Enums` and the columns cast to them, read from
+ * the enum files and the model casts.
  *
- * Obojí se čte z toho, co je: soubory výčtů a casty modelů. Výčty mimo ten
- * adresář (`App\Ui\Grid\Views\ViewKind` na `grid_views`) sem nepatří —
- * ty nejsou o sloupcích převedeného schématu.
+ * Enums elsewhere (`App\Ui\Grid\Views\ViewKind` on `grid_views`) are not
+ * about columns of the converted schema and stay out.
  */
 final class ModelEnums
 {
@@ -19,7 +19,7 @@ final class ModelEnums
     private static ?array $pairs = null;
 
     /**
-     * Případy výčtu, který se vybírá jménem třídy.
+     * The cases of an enum picked by class name.
      *
      * @return list<\UnitEnum>
      */
@@ -49,9 +49,9 @@ final class ModelEnums
     }
 
     /**
-     * Páry výčet–sloupec, jak je nesou casty modelů. Jeden výčet smí patřit
-     * víc sloupcům (`ApprovalState` nese žádost i práci), takže klíčem je
-     * dvojice, ne výčet.
+     * Enum–column pairs as the model casts carry them. One enum may serve
+     * several columns (`ApprovalState` for a request and a work), so the key
+     * is the pair.
      *
      * @return list<array{enum: class-string, model: class-string<Model>, column: string}>
      */
@@ -77,7 +77,7 @@ final class ModelEnums
     }
 
     /**
-     * Pár podle své čitelné řádky.
+     * The pair for its readable line.
      *
      * @return array{enum: class-string, model: class-string<Model>, column: string}
      */
@@ -93,7 +93,7 @@ final class ModelEnums
     }
 
     /**
-     * Pár jako jedna čitelná řádka.
+     * The pair as one readable line.
      *
      * @param  array{enum: class-string, model: class-string<Model>, column: string}  $pair
      */

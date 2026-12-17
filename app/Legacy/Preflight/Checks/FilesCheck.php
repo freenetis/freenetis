@@ -10,9 +10,9 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Soupis souborů k přenosu (N4): kolik jich je a kolik zaberou. Soubory se
- * kopírují předem a v okně se dorovná jen rozdíl (F2b.3, 5.15). Smíření
- * s diskem dělá až F2b.3 — preflight disk nevidí.
+ * Lists how many files are to be transferred and how much they take.
+ * Files are copied ahead and the window levels only the difference. The
+ * disk is not seen here; the file sync reconciles with it.
  */
 final class FilesCheck implements Check
 {

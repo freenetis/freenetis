@@ -7,9 +7,8 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Dokud nepřijde první portovaná doména, hlídá tenhle test jedinou věc: že
- * aplikace nabootuje a odpoví. Jakmile bude mít kořen vlastní chování,
- * nahradí ho test toho chování.
+ * Guards only that the application boots and answers; a test of the root's
+ * own behaviour replaces it once the root has one.
  */
 class SmokeTest extends TestCase
 {

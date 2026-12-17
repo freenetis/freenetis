@@ -4,13 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Dashboard;
 
-/**
- * Widgety, které úvodní stránka zná, ve výchozím pořadí.
- *
- * Další přibývají s portem své domény (9.1): monitoring s fází 5.3, práce
- * a tikety s fází 5.4. Kostra (F2.8) má jen Oblíbené stránky, které ověří,
- * že katalog, rozložení i data widgetu projdou kontraktem.
- */
+/** The order here is the default order on the dashboard; a widget is added when its domain is ported. */
 final readonly class WidgetRegistry
 {
     public const string FAVOURITE_PAGES = 'favourite_pages';

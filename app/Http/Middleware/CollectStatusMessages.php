@@ -11,11 +11,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Přenese hlášky, které přežily přesměrování, do sběrače na tenhle požadavek.
- *
- * Akce, která končí přesměrováním, nemá kam hlášku napsat — odpověď
- * vykreslí až požadavek, který přijde po ní. Stará verze to řešila relací
- * a tady zůstává u toho; rozdíl je, že z relace se čte na jednom místě.
+ * An action that ends in a redirect has no response to put its message in,
+ * so the message waits in the session for the next request, as in legacy.
  */
 final class CollectStatusMessages
 {

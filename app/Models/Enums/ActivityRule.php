@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Jak často se naplánovaná činnost spouští (`Time_Activity_Rule`). Nesou ji
- * automatická aktivace zpráv a automatické stahování bankovních výpisů —
- * oba modely staré verze z té knihovny dědí, takže konstanty nejsou
- * v modelu, ale v `application/libraries/Time_Activity_Rule.php`.
+ * How often a scheduled activity runs. Shared by message auto-activation and
+ * bank statement auto-download; the legacy constants live in
+ * `application/libraries/Time_Activity_Rule.php`, not in a model.
  */
 enum ActivityRule: int
 {

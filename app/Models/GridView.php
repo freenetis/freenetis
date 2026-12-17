@@ -12,12 +12,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Uložený pohled na grid — filtr, sloupce, řazení a velikost stránky
- * pohromadě (kapitola 5.2.4).
- *
- * `definition` je tentýž objekt, který chodí v URL jako `g[<id>]` a který
- * grid umí přečíst zpátky; nese `v` jako verzi tvaru, takže se dá příště
- * změnit migrací, ne hádáním.
+ * `definition` is the object that travels in the URL as `g[<id>]`; its `v` is
+ * the shape version, so the shape can change by migration.
  */
 class GridView extends Model
 {
@@ -47,7 +43,7 @@ class GridView extends Model
     }
 
     /**
-     * Pohledy, které uživatel smí vidět: vlastní a sdílené.
+     * Own and shared views.
      *
      * @param  Builder<$this>  $query
      * @return Builder<$this>

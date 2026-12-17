@@ -7,11 +7,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Fronty, `job_batches` a `failed_jobs`.
- *
- * Tabulka fronty se jmenuje `queue_jobs`, ne `jobs`: `jobs` ve staré verzi
- * drží práce na tiketech a schéma se nepřejmenovává (5.8), takže ustupuje
- * framework. Jméno nese `config/queue.php`.
+ * The queue table is `queue_jobs`, not `jobs`: the legacy `jobs` table holds
+ * work on tickets and keeps its name, so the framework yields
+ * (`config/queue.php`).
  */
 return new class extends Migration
 {

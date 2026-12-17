@@ -13,14 +13,7 @@ use Illuminate\Support\Facades\Config;
 use RuntimeException;
 use Throwable;
 
-/**
- * `php artisan freenetis:legacy:verify` (F2b.5, 5.8)
- *
- * Porovná převedenou databázi se starou: počty řádků, součty
- * identifikátorů (tytéž řádky, ne jen tolik řádků) a peníze na haléř.
- * Obě databáze jen čte. Skončí chybou, jakmile něco nesedí — podle toho
- * se pozná, že se převod nemá přepínat do provozu.
- */
+/** Fails as soon as a count, a sum of ids or an amount differs: that is the sign the conversion must not go live. */
 final class VerifyCommand extends Command
 {
     protected $signature = 'freenetis:legacy:verify
@@ -46,8 +39,7 @@ final class VerifyCommand extends Command
             $this->line($line);
         }
 
-        // Až po výpisu: zapsat se nemusí povést a naměřené hodnoty by
-        // u velkého převodu byly o minuty počítání dřív.
+        // Saved after the printout: the write may fail and the measurements took minutes to compute.
         $this->save($measurements);
 
         if ($off !== []) {
@@ -61,10 +53,7 @@ final class VerifyCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Cestu zadanou na příkazové řádce musí jít přečíst: překlep v ní by
-     * jinak vypadal jako převod, který nic nesmazal.
-     */
+    /** A path given on the command line must be readable: a typo would otherwise look like a conversion that deleted nothing. */
     private function protocol(): string
     {
         $path = $this->option('protocol');

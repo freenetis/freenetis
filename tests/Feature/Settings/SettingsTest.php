@@ -14,8 +14,8 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Proti staré `Settings::get()` jsou dva rozdíly: vrací typ, ne text,
- * a neznámý klíč ohlásí místo toho, aby vrátil prázdno (5.5).
+ * Two differences from the legacy `Settings::get()`: it returns a type,
+ * not text, and reports an unknown key instead of returning nothing.
  */
 class SettingsTest extends TestCase
 {
@@ -66,9 +66,8 @@ class SettingsTest extends TestCase
     }
 
     /**
-     * Hodnoty do tabulky přinese převod staré instalace, kde `config`
-     * typy nehlídá — tiché přetypování by zapnutý přepínač vypnulo
-     * a z limitu udělalo nulu.
+     * Values come from the legacy conversion, where `config` guards no types;
+     * a silent cast would switch an enabled toggle off and make a limit zero.
      */
     public function test_a_boolean_the_table_holds_in_another_form_is_an_error(): void
     {
@@ -127,7 +126,7 @@ class SettingsTest extends TestCase
         return app(Settings::class);
     }
 
-    /** Hodnota vložená do tabulky rovnou, jak ji tam může nechat převod. */
+    /** A value put into the table directly, as the conversion may leave it. */
     private function store(string $key, string $value): void
     {
         DB::table('settings')->insert(['name' => $key, 'value' => $value, 'updated_at' => now()]);

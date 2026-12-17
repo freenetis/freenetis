@@ -19,25 +19,20 @@ use Illuminate\Support\Facades\Config;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
- * Přihlášený uživatel nad převedenou tabulkou `users`.
+ * Does not extend `App\Models\Model` because signing in needs
+ * `Authenticatable`; it turns `$timestamps` off itself.
  *
- * Nestojí na `App\Models\Model`, protože přihlášení potřebuje
- * `Authenticatable`; `$timestamps` proto vypíná sám.
+ * `spatie/laravel-permission` is only the store under the policies: own versus
+ * foreign record is decided by the policy, which has the record at hand.
  *
- * Oprávnění drží `spatie/laravel-permission` jako úložiště pod Policies
- * (5.5): `$user->can('members.edit')` se ptá na katalog, rozhodnutí
- * „vlastní vs. cizí záznam“ dělá Policy, která má záznam po ruce.
+ * Soft-deleted: a delete would cascade into twenty tables, `jobs`,
+ * `job_reports`, `sms_messages` and `mail_messages` among them. The unique
+ * index on `login` is not partial, so a deleted user keeps the login.
  *
- * Maže se měkce: smazání uživatele kaskáduje do dvaceti tabulek včetně
- * `jobs`, `job_reports`, `sms_messages` a `mail_messages`. Unikátní index na
- * `login` zůstává plný, takže smazaný uživatel si přihlašovací jméno drží
- * a nikdo ho nedostane znovu.
+ * The password has no `hashed` cast: legacy has its own hash format.
  *
- * Heslo se zatím nepřetypovává na `hashed` — stará verze má vlastní tvar
- * hashe a jak se bude ověřovat a přehashovávat, rozhoduje F2.3.
- *
- * `application_password` je heslo ke službám za RADIUSem a leží v databázi
- * v otevřené podobě (nález F1.2), takže nesmí odejít v odpovědi.
+ * `application_password` (services behind RADIUS) is stored in plain text and
+ * must never leave in a response.
  */
 class User extends Authenticatable
 {
@@ -49,13 +44,8 @@ class User extends Authenticatable
     protected $table = 'users';
 
     /**
-     * Čas jde do databáze i s posunem.
-     *
-     * Bez něj Eloquent zformátuje `Y-m-d H:i:s` v tom pásmu, které ta
-     * hodnota zrovna nese, a Postgres naivní řetězec přečte v pásmu
-     * sezení: správně ozónovaný `Carbon` by při zápisu o svůj posun
-     * přišel a okamžik by se tím posunul. S posunem v řetězci je zápis
-     * i čtení týž okamžik, ať hodnota přijde odkudkoli.
+     * With the offset: Postgres reads a naive string in the session time zone, so
+     * a zoned `Carbon` would shift the instant on write.
      */
     protected $dateFormat = 'Y-m-d H:i:sP';
 
@@ -314,7 +304,7 @@ class User extends Authenticatable
     }
 
     /**
-     * `user_dashboards.user_id` je unikátní, takže rozložení je nejvýš jedno.
+     * `user_dashboards.user_id` is unique, so there is at most one layout.
      *
      * @return HasOne<UserDashboard, $this>
      */
@@ -343,10 +333,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Člen, pod kterého uživatel patří.
-     *
-     * Vztahy se jinak dodělávají ve fázi 3; tenhle je tu dřív, protože
-     * přihlášení odmítá uživatele zamčeného člena (5.4).
+     * Signing in refuses the user of a locked member.
      *
      * @return BelongsTo<Member, $this>
      */
@@ -355,7 +342,7 @@ class User extends Authenticatable
         return $this->belongsTo(Member::class);
     }
 
-    /** Celé jméno s tituly, jak ho skládá stará verze (`User_Model::get_full_name`). */
+    /** Full name with degrees, composed as in `User_Model::get_full_name`. */
     public function fullName(): string
     {
         $name = trim(implode(' ', array_filter([
@@ -370,7 +357,7 @@ class User extends Authenticatable
             : $name;
     }
 
-    /** Stará tabulka sloupec `remember_token` nemá. */
+    /** The legacy table has no `remember_token` column. */
     public function getRememberTokenName(): string
     {
         return '';
@@ -389,22 +376,12 @@ class User extends Authenticatable
     }
 
     /**
-     * Čas tak, jak ho posílala stará verze — `Y-m-d H:i:s`.
+     * `Y-m-d H:i:s` as legacy sent it; the frontend prints a cell without a
+     * callback as it came. Date-only columns carry their format in the cast.
      *
-     * Eloquent serializuje do ISO-8601 s mikrosekundami a `Z`
-     * (`2026-03-01T08:30:00.000000Z`); stará verze posílala, co stálo
-     * v MySQL, a frontend to tak čte dodnes: buňka bez callbacku hodnotu
-     * vypíše, jak přišla, takže ISO tvar je v tabulce vidět i s těmi
-     * mikrosekundami. Sloupce, které jsou jen datum, mají formát
-     * u přetypování (`date:Y-m-d`).
-     *
-     * Tvar sám nestačí — čte se i **které** hodiny. Ukládá se v UTC,
-     * ale stará verze psala i zobrazovala pražský čas a převod z MySQL
-     * naivní hodnoty jako pražské vykládá (N3), takže bez převodu zpátky
-     * by každý importovaný údaj byl o hodinu nebo dvě dřív, než co stojí
-     * ve staré verzi. Pásmo je `app.timezone` a dostává ho i sezení
-     * Postgresu; převádí se tu znovu a výslovně, aby na hodnotě
-     * nezáleželo, jak se Carbon k té hodnotě dostal.
+     * Stored in UTC, but legacy wrote and showed Prague time and the conversion
+     * reads naive MySQL values as Prague time, so the value is converted back to
+     * `app.timezone` explicitly, however Carbon came by it.
      */
     protected function serializeDate(DateTimeInterface $date): string
     {

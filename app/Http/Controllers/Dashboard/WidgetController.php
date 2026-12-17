@@ -15,10 +15,8 @@ use App\Ui\Envelope\UiView;
 use Illuminate\Http\Request;
 
 /**
- * Data jednoho widgetu úvodní stránky.
- *
- * Widget, který uživatel nesmí vidět, **neexistuje** (5.17): odpověď je
- * 404, ne prázdný seznam, stejně jako routa vypnutého modulu.
+ * A widget the user may not see does not exist: 404, not an empty list, like
+ * the route of a disabled module.
  */
 class WidgetController extends Controller
 {

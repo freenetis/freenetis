@@ -8,11 +8,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Response;
 
 /**
- * Prázdná odpověď, se kterou přijde session a `XSRF-TOKEN`.
- *
- * Frontend sahá na `/app/v1` ze serveru Nextu a POST ve skupině `web` chce
- * CSRF token. Úplně první POST — přihlášení — ho ale nemá odkud vzít, dokud
- * nepřišla žádná odpověď s cookie. Tohle je ta odpověď.
+ * The very first POST, the login, needs a CSRF token but has had no response
+ * with a cookie to take it from. This empty response brings the session and
+ * `XSRF-TOKEN`.
  */
 class CsrfCookieController extends Controller
 {

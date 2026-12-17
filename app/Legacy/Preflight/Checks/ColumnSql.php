@@ -11,8 +11,8 @@ use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Nález nad jedním sloupcem, který stačí spočítat dotazem: kolik řádků
- * splňuje podmínku, a pár jejich id.
+ * A finding over one column that a query can count: how many rows meet
+ * the condition, and a few of their ids.
  */
 final class ColumnSql
 {
@@ -42,8 +42,8 @@ final class ColumnSql
     }
 
     /**
-     * Prázdný řetězec se převádí na NULL — pokud ho cílový sloupec unese.
-     * Jinak je to blokující nález: co tam patří, musí říct správce.
+     * An empty string becomes NULL if the target column allows it; otherwise
+     * it blocks, and the admin must say what belongs there.
      */
     public static function emptyString(SchemaMap $map, ColumnPair $pair): ?Finding
     {

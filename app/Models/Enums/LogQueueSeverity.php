@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Závažnost hlášení ve frontě logů (`Log_queue_Model`).
+ * Severity of a log queue report (`Log_queue_Model`).
  */
 enum LogQueueSeverity: int
 {

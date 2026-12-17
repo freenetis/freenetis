@@ -15,10 +15,7 @@ use Tests\Support\ContractSchema;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
-/**
- * `vlans/show_all` — první skutečný grid nové verze (DoD fáze 2), věrně
- * podle `Vlans_Controller::show_all` staré verze.
- */
+/** `vlans/show_all`, after the legacy `Vlans_Controller::show_all`. */
 class VlanGridTest extends TestCase
 {
     use RefreshDatabase;
@@ -66,11 +63,9 @@ class VlanGridTest extends TestCase
     }
 
     /**
-     * Hledání a filtr jdou nad dotaz, který spojuje tři tabulky.
-     *
-     * `name` i `id` mají `vlans`, `ifaces` i `devices`, takže nekvalifikované
-     * jméno sloupce v `WHERE` Postgres odmítne jako dvojznačné a z výpisu
-     * se stane chyba serveru.
+     * Search and filter run over a query joining three tables: `vlans`,
+     * `ifaces` and `devices` all have `name` and `id`, so Postgres refuses an
+     * unqualified column in `WHERE` as ambiguous.
      */
     public function test_searching_the_list_narrows_it_instead_of_failing(): void
     {

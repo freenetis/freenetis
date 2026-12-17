@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Auth;
 
-/**
- * Jak dopadl pokus o přihlášení.
- *
- * Pořadí odpovídá staré verzi (`controllers/login.php`): nejdřív se ověří
- * jméno a heslo, pak zámek člena, pak jednorázové heslo.
- */
+/** Checked in the order of the legacy `controllers/login.php`: name and password, then the member's lock, then the one-time password. */
 enum LoginOutcome
 {
     case Ok;

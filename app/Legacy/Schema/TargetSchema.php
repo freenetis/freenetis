@@ -9,9 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Cílové schéma tak, jak ho postavily migrace. Převod schéma nikdy
- * negeneruje, jen do něj nahrává (5.8) — proto se ptá živé databáze, ne
- * dokumentace.
+ * The target schema as the migrations built it: the conversion never
+ * generates schema, so it asks the live database, not the documentation.
  */
 final class TargetSchema
 {
@@ -42,10 +41,10 @@ final class TargetSchema
     }
 
     /**
-     * Přijme sloupec hodnotu? Ptá se rovnou Postgresu — přetypování na typ
-     * sloupce zná formáty adres, dat i rozsahy čísel líp než cokoli
-     * napsaného vedle. Délku textu hlídá zvlášť: na `varchar(n)` přetypování
-     * dlouhý text tiše zkrátí.
+     * Asks Postgres itself: a cast to the column type knows address and date
+     * formats and number ranges better than anything written beside it. Text
+     * length is checked apart, because a cast to `varchar(n)` silently
+     * truncates.
      */
     public function accepts(TargetColumn $column, string $value): bool
     {
@@ -74,8 +73,8 @@ final class TargetSchema
     }
 
     /**
-     * Unikátní indexy včetně primárního klíče — tabulky bez klíče ho
-     * v baseline dostaly ze svých sloupců a duplicita by ho porušila.
+     * Includes the primary key: tables without a key got one in the baseline
+     * from their columns, and a duplicate would break it.
      *
      * @return list<list<string>>
      */

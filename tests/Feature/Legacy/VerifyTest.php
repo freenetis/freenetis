@@ -21,11 +21,11 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Kontrola po převodu (F2b.5, 5.8).
+ * Verification after the conversion: the new database measured against the
+ * legacy one.
  *
- * Měří se nová databáze proti staré. Protokol importu říká jen to, kolik
- * řádků se rozhodnutím zahodit mělo; všechno ostatní musí sedět samo,
- * aby se poznalo i to, co se ztratilo mimo něj.
+ * The import log says only how many rows the decisions were to drop;
+ * everything else must match by itself, so that losses outside it show.
  */
 class VerifyTest extends TestCase
 {
@@ -62,8 +62,8 @@ class VerifyTest extends TestCase
     }
 
     /**
-     * Tolik řádků ještě neznamená tytéž řádky: součet identifikátorů
-     * pozná, že se jeden přenesl místo druhého.
+     * As many rows are not yet the same rows: the sum of ids shows that one
+     * was carried over instead of another.
      */
     public function test_the_same_count_of_other_rows_is_a_difference(): void
     {
@@ -73,7 +73,7 @@ class VerifyTest extends TestCase
         $this->assertFalse($this->measurement('ids', 'probe')->matches());
     }
 
-    /** Řádky, které rozhodnutí správce zahodilo, se od čekaného počtu odečtou. */
+    /** Rows dropped by the administrator's decision are subtracted from the expected count. */
     public function test_rows_a_decision_dropped_are_not_a_difference(): void
     {
         $this->probe([1, 2, 3], [1, 2]);
@@ -83,7 +83,7 @@ class VerifyTest extends TestCase
         $this->assertFalse($this->measurement('ids', 'probe')->measured());
     }
 
-    /** Bez protokolu se nemá odkud dozvědět, co se zahodit mělo — a řekne to. */
+    /** Without the log there is no telling what was to be dropped, and it says so. */
     public function test_without_the_protocol_it_says_so(): void
     {
         $this->probe([1, 2, 3], [1, 2, 3]);
@@ -92,9 +92,9 @@ class VerifyTest extends TestCase
     }
 
     /**
-     * Stará verze drží částky v `double` a převod je zaokrouhluje po
-     * řádcích, takže se i stará strana sčítá zaokrouhlená — jinak by se
-     * porovnávalo něco jiného, než co převod dělá.
+     * The legacy app keeps amounts in `double` and the conversion rounds them
+     * per row, so the legacy side is summed rounded too, to compare what the
+     * conversion really does.
      */
     public function test_money_adds_up_to_the_haler(): void
     {
@@ -113,7 +113,7 @@ class VerifyTest extends TestCase
         $this->assertSame(-0.01, round((float) $amounts->difference(), 2));
     }
 
-    /** Přepočítané zůstatky se nesmějí rozcházet se součtem převodů ani o haléř. */
+    /** Recomputed balances must not differ from the sum of transfers by a single haléř. */
     public function test_a_recalculated_balance_that_drifts_is_a_difference(): void
     {
         $this->money(['100.00'], ['100.00'], targetBalance: 90.0);
@@ -123,8 +123,8 @@ class VerifyTest extends TestCase
     }
 
     /**
-     * Zůstatek, který se rozcházel už ve staré verzi, se po převodu
-     * rozcházet smí — správce se rozhodl ho nechat být.
+     * A balance that already differed in the legacy app may differ after the
+     * conversion: the administrator decided to leave it.
      */
     public function test_a_balance_that_drifted_before_may_drift_afterwards(): void
     {
@@ -134,7 +134,7 @@ class VerifyTest extends TestCase
         $this->assertTrue($this->measurement('count', 'accounts.balance_drift')->matches());
     }
 
-    /** Po přepočtu se nesmí rozcházet ani ten, který se rozcházel dřív. */
+    /** After a recomputation not even a balance that differed before may differ. */
     public function test_a_recalculated_balance_answers_for_itself_not_for_the_old_one(): void
     {
         $this->money(['100.00'], ['100.00'], legacyBalance: 90.0);
@@ -146,7 +146,7 @@ class VerifyTest extends TestCase
         $this->assertTrue($drift->matches());
     }
 
-    /** Smazané převody posunou součet, proti kterému by se zůstatek měřil. */
+    /** Deleted transfers shift the sum the balance would be measured against. */
     public function test_a_drift_is_not_measured_after_transfers_were_deleted(): void
     {
         $this->money(['100.00', '50.00'], ['100.00']);
@@ -156,9 +156,9 @@ class VerifyTest extends TestCase
     }
 
     /**
-     * Půlhaléř zaokrouhluje import nahoru (PHP `round`), zatímco `ROUND`
-     * v MySQL k sudé číslici — kontrola musí počítat jako import, jinak
-     * ohlásí odchylku tam, kde převod udělal přesně to, co má.
+     * The import rounds half a haléř up (PHP `round`) while MySQL's `ROUND`
+     * goes to even; the check must count as the import does or it reports a
+     * deviation where the conversion did exactly right.
      */
     public function test_a_half_haler_is_rounded_the_way_the_import_rounds_it(): void
     {
@@ -167,7 +167,7 @@ class VerifyTest extends TestCase
         $this->assertTrue($this->measurement('money', 'transfers.amount')->matches());
     }
 
-    /** Cíl bez tabulek staré verze není „sedí", ale otázka na připojení. */
+    /** A target without the legacy tables is not a match but a question about the connection. */
     public function test_a_target_without_the_old_tables_is_refused(): void
     {
         $this->expectException(RuntimeException::class);
@@ -182,7 +182,7 @@ class VerifyTest extends TestCase
         $this->verify()->expectsOutputToContain('Sedí')->assertSuccessful();
     }
 
-    /** Odchylka se nesmí dát přehlédnout: příkaz skončí chybou. */
+    /** A deviation must not be overlooked: the command ends with an error. */
     public function test_the_command_fails_on_a_difference_and_writes_it_down(): void
     {
         $this->probe([1, 2, 3], [1, 2]);
@@ -201,7 +201,7 @@ class VerifyTest extends TestCase
         ));
     }
 
-    /** Rozbitý protokol je důvod skončit, ne výpis zásobníku. */
+    /** A broken log is a reason to stop, not a stack trace. */
     public function test_a_broken_protocol_is_refused(): void
     {
         $this->probe([1], [1]);
@@ -212,7 +212,7 @@ class VerifyTest extends TestCase
         $this->verify()->expectsOutputToContain('nejde přečíst')->assertFailed();
     }
 
-    /** Překlep v cestě by jinak vypadal jako převod, který nic nesmazal. */
+    /** A typo in the path would otherwise look like a conversion that deleted nothing. */
     public function test_a_protocol_that_is_not_there_is_refused(): void
     {
         $this->probe([1], [1]);
@@ -220,7 +220,7 @@ class VerifyTest extends TestCase
         $this->verify(['--protocol' => '/tmp/freenetis-protokol-co-neni.json'])->assertFailed();
     }
 
-    /** Naměřené hodnoty se vypíšou, i když se je nepodaří zapsat. */
+    /** The measured values are printed even when they cannot be written. */
     public function test_the_numbers_are_printed_even_when_they_cannot_be_written_down(): void
     {
         $this->probe([1, 2], [1]);
@@ -279,11 +279,11 @@ class VerifyTest extends TestCase
     }
 
     /**
-     * Jeden účet a převody na něj: ve staré databázi nezaokrouhlené
-     * `double`, v nové to, co by tam převod zapsal.
+     * One account and the transfers to it: unrounded `double` in the legacy
+     * database, what the conversion would write in the new one.
      *
-     * @param  list<string>  $legacy  částky ve staré databázi
-     * @param  list<string>  $target  částky, jak je zapsal převod
+     * @param  list<string>  $legacy  amounts in the legacy database
+     * @param  list<string>  $target  amounts as the conversion wrote them
      */
     private function money(array $legacy, array $target, ?float $legacyBalance = null, ?float $targetBalance = null): void
     {

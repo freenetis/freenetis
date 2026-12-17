@@ -13,11 +13,10 @@ use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
- * Obálka odpovědi (5.2).
+ * The answer envelope.
  *
- * Frontend nečte endpoint po endpointu — spoléhá na to, že každá odpověď
- * vypadá stejně. Testy proto měří tvar proti zmrazenému schématu, ne proti
- * tomu, co se zrovna napsalo.
+ * The frontend relies on every answer looking the same, so the shape is
+ * measured against the frozen schema, not against what was just written.
  */
 class EnvelopeTest extends TestCase
 {
@@ -59,9 +58,9 @@ class EnvelopeTest extends TestCase
     }
 
     /**
-     * Stará verze posílala do `_global.uri` tři různé věci — absolutní URL
-     * s hostitelem i jazykem, cestu s jazykem a holou cestu —, takže si je
-     * frontend přepisoval. Nově je to vždy cesta, kam umí navigovat.
+     * The legacy app sent three things in `_global.uri` (an absolute URL with
+     * host and language, a path with language, a bare path), which the
+     * frontend rewrote. Now it is always a path it can navigate to.
      */
     public function test_the_uri_is_relative_and_carries_neither_language_nor_the_api_prefix(): void
     {
@@ -69,7 +68,7 @@ class EnvelopeTest extends TestCase
             ->assertJsonPath('_global.uri', 'ui-test/page');
     }
 
-    /** PHP mezi prázdným polem a prázdnou mapou nerozlišuje, kontrakt ano. */
+    /** PHP does not tell an empty list from an empty map; the contract does. */
     public function test_a_page_without_data_sends_an_object_not_an_empty_list(): void
     {
         $response = $this->get('/app/v1/ui-test/empty');
@@ -99,8 +98,8 @@ class EnvelopeTest extends TestCase
     }
 
     /**
-     * Hláška z akce, která skončila přesměrováním, čeká v relaci. Vybrat
-     * se smí jednou — jinak by ji viděl i další požadavek.
+     * A message from an action that ended in a redirect waits in the session
+     * and may be taken once, or the next request would see it too.
      */
     public function test_a_message_that_survived_a_redirect_is_delivered_once(): void
     {

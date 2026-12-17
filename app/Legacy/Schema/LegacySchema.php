@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stará databáze, ze které převod čte (připojení `legacy`).
+ * The legacy database (connection `legacy`).
  *
- * Sloupce čte vlastním dotazem: `Schema::getColumns()` se ptá na
- * `generation_expression`, který MariaDB 10.1 v `information_schema` nemá.
+ * Columns are read by its own query: `Schema::getColumns()` asks for
+ * `generation_expression`, which MariaDB 10.1 lacks in `information_schema`.
  */
 final class LegacySchema
 {
@@ -39,7 +39,7 @@ final class LegacySchema
         return $this->all()[$table] ?? [];
     }
 
-    /** Verze schématu z tabulky `config`, nebo null, když tam není. */
+    /** The schema version from the `config` table, or null when it is not there. */
     public function schemaVersion(): ?string
     {
         $version = $this->connection()->table('config')->where('name', 'db_schema_version')->value('value');
@@ -47,7 +47,7 @@ final class LegacySchema
         return is_string($version) ? $version : null;
     }
 
-    /** @return list<list<string>> Sloupce unikátních indexů staré tabulky. */
+    /** @return list<list<string>> columns of the legacy table's unique indexes */
     public function uniqueKeys(string $table): array
     {
         $keys = [];
@@ -61,7 +61,7 @@ final class LegacySchema
         return $keys;
     }
 
-    /** Identifikátory řádků pro ukázku v nálezu, nebo nic, když tabulka `id` nemá. */
+    /** A finding samples row ids, which a table without `id` cannot give. */
     public function hasId(string $table): bool
     {
         return isset($this->columns($table)['id']);

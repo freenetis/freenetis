@@ -22,8 +22,8 @@ class CommentsThread extends Model
     ];
 
     /**
-     * Vlákno komentářů patří jednomu záznamu, který ho založil — stará verze
-     * to tak čte (`models/comments_thread.php:28`).
+     * A comment thread belongs to the one record that created it, as legacy
+     * reads it.
      *
      * @return HasOne<Account, $this>
      */

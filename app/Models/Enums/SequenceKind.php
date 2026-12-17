@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Čeho se číselná řada týká (`Sequence_Model`).
+ * What a number sequence is for (`Sequence_Model`).
  */
 enum SequenceKind: int
 {

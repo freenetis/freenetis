@@ -8,12 +8,12 @@ use App\Support\StringKeys;
 use PHPUnit\Framework\Assert;
 
 /**
- * Čtení serializované odpovědi v testech.
+ * Reads a serialized answer in tests.
  *
- * `toUiArray()` vrací `array<string, mixed>`, protože tvar odpovědi
- * popisuje kontraktové schéma, ne typ v PHP. Testy proto do pole nesahají
- * přímo — tohle je jediné místo, kde se mixed zužuje, a dělá to s
- * tvrzením, takže špatný tvar spadne na testu, ne na typové chybě.
+ * `toUiArray()` returns `array<string, mixed>` because the contract schema
+ * describes the shape, not a PHP type. This is the one place where mixed is
+ * narrowed, by assertion, so a wrong shape fails the test instead of the
+ * type check.
  */
 final class PayloadReader
 {
@@ -26,7 +26,7 @@ final class PayloadReader
         return new self($payload);
     }
 
-    /** @return array<string, array<string, mixed>> Pole podle jména sloupce. */
+    /** @return array<string, array<string, mixed>> fields by column name */
     public function fields(): array
     {
         $fields = [];
@@ -40,7 +40,7 @@ final class PayloadReader
         return $fields;
     }
 
-    /** @return list<string> Jména polí v pořadí, ve kterém odešla. */
+    /** @return list<string> field names in the order they were sent */
     public function fieldNames(): array
     {
         return array_keys($this->fields());
@@ -84,7 +84,7 @@ final class PayloadReader
         return (int) $value;
     }
 
-    /** Hodnota na tečkové cestě, např. `inputs.0.data.type`. */
+    /** The value at a dotted path, e.g. `inputs.0.data.type`. */
     public function at(string $path): mixed
     {
         return data_get($this->payload, $path);

@@ -10,27 +10,24 @@ use JsonException;
 use RuntimeException;
 
 /**
- * Rozhodnutí o blokujících nálezech (5.8), uložená v souboru, aby zkušební
- * i ostrý běh dopadly stejně.
+ * Decisions on blocking findings, kept in a file so that the trial run
+ * and the real run end the same.
  *
  *     {"resolutions": [
  *       {"code": "reference.orphan", "table": "ifaces", "column": "device_id",
- *        "action": "delete-rows", "note": "proč"}
+ *        "action": "delete-rows", "note": "why"}
  *     ]}
  *
- * Soubor píše průvodce `freenetis:migrate-from-legacy`, ale jde psát i ručně.
- * Patří k instalaci: jiná instance o stejném nálezu rozhodne po svém.
- *
- * Preflight podle nich blokující nález označí za vyřešený, převod (F2b.2)
- * je provede. Neznámá akce je chyba, ne tichý ignor — rozhodnutí, které
- * se neprovede, je horší než žádné.
+ * The file belongs to the installation and may be written by hand. An
+ * unknown action is an error: a decision that is not carried out is worse
+ * than none.
  */
 final readonly class Resolutions
 {
-    /** Akce, ke které patří hodnota zadaná správcem. */
+    /** The action that carries a value entered by the admin. */
     public const string SET_VALUE = 'set-value';
 
-    /** Akce, které k nálezu dávají smysl. */
+    /** Finding code => actions that make sense for it. */
     private const array ACTIONS = [
         'reference.orphan' => ['delete-rows', 'set-null'],
         'reference.cascade' => ['delete-rows', 'set-null'],
@@ -62,7 +59,7 @@ final readonly class Resolutions
         return new self([]);
     }
 
-    /** Rozbitý soubor je chyba: brát ho jako prázdný by průvodce při prvním uložení přepsal. */
+    /** A broken file is an error: read as empty, the wizard would overwrite it on its first save. */
     public static function fromFile(string $path): self
     {
         try {
@@ -84,24 +81,21 @@ final readonly class Resolutions
         return new self($decisions);
     }
 
-    /** Jako `fromFile()`, jen chybějící soubor znamená „zatím nic nerozhodnuto". */
+    /** Like `fromFile()`, but a missing file means nothing has been decided yet. */
     public static function load(string $path): self
     {
         return is_file($path) ? self::fromFile($path) : self::none();
     }
 
-    /** @return list<string> Akce, které převod u nálezu umí; prázdné = rozhodnutím se vyřešit nedá. */
+    /** @return list<string> actions the import can perform for the finding; empty means no decision resolves it */
     public static function actionsFor(string $code): array
     {
         return self::ACTIONS[$code] ?? [];
     }
 
     /**
-     * Otisk rozhodnutí, pod kterými běh začal.
-     *
-     * Přerušený import pokračuje tam, kde skončil — ale jen pod týmiž
-     * rozhodnutími: nahrané tabulky už nesou ta dřívější, a smysl souboru
-     * je, že zkušební i ostrý běh dopadnou stejně.
+     * An interrupted import resumes only under the same decisions: the tables
+     * already loaded carry the earlier ones.
      */
     public function fingerprint(): string
     {
@@ -134,7 +128,7 @@ final readonly class Resolutions
         return null;
     }
 
-    /** Nové rozhodnutí; dřívější o témže místě nahradí. */
+    /** Replaces an earlier decision on the same place. */
     public function with(Decision $decision): self
     {
         $kept = array_filter($this->decisions, static fn (Decision $other): bool => ! $other->samePlaceAs($decision));
@@ -142,7 +136,7 @@ final readonly class Resolutions
         return new self([...array_values($kept), self::checked($decision)]);
     }
 
-    /** Zapíše celý soubor naráz — přerušený zápis nesmí nechat polovinu rozhodnutí. */
+    /** Written in one go: an interrupted write must not leave half of the decisions. */
     public function save(string $path): void
     {
         $directory = dirname($path);

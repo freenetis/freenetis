@@ -17,9 +17,9 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * `vlans/show` — detail VLANu se zařízeními, která na něm mají rozhraní,
- * věrně podle `Vlans_Controller::show`. Bez něj vedlo přesměrování po
- * uložení nového VLANu na 404.
+ * `vlans/show`: the VLAN detail with the devices that have an interface on
+ * it, after `Vlans_Controller::show`. Without it the redirect after saving
+ * a new VLAN led to a 404.
  */
 class VlanDetailTest extends TestCase
 {

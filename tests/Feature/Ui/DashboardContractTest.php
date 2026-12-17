@@ -10,10 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
-/**
- * Úvodní stránka proti zmrazeným tvarům `dashboard`
- * a `dashboardListWidget` (F2.8 ověřuje kontrakt).
- */
+/** The dashboard against the frozen shapes `dashboard` and `dashboardListWidget`. */
 class DashboardContractTest extends TestCase
 {
     use RefreshDatabase;

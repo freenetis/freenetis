@@ -8,16 +8,12 @@ use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Grammar;
 
 /**
- * Kus SQL, který Eloquent neumí vyjádřit metodou — bitové operátory
- * a `<<=` nad `inet` —, se jménem sloupce uvozeným gramatikou.
- *
- * Šablona je `literal-string`, takže do ní nemůže vstoupit nic od
- * klienta, a jméno sloupce se uvozuje až ve chvíli, kdy je gramatika
- * známá. Tím je tohle jediné místo, kde se jméno sloupce dostává do SQL.
+ * SQL Eloquent has no method for (bitwise operators, `<<=` over `inet`). The template is a `literal-string`,
+ * so nothing from the client enters it, and the column name is quoted by the grammar.
  */
 final readonly class ColumnExpression implements Expression
 {
-    /** @param literal-string $template `%s` je místo pro jméno sloupce */
+    /** @param literal-string $template `%s` stands for the column name */
     public function __construct(
         private string $template,
         private string $column,

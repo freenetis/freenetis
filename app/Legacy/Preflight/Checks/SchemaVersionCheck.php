@@ -11,14 +11,13 @@ use App\Legacy\Schema\SchemaMap;
 use Illuminate\Database\QueryException;
 
 /**
- * Převod umí jedinou verzi schématu (5.8, O3) — tu, proti které je ověřená
- * baseline. Cokoliv jiného odmítne: kombinatorika „z libovolné verze" se
- * nedělá.
+ * The conversion handles a single schema version, the one the baseline
+ * is verified against, and refuses anything else.
  *
- * Stará řada žije dál, než se předpokládalo, takže zámek se posouvá: každý
- * `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá,
- * a teprve pak se tahle verze zvedne. Zadání baseline nese u sebe tentýž
- * zámek a `BaselineSchemaTest` hlídá, že se ta dvě čísla nerozejdou.
+ * The legacy line lives on, so the lock moves: every `db_upgrades` above
+ * it is first read for what it does to the schema, and only then is this
+ * version raised. The baseline spec carries the same lock and
+ * `BaselineSchemaTest` keeps the two numbers together.
  */
 final class SchemaVersionCheck implements Check
 {

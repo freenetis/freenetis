@@ -7,12 +7,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Rozložení úvodní stránky uživatele (kapitola 5.17).
+ * A user's dashboard layout, one row per user.
  *
- * Uživatel widgety skryje nebo přeřadí a volba se ukládá na server, ne do
- * prohlížeče — technik otevírá úvodní stránku na notebooku i na telefonu.
- * Jeden řádek na uživatele; `layout` nese `v` jako verzi tvaru, stejně
- * jako uložené pohledy gridu.
+ * It is stored on the server because a technician opens the dashboard on a
+ * laptop and a phone alike; `layout` carries `v` as the version of its
+ * shape, as saved grid views do.
  */
 return new class extends Migration
 {

@@ -10,15 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 
-/**
- * `php artisan freenetis:legacy:files <adresář>` (F2b.3, 5.15)
- *
- * Přenese soubory staré instalace (`media/upload/`) do nového úložiště pod
- * jména podle obsahu. Pouští se předem a kolikrát je potřeba — co se
- * nezměnilo, se znovu nečte, v okně přepnutí se dorovná jen rozdíl. Co
- * chybí nebo nesedí s databází, ohlásí preflight a rozhodne správce.
- * Starý strom ani stará databáze se nemění.
- */
+/** Safe to run repeatedly before the cutover: unchanged files are not read again, and the legacy tree and database stay untouched. */
 final class FilesCommand extends Command
 {
     protected $signature = 'freenetis:legacy:files

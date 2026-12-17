@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Legacy\Preflight;
 
 /**
- * Které řádky staré tabulky nález postihuje — podmínka v SQL staré
- * databáze, vyhodnocená nad `FROM <tabulka>` bez aliasu.
+ * The rows of a legacy table a finding affects: a condition in the legacy
+ * database's SQL, evaluated over `FROM <table>` without an alias.
  *
- * Preflight podle ní počítá, import (F2b.2) ji vyhodnotí ve stejném dotazu,
- * kterým data čte. Oba se tak shodnou na tom, kterých řádků se rozhodnutí
- * týká. Do reportu se nedostane — je to dotaz, ne údaj pro čtenáře.
+ * Preflight counts by it and the import evaluates it in the very query
+ * it reads the data with, so both agree on which rows a decision is
+ * about. It does not reach the report.
  */
 final readonly class Rows
 {

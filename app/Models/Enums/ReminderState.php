@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Stav upomínky k tiketu (`Tickets_reminder_Model`).
+ * State of a ticket reminder (`Tickets_reminder_Model`).
  */
 enum ReminderState: int
 {

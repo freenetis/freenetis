@@ -5,14 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Modules;
 
 /**
- * Moduly, které jde zapnout a vypnout.
- *
- * Ze šestadvaceti přepínačů staré verze jich zůstává osmnáct a přibývá
- * `ipv6` (5.18). Odpadají `mobile_app`, `phone_invoices`, `ulogd`,
- * `vtiger`, `cgi` a `self_registration` (kapitola 8), `office` se slévá do
- * `keys` a `users` je **vždy zapnutý** — jeho příznak ve staré verzi ukazuje
- * na `users_enabled` sdílený s `phone_invoices` a v produkci chybí, takže
- * přepínatelný být přestává (rozhodnuto 2026-10-02).
+ * Against the legacy switches: `mobile_app`, `phone_invoices`, `ulogd`, `vtiger`, `cgi` and `self_registration`
+ * are dropped, `office` merges into `keys`, `ipv6` is new, and `users` is always on (its legacy flag is
+ * shared with `phone_invoices` and missing in production).
  */
 enum Module: string
 {
@@ -36,7 +31,7 @@ enum Module: string
     case TicketSystem = 'ticket_system';
     case Works = 'works';
 
-    /** Klíč nastavení, který modul zapíná. */
+    /** The settings key that switches the module on. */
     public function setting(): string
     {
         return match ($this) {
@@ -47,11 +42,7 @@ enum Module: string
         };
     }
 
-    /**
-     * Moduly, bez kterých tenhle nedává smysl.
-     *
-     * @return list<self>
-     */
+    /** @return list<self> */
     public function dependencies(): array
     {
         return match ($this) {

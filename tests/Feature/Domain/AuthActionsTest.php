@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Domain;
 
-use App\Domain\Auth\AttemptLogin;
-use App\Domain\Auth\ChangeOneTimePassword;
+use App\Domain\Auth\Actions\AttemptLogin;
+use App\Domain\Auth\Actions\ChangeOneTimePassword;
 use App\Domain\Auth\LoginOutcome;
 use App\Domain\Auth\Queries\FirstMemberAccount;
 use App\Domain\Auth\Queries\LandingPage;
@@ -19,12 +19,11 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * Doménové akce přihlášení bez HTTP.
+ * Login domain actions without HTTP.
  *
- * Tabulka minim v plánu žádá u chování test doménové akce vedle testu
- * endpointu, a je to jiná otázka: endpoint měří, co uvidí frontend, tohle
- * pořadí rozhodnutí a hranice, na kterých se mění. Databázi potřebují
- * (jsou to Eloquent akce), aplikaci v HTTP smyslu ne.
+ * The endpoint tests measure what the frontend sees; these measure the
+ * order of decisions and the boundaries where they change. They need the
+ * database (Eloquent actions), not the HTTP application.
  */
 class AuthActionsTest extends TestCase
 {
@@ -34,7 +33,7 @@ class AuthActionsTest extends TestCase
     {
         $user = $this->user();
 
-        $attempt = app(AttemptLogin::class)('jan.novak', 'tajne-heslo', '10.1.2.3');
+        $attempt = app(AttemptLogin::class)->handle('jan.novak', 'tajne-heslo', '10.1.2.3');
 
         $this->assertSame(LoginOutcome::Ok, $attempt->outcome);
         $this->assertSame($user->id, $attempt->user?->id);
@@ -45,7 +44,7 @@ class AuthActionsTest extends TestCase
     {
         $user = $this->user();
 
-        $attempt = app(AttemptLogin::class)('jan.novak', 'jine-heslo', '10.1.2.3');
+        $attempt = app(AttemptLogin::class)->handle('jan.novak', 'jine-heslo', '10.1.2.3');
 
         $this->assertSame(LoginOutcome::InvalidCredentials, $attempt->outcome);
         $this->assertNull($attempt->user);
@@ -53,18 +52,16 @@ class AuthActionsTest extends TestCase
     }
 
     /**
-     * Zámek člena se posuzuje dřív než jednorázové heslo.
-     *
-     * Jinak by zamčený člen dostal pokyn ke změně hesla a dozvěděl se, že
-     * heslo bylo správně — pořadí staré verze (`controllers/login.php:52`)
-     * mu říká jen, že je účet zamčený.
+     * The member's lock is judged before the one-time password, as in the
+     * legacy app: otherwise a locked member would be told to change the
+     * password and learn that it was right.
      */
     public function test_a_locked_member_is_refused_before_the_one_time_password_is_noticed(): void
     {
         $member = Member::factory()->createOne(['locked' => true]);
         $this->user(memberId: $member->id, oneTime: true);
 
-        $attempt = app(AttemptLogin::class)('jan.novak', 'tajne-heslo', null);
+        $attempt = app(AttemptLogin::class)->handle('jan.novak', 'tajne-heslo', null);
 
         $this->assertSame(LoginOutcome::MemberLocked, $attempt->outcome);
     }
@@ -73,7 +70,7 @@ class AuthActionsTest extends TestCase
     {
         $user = $this->user(oneTime: true);
 
-        $attempt = app(AttemptLogin::class)('jan.novak', 'tajne-heslo', '10.1.2.3');
+        $attempt = app(AttemptLogin::class)->handle('jan.novak', 'tajne-heslo', '10.1.2.3');
 
         $this->assertSame(LoginOutcome::PasswordChangeRequired, $attempt->outcome);
         $this->assertSame($user->id, $attempt->user?->id);
@@ -89,7 +86,7 @@ class AuthActionsTest extends TestCase
             'member_id' => Member::factory(),
         ]);
 
-        app(AttemptLogin::class)('jan.novak', 'tajne-heslo', '10.1.2.3');
+        app(AttemptLogin::class)->handle('jan.novak', 'tajne-heslo', '10.1.2.3');
 
         $stored = (string) $user->fresh()?->password;
 
@@ -98,17 +95,15 @@ class AuthActionsTest extends TestCase
     }
 
     /**
-     * Přihlášení bez adresy se zapíše s NULL.
-     *
-     * Adresa, kterou neznáme, nesmí znamenat, že se přihlášení nestalo —
-     * ze stejného důvodu sloupec NULL připouští i po převodu, kde 1587
-     * adres uřízl starý `varchar(15)`.
+     * A login without an address is recorded with NULL: an unknown address
+     * must not mean the login did not happen. The column allows NULL for the
+     * conversion too, where the legacy `varchar(15)` cut 1587 addresses.
      */
     public function test_a_login_without_an_address_is_recorded_without_one(): void
     {
         $user = $this->user();
 
-        $attempt = app(AttemptLogin::class)('jan.novak', 'tajne-heslo', null);
+        $attempt = app(AttemptLogin::class)->handle('jan.novak', 'tajne-heslo', null);
 
         $this->assertSame(LoginOutcome::Ok, $attempt->outcome);
         $this->assertSame(1, LoginLog::query()->where('user_id', $user->id)->count());
@@ -122,20 +117,20 @@ class AuthActionsTest extends TestCase
         $change = app(ChangeOneTimePassword::class);
 
         $this->travel(ChangeOneTimePassword::GRANT_SECONDS)->seconds();
-        $this->assertTrue($change($user->id, $granted, 'nove-heslo'));
+        $this->assertTrue($change->handle($user->id, $granted, 'nove-heslo'));
 
         $user = $this->user(login: 'eva.svobodova', oneTime: true);
         $granted = now()->getTimestamp();
 
         $this->travel(ChangeOneTimePassword::GRANT_SECONDS + 1)->seconds();
-        $this->assertFalse($change($user->id, $granted, 'nove-heslo'));
+        $this->assertFalse($change->handle($user->id, $granted, 'nove-heslo'));
     }
 
     public function test_a_password_that_is_not_one_time_is_not_changed_this_way(): void
     {
         $user = $this->user();
 
-        $this->assertFalse(app(ChangeOneTimePassword::class)($user->id, now()->getTimestamp(), 'nove-heslo'));
+        $this->assertFalse(app(ChangeOneTimePassword::class)->handle($user->id, now()->getTimestamp(), 'nove-heslo'));
         $this->assertTrue(Hash::check('tajne-heslo', (string) $user->fresh()?->password));
     }
 
@@ -143,8 +138,8 @@ class AuthActionsTest extends TestCase
     {
         $change = app(ChangeOneTimePassword::class);
 
-        $this->assertFalse($change(null, now()->getTimestamp(), 'nove-heslo'));
-        $this->assertFalse($change(999_999, now()->getTimestamp(), 'nove-heslo'));
+        $this->assertFalse($change->handle(null, now()->getTimestamp(), 'nove-heslo'));
+        $this->assertFalse($change->handle(999_999, now()->getTimestamp(), 'nove-heslo'));
     }
 
     public function test_the_landing_page_follows_the_order_of_the_old_version(): void

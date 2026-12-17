@@ -8,11 +8,7 @@ use App\Models\User;
 use App\Models\UserFavouritePage;
 use Illuminate\Database\Eloquent\Collection;
 
-/**
- * Oblíbené stránky uživatele, seřazené podle názvu jako ve staré verzi
- * (`User_favourite_pages_Model::get_users_favourites`). Uživatel vidí jen
- * svoje.
- */
+/** Sorted by title as in the legacy `User_favourite_pages_Model::get_users_favourites`. */
 final class FavouritePages
 {
     /** @return Collection<int, UserFavouritePage> */

@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Legacy\Import;
 
-/**
- * Protokol jednoho kroku: kolik řádků se přečetlo a zapsalo a kolik jich
- * změnil který nález. Jen počty — protokol se čte a přeposílá.
- */
+/** Counts only: the protocol is read and forwarded. */
 final readonly class StepResult
 {
-    /** @param  array<string, int>  $changes  nález (kód, místo, akce) => řádků */
+    /** @param  array<string, int>  $changes  finding (code, place, action) => rows */
     public function __construct(
         public string $step,
         public int $read,

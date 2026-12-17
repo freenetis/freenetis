@@ -11,34 +11,31 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Oprávnění staré verze do spatie (F2b.4, 5.5).
+ * Converts the legacy ACL into spatie roles and permissions.
  *
- * Stará verze má vlastní ACL: `aro_groups` je strom skupin, `acl` váže
- * skupinu (`aro_groups_map`) na předmět (`axo_map`) a akci (`aco_map`).
- * Nová má `spatie/laravel-permission` jako úložiště pod Policies — role
- * s oprávněními, bez stromu.
+ * Legacy: `aro_groups` is a tree of groups; `acl` ties a group
+ * (`aro_groups_map`) to a subject (`axo_map`) and an action (`aco_map`).
  *
- * **Strom se zplošťuje.** Pravidlo rodiče ve staré verzi platí pro potomky
- * (`models/groups_aro_map.php:59` dopočítá uživatelově skupině všechny
- * předky), zatímco role spatie o sobě nevědí. Role proto dostane svá
- * oprávnění a navíc všechna oprávnění svých předků. Cena je, že se změna
- * u rodičovské role po převodu nepropíše potomkům — proto ji protokol
- * vypisuje, a ne aby se na ni přišlo až v provozu.
+ * The tree is flattened: a legacy parent's rule holds for its descendants
+ * (`models/groups_aro_map.php` adds every ancestor to the user's group),
+ * while spatie roles know nothing of each other. A role therefore gets its
+ * own permissions plus those of all its ancestors; a later change to a
+ * parent role no longer reaches the descendants, so the protocol lists it.
  *
- * **Jméno role je `aro_groups.value`** (`admins`), protože je v celé staré
- * databázi unikátní; lidský popisek (`Systémoví administrátoři`) spatie
- * uložit kam nemá a správce ho roli po převodu přepíše.
+ * The role name is `aro_groups.value` (`admins`), unique across the legacy
+ * database; spatie has no place for the human label
+ * (`Systémoví administrátoři`), the admin renames the role afterwards.
  *
- * **Udělení se nezahazuje.** Oprávnění, které katalog nezná (jiná
- * instalace má v `axo` něco navíc), se založí a spočítá; u systému, kde
- * oprávnění rozhodují o přístupu k osobním údajům a k financím, je tichá
- * ztráta pravidla horší než převod, po kterém je co začistit.
+ * A grant the catalogue does not know (another installation has extra
+ * rows in `axo`) is created and counted, not dropped: where permissions
+ * guard personal data and finance, silently losing a rule is worse than
+ * a conversion that needs tidying.
  */
 final readonly class AclConversion
 {
     public const string STEP = '@acl';
 
-    /** Bez těchhle tabulek není co převádět — instalace bez ACL není chyba. */
+    /** An installation without these tables has no ACL to convert; that is not an error. */
     public const array TABLES = ['aro_groups', 'acl', 'aro_groups_map', 'axo_map', 'aco', 'aco_map', 'groups_aro_map'];
 
     private const int BATCH = 1000;
@@ -84,8 +81,7 @@ final readonly class AclConversion
     }
 
     /**
-     * Co převod udělal. Nula se vypisuje jen tam, kde je sama o sobě
-     * zpráva — „žádné udělení se neztratilo" protokol neplní.
+     * A zero is listed only where it is news in itself.
      *
      * @param  array<string, int>  $always
      * @param  array<string, int>  $whenAny
@@ -104,12 +100,9 @@ final readonly class AclConversion
     }
 
     /**
-     * Katalog oprávnění musí v cíli stát, než se převádí.
-     *
-     * Bez něj si převod založí každé udělené jméno sám a spočítá je jako
-     * „mimo katalog" — tedy ohlásí nález o staré instalaci za to, že
-     * v nové neproběhl seed. Zkušební běh na kopii produkce takhle
-     * vykázal 868 oprávnění mimo katalog, který je přitom zná všechna.
+     * Without the seeded catalogue every granted name would be created here
+     * and counted as "outside the catalogue": a trial run on a production
+     * copy reported 868 such permissions, all of them known to the catalogue.
      */
     private function refuseWithoutCatalogue(): void
     {
@@ -120,7 +113,7 @@ final readonly class AclConversion
 
     /**
      * @param  array<int, array{parent: int, value: string}>  $groups
-     * @return array<int, int> skupina staré verze => role
+     * @return array<int, int> legacy group => role
      */
     private function roles(array $groups): array
     {
@@ -143,7 +136,7 @@ final readonly class AclConversion
 
     /**
      * @param  array<int, array<string, true>>  $wanted
-     * @return array{array<string, int>, int} jméno => oprávnění, a kolik jich katalog neznal
+     * @return array{array<string, int>, int} name => permission, and how many the catalogue did not know
      */
     private function permissions(array $wanted): array
     {
@@ -177,14 +170,14 @@ final readonly class AclConversion
     }
 
     /**
-     * Udělení skupině, která v `aro_groups` není, nemá komu patřit — stará
-     * verze ho taky ignoruje (joinuje přes `aro_groups`), ale spočítat se
-     * musí, aby bylo z protokolu vidět, že tam něco takového je.
+     * A grant to a group missing from `aro_groups` belongs to nobody; legacy
+     * ignores it too (it joins through `aro_groups`), but it is counted so
+     * the protocol shows it exists.
      *
      * @param  array<int, array<string, true>>  $wanted
      * @param  array<int, int>  $roles
      * @param  array<string, int>  $permissions
-     * @return array{int, int} zapsaných a zahozených bez skupiny
+     * @return array{int, int} written, and dropped for lack of a group
      */
     private function grant(array $wanted, array $roles, array $permissions): array
     {
@@ -225,11 +218,11 @@ final readonly class AclConversion
     }
 
     /**
-     * Uživatel dostane roli své skupiny; předky už nese role sama.
+     * The user gets the role of their group; the role already carries the ancestors.
      *
      * @param  array<int, int>  $roles
      * @param  list<array{group: int, user: int}>  $assignments
-     * @return array{int, int} přiřazených a zahozených, protože uživatel nebo skupina v cíli není
+     * @return array{int, int} assigned, and dropped because the user or the group is not in the target
      */
     private function assign(array $roles, array $assignments): array
     {

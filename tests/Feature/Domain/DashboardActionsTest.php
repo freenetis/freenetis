@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Domain;
 
+use App\Domain\Dashboard\Actions\SaveDashboardLayout;
 use App\Domain\Dashboard\DashboardCatalog;
 use App\Domain\Dashboard\DashboardLayout;
 use App\Domain\Dashboard\Placement;
-use App\Domain\Dashboard\SaveDashboardLayout;
 use App\Domain\Dashboard\WidgetDefinition;
 use App\Domain\Dashboard\WidgetRegistry;
 use App\Models\Member;
@@ -19,10 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
-/**
- * Úvodní stránka bez HTTP: co katalog uživateli složí a co se o jeho
- * uspořádání uloží (5.17).
- */
+/** The dashboard without HTTP: what the catalogue composes for a user and what is saved of their layout. */
 class DashboardActionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -33,8 +30,8 @@ class DashboardActionsTest extends TestCase
         $user = $this->user();
         $save = app(SaveDashboardLayout::class);
 
-        $save($user, new DashboardLayout([['id' => 'a', 'hidden' => false]]));
-        $save($user, new DashboardLayout([['id' => 'a', 'hidden' => true]]));
+        $save->handle($user, new DashboardLayout([['id' => 'a', 'hidden' => false]]));
+        $save->handle($user, new DashboardLayout([['id' => 'a', 'hidden' => true]]));
 
         $this->assertSame(1, UserDashboard::query()->where('user_id', $user->id)->count());
         $this->assertSame(
@@ -52,10 +49,10 @@ class DashboardActionsTest extends TestCase
             new WidgetDefinition('c', 'list'),
         );
 
-        app(SaveDashboardLayout::class)($user, DashboardLayout::fromArray(['widgets' => [
+        app(SaveDashboardLayout::class)->handle($user, DashboardLayout::fromArray(['widgets' => [
             ['id' => 'b', 'hidden' => false],
             ['id' => 'a', 'hidden' => true],
-            // Widget, který už neexistuje — rozložení kvůli němu nespadne.
+            // A widget that no longer exists must not break the layout.
             ['id' => 'zmizel', 'hidden' => false],
         ]]));
 

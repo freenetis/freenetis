@@ -13,16 +13,17 @@ use App\Support\Settings\SettingCatalogue;
 use InvalidArgumentException;
 
 /**
- * Nastavení, které se do svého typu nevejde (F2b.8, 5.5).
+ * A setting that does not fit its type.
  *
- * Stará `config` je k/v tabulka bez typů, nová má katalog, který u každého
- * klíče typ zná. Co stará verze čte jako prázdné a co jako hodnotu, ví
- * `SettingsConversion` — kontrola se ptá přes něj. Co se do něj nevejde, musí rozhodnout správce: buď hodnotu
- * doplní, nebo klíč zůstane na výchozí hodnotě. Přetypovat to potichu
- * nejde — z `'ano'` by bylo vypnuto a nikdo by se nic nedozvěděl.
+ * Legacy `config` is an untyped key/value table; the new catalogue knows
+ * each key's type. What legacy reads as empty and what as a value is
+ * known to `SettingsConversion`, which this check asks. What does not fit
+ * the admin must decide: supply a value, or leave the key on its default.
+ * A silent cast will not do: `'ano'` would turn into off and nobody
+ * would learn of it.
  *
- * **Nález nenese hodnotu, jen klíč a typ**: klíč může být tajemství
- * (`SettingType`), a report se čte, přeposílá a ukládá.
+ * The finding carries only key and type, never the value: the key may be
+ * a secret (`SettingType`), and the report is read, forwarded and stored.
  */
 final readonly class SettingsCheck implements Check
 {
@@ -65,7 +66,7 @@ final readonly class SettingsCheck implements Check
         }
     }
 
-    /** Ptá se přes převod sám, aby kontrola a převod nemohly měřit jinak. */
+    /** Asks the conversion itself, so that check and conversion cannot measure differently. */
     private function fits(string $name, string $value): bool
     {
         try {

@@ -16,11 +16,8 @@ class Contact extends Model
     use HasFactory;
 
     /**
-     * Typy kontaktů, které kód jmenuje (`Contact_Model`).
-     *
-     * `type` zůstává číslem, protože je to odkaz do `enum_types`, kam
-     * správce přidává vlastní typy (F3.2). Konstanta pojmenovává jen
-     * hodnotu, na kterou se kód ptá, a výčet tím neuzavírá.
+     * `type` stays an integer: it references `enum_types`, where an administrator
+     * adds types. The constants name only the values the code asks for.
      */
     public const int ICQ = 18;
 
@@ -59,7 +56,7 @@ class Contact extends Model
     }
 
     /**
-     * The kind of contact — a row an administrator may add to.
+     * A row of `enum_types`, which an administrator may add to.
      *
      * @return BelongsTo<EnumType, $this>
      */

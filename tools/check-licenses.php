@@ -3,20 +3,20 @@
 declare(strict_types=1);
 
 /**
- * Hlídá, že závislosti, které jdou s aplikací ven, smí jít pod GPLv3 (P8).
+ * Checks that the dependencies shipped with the application may go out under
+ * GPLv3.
  *
  *     php tools/check-licenses.php [installed.json]
  *
- * Bez argumentu se čte `vendor/composer/installed.json`; cestu bere test,
- * který kontrolu samotnou zkouší na nastrčených balíčcích.
+ * The path argument is for the test that tries the check on planted packages.
  *
- * FreenetIS je `GPL-3.0-or-later` (`COPYING`). Vývojové závislosti se
- * nedistribuují, takže se nekontrolují. Balíček s víc licencemi je nabízí
- * na výběr — stačí, když se dá použít pod jednou z nich.
+ * FreenetIS is `GPL-3.0-or-later` (`COPYING`). Dev dependencies are not
+ * distributed, so they are skipped. A package with several licences offers a
+ * choice: one compatible licence is enough.
  *
- * Licence, která tu není, neznamená zákaz, ale rozhodnutí: přidat ji sem
- * s důvodem, nebo závislost nahradit. `GPL-2.0-only` tu záměrně chybí —
- * s GPLv3 slučitelná není.
+ * A licence missing here is a decision to make: add it with a reason, or
+ * replace the dependency. `GPL-2.0-only` is absent on purpose, it is not
+ * compatible with GPLv3.
  */
 const COMPATIBLE = [
     'MIT',

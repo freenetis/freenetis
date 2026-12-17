@@ -7,16 +7,15 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `logs` se neoddíluje, maže se podle času (5.8, „Údržba místo
- * partitioningu").
+ * `logs` is not partitioned; it is purged by time.
  *
- * Stará verze drží denní oddíly přes `TO_DAYS()` a po 31 dnech je zahazuje;
- * nová místo toho plánuje `DELETE … WHERE time < now() - interval '31 days'`,
- * což bez indexu na `time` přečte celou tabulku.
+ * The legacy app dropped daily partitions after 31 days; the scheduled
+ * `DELETE … WHERE time < now() - interval '31 days'` would read the whole
+ * table without an index on `time`.
  *
- * `id` index nepotřebuje: ve staré verzi tabulka primární klíč nemá a nese
- * nad `id` obyčejný index, v baseline je `id` primární klíč — dva indexy nad
- * týmž sloupcem u tabulky, do které se píše nejvíc ze všech.
+ * The plain index on `id` goes: the legacy table had no primary key, the
+ * baseline made `id` one, and two indexes on the same column are too many
+ * for the most written table.
  */
 return new class extends Migration
 {

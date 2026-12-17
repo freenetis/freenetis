@@ -7,8 +7,8 @@ namespace App\Legacy\Preflight\Checks;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Pár identifikátorů řádků, které nález postihuje — aby šly dohledat.
- * Nikdy obsah: report se čte a přeposílá.
+ * A few ids of the rows a finding affects, to look them up. Never
+ * content: the report is read and forwarded.
  */
 final class Sample
 {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Stav výkazu práce (`Job_report_Model`).
+ * State of a work report (`Job_report_Model`).
  */
 enum JobReportState: int
 {

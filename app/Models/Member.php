@@ -20,24 +20,17 @@ class Member extends Model
     use HasFactory, SoftDeletes;
 
     /**
-     * Typy členů, na které se kód ptá (`Member_Model`).
-     *
-     * `type` zůstává číslem: je to odkaz do `enum_types`, kam správce
-     * přidává vlastní typy, a v datech jsou hodnoty, které žádná konstanta
-     * nejmenuje (F3.2). Jmenované jsou jen ty dvě, podle kterých se kód
-     * rozhoduje — žadatel má vlastní výpis, bývalý člen se po letech smí
-     * smazat.
+     * `type` stays an integer: it references `enum_types`, where an administrator
+     * adds types, and the data hold values no constant names. Only the two the
+     * code decides by are named.
      */
     public const int APPLICANT = 1;
 
     public const int FORMER = 15;
 
     /**
-     * Člen číslo 1 je spolek sám (`Member_Model::ASSOCIATION`).
-     *
-     * Není to člověk ani domácnost, takže se mu nepočítá zůstatek, nenabízí
-     * se mu převod členství ani export přihlášky — detail i výpis se na to
-     * ptají.
+     * Member 1 is the association itself: no balance, no membership transfer, no
+     * application export.
      */
     public const int ASSOCIATION = 1;
 
@@ -91,12 +84,8 @@ class Member extends Model
     }
 
     /**
-     * Whether the member is on the whitelist right now: permanent 1,
-     * temporary 2, off it 0 — the numbers the old version sends.
-     *
-     * A permanent entry wins over a temporary one because it is the
-     * stronger state; the old version leaves the choice to `GROUP BY` and
-     * takes whichever row comes back.
+     * Permanent 1, temporary 2, off the whitelist 0, as legacy sends it.
+     * Permanent wins over temporary; legacy leaves the choice to `GROUP BY`.
      */
     public function whitelistState(): int
     {
@@ -114,11 +103,8 @@ class Member extends Model
     }
 
     /**
-     * The interrupts of this membership that are running today.
-     *
-     * An interrupt lasts as long as the fee period it hangs on, so the
-     * dates come from `members_fees`, not from the interrupt itself
-     * (`members.php:1646`).
+     * An interrupt lasts as long as the fee period it hangs on, so the dates
+     * come from `members_fees`, not from the interrupt.
      *
      * @return HasMany<MembershipInterrupt, $this>
      */
@@ -133,9 +119,8 @@ class Member extends Model
     }
 
     /**
-     * The kind of member, as a row an administrator may add to
-     * (`enum_types`). It stays a foreign key rather than an enum: the
-     * data hold values no constant names.
+     * A foreign key to `enum_types` rather than an enum: the data hold values
+     * no constant names.
      *
      * @return BelongsTo<EnumType, $this>
      */
@@ -145,8 +130,7 @@ class Member extends Model
     }
 
     /**
-     * The member's main user — the one whose record the detail shows beside
-     * the member itself. A member has at most one (`User_Model::MAIN_USER`).
+     * A member has at most one main user (`User_Model::MAIN_USER`).
      *
      * @return HasOne<User, $this>
      */
@@ -156,13 +140,8 @@ class Member extends Model
     }
 
     /**
-     * The credit account the balance and the variable symbols belong to.
-     *
-     * One member in the production copy has two of them, so which one is
-     * not a detail: the old version takes the first by id
-     * (`->orderBy('id')->first()`). A plain `hasOne()` would keep the
-     * **last** row of the eager-loaded set instead, which is the other one,
-     * so the choice is made in the relation.
+     * One production member has two credit accounts and legacy takes the first
+     * by id; a plain `hasOne()` would keep the last eager-loaded row instead.
      *
      * @return HasOne<Account, $this>
      */
@@ -176,7 +155,7 @@ class Member extends Model
 
     /**
      * The address the member lives at, when it differs from the connection
-     * point. The row in between carries nothing else.
+     * point.
      *
      * @return HasOneThrough<AddressPoint, MembersDomicile, $this>
      */
@@ -193,7 +172,7 @@ class Member extends Model
     }
 
     /**
-     * Spočítaná kvóta je jeden řádek na člena (`models/member.php:98`).
+     * The computed quota is one row per member.
      *
      * @return HasOne<AllowedSubnetsCount, $this>
      */
@@ -245,11 +224,8 @@ class Member extends Model
     }
 
     /**
-     * Člen má jednu adresu bydliště — stará verze ji deklaruje jako
-     * `has_one` (`models/member.php:98`) a tak s ní i zachází: jeden
-     * řádek založí, přepíše, nebo smaže, když je shodná s adresou
-     * přípojného místa (`controllers/members.php:3399`). Na kopii
-     * produkce je 967 řádků na 967 členů.
+     * Legacy declares `has_one` and treats it so: one row, created, overwritten,
+     * or deleted when it equals the connection point's address.
      *
      * @return HasOne<MembersDomicile, $this>
      */

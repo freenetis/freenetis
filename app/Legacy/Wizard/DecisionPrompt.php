@@ -19,22 +19,21 @@ use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
 /**
- * Otázka průvodce k jednomu blokujícímu nálezu. Ukáže, co nález znamená,
- * kolik řádků postihuje a pár jejich id (obsah řádků nikdy — 5.8), a nabídne
- * jen akce, které dávají smysl.
+ * The wizard's question on one blocking finding: what it means, how many
+ * rows it affects and a few of their ids, never row content.
  */
 final readonly class DecisionPrompt
 {
     public function __construct(private TargetSchema $target, private SettingCatalogue $catalogue) {}
 
-    /** @return Decision|null null = rozhodne později, nebo nechá dřívější rozhodnutí */
+    /** @return Decision|null null means decide later, or keep the earlier decision */
     public function ask(Finding $finding, string $position, ?Decision $current = null): ?Decision
     {
         $column = $this->target->column($finding->table, $finding->column);
 
-        // U složeného klíče nese nález sloupců víc (`a,b`) a jako jedno
-        // jméno se v cíli nenajde žádný; vyprázdnit jde jen to, co prázdné
-        // smí být, takže se ptáme na všechny.
+        // A composite-key finding names several columns (`a,b`), which match
+        // no single target column; only what may be empty can be emptied, so
+        // all of them are asked.
         $columns = array_map(
             fn (string $name): ?TargetColumn => $this->target->column($finding->table, $name),
             $finding->columns(),
@@ -77,9 +76,9 @@ final readonly class DecisionPrompt
     }
 
     /**
-     * U nastavení se cílového sloupce ptát nejde — `config` v cíli není.
-     * Typ zná katalog, a hodnota, kterou nevezme, by jinak zastavila převod
-     * až v posledním kroku importu.
+     * A setting has no target column to ask: `config` is not in the target.
+     * The catalogue knows the type, and a value it rejects would otherwise
+     * stop the conversion only in the last import step.
      */
     private function settingValue(Finding $finding, ?string $current): string
     {

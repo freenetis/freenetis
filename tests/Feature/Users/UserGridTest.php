@@ -18,10 +18,10 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * `users/show_all` — výpis uživatelů podle `Users_Controller::show_all`.
+ * `users/show_all`, after `Users_Controller::show_all`.
  *
- * Ten, kdo se dívá, je sám uživatel, takže je ve výpisu taky; testy ho
- * proto zakládají jednou a počítají s ním.
+ * The reader is a user too and appears in the listing, so the tests create
+ * them once and count them in.
  */
 class UserGridTest extends TestCase
 {
@@ -55,13 +55,11 @@ class UserGridTest extends TestCase
     }
 
     /**
-     * Díra z kapitoly 5.2: stará verze posílá heslo i aplikační heslo.
+     * The legacy listing leaks the password and the application password:
+     * `SELECT u.*` and serializing the whole ORM row put them into the JSON.
      *
-     * `SELECT u.*` a serializace celého řádku ORM znamenají, že je v JSONu
-     * výpisu najde každý, kdo smí vidět seznam uživatelů. Test se dívá do
-     * celé odpovědi, ne jen do sloupců — kdyby se heslo dostalo do
-     * odpovědi jinou cestou (relací, `reads()`), kontrola sloupců by
-     * mlčela.
+     * The test looks into the whole answer, not only the columns, to catch a
+     * password arriving another way (a relation, `reads()`).
      */
     public function test_the_list_carries_neither_password_nor_application_password(): void
     {
@@ -89,7 +87,7 @@ class UserGridTest extends TestCase
             ->assertJsonPath('data.table.data.datasource.0.surname', 'Adam');
     }
 
-    /** Jméno člena je ze spojené tabulky, takže nekvalifikované by Postgres odmítl. */
+    /** The member's name comes from a joined table, so Postgres would refuse it unqualified. */
     public function test_filtering_by_the_members_name_narrows_the_list(): void
     {
         $wanted = Member::factory()->createOne(['name' => 'Svobodovi']);
@@ -104,8 +102,8 @@ class UserGridTest extends TestCase
     }
 
     /**
-     * Stará verze vybere přes `GROUP BY u.id` jeden náhodný kontakt, takže
-     * filtr druhý e-mail uživatele nenajde. Slitý řetězec najde oba.
+     * The legacy app picks one random contact through `GROUP BY u.id`, so its
+     * filter misses a user's second e-mail. The aggregated string finds both.
      */
     public function test_filtering_by_a_second_e_mail_finds_the_user_too(): void
     {
@@ -131,11 +129,9 @@ class UserGridTest extends TestCase
     }
 
     /**
-     * Uživatele bez e-mailu „neobsahuje“ nesmí vyhodit.
-     *
-     * Stará verze vybírá `IFNULL(email.value,'')`, takže prázdný řetězec
-     * podmínce vyhoví a uživatel ve výpisu zůstane; `NULL NOT ILIKE`
-     * je `NULL` a vyhodil by ho.
+     * "Does not contain" must keep a user without an e-mail: the legacy app
+     * selects `IFNULL(email.value,'')`, which satisfies the condition, while
+     * `NULL NOT ILIKE` is `NULL` and would drop them.
      */
     public function test_a_user_with_no_e_mail_survives_a_not_contains_filter(): void
     {
@@ -148,7 +144,7 @@ class UserGridTest extends TestCase
         $answer->assertJsonPath('data.table.data.datasource.0.id', $this->reader()->id);
     }
 
-    /** A „je prázdné" ho najít musí — ve staré verzi je to `LIKE ""` nad `IFNULL(…,'')`. */
+    /** And "is empty" must find them: `LIKE ""` over `IFNULL(…,'')` in the legacy app. */
     public function test_a_user_with_no_e_mail_is_what_the_empty_filter_finds(): void
     {
         $withMail = User::factory()->createOne(['member_id' => Member::factory()]);
@@ -171,7 +167,7 @@ class UserGridTest extends TestCase
             ->assertJsonCount(1, 'data.table.data.datasource');
     }
 
-    /** Smazaný uživatel ve výpisu není, i když dotaz stojí na odvozené tabulce. */
+    /** A deleted user is not listed even though the query stands on a derived table. */
     public function test_a_deleted_user_is_not_in_the_list(): void
     {
         $listed = User::factory()->createOne(['member_id' => Member::factory()]);
@@ -206,7 +202,7 @@ class UserGridTest extends TestCase
             );
     }
 
-    /** Práce jsou modul: bez něj se akce nenabízí ani tomu, kdo na ni má právo. */
+    /** Works are a module: without it the action is offered to nobody, whatever their rights. */
     public function test_works_stay_out_of_the_actions_while_the_module_is_off(): void
     {
         $reader = $this->userWith('users.view', 'works.work.view');
@@ -222,9 +218,8 @@ class UserGridTest extends TestCase
     }
 
     /**
-     * Na velké instalaci si správce nechá tabulku skrytou, dokud se
-     * uživatel nezeptá (#442) — a export, který by nad ní nic neznamenal,
-     * se s ní skryje taky.
+     * On a large installation the administrator keeps the table hidden until
+     * the user asks, and the export, meaningless without it, hides with it.
      */
     public function test_with_the_setting_on_the_first_load_lists_nothing(): void
     {

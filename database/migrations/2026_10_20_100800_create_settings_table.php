@@ -7,16 +7,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Nastavení aplikace — náhrada za k/v tabulku `config` staré verze (5.5).
+ * Application settings, replacing the legacy key/value table `config`.
  *
- * Tabulka zůstává klíč/hodnota, protože 144 klíčů mění správce za běhu
- * a sloupec na každý z nich by znamenal migraci při každé změně. Typ,
- * výchozí hodnota a to, jestli je klíč tajemství, jsou **v kódu**
- * (`database/seeders/data/settings.php`), ne v datech — `'0'` v textovém
- * sloupci by jinak nešlo odlišit od vypnutého přepínače.
- *
- * Hodnota tajemství se ukládá zašifrovaně; stará verze ji drží v otevřené
- * podobě.
+ * It stays key/value because an administrator changes 144 keys at runtime
+ * and a column for each would mean a migration per change. Type, default
+ * and secrecy of a key live in code (`database/seeders/data/settings.php`):
+ * a `'0'` in a text column could not be told from a switched-off toggle.
+ * A secret is stored encrypted; the legacy table kept it in the clear.
  */
 return new class extends Migration
 {

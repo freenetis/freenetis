@@ -19,8 +19,8 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Přenos souborů (F2b.3, 5.15): obsah pod jménem podle SHA-256, smíření
- * databáze s diskem, `files.path` jako klíč v novém úložišti.
+ * File transfer: content named by its SHA-256, the database reconciled with
+ * the disk, `files.path` as the key in the new storage.
  */
 class FilesTest extends TestCase
 {
@@ -115,11 +115,9 @@ class FilesTest extends TestCase
     }
 
     /**
-     * Záznam bez obsahu si nechá, co o souboru říká stará databáze.
-     *
-     * Velikost a haš popisují obsah, o kterém záznam mluví; u rozhodnutí
-     * „obsah nepřevzít" by přepsané hodnoty tvrdily o záznamu něco, co
-     * nikde není.
+     * A record without content keeps what the legacy database says of the
+     * file: under "do not take the content", overwritten size and hash would
+     * describe something that exists nowhere.
      */
     public function test_a_record_kept_without_its_content_keeps_what_the_old_database_said(): void
     {
@@ -146,7 +144,7 @@ class FilesTest extends TestCase
         $this->files()->assertSuccessful();
         $this->files(['--verify' => true])->assertSuccessful();
 
-        // Stejně dlouhý, jiný obsah: na velikosti se to nepozná, na jméně ano.
+        // Same length, different content: the size does not show it, the name does.
         Storage::disk('files')->put(FileStore::key(hash('sha256', 'snímek')), 'jiné!!');
 
         $this->files(['--verify' => true])
@@ -155,9 +153,9 @@ class FilesTest extends TestCase
     }
 
     /**
-     * Ověření porovnává i počty a velikost proti reportu přenosu (5.15,
-     * krok 3): soubor, který v úložišti není, se na kontrole jména pozná
-     * jako „nepoškozený", protože není co číst.
+     * Verification also compares counts and size with the transfer report: a
+     * file missing from the storage passes the name check as undamaged,
+     * there being nothing to read.
      */
     public function test_verification_misses_a_file_that_is_not_in_the_store(): void
     {

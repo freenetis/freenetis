@@ -18,11 +18,11 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Převod oprávnění staré verze do spatie (F2b.4, 5.5).
+ * Conversion of legacy permissions into spatie.
  *
- * Stará verze dědí pravidla po stromu skupin, spatie strom nezná — převod
- * proto zplošťuje. Co se tím ztratí (změna u rodiče se potomkům
- * nepropíše) je vědomá cena; co se ztratit nesmí, je samotné udělení.
+ * The legacy app inherits rules down a tree of groups, which spatie does
+ * not know, so the conversion flattens it. Losing propagation from a parent
+ * is the accepted price; the grant itself must not be lost.
  */
 class AclTest extends TestCase
 {
@@ -50,9 +50,8 @@ class AclTest extends TestCase
     }
 
     /**
-     * Pravidlo rodiče platí pro potomky (`models/groups_aro_map.php:59`),
-     * a protože role spatie o sobě navzájem nevědí, musí to po převodu
-     * stát v každé z nich.
+     * A parent's rule holds for its descendants (`models/groups_aro_map.php`);
+     * spatie roles know nothing of each other, so it must stand in each.
      */
     public function test_a_role_carries_what_its_ancestors_were_granted(): void
     {
@@ -69,17 +68,17 @@ class AclTest extends TestCase
             'local_extension.view',
         ], $this->permissionsOf('admins'));
 
-        // Opačným směrem se nic nedědí: co má potomek, rodič nemá.
+        // Nothing is inherited the other way: the parent lacks what the child has.
         $this->assertNotContains('devices.view.own', $this->permissionsOf('engineers'));
     }
 
     /**
-     * Udělení kořenové skupině platí jen pro její vlastní členy.
+     * A grant to the root group holds only for its own members.
      *
-     * Stará verze počítá předky tak, že předka přidá, jen když sám má
-     * nenulového rodiče (`models/groups_aro_map.php:74`) — kořen se do
-     * dědičnosti nikdy nezapočítá. Bez té výjimky by převod rozdal
-     * oprávnění kořene celému stromu, tedy všem.
+     * The legacy app adds an ancestor only when it has a non-null parent
+     * itself (`models/groups_aro_map.php`), so the root never takes part in
+     * inheritance. Without that exception the conversion would hand the
+     * root's permissions to everybody.
      */
     public function test_a_grant_to_the_root_group_stays_with_its_own_members(): void
     {
@@ -93,9 +92,9 @@ class AclTest extends TestCase
     }
 
     /**
-     * Práva ke kategoriím souborů se ptají jinak než ACL — vnořenou
-     * množinou `lft`/`rgt` bez výjimky pro kořen
-     * (`models/file_category.php:190`) — a jdou proto dolů i z něj.
+     * Rights to file categories are asked differently from the ACL: by the
+     * nested set `lft`/`rgt` with no exception for the root
+     * (`models/file_category.php`), so they go down from it too.
      */
     public function test_a_right_to_a_file_category_reaches_the_tree_from_the_root_too(): void
     {
@@ -112,8 +111,8 @@ class AclTest extends TestCase
     }
 
     /**
-     * Udělení skupině, která v `aro_groups` není, stará verze taky
-     * ignoruje — ale musí se spočítat, ne zmizet.
+     * A grant to a group missing from `aro_groups` is ignored by the legacy
+     * app too, but it must be counted, not vanish.
      */
     public function test_a_grant_to_a_group_that_is_not_there_is_counted(): void
     {
@@ -126,9 +125,8 @@ class AclTest extends TestCase
     }
 
     /**
-     * Právo ke kategorii souborů je dnes jediné, co o přístupu k souborům
-     * rozhoduje (N5) — a úprava v něm znamená i mazání
-     * (`controllers/files.php:880`).
+     * The right to a file category is all that decides file access today, and
+     * its edit means delete too (`controllers/files.php`).
      */
     public function test_a_right_to_a_file_category_becomes_the_global_file_permissions(): void
     {
@@ -143,9 +141,9 @@ class AclTest extends TestCase
     }
 
     /**
-     * Jiná instalace má v `axo` něco, co katalog nezná. Zahodit takové
-     * udělení potichu je u práv k osobním údajům a k financím horší než
-     * převod, po kterém je co začistit.
+     * Another installation has something in `axo` the catalogue does not
+     * know. Dropping such a grant silently is worse, for personal data and
+     * finance, than a conversion with something to clean up.
      */
     public function test_a_permission_the_catalogue_does_not_know_is_created_and_counted(): void
     {
@@ -169,7 +167,7 @@ class AclTest extends TestCase
         $this->assertSame(1, $result->changes['acl.users (groups_aro_map)'] ?? null);
     }
 
-    /** Uživatele, kterého rozhodnutí z převodu vyřadilo, nemá co dostat roli. */
+    /** A user the conversion's decisions dropped has nothing to get a role on. */
     public function test_an_assignment_to_a_user_who_is_not_here_is_dropped_and_counted(): void
     {
         $this->legacyAcl();
@@ -202,12 +200,12 @@ class AclTest extends TestCase
     }
 
     /**
-     * Katalog oprávnění je předpoklad převodu, ne něco, co si doplní sám.
+     * The permission catalogue is a precondition of the conversion.
      *
-     * Nad nenaplněným cílem si převod založí každé udělené jméno a spočítá
-     * ho jako „mimo katalog" — tedy ohlásí nález o staré instalaci za to,
-     * že v nové neproběhl seed. Na kopii produkce to vypadalo na 868
-     * oprávnění mimo katalog, který je přitom zná všechna.
+     * Over an unseeded target the conversion would create every granted name
+     * and count it as outside the catalogue, blaming the legacy installation
+     * for a missing seed: 868 such permissions on the production copy, all
+     * of them known to the catalogue.
      */
     public function test_a_target_without_the_permission_catalogue_is_refused(): void
     {
@@ -220,7 +218,7 @@ class AclTest extends TestCase
         app(AclConversion::class)->run();
     }
 
-    /** Instalace bez ACL tabulek není chyba — nemá jen co převádět. */
+    /** An installation without ACL tables is no error; it has nothing to convert. */
     public function test_an_installation_without_the_old_permissions_has_nothing_to_convert(): void
     {
         $steps = array_map(static fn (Step $step): string => $step->key(), app(Importer::class)->steps(new Report([])));
@@ -229,8 +227,8 @@ class AclTest extends TestCase
     }
 
     /**
-     * Strom: `all` → `engineers` → `admins`. Každá skupina dostane jedno
-     * pravidlo, aby bylo poznat, co se kam zdědilo.
+     * The tree: `all` → `engineers` → `admins`. Each group gets one rule to
+     * show what was inherited where.
      */
     private function legacyAcl(): void
     {

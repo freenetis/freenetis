@@ -8,11 +8,8 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 
 /**
- * Zádrž archivů na cíli.
- *
- * Dvě pravidla naráz a obě musí platit, aby archiv zůstal: vejde se do
- * počtu **a** není starší, než kolik dní se drží. Nejmladší archiv se
- * nemaže nikdy — cíl bez jediné zálohy je horší než cíl, který přetekl.
+ * An archive stays only when it fits the count and is not older than the kept days.
+ * The newest one is never deleted: a target with no backup is worse than a full one.
  */
 final readonly class Retention
 {
@@ -43,7 +40,7 @@ final readonly class Retention
         }
     }
 
-    /** @return array<string, int> cesta → čas změny, od nejmladšího */
+    /** @return array<string, int> path => modification time, newest first */
     private function archives(Filesystem $disk, string $path): array
     {
         $found = [];

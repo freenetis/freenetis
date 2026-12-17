@@ -9,19 +9,12 @@ use App\Support\Modules\Modules;
 use App\Ui\ContractVersion;
 use Illuminate\Database\QueryException;
 
-/**
- * Co server umí — obsah `/version` (5.3).
- *
- * Frontend podle toho ověří, že je s backendem dvojice, která spolu
- * funguje; cizí volající zjistí, které verze API tu jsou; záloha si vezme
- * verzi aplikace. Stav provozu sem nepatří — `/version` je veřejné, provoz
- * hlásí `/health`.
- */
+/** The body of the public `/version`; the state of operation does not belong here, `/health` reports it. */
 final readonly class ServerDescription
 {
     public const string PRODUCT = 'freenetis';
 
-    /** Povrch `/app` je u dvojice vždy jen jeden; zlom nese verze kontraktu. */
+    /** `/app` has a single version per backend and frontend pair; a break is carried by the contract version. */
     public const string APP_API = 'v1';
 
     public const string PUBLIC_API = 'v1';
@@ -51,11 +44,7 @@ final readonly class ServerDescription
     }
 
     /**
-     * Stav modulů, nebo `null`, když ještě nejde přečíst nastavení.
-     *
-     * Před migracemi nebo na prázdné instalaci tabulka `settings` není.
-     * Frontend z `null` pozná „instance se aktualizuje" — chyba 500 by mu
-     * neřekla nic a ostatní pole odpovědi platí i tak.
+     * `null` when the `settings` table is not there yet (before migrations): the frontend reads it as "updating".
      *
      * @return array<string, bool>|null
      */
@@ -74,13 +63,7 @@ final readonly class ServerDescription
         return ['current' => $current, 'supported' => [$current], 'deprecated' => []];
     }
 
-    /**
-     * Schopnosti, které nejsou modul. `true` jen když je věc naprogramovaná
-     * i nastavená: push přijde s notifikacemi ve fázi 6 (klíče VAPID),
-     * WebAuthn až po 2.0.0 (kapitola 12).
-     *
-     * @return array{push: bool, webauthn: bool}
-     */
+    /** @return array{push: bool, webauthn: bool} `true` only once the capability is both implemented and configured */
     private function capabilities(): array
     {
         return ['push' => false, 'webauthn' => false];

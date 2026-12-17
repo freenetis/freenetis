@@ -9,9 +9,9 @@ use Tests\Support\TestDatabase;
 use Tests\TestCase;
 
 /**
- * Stejná pojistka, jakou má stará databáze v `LegacyTestDatabase`: po
- * zkušebním běhu převodu leží v Postgresu převedená kopie produkce a
- * `composer test` by ji jinak smazal bez slova.
+ * The same guard `LegacyTestDatabase` gives the legacy database: after a
+ * trial conversion Postgres holds a converted copy of production, which
+ * `composer test` would otherwise delete without a word.
  */
 class TestDatabaseTest extends TestCase
 {

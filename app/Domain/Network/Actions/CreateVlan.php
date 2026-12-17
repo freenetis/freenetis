@@ -6,10 +6,9 @@ namespace App\Domain\Network\Actions;
 
 use App\Models\Vlan;
 
-/** Založí VLAN (`Vlans_Controller::add` staré verze). */
 final class CreateVlan
 {
-    public function __invoke(string $name, int $tag, ?string $comment): Vlan
+    public function handle(string $name, int $tag, ?string $comment): Vlan
     {
         return Vlan::query()->create([
             'name' => $name,

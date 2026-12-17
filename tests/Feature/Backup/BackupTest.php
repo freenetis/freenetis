@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Backup;
 
+use App\Domain\Backup\Actions\CreateBackup;
+use App\Domain\Backup\Actions\RestoreBackup;
 use App\Domain\Backup\Archive;
 use App\Domain\Backup\BackupOptions;
 use App\Domain\Backup\BackupResult;
-use App\Domain\Backup\CreateBackup;
 use App\Domain\Backup\Manifest;
-use App\Domain\Backup\RestoreBackup;
 use App\Domain\Backup\SchemaVersion;
 use App\Domain\Backup\UnreadableArchive;
 use App\Models\User;
@@ -20,18 +20,15 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Záloha a obnova (F2.0, kapitola 5.15).
- *
- * Testy jdou proti skutečnému `pg_dump` a `pg_restore` — zálohu, která se
- * neověřila obnovou, nelze považovat za zálohu.
+ * Runs against the real `pg_dump` and `pg_restore`: a backup not verified
+ * by a restore is no backup.
  */
 class BackupTest extends TestCase
 {
     /**
-     * `RefreshDatabase` tu nejde použít: drží kolem testu otevřenou
-     * transakci, takže `pg_dump` z druhého spojení vidí prázdnou databázi
-     * a `pg_restore --clean` čeká na zámky, které ta transakce drží.
-     * Zálohu nejde ověřit uvnitř transakce, kterou zálohuje.
+     * `RefreshDatabase` cannot be used: its open transaction makes `pg_dump`
+     * on a second connection see an empty database and `pg_restore --clean`
+     * wait for the locks the transaction holds.
      */
     use DatabaseMigrations;
 
@@ -57,7 +54,7 @@ class BackupTest extends TestCase
 
     private function backup(?BackupOptions $options = null): BackupResult
     {
-        return app(CreateBackup::class)->at(
+        return app(CreateBackup::class)->handle(
             $this->work,
             $options ?? new BackupOptions(disks: []),
             $this->work,
@@ -75,7 +72,7 @@ class BackupTest extends TestCase
         $this->assertSame(app(ProductVersion::class)->full(), $result->manifest->appVersion);
     }
 
-    /** `.env` nese tajemství a patří do správy serveru, ne do archivu. */
+    /** `.env` carries secrets and belongs to server management, not to the archive. */
     public function test_the_archive_carries_no_environment_file(): void
     {
         $archive = Archive::open((string) $this->backup()->localPath);
@@ -93,7 +90,7 @@ class BackupTest extends TestCase
         User::query()->forceDelete();
         $this->assertSame(0, User::query()->count());
 
-        $report = app(RestoreBackup::class)->from($path, $this->work);
+        $report = app(RestoreBackup::class)->handle($path, $this->work);
 
         $this->assertTrue($report->isClean());
         $this->assertSame(1, User::query()->where('surname', 'Zálohovaný')->count());
@@ -111,7 +108,7 @@ class BackupTest extends TestCase
 
         Storage::disk('files')->delete('3f/a9/photo');
 
-        $report = app(RestoreBackup::class)->from((string) $result->localPath, $this->work);
+        $report = app(RestoreBackup::class)->handle((string) $result->localPath, $this->work);
 
         $this->assertSame(1, $report->restoredFiles);
         $this->assertTrue($report->isClean());
@@ -119,8 +116,8 @@ class BackupTest extends TestCase
     }
 
     /**
-     * Data nasazená do schématu, které je jinde, neselžou hned — selžou
-     * tím, že něco chybí, a pozná se to pozdě.
+     * Data restored into a different schema does not fail at once; something
+     * is missing and it shows late.
      */
     public function test_an_archive_from_another_schema_is_refused(): void
     {
@@ -133,7 +130,7 @@ class BackupTest extends TestCase
 
         $this->expectException(UnreadableArchive::class);
 
-        app(RestoreBackup::class)->from($path, $this->work);
+        app(RestoreBackup::class)->handle($path, $this->work);
     }
 
     public function test_a_tampered_archive_is_refused_before_anything_is_written(): void
@@ -156,7 +153,7 @@ class BackupTest extends TestCase
 
         $this->expectException(UnreadableArchive::class);
 
-        app(RestoreBackup::class)->from($path.'.broken', $this->work);
+        app(RestoreBackup::class)->handle($path.'.broken', $this->work);
     }
 
     private function extracted(string $archivePath): string
@@ -175,6 +172,6 @@ class BackupTest extends TestCase
 
         $this->expectException(UnreadableArchive::class);
 
-        app(RestoreBackup::class)->from((string) $result->localPath, $this->work, 'špatné heslo');
+        app(RestoreBackup::class)->handle((string) $result->localPath, $this->work, 'špatné heslo');
     }
 }

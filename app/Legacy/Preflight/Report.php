@@ -6,7 +6,6 @@ namespace App\Legacy\Preflight;
 
 use App\Legacy\Resolutions;
 
-/** Výsledek preflightu. */
 final readonly class Report
 {
     /** @param  list<Finding>  $findings */
@@ -18,7 +17,7 @@ final readonly class Report
         return $this->only(static fn (Finding $finding): bool => $finding->severity === Severity::Blocker);
     }
 
-    /** @return list<Finding> Varování a informace — převod nezastaví, ale má je někdo přečíst. */
+    /** @return list<Finding> warnings and information: they do not stop the conversion, but somebody should read them */
     public function notices(): array
     {
         return $this->only(static fn (Finding $finding): bool => $finding->severity !== Severity::Blocker);
@@ -30,7 +29,7 @@ final readonly class Report
         return $this->only(static fn (Finding $finding): bool => $finding->isOpenBlocker());
     }
 
-    /** @return list<Finding> Blokující nálezy, o kterých rozhodnutí nepomůže — např. stará verze schématu. */
+    /** @return list<Finding> blocking findings no decision resolves, e.g. an old schema version */
     public function unresolvable(): array
     {
         return $this->only(static fn (Finding $finding): bool => $finding->isOpenBlocker() && Resolutions::actionsFor($finding->code) === []);

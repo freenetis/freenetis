@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Čtení SQL z napsaného kódu — společné pro kontrolu konvencí a pro
- * počítání vzorů ve staré verzi, aby obě měřily totéž.
+ * Shared by the conventions check and the legacy pattern count, so that both
+ * measure the same thing.
  */
 
 use PhpParser\Node;
@@ -14,19 +14,19 @@ use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeFinder;
 
-/** Začátek příkazu: jedno slovo stačí na to, aby řetězec byl dotaz nebo DDL. */
+/** Start of a statement: one word is enough to make a string a query or DDL. */
 const SQL_STATEMENT = '/\b(?:SELECT|INSERT\s+INTO|DELETE\s+FROM|UPDATE\b[\s\S]*\bSET|CREATE\s+(?:TABLE|INDEX|VIEW)|ALTER\s+TABLE|DROP\s+(?:TABLE|INDEX|VIEW))\b/i';
 
 /**
- * Části dotazu. Jedna sama o sobě nic neznamená — „from" je i v české větě
- * a `freenetis:migrate-from-legacy` je jméno příkazu —, dvě různé už ano.
+ * Query clauses. One alone means nothing ("from" occurs in
+ * `freenetis:migrate-from-legacy` too), two different ones do.
  */
 const SQL_CLAUSES = '/\b(?:FROM|WHERE|JOIN|GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT|VALUES)\b/i';
 
 /**
- * Napsaná podoba řetězce: literál, interpolovaný řetězec i konkatenace.
- * Za dosazený výraz se dá `?`, takže `"LIMIT ".$a.", ".$b` vypadá jako
- * `LIMIT ?, ?` — a to je právě ta podoba, ve které stará verze stránkuje.
+ * Literal, interpolated string or concatenation; an inserted expression
+ * becomes `?`, so `"LIMIT ".$a.", ".$b` reads `LIMIT ?, ?`, the way legacy
+ * paginates.
  */
 function written(Node $node): string
 {
@@ -50,7 +50,7 @@ function written(Node $node): string
     return '?';
 }
 
-/** Vypadá řetězec jako dotaz? Viz `SQL_STATEMENT` a `SQL_CLAUSES`. */
+/** See `SQL_STATEMENT` and `SQL_CLAUSES`. */
 function looksLikeSql(string $text): bool
 {
     if (preg_match(SQL_STATEMENT, $text) === 1) {
@@ -63,8 +63,8 @@ function looksLikeSql(string $text): bool
 }
 
 /**
- * Napsané řetězce souboru, každý jen jednou: konkatenace se bere celá
- * a její části se už nevracejí.
+ * Each written string once: a concatenation is taken whole and its parts are
+ * not returned again.
  *
  * @param  list<Node>  $ast
  * @return list<Node>

@@ -6,12 +6,7 @@ namespace App\Domain\Dashboard;
 
 use App\Support\Modules\Module;
 
-/**
- * Jeden widget úvodní stránky a kdo ho smí vidět (5.17).
- *
- * Vypnutý modul nebo chybějící oprávnění znamená, že widget **neexistuje**
- * — ne že je prázdný. `kind` říká, jaký tvar mají jeho data (kontrakt).
- */
+/** A disabled module or a missing permission means the widget does not exist, not that it is empty; `kind` names the shape of its data. */
 final readonly class WidgetDefinition
 {
     public function __construct(

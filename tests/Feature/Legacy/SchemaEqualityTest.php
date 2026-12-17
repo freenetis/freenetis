@@ -16,20 +16,17 @@ use Tests\Support\SchemaFingerprint;
 use Tests\TestCase;
 
 /**
- * Shoda schématu (F2b.6, 5.8): převedená instalace a čerstvá instalace
- * nesmí skončit v jiném schématu.
+ * A converted installation and a fresh one must end in the same schema.
  *
- * Drží to pravidlo, že **cílové schéma vzniká jen z migrací** a převod do
- * něj data jen nahrává. Měří se to na jedné databázi před a po: co po
- * `migrate` stálo, musí po převodu stát stejně — tím je to zároveň
- * srovnání s čerstvou instalací, protože ta nemá jinou historii než ty
- * samé migrace.
+ * The target schema comes from migrations only and the conversion merely
+ * loads data into it. One database is measured before and after: what
+ * stood after `migrate` must stand the same after the conversion, which
+ * also compares it with a fresh installation.
  *
- * Stará databáze nese jen tolik, aby proběhly kroky, které do schématu
- * sahají: nahrání tabulky, doplnění odloženého sloupce (`files.file_id`
- * ukazuje do vlastní tabulky), otočení náhledů a převod oprávnění.
- * Objem dat na tom nic nemění — DDL je v nich stejné pro dva řádky jako
- * pro čtyřicet tisíc.
+ * The legacy database holds just enough to run the steps that touch the
+ * schema: loading a table, filling a deferred column (`files.file_id`
+ * points into its own table), turning thumbnails and converting
+ * permissions. Data volume changes nothing about their DDL.
  */
 class SchemaEqualityTest extends TestCase
 {
@@ -66,11 +63,11 @@ class SchemaEqualityTest extends TestCase
     }
 
     /**
-     * Záznam o krocích po přerušeném běhu zmizí taky.
+     * The step log of an interrupted run disappears too.
      *
-     * `legacy_import_steps` do schématu nepatří a vzniká se začátkem
-     * importu. Po přerušení tam zůstane a běh, který na něj naváže, ho
-     * zahodit musí stejně — tady po přerušení, než první krok dojel.
+     * `legacy_import_steps` is not part of the schema and is created when the
+     * import starts; a run that resumes must drop it just the same, here
+     * after an interruption before the first step finished.
      */
     public function test_an_interrupted_run_does_not_leave_its_log_in_the_schema(): void
     {
@@ -86,11 +83,11 @@ class SchemaEqualityTest extends TestCase
     }
 
     /**
-     * Bez tohohle by shodu schématu dokázal i import, který neudělal nic.
+     * Without this an import that did nothing would prove schema equality too.
      *
-     * Náhled se ptá na směr, ne na počet: před otočením ukazuje original
-     * (1) na náhled (2), po něm náhled na original — počet vyplněných
-     * odkazů je v obou případech jeden.
+     * The thumbnail is asked for direction, not count: the original (1)
+     * points at the thumbnail (2) before the turn and the reverse after it,
+     * with one filled reference either way.
      */
     private function assertConverted(): void
     {
@@ -100,7 +97,7 @@ class SchemaEqualityTest extends TestCase
         $this->assertSame(['all', 'engineers'], DB::table('roles')->orderBy('id')->pluck('name')->all());
     }
 
-    /** Soubor s náhledem a strom skupin s jedním pravidlem v každé. */
+    /** A file with a thumbnail and a tree of groups with one rule each. */
     private function legacyInstallation(): void
     {
         $this->legacyTable(<<<'SQL'
@@ -148,7 +145,7 @@ class SchemaEqualityTest extends TestCase
         $this->legacyRows('aco_map', [['acl_id' => 10, 'value' => 'view_all'], ['acl_id' => 11, 'value' => 'view_all']]);
     }
 
-    /** Náhled se zakládá první: `files.file_id` ukazuje do vlastní tabulky. */
+    /** The thumbnail is created first: `files.file_id` points into its own table. */
     private function legacyFile(int $id, string $path, string $content, ?int $thumbnail = null): void
     {
         $this->legacyRows('files', [[
@@ -177,7 +174,7 @@ class SchemaEqualityTest extends TestCase
         file_put_contents($path, $content);
     }
 
-    /** Bez přenosu souborů import `files` odmítne: neví, kde jejich obsah leží. */
+    /** Without the file transfer the import refuses `files`: it does not know where their content lies. */
     private function files(): PendingCommand
     {
         $pending = $this->artisan('freenetis:legacy:files', ['source' => $this->source]);

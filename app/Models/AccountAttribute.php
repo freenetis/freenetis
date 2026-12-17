@@ -14,11 +14,8 @@ class AccountAttribute extends Model
     use HasFactory;
 
     /**
-     * Účetní kód kreditního účtu člena (`Account_attribute_Model::CREDIT`).
-     *
-     * `account_attributes.id` **je** ten účetní kód, ne pořadové číslo —
-     * proto `$incrementing = false`. Jmenovaný je jen kód, na který se
-     * výpisy ptají, aby v nich nestálo číslo bez vysvětlení.
+     * Accounting code of a member's credit account. `account_attributes.id` is
+     * the accounting code itself, not a sequence, hence `$incrementing = false`.
      */
     public const int CREDIT = 221100;
 
@@ -42,8 +39,8 @@ class AccountAttribute extends Model
     ];
 
     /**
-     * Stará verze deklaruje `has_one` (`models/account_attribute.php:33`),
-     * ale týž atribut nese účet každého člena.
+     * Legacy declares `has_one`, yet every member's account carries the same
+     * attribute.
      *
      * @return HasMany<Account, $this>
      */

@@ -14,15 +14,15 @@ use App\Legacy\Schema\SchemaMap;
 use Illuminate\Support\Facades\Config;
 
 /**
- * Smíření databáze s diskem (5.15, F2b.3 krok 1) podle manifestu, který
- * vyrobila synchronizace souborů. Hromádky:
+ * Reconciles the database with the disk by the manifest of the file sync:
  *
- * - **chybí na disku** a **jiný obsah, než říká DB** — převod je potichu
- *   nepřenese ani nezahodí, rozhodne správce;
- * - **leží na disku, není v DB** — jen počet a velikost, nic se nemaže.
+ * - missing on disk, and content other than the database says: the
+ *   conversion neither carries nor drops them silently, the admin decides;
+ * - on disk but not in the database: count and size only, nothing is
+ *   deleted.
  *
- * Záznam, který synchronizace ještě neviděla, zastaví převod: import by
- * nevěděl, kde jeho obsah leží.
+ * A record the sync has not seen yet stops the conversion: the import
+ * would not know where its content lies.
  */
 final class FileSyncCheck implements Check
 {

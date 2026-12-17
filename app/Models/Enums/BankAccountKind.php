@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Banka, ze které se stahují výpisy (`Bank_account_Model`).
+ * The bank statements are downloaded from (`Bank_account_Model`).
  */
 enum BankAccountKind: int
 {

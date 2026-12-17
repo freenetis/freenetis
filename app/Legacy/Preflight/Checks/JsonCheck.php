@@ -12,8 +12,8 @@ use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Text, který se stává `jsonb` (5.16). MariaDB 10.1 nemá `JSON_VALID`,
- * takže se hodnoty čtou a ověřují tady. Prázdný řetězec je NULL.
+ * Text that becomes `jsonb`. MariaDB 10.1 has no `JSON_VALID`, so values
+ * are read and verified here. An empty string is NULL.
  */
 final class JsonCheck implements Check
 {
@@ -59,9 +59,9 @@ final class JsonCheck implements Check
             }
         }
 
-        // MariaDB JSON neověří, takže se řádky jmenují výčtem id. Tabulka
-        // bez id je vyjmenovat nedá; import pak na neplatný JSON narazí sám
-        // a skončí chybou, ne tichou ztrátou.
+        // MariaDB cannot validate JSON, so the rows are named by a list of ids.
+        // A table without `id` cannot list them; the import then hits the
+        // invalid JSON itself and fails loudly instead of losing data silently.
         $rows = $ids === [] ? null : new Rows('`id` IN ('.implode(', ', array_fill(0, count($ids), '?')).')', array_map(strval(...), $ids));
 
         return $count === 0 ? null : new Finding('value.invalid_json', Severity::Blocker, 'Text, který není platný JSON, ve sloupci, který je v cíli `jsonb`.', $pair->table, $pair->name(), $count, array_slice($ids, 0, Sample::SIZE), rows: $rows);

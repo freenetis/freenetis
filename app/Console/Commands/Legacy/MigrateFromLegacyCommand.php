@@ -13,15 +13,8 @@ use InvalidArgumentException;
 use function Laravel\Prompts\error;
 
 /**
- * `php artisan freenetis:migrate-from-legacy` (5.8)
- *
- * Průvodce převodem staré instalace: zkontroluje starou databázi, u každého
- * blokujícího nálezu se zeptá, co s ním, a rozhodnutí uloží do souboru
- * (`freenetis.legacy_resolutions`). Zkušební i ostrý běh pak dopadnou
- * stejně a jiná instance si rozhodne po svém.
- *
- * S `--no-interaction` se na nic neptá: bere rozhodnutí jen ze souboru
- * a při nerozhodnutém blokujícím nálezu skončí chybou.
+ * The decisions are saved to a file (`freenetis.legacy_resolutions`), so the trial and the real run end the same.
+ * With `--no-interaction` it only reads that file and fails on an undecided blocking finding.
  */
 final class MigrateFromLegacyCommand extends Command
 {

@@ -7,24 +7,16 @@ namespace App\Support\Modules;
 use App\Support\Settings\Settings;
 
 /**
- * Jestli je modul zapnutý — včetně toho, na čem stojí.
- *
- * Stará verze závislosti vyjmenovává (`controllers/settings.php:34`), ale
- * při dotazu je neprochází: `module::e('monitoring')` odpoví podle jediného
- * přepínače, i když `networks` běží vypnutý. Tady modul zapnutý **není**,
- * dokud neběží všechno, na čem stojí — jinak se zapnutý monitoring ptá sítí,
- * které neexistují.
+ * A module is on only when everything it depends on is on. The legacy `module::e()` answers by the single
+ * switch, so an enabled monitoring would ask networks that are off.
  */
 final readonly class Modules
 {
     public function __construct(private Settings $settings) {}
 
     /**
-     * Stav se tu nepamatuje: hodnoty drží `Settings` a zahodí je, jakmile
-     * se nastavení změní. Druhá vrstva paměti by po přepnutí modulu
-     * odpovídala podle starého stavu, a protože ji nikdo nezahazoval, drželo
-     * by to až do konce požadavku. Že graf závislostí nemá cyklus — a tedy
-     * že tahle rekurze skončí — hlídá `ModulesTest`.
+     * Nothing is memoised here: `Settings` holds the values and forgets them on change, a second cache would go stale.
+     * `ModulesTest` guards that the dependency graph has no cycle, so the recursion ends.
      */
     public function enabled(Module $module): bool
     {
@@ -41,11 +33,7 @@ final readonly class Modules
         return true;
     }
 
-    /**
-     * Stav všech modulů — tak ho dostane frontend v `/version` (5.3).
-     *
-     * @return array<string, bool>
-     */
+    /** @return array<string, bool> */
     public function all(): array
     {
         $state = [];

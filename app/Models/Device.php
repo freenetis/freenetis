@@ -88,7 +88,7 @@ class Device extends Model
     }
 
     /**
-     * Jen řádky typu „zařízení" — u typu 2 nese `device_id` id šablony
+     * Device rows only: for type 2 `device_id` holds a template id
      * (`DeviceLinkTarget::Template`).
      *
      * @return BelongsToMany<DeviceActiveLink, $this>

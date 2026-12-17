@@ -12,16 +12,16 @@ use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Adresy, které se z textu stávají `inet`, `macaddr` a `cidr` (5.8) — a ty
- * nesmysl neuloží.
+ * Addresses that turn from text into `inet`, `macaddr` and `cidr`, which
+ * do not store nonsense.
  *
- * Deterministicky se převádí: prázdný řetězec na NULL, a IPv6 uříznutá
- * starým `varchar(15)` na NULL — celou adresu už z ní nikdo nesestaví.
- * Ostatní neplatné hodnoty převod zastaví.
+ * Converted deterministically: an empty string to NULL, and an IPv6
+ * address truncated by the legacy `varchar(15)` to NULL, since nobody can
+ * rebuild the whole address. Other invalid values stop the conversion.
  */
 final class AddressCheck implements Check
 {
-    /** Šířka, na které stará `varchar(15)` adresu uřízla. */
+    /** The width at which the legacy `varchar(15)` cut an address. */
     private const int CUT_AT = 15;
 
     public function findings(SchemaMap $map): iterable
@@ -69,15 +69,15 @@ final class AddressCheck implements Check
     }
 
     /**
-     * Pozná se z hodnoty, ne ze šířky sloupce: `login_logs` svou adresu od
-     * `1.2.0~alpha30` drží ve `varchar(45)`, ale řádky zapsané do té doby
-     * jsou pořád uříznuté na patnácti znacích.
+     * Told by the value, not the column width: `login_logs` keeps its address
+     * in `varchar(45)` since `1.2.0~alpha30`, but rows written before are
+     * still cut at fifteen characters.
      *
-     * Uříznutá adresa je **začátek platné IPv6** — jen to se smí převést na
-     * NULL bez dotazu. Patnáct znaků, které začátkem adresy nejsou
-     * (`192.168.10.1:80`), i uříznutí, které skončilo uvnitř vložené IPv4
-     * (`::ffff:192.168.`), deterministickou odpověď nemají a převod je
-     * zastaví. Hodnota sem přichází jen taková, kterou cílový typ odmítl.
+     * A truncated address is the start of a valid IPv6; only that may become
+     * NULL without asking. Fifteen characters that do not start an address
+     * (`192.168.10.1:80`) and a cut inside an embedded IPv4
+     * (`::ffff:192.168.`) have no deterministic answer and stop the
+     * conversion. Only values the target type rejected come here.
      */
     private function isTruncatedIpv6(ColumnPair $pair, string $value): bool
     {
@@ -95,7 +95,7 @@ final class AddressCheck implements Check
         };
     }
 
-    /** Síť se skládá z adresy a masky — klíč hodnoty je `adresa/maska`. */
+    /** A network is built from address and mask; the value key is `address/mask`. */
     private function isNetwork(string $value): bool
     {
         [$address, $mask] = array_pad(explode('/', $value, 2), 2, '');
@@ -103,7 +103,7 @@ final class AddressCheck implements Check
         return AddressFormat::isNetwork($address, $mask);
     }
 
-    /** @return array<string, int> různé hodnoty sloupce a kolikrát se opakují */
+    /** @return array<string, int> distinct values of the column and how often each occurs */
     private function values(SchemaMap $map, ColumnPair $pair): array
     {
         $column = ColumnSql::column($pair);
@@ -143,7 +143,7 @@ final class AddressCheck implements Check
         );
     }
 
-    /** Co se ověřuje: u `cidr` adresa i maska ze sousedního sloupce, jinak hodnota sama. */
+    /** For `cidr` the address with the mask from the neighbouring column, otherwise the value itself. */
     private function value(SchemaMap $map, ColumnPair $pair): string
     {
         $column = ColumnSql::column($pair);

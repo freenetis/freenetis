@@ -9,17 +9,7 @@ use Database\Seeders\TestDataSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/**
- * `php artisan freenetis:init`
- *
- * Prázdná databáze, do které se dá přihlásit a proklikat se jí — jedním
- * příkazem. Dokud se portují stránky, je to jediný způsob, jak mít nad
- * každou z nich data: produkční dump sem nepatří a ručně skládaný graf
- * členů, zařízení a adres nikdo nenapíše dvakrát.
- *
- * Databázi to **zahodí a postaví znovu**, takže se ptá, pokud ji o to
- * nikdo nepožádal předem.
- */
+/** Drops the database and rebuilds it with test data, so it asks first unless told `--force`. */
 final class InitCommand extends Command
 {
     protected $signature = 'freenetis:init

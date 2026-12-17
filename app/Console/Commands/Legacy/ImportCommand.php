@@ -17,13 +17,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 
-/**
- * `php artisan freenetis:legacy:import` (F2b.2, 5.8)
- *
- * Nahraje data staré instalace do zmigrovaného, prázdného Postgresu. Nejdřív
- * proběhne preflight: při blokujícím nálezu bez rozhodnutí se nic nenahraje.
- * Přerušený import pokračuje tam, kde skončil. Stará databáze se jen čte.
- */
+/** The preflight runs first and an undecided blocking finding stops the import; an interrupted import resumes where it ended. */
 final class ImportCommand extends Command
 {
     protected $signature = 'freenetis:legacy:import

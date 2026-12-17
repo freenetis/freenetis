@@ -7,23 +7,22 @@ namespace App\Legacy\Files;
 use RuntimeException;
 
 /**
- * Výsledek synchronizace souborů (F2b.3): pro každý záznam `files` staré
- * databáze, co leželo na disku a pod jakým klíčem je to v novém úložišti.
- * Čte ho preflight (hromádky z 5.15) a import (`files.path`); další
- * synchronizace podle něj přeskočí, co se nezměnilo.
+ * The result of the file sync: for every legacy `files` record, what lay
+ * on disk and under which key it is in the new store. Preflight and the
+ * import (`files.path`) read it; the next sync skips what has not changed.
  *
- * Nese původní cesty — ty jsou v databázi staré instalace taky a soubor
- * leží na tomtéž serveru.
+ * It carries the original paths: the legacy database holds them too and
+ * the file stays on the same server.
  */
 final class FileManifest
 {
     /** @var array<int, ManifestEntry> */
     private array $entries = [];
 
-    /** Odkud se naposledy přenášelo — průvodce to příště nabídne. */
+    /** Where the last sync read from; the wizard offers it next time. */
     private ?string $source = null;
 
-    /** @var array{files: int, bytes: int} soubory na disku, které žádný záznam nezná */
+    /** @var array{files: int, bytes: int} files on disk that no record knows */
     private array $unreferenced = ['files' => 0, 'bytes' => 0];
 
     public static function load(string $path): self
@@ -59,7 +58,7 @@ final class FileManifest
         $this->entries[$entry->id] = $entry;
     }
 
-    /** @param  list<int>  $ids  záznamy, které v databázi ještě jsou */
+    /** @param  list<int>  $ids  records still in the database */
     public function keepOnly(array $ids): void
     {
         $this->entries = array_intersect_key($this->entries, array_flip($ids));
@@ -91,7 +90,7 @@ final class FileManifest
         $this->unreferenced = ['files' => $files, 'bytes' => $bytes];
     }
 
-    /** Zapíše celý soubor naráz — přerušená synchronizace nesmí nechat půlku. */
+    /** Written in one go: an interrupted sync must not leave half a file. */
     public function save(string $path): void
     {
         $directory = dirname($path);

@@ -9,14 +9,8 @@ use App\Support\StringKeys;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Zařízení, která mají na VLANu rozhraní — `Vlan_Model::get_devices_of_vlan`
- * staré verze: počet portů na VLANu s jejich jmény a jedna IP adresa
- * zařízení.
- *
- * Stará verze bere „nějakou" adresu přes `GROUP BY` nad neagregovaným
- * sloupcem, což MySQL dovolí a Postgres ne. Tady je to adresa nejnižší —
- * podle ní stará verze stejně řadí (`INET_ATON`), a zařízení bez adresy
- * jdou jako v MySQL první.
+ * The legacy `Vlan_Model::get_devices_of_vlan` takes an arbitrary address through a non-aggregated `GROUP BY`;
+ * Postgres forbids that, so it is the lowest one, and devices without an address come first as in MySQL.
  */
 final class DevicesOnVlan
 {

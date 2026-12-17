@@ -6,16 +6,7 @@ namespace App\Support\Settings;
 
 use InvalidArgumentException;
 
-/**
- * Seznam klíčů, které aplikace zná.
- *
- * Generovaný ze staré verze (`docs/settings/`) ze tří zdrojů naráz, protože
- * žádný sám nestačí: formulář nastavení říká typ, kód výchozí hodnotu
- * a produkční tabulka, co se doopravdy používá.
- *
- * Klíč mimo katalog je chyba, ne prázdná hodnota — překlep v názvu by jinak
- * tiše vrátil `null` a vypnul kus systému.
- */
+/** A key outside the catalogue is an error, not an empty value: a typo would otherwise silently switch a part of the system off. */
 final class SettingCatalogue
 {
     /** @var array<string, SettingDefinition>|null */

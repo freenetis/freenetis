@@ -7,16 +7,15 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Oblíbená stránka se vejde i s filtry a se jménem v češtině (5.17).
+ * A favourite page fits with its filters and with a Czech name.
  *
- * `page` nese celou adresu včetně query: grid s jedním filtrem se přes 255
- * znaků dostane běžně — výpis DHCP výpůjček s jedním má 311 — a MySQL ji
- * s prázdným `sql_mode` uložila useknutou uprostřed query. Postgres nemá
- * důvod ji omezovat vůbec.
+ * `page` carries the whole address with its query: a grid with one filter
+ * commonly exceeds 255 characters (311 for the DHCP leases list), and MySQL
+ * with an empty `sql_mode` stored it cut in the middle of the query.
  *
- * `title` krátí stará verze `substr()` na 50 **bajtů**, takže řez uprostřed
- * české litery udělá neplatné UTF-8 a odpověď nejde zakódovat. Nová verze
- * krátí po znacích a na 255, takže k řezu většinou vůbec nedojde.
+ * The legacy app cut `title` with `substr()` to 50 bytes, so a cut inside a
+ * Czech letter made invalid UTF-8 that could not be encoded. It is cut by
+ * characters at 255 now, which mostly never happens.
  */
 return new class extends Migration
 {

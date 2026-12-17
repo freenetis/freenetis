@@ -28,10 +28,10 @@ use Tests\Support\PayloadReader;
 use Tests\TestCase;
 
 /**
- * Dotaz, který grid složí z deklarace a stavu.
+ * The query a grid composes from its declaration and state.
  *
- * Běží proti PostgreSQL, protože zrovna tady se na SQLite nepozná nic
- * z toho, co nás pálí: `ILIKE`, kolace při řazení ani chování `COUNT`.
+ * It runs against PostgreSQL because SQLite shows none of what matters
+ * here: `ILIKE`, collation in sorting, the behaviour of `COUNT`.
  */
 class GridQueryTest extends TestCase
 {
@@ -75,9 +75,9 @@ class GridQueryTest extends TestCase
     }
 
     /**
-     * `logs` má 130 tisíc řádků, `transfers` 570 tisíc a `email_queues`
-     * 3,7 milionu — přesný `COUNT` je tam drahý, takže grid umí režim
-     * „jen předchozí a další" (kapitola 5.2.5).
+     * `logs` has 130 thousand rows, `transfers` 570 thousand and
+     * `email_queues` 3.7 million; an exact `COUNT` is expensive there, hence
+     * the "previous and next only" mode.
      */
     public function test_a_table_too_big_to_count_still_knows_whether_there_is_a_next_page(): void
     {
@@ -103,11 +103,9 @@ class GridQueryTest extends TestCase
     }
 
     /**
-     * Filtr nad dotazem, který spojuje tabulky.
-     *
-     * `id` i `name` mají `vlans`, `ifaces` i `devices`, takže bez tabulky
-     * před jménem Postgres odpoví „column reference is ambiguous“ a z výpisu
-     * se stane chyba serveru.
+     * A filter over a query that joins tables: `vlans`, `ifaces` and `devices`
+     * all have `id` and `name`, so without a table prefix Postgres answers
+     * "column reference is ambiguous".
      */
     public function test_a_filter_over_a_joined_query_says_which_table_it_means(): void
     {
@@ -198,7 +196,7 @@ class GridQueryTest extends TestCase
         $this->assertCount(0, $this->load(new GridState(filter: $both))->rows());
     }
 
-    /** Hledá se v identifikátorech, ne ve větách — i mimo textové sloupce. */
+    /** Search looks in identifiers, not sentences, outside text columns too. */
     public function test_search_reaches_columns_that_are_not_text(): void
     {
         $this->users('Adamec', 'Bartoš');

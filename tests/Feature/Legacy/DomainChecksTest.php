@@ -16,10 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
-/**
- * Kontroly, které znají doménu: zůstatky (N2), kódování (N12), osy GPS
- * (9.1, P0-18) a soubory (N4).
- */
+/** Checks that know the domain: balances, encoding, GPS axes and files. */
 class DomainChecksTest extends TestCase
 {
     use LegacyTestDatabase;
@@ -55,11 +52,11 @@ class DomainChecksTest extends TestCase
     }
 
     /**
-     * Rozdíl, který udělá až zaokrouhlení převodu, se pozná předem.
+     * A difference made only by the conversion's rounding is found beforehand.
      *
-     * Dva převody po 55,295999 dají po zaokrouhlení 110,60, zůstatek
-     * 110,591998 se zaokrouhlí na 110,59 — ve starých datech rozdíl není
-     * a bez rozhodnutí správce by se neohlásil ani nepřepočítal.
+     * Two transfers of 55.295999 round to 110.60 while the balance 110.591998
+     * rounds to 110.59; the legacy data show no difference, so it would be
+     * neither reported nor recomputed.
      */
     public function test_a_drift_the_rounding_of_the_conversion_makes_blocks_too(): void
     {
@@ -93,9 +90,9 @@ class DomainChecksTest extends TestCase
         $this->legacyRows('probe', [
             ['id' => 1, 'name' => 'Šimek'],
             ['id' => 2, 'name' => 'Å imek Å¡'],
-            // `č` dvakrát zakódované: druhý bajt je řídicí U+008D.
+            // A doubly encoded `č`: the second byte is the control character U+008D.
             ['id' => 3, 'name' => "Ä\u{8D}ern\u{fd}"],
-            // Německé jméno není dvojí zakódování, i když „Ä" obsahuje.
+            // A German name is not double encoding even though it contains "Ä".
             ['id' => 4, 'name' => 'Käse'],
         ]);
 

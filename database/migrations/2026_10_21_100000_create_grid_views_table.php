@@ -8,18 +8,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Uložené pohledy na grid — náhrada za `filter_queries` (kapitola 5.2.4).
+ * Saved grid views, replacing `filter_queries`.
  *
- * Jeden pojem místo tří: filtr, sloupce, řazení a velikost stránky
- * pohromadě. Dnešní `filter_queries` ukládá **aliasy tabulek ze SQL**
- * (`{"tables":{"device_name":"mh"}}`) přicházející z klientského vstupu,
- * **číselné kódy operátorů** a čtyři souběžná pole držená jen pořadím
- * indexu — a nemá `user_id`, takže všech 66 filtrů je společných.
+ * One concept holds filter, columns, sorting and page size. The legacy
+ * `filter_queries` stored SQL table aliases taken from client input and
+ * numeric operator codes, and had no `user_id`, so every filter was shared.
  *
- * Ukládá se na server, ne do prohlížeče: technik pracuje na notebooku
- * i na telefonu a nastavení mu má zůstat. Poslední použitý stav bez názvu
- * je **koncept** (`kind = draft`) téhož uživatele a gridu, takže
- * `user_grid_preferences` se nezavádí.
+ * Views live on the server because a technician works on a laptop and a
+ * phone alike. The last unnamed state is a draft (`kind = draft`) of the same
+ * user and grid, which makes a separate preferences table unnecessary.
  */
 return new class extends Migration
 {
@@ -28,15 +25,14 @@ return new class extends Migration
         Schema::create('grid_views', function (Blueprint $table): void {
             $table->id();
             $table->string('grid_id');
-            // Bez vlastníka = sdílený pohled, který spravuje správce.
+            // No owner means a shared view managed by an administrator.
             $table->foreignId('user_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->jsonb('definition');
             $table->string('visibility')->default('private');
             $table->string('kind')->default('saved');
             $table->boolean('is_default')->default(false);
-            // Výchozí pro ty, kdo vlastní pohled nemají. Dnešní `default`
-            // ve `filter_queries` platí všem, protože vlastník neexistuje.
+            // The default for those without a view of their own.
             $table->boolean('is_org_default')->default(false);
             $table->timestampsTz();
 
@@ -48,7 +44,7 @@ return new class extends Migration
         $this->oneGlobal('grid_views_one_org_default', 'is_org_default');
     }
 
-    /** Jeden koncept a jeden výchozí pohled na uživatele a grid. */
+    /** One draft and one default view per user and grid. */
     private function onePerOwner(string $name, string $when, string $owner): void
     {
         DB::statement(
@@ -56,7 +52,7 @@ return new class extends Migration
         );
     }
 
-    /** Výchozí pohled organizace je jeden na grid a nemá vlastníka. */
+    /** The organization's default view is one per grid and has no owner. */
     private function oneGlobal(string $name, string $when): void
     {
         DB::statement(

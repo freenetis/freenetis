@@ -14,8 +14,8 @@ use function Laravel\Prompts\table;
 use function Laravel\Prompts\text;
 
 /**
- * Krok průvodce před preflightem: přenos souborů (F2b.3). Preflight pak
- * z jeho výsledku ukáže, co na disku chybí nebo nesedí s databází.
+ * The file transfer runs before preflight, which then shows from its
+ * result what is missing on disk or differs from the database.
  */
 final readonly class FilesStep
 {

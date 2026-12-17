@@ -53,8 +53,8 @@ class File extends Model
     }
 
     /**
-     * Po převodu vede odkaz od náhledu k originálu, ne naopak
-     * (`App\Legacy\Files\ThumbnailLinks`).
+     * After the conversion the link runs from the thumbnail to the original, not
+     * the other way round (`App\Legacy\Files\ThumbnailLinks`).
      *
      * @return BelongsTo<File, $this>
      */
@@ -64,8 +64,8 @@ class File extends Model
     }
 
     /**
-     * Převod otáčí dvojici jeden na jednoho: na originál ukazuje nejvýš jeden
-     * náhled.
+     * The conversion flips the pair one to one: at most one thumbnail points at
+     * an original.
      *
      * @return HasOne<File, $this>
      */

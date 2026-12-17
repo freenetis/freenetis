@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Legacy\Wizard;
 
 /**
- * Jak dopadl krok nahrávání dat. Nenahrálo se a nepovedlo se nejsou
- * totéž: první je rozhodnutí správce, druhé důvod skončit.
+ * Not loaded and failed differ: the first is the admin's decision, the
+ * second a reason to stop.
  */
 enum ImportOutcome
 {

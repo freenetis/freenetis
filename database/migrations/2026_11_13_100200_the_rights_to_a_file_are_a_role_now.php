@@ -7,16 +7,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Dvě tabulky práv k souborům staré verze zanikají (N5, F2b.4).
+ * The two legacy tables of file rights go away.
  *
- * `files_permissions` je v produkci prázdná a práva na jednotlivý soubor
- * se nezavádějí. `file_categories_permissions` má šest řádků a všechny
- * pro jednu skupinu; převod je mění na globální `files.view/edit/delete`.
+ * `files_permissions` is empty in production and per-file rights are not
+ * introduced. `file_categories_permissions` has six rows, all for one group;
+ * the conversion turns them into the global `files.view/edit/delete`.
  *
- * Obě visely na `aro_group_id`, a protože `aro_groups` v novém schématu
- * není, zůstaly by po převodu ležet s odkazem, který nikam nevede — druhá
- * pravda o přístupu k souborům vedle rolí, bez cizího klíče a bez toho,
- * aby se jí někdo ptal.
+ * Both hung on `aro_group_id`; without `aro_groups` they would survive the
+ * conversion as a second truth about file access that nobody asks.
  */
 return new class extends Migration
 {

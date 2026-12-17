@@ -5,12 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Dashboard;
 
 /**
- * Co si uživatel na úvodní stránce nastavil: pořadí widgetů a které skryl.
- *
- * Nese i widgety, které uživatel zrovna nevidí — když se modul znovu
- * zapne, jeho volba platí dál. Neznámé nebo poškozené položky se při
- * čtení zahodí: rozložení je pohodlí, ne data, a kvůli němu nesmí úvodní
- * stránka spadnout.
+ * It keeps widgets the user cannot see right now, so their choice holds when the module is switched back on.
+ * Unknown or damaged entries are dropped on read: a layout is a convenience and must not break the dashboard.
  */
 final readonly class DashboardLayout
 {

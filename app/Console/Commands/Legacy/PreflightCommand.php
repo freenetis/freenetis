@@ -13,13 +13,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 
-/**
- * `php artisan freenetis:legacy:preflight` (F2b.1, 5.8)
- *
- * Co ze staré databáze v Postgresu neprojde. Jen čte, nic nemění — dá se
- * pustit kolikrát je potřeba, i nad ostrou instalací. Cílové schéma musí
- * být zmigrované: převod do něj jen nahrává, takže ho bere jako zadání.
- */
+/** Read-only, so it may run against a live installation; the target schema must be migrated, the conversion only loads into it. */
 final class PreflightCommand extends Command
 {
     protected $signature = 'freenetis:legacy:preflight

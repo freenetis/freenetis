@@ -9,26 +9,26 @@ use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Co odejde spolu s řádky, které převod podle rozhodnutí maže.
+ * What goes along with the rows the import deletes by decision.
  *
- * Smazat 32 osiřelých rozhraní znamená smazat i IP adresy na nich. Řídí
- * se tím, co o mazání říká cílové schéma — tak, jako by řádky smazala nová
- * aplikace: `ON DELETE CASCADE` řádek smaže, `SET NULL` odkaz vyprázdní;
- * obojí jen hlásí. Kde schéma mazání zakazuje (`NO ACTION`, `RESTRICT`),
- * rozhoduje správce.
+ * Deleting 32 orphaned interfaces deletes their IP addresses too. It
+ * follows what the target schema says, as if the new application deleted
+ * the rows: `ON DELETE CASCADE` deletes the row, `SET NULL` empties the
+ * reference; both are only reported. Where the schema forbids deletion
+ * (`NO ACTION`, `RESTRICT`), the admin decides.
  *
- * Počítá se až nad rozhodnutími, takže se mění s nimi; nový blokující nález
- * se objeví teprve po rozhodnutí, které ho způsobí.
+ * Computed over the decisions, so it changes with them; a new blocking
+ * finding appears only after the decision that causes it.
  */
 final class Cascades
 {
-    /** Hlubší řetěz vazeb schéma nemá; pojistka proti cyklu. */
+    /** The schema has no deeper chain of references; a guard against a cycle. */
     private const int DEPTH = 8;
 
     private const array DELETING = ['delete-rows', 'keep-lowest-id'];
 
     /**
-     * @param  list<Finding>  $findings  nálezy kontrol, už s rozhodnutími
+     * @param  list<Finding>  $findings  check findings, already with decisions
      * @return list<Finding>
      */
     public function findings(SchemaMap $map, array $findings, Resolutions $resolutions): array
@@ -77,7 +77,7 @@ final class Cascades
         return $found;
     }
 
-    /** @return list<array{string, string, string}> tabulka, sloupec a pravidlo `ON DELETE` vazeb na rodiče */
+    /** @return list<array{string, string, string}> table, column and `ON DELETE` rule of the references to the parent */
     private function children(SchemaMap $map, string $parent): array
     {
         $children = [];
@@ -114,8 +114,8 @@ final class Cascades
     }
 
     /**
-     * Víc mazání může dopadnout na tentýž sloupec; rozhodnutí je jedno,
-     * nález také.
+     * Several deletions may hit the same column; there is one decision, so
+     * one finding.
      *
      * @param  list<Finding>  $found
      * @return list<Finding>

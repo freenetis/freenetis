@@ -10,10 +10,10 @@ use App\Legacy\Schema\SchemaMap;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Doplní sloupec, který se při nahrání tabulky nechal prázdný, protože
- * odkazuje na tabulku nahranou až po ní (`ImportPlan`). Rozhodnutí
- * a převody nálezů nad tímto sloupcem platí stejně jako při nahrání;
- * smazané řádky v cíli nejsou, takže je doplnění mine.
+ * Fills a column left empty when its table was loaded because it refers
+ * to a table loaded later (`ImportPlan`). Decisions and conversions over
+ * the column apply as on load; deleted rows are not in the target, so the
+ * fill passes them by.
  */
 final readonly class DeferredFill
 {
@@ -23,7 +23,7 @@ final readonly class DeferredFill
         private ValueConverter $converter,
     ) {}
 
-    /** @param  list<Fate>  $fates  osudy řádků tabulky */
+    /** @param  list<Fate>  $fates  fates of the table's rows */
     public function run(string $table, string $column, array $fates): StepResult
     {
         $started = microtime(true);

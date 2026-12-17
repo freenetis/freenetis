@@ -16,9 +16,8 @@ use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
- * Omezení pokusů o přihlášení (P4). Stará verze nechá heslo zkoušet bez
- * konce; nová po pěti neúspěších na tentýž účet z téže adresy přestane
- * odpovídat, dokud neuplyne minuta.
+ * The legacy app lets a password be tried without end; after five failures
+ * on one account from one address this one stops answering for a minute.
  */
 class LoginThrottleTest extends TestCase
 {
@@ -92,11 +91,9 @@ class LoginThrottleTest extends TestCase
     }
 
     /**
-     * Klíč počítadla musí snést jméno jakékoli délky.
-     *
-     * V produkci je cache v databázi a `cache.key` je `varchar(255)`;
-     * dlouhé jméno by z odmítnutého přihlášení udělalo chybu serveru
-     * a pokus by se ani nepočítal.
+     * The counter key must take a name of any length: production caches in the
+     * database, where `cache.key` is `varchar(255)`, and a long name would turn
+     * a refused login into a server error without counting the attempt.
      */
     public function test_a_login_longer_than_the_cache_key_still_only_fails(): void
     {

@@ -10,16 +10,13 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Tabulky, pro které cíl místo nemá — zrušené moduly (kapitola 8) a místní
- * rozšíření (D2). Převod je **vypíše, ne přeskočí potichu**: kdo data chce,
- * vyexportuje si je před přepnutím.
+ * Tables the target has no place for: dropped modules and local
+ * extensions. They are listed, not skipped silently: whoever wants the
+ * data exports them before the switch-over.
  */
 final class LeftBehindTablesCheck implements Check
 {
-    /**
-     * Tabulky, které se nepřenášejí řádek po řádku, ale převádějí se jinam
-     * (F2b.4; verdikt „převést a zahodit" v zadání schématu).
-     */
+    /** Tables not carried row by row but converted into something else. */
     private const array CONVERTED_ELSEWHERE = [
         'config' => 'do typovaného nastavení (F2b.8)',
         'filter_queries' => 'do uložených pohledů `grid_views`; mapování polí vzniká po doménách, takže ten krok je ještě před námi (5.2.4, K3)',

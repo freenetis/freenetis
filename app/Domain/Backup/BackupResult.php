@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Backup;
 
-/** Co po zálohování vzniklo a kam to odešlo. */
 final readonly class BackupResult
 {
-    /** @param list<string> $destinations `disk:cesta` */
+    /** @param list<string> $destinations `disk:path` */
     public function __construct(
         public string $name,
         public int $bytes,

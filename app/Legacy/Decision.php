@@ -7,10 +7,9 @@ namespace App\Legacy;
 use App\Legacy\Preflight\Finding;
 
 /**
- * Rozhodnutí správce o jednom blokujícím nálezu — co s postiženými řádky
- * udělá převod. Patří k nálezu přes kód a místo (tabulka, sloupec), ne přes
- * řádky: příští běh preflightu ho najde, i když se počet řádků mezitím
- * změnil.
+ * The admin's decision on one blocking finding. It is keyed by code and
+ * place (table, column), not by rows, so the next preflight run finds it
+ * even when the row count has changed.
  */
 final readonly class Decision
 {

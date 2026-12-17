@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Proč transfer vznikl (`Transfer_Model`). Hodnoty `OUTER_TRANSFERS`
- * a `INNER_TRANSFERS` staré verze tady nejsou — to nejsou hodnoty
- * sloupce, ale skupiny ve filtru výpisu.
+ * Why a transfer was made (`Transfer_Model`). Legacy `OUTER_TRANSFERS` and
+ * `INNER_TRANSFERS` are listing filter groups, not column values.
  */
 enum TransferKind: int
 {

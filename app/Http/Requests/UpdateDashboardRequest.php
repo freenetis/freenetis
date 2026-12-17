@@ -10,11 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Nové rozložení úvodní stránky: widgety v pořadí, v jakém je uživatel
- * chce, a u každého, jestli ho skryl.
- *
- * Povolený je každý widget, který aplikace zná, i když ho uživatel zrovna
- * nevidí — volba platí, až se mu modul nebo oprávnění vrátí.
+ * Any widget the application knows is accepted, even one the user cannot see
+ * now: the choice applies once the module or permission is back.
  */
 class UpdateDashboardRequest extends FormRequest
 {

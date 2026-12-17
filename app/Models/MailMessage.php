@@ -34,7 +34,7 @@ class MailMessage extends Model
     }
 
     /**
-     * Stará verze jim říká `from` a `to`; jako jméno metody by to stínilo
+     * Legacy calls these `from` and `to`; as a method name `from` would shadow
      * `Builder::from()`.
      *
      * @return BelongsTo<User, $this>

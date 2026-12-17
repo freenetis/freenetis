@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Legacy\Preflight;
 
-/** Nálezy jako tabulka do konzole — preflight i průvodce je vypisují stejně. */
+/** Preflight and the wizard print findings the same way. */
 final class FindingsTable
 {
     public const array HEADERS = ['závažnost', 'nález', 'kde', 'řádků', 'popis', 'ukázka id', 'rozhodnutí'];

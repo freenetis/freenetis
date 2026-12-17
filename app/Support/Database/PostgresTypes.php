@@ -10,19 +10,12 @@ use Illuminate\Database\Schema\Grammars\PostgresGrammar;
 use Illuminate\Database\Schema\PostgresBuilder;
 use Illuminate\Support\Fluent;
 
-/**
- * Typy, které Postgres má a Blueprint ne.
- *
- * `inet`, `macaddr`, `jsonb` i PostGIS `geometry` Laravel umí; `citext`
- * a `cidr` ne, a baseline je obojí potřebuje — `citext` na identitu
- * (F1.3) a `cidr` na subnety.
- */
+/** `citext` and `cidr` are the two types the baseline schema needs and Blueprint lacks. */
 final class PostgresTypes
 {
     public static function register(): void
     {
-        // Laravel zahazuje zlomky sekund kvůli MySQL; Postgres je umí a
-        // `timestamptz` je v zadání bez uvedené přesnosti (F1.2).
+        // Laravel drops fractional seconds for MySQL's sake; the schema's `timestamptz` columns keep them.
         PostgresBuilder::defaultTimePrecision(null);
 
         Blueprint::macro('citext', function (string $column): ColumnDefinition {

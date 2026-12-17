@@ -23,11 +23,11 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Nastavení staré verze do typované tabulky (F2b.8, 5.5).
+ * Legacy settings into the typed table.
  *
- * Stará `config` je text bez typů a **prázdnou hodnotu čte jako výchozí**;
- * převod proto nesmí zapsat to, co je uloženo, ale to, co stará instalace
- * doopravdy používala.
+ * The legacy `config` is untyped text and reads an empty value as the
+ * default, so the conversion must write what the legacy installation
+ * really used, not what is stored.
  */
 class SettingsConversionTest extends TestCase
 {
@@ -54,14 +54,13 @@ class SettingsConversionTest extends TestCase
     }
 
     /**
-     * Vypnutý přepínač přijde vypnutý.
+     * A switched-off toggle arrives switched off.
      *
-     * `Settings::init()` natáhne celou tabulku do cache a `get()` do ní sahá
-     * dřív než na `!empty($value) ? $value : $default`, takže klíč, který
-     * řádek má, se čte tak, jak je uložený. `'0'` je přitom způsob, jakým
-     * stará verze modul vypíná (`controllers/settings.php:196`), a prázdno
-     * čte každé čtení jako vypnuto. Nechat obojí dojít na výchozí hodnotu
-     * by moduly zapnulo zpátky.
+     * `Settings::init()` caches the whole table and `get()` reads the cache
+     * before `!empty($value) ? $value : $default`, so a key with a row reads as
+     * stored. `'0'` is how the legacy app switches a module off and every read
+     * takes empty as off; falling back to the default would switch the
+     * modules back on.
      */
     public function test_a_switch_the_old_version_reads_as_off_arrives_off(): void
     {
@@ -75,10 +74,9 @@ class SettingsConversionTest extends TestCase
     }
 
     /**
-     * U hesla prázdno výchozí hodnotu opravdu znamená.
-     *
-     * Klíče s `pass` v názvu `Config_Model::get_all_values()` do cache
-     * nebere (`models/config.php:62`), takže se u nich na `!empty()` dojde.
+     * For a password, empty really means the default: keys with `pass` in the
+     * name are kept out of the cache by `Config_Model::get_all_values()`, so
+     * `!empty()` is reached.
      */
     public function test_an_empty_password_stays_on_its_default(): void
     {
@@ -90,7 +88,7 @@ class SettingsConversionTest extends TestCase
         $this->assertSame(1, $result->changes['settings.on the default (empty password)'] ?? null);
     }
 
-    /** Tajemství leží v tabulce zašifrované; v čistém textu by shodilo čtení všech nastavení. */
+    /** A secret lies encrypted in the table; in plain text it would break reading all settings. */
     public function test_a_secret_is_stored_encrypted_and_reads_back(): void
     {
         $this->config(['email_password' => 'tajne-heslo']);
@@ -101,7 +99,7 @@ class SettingsConversionTest extends TestCase
         $this->assertSame('tajne-heslo', app(Settings::class)->string('email_password'));
     }
 
-    /** Klíč zrušeného modulu se nepřevádí, ale spočítá. */
+    /** The key of an abolished module is not converted, but it is counted. */
     public function test_a_key_outside_the_catalogue_is_counted_not_converted(): void
     {
         $this->config(['imap_enabled' => '1', 'phone_invoices_enabled' => '1']);
@@ -109,13 +107,13 @@ class SettingsConversionTest extends TestCase
         $result = app(SettingsConversion::class)->run();
 
         $this->assertSame(0, DB::table('settings')->count());
-        // Tři: ještě `db_schema_version`, který zapsal `legacySchemaVersion()`
-        // a který katalog taky nezná — verzi schématu si nová verze vede
-        // v `migrations`.
+        // Three: also `db_schema_version`, written by `legacySchemaVersion()` and
+        // unknown to the catalogue; the new version keeps its schema version in
+        // `migrations`.
         $this->assertSame(3, $result->changes['settings.outside the catalogue'] ?? null);
     }
 
-    /** Hodnota, kterou typ nepřijme, je blokující nález — přetypovat ji potichu nejde. */
+    /** A value the type refuses is a blocking finding; it cannot be cast silently. */
     public function test_a_value_that_is_not_its_type_blocks(): void
     {
         $this->config(['allowed_subnets_default_count' => 'tři']);
@@ -126,7 +124,7 @@ class SettingsConversionTest extends TestCase
         $this->assertSame(Severity::Blocker, $findings['allowed_subnets_default_count']);
     }
 
-    /** Nález nenese hodnotu: klíč může být tajemství. */
+    /** The finding carries no value: the key may be a secret. */
     public function test_the_finding_names_the_key_and_the_type_but_not_the_value(): void
     {
         $this->config(['email_password' => 'x', 'allowed_subnets_default_count' => 'tři']);
@@ -140,7 +138,7 @@ class SettingsConversionTest extends TestCase
         }
     }
 
-    /** Rozhodnutí `keep` ponechá výchozí hodnotu, `set-value` zapíše doplněnou. */
+    /** The `keep` decision leaves the default, `set-value` writes the supplied value. */
     public function test_a_decision_either_keeps_the_default_or_sets_a_value(): void
     {
         $this->config(['allowed_subnets_default_count' => 'tři']);
@@ -157,7 +155,7 @@ class SettingsConversionTest extends TestCase
         $this->assertSame(7, app(Settings::class)->int('allowed_subnets_default_count'));
     }
 
-    /** Nahrává se jen do instalace, která nastavení nemá. */
+    /** Settings are loaded only into an installation that has none. */
     public function test_a_target_that_already_has_settings_is_refused(): void
     {
         $this->config(['address_ranges' => '10.0.0.0/8']);
@@ -169,7 +167,7 @@ class SettingsConversionTest extends TestCase
         app(SettingsConversion::class)->run();
     }
 
-    /** Krok je v plánu, jen když stará instalace `config` má. */
+    /** The step is planned only when the legacy installation has `config`. */
     public function test_the_step_runs_when_the_old_installation_has_a_config_table(): void
     {
         $this->config(['address_ranges' => '']);
@@ -179,7 +177,7 @@ class SettingsConversionTest extends TestCase
         $this->assertContains(SettingsConversion::STEP, $steps);
     }
 
-    /** Rozhodnutí, které se neprovede, je horší než žádné — převod se zastaví. */
+    /** A decision that is not carried out is worse than none; the conversion stops. */
     public function test_a_decided_value_that_does_not_fit_stops_the_conversion(): void
     {
         $this->config(['allowed_subnets_default_count' => 'tři']);
@@ -190,7 +188,7 @@ class SettingsConversionTest extends TestCase
         app(SettingsConversion::class)->run(['allowed_subnets_default_count' => 'čtyři']);
     }
 
-    /** Rozhodnutí správce se vezme, i když vypadá jako prázdná hodnota. */
+    /** The administrator's decision is taken even when it looks like an empty value. */
     public function test_a_decided_zero_is_the_value_not_a_fallback(): void
     {
         $this->config(['monitoring_notification' => 'ano']);
@@ -201,10 +199,9 @@ class SettingsConversionTest extends TestCase
     }
 
     /**
-     * Rozhodnutí dojde od souboru až do nastavení.
-     *
-     * `run($decided)` testuje parametr; tohle testuje cestu
-     * `resolutions.json` → preflight → `Importer::settingValues()` → krok.
+     * A decision gets from the file all the way into the settings:
+     * `resolutions.json` → preflight → `Importer::settingValues()` → the step,
+     * where `run($decided)` tests only the parameter.
      */
     public function test_a_decision_from_the_file_reaches_the_setting(): void
     {
@@ -227,15 +224,15 @@ class SettingsConversionTest extends TestCase
         $pending = $this->artisan('freenetis:legacy:import', ['--resolutions' => $path]);
         $this->assertInstanceOf(PendingCommand::class, $pending);
 
-        // `run()` výslovně: `PendingCommand` se jinak spustí až v destruktoru,
-        // tedy po asertacích pod ním.
+        // `run()` explicitly: a `PendingCommand` otherwise runs in its destructor,
+        // after the assertions below.
         $this->assertSame(0, $pending->run());
         $this->assertSame(9, app(Settings::class)->int('allowed_subnets_default_count'));
     }
 
     /**
-     * `keep` znamená výchozí hodnotu, i kdyby u něj v souboru hodnota
-     * zůstala — provést se má rozhodnutá akce, ne co je po ruce.
+     * `keep` means the default even if a value stayed with it in the file:
+     * the decided action is carried out, not whatever is at hand.
      */
     public function test_a_kept_decision_does_not_set_a_value(): void
     {
@@ -262,7 +259,7 @@ class SettingsConversionTest extends TestCase
         $this->assertSame(1, app(Settings::class)->int('allowed_subnets_default_count'));
     }
 
-    /** Instalace, která `config` nemá, ten krok v plánu nemá. */
+    /** An installation without `config` has no such step in its plan. */
     public function test_the_step_stays_out_of_the_plan_without_the_old_config_table(): void
     {
         DB::connection('legacy')->statement('DROP TABLE config');
@@ -272,7 +269,7 @@ class SettingsConversionTest extends TestCase
         $this->assertNotContains(SettingsConversion::STEP, $steps);
     }
 
-    /** Kolik nastavení nová verze nepřebírá, se musí dozvědět správce, ne jen protokol. */
+    /** The administrator, not just the log, must learn how many settings are not taken over. */
     public function test_preflight_counts_the_keys_outside_the_catalogue(): void
     {
         $this->config(['imap_enabled' => '1', 'phone_invoices_enabled' => '1']);
@@ -285,7 +282,7 @@ class SettingsConversionTest extends TestCase
             }
         }
 
-        // Tři: ještě `db_schema_version`, který katalog nezná.
+        // Three: also `db_schema_version`, unknown to the catalogue.
         $this->assertSame([3], $counts);
     }
 
@@ -297,7 +294,7 @@ class SettingsConversionTest extends TestCase
         }
     }
 
-    /** @return array<string, Severity> klíč => závažnost nálezu o typu */
+    /** @return array<string, Severity> key => severity of the type finding */
     private function findings(): array
     {
         $findings = [];

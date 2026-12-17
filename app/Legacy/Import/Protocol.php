@@ -8,8 +8,8 @@ use JsonException;
 use RuntimeException;
 
 /**
- * Protokol importu (5.8): po krocích, kolik řádků se přečetlo a zapsalo
- * a co změnila která rozhodnutí a deterministické převody.
+ * The import protocol: per step, how many rows were read and written and
+ * what each decision and deterministic conversion changed.
  */
 final class Protocol
 {
@@ -34,8 +34,8 @@ final class Protocol
     }
 
     /**
-     * Protokol posledního importu — podle něj se po převodu pozná, kolik
-     * řádků která tabulka ztratila rozhodnutím správce (F2b.5).
+     * The last import's protocol tells the verification how many rows each
+     * table lost to the admin's decisions.
      *
      * @return array<string, array{read: int, written: int, changes: array<string, int>, seconds: float}>
      */
@@ -84,7 +84,7 @@ final class Protocol
 
     /**
      * @param  list<StepResult>  $results
-     * @return list<list<string>> nález, akce a počet řádků — co import změnil
+     * @return list<list<string>> finding, action and row count
      */
     public static function changes(array $results): array
     {

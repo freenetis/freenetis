@@ -7,11 +7,8 @@ namespace App\Domain\Backup;
 use App\Support\Settings\Settings;
 
 /**
- * Nastavení zálohy přečtené do jednoho objektu.
- *
- * Cíl, rozvrh, zádrž i heslo jsou **nastavení aplikace, ne konstanty**
- * (rozhodnuto 2026-10-20, kapitola 5.15) — mění je správce za běhu a heslo
- * leží v databázi zašifrované.
+ * Target, schedule, retention and password are application settings, not constants: the administrator changes them
+ * at runtime, and the password lies in the database encrypted.
  */
 final readonly class BackupConfiguration
 {

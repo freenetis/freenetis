@@ -7,21 +7,20 @@ namespace Tests\Support;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Dvojice cizích klíčů z jedné tabulky do téže cílové — a jména, kterými
- * se obě strany rozlišují.
+ * Two foreign keys from one table to the same target, and the names that
+ * tell the two sides apart.
  *
- * Kontrola pokrytí vztahů takovou dvojici nerozsoudí: prohozené sloupce
- * jsou pořád oba pokryté, každý jednou. Tohle je zadání pro test nad řádky,
- * který to rozsoudí.
+ * Relation coverage cannot judge such a pair: swapped columns are still
+ * both covered, once each. This is the brief for a row-level test that can.
  */
 final readonly class KeyPair
 {
     /**
-     * @param  class-string<Model>  $owner  tabulka, která oba klíče nese
-     * @param  class-string<Model>  $target  tabulka, do které míří
-     * @param  array{string, string}  $columns  sloupce v tomto pořadí
-     * @param  array{string, string}  $relations  vztahy na vlastníkovi
-     * @param  array{string, string}  $inverse  vztahy na cíli
+     * @param  class-string<Model>  $owner  the table holding both keys
+     * @param  class-string<Model>  $target  the table they point at
+     * @param  array{string, string}  $columns  the columns, in this order
+     * @param  array{string, string}  $relations  the relations on the owner
+     * @param  array{string, string}  $inverse  the relations on the target
      */
     public function __construct(
         public string $owner,

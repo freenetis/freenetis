@@ -6,7 +6,7 @@ namespace App\Legacy\Import;
 
 use App\Legacy\Schema\ColumnPair;
 
-/** Co se stane s jedním řádkem podle příznaků nálezů, které na něj padly. */
+/** What happens to one row, by the finding flags set on it. */
 final class RowFates
 {
     /**
@@ -34,7 +34,7 @@ final class RowFates
     }
 
     /**
-     * Do protokolu: u smazaného řádku jen to, co ho smazalo.
+     * For a deleted row only what deleted it is counted.
      *
      * @param  list<Fate>  $hit
      * @param  array<string, int>  $changes
@@ -55,10 +55,9 @@ final class RowFates
     }
 
     /**
-     * Sloupce, u kterých se osy prohazovat nemají (rozhodnutí `swap-back`).
-     *
-     * Platí pro sloupec nálezu, ne pro celý řádek: tabulka může nést
-     * souřadnic víc a prohozené být jen v jednom sloupci.
+     * Columns whose axes must not be swapped (decision `swap-back`). It holds
+     * per finding column, not per row: a table may carry several coordinates
+     * with only one of them already swapped.
      *
      * @param  list<Fate>  $hit
      * @return list<string>
@@ -101,9 +100,9 @@ final class RowFates
             'round' => is_numeric($value) ? round((float) $value) : $value,
             'strip-nul' => is_string($value) ? str_replace("\0", '', $value) : $value,
             'truncate' => is_string($value) ? mb_substr($value, 0, $pair?->target->length() ?? mb_strlen($value)) : $value,
-            // `shift-forward` udělá převod času sám: neexistující pražský čas
-            // PHP posune na první platný. `swap-back`, `take-disk` a `keep`
-            // hodnotu nemění.
+            // `shift-forward` is done by the time conversion itself: PHP moves a
+            // non-existent Prague time to the first valid one. `swap-back`,
+            // `take-disk` and `keep` leave the value alone.
             default => $value,
         };
     }

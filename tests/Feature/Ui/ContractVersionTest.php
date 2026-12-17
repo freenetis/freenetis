@@ -10,9 +10,9 @@ use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
- * Backend se hlásí verzí kontraktu (5.3) a podle ní frontend pozná, že
- * spolu fungují. Číslo, které neříká pravdu o schématech, je horší než
- * žádné — kontrola dvojice by pak pustila dál, co nefunguje.
+ * The frontend tells from the contract version that the pair works
+ * together; a number that lies about the schemas would let through what
+ * does not work.
  */
 class ContractVersionTest extends TestCase
 {

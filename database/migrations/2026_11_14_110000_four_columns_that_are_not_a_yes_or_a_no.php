@@ -6,28 +6,25 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Čtyři sloupce, které baseline udělala `boolean`, nesou výčet (F3.2).
+ * Four columns the baseline made `boolean` hold an enumeration.
  *
- * Pravidlo pro `tinyint` měří data snímku: sloupec, ve kterém je jen 0 a 1,
- * se převádí na `boolean`. U těchhle čtyř to měření lže, protože kód má
- * pro ně další hodnotu, kterou tahle instalace zatím nepoužila:
- * `Job_report_Model::PAYMENT_OTHER = 2` a `Message_Model::SELF_CANCEL_IP = 2`.
- * Na instalaci, která ji použila, by se převod zastavil na „invalid input
- * syntax for type boolean".
+ * The `tinyint` rule measures the snapshot: a column holding only 0 and 1
+ * becomes `boolean`. It misleads here, because the code knows a value this
+ * installation has not used yet: `Job_report_Model::PAYMENT_OTHER = 2` and
+ * `Message_Model::SELF_CANCEL_IP = 2`. On an installation that used it the
+ * conversion would stop on "invalid input syntax for type boolean".
  *
- * `invoices.invoice_type` a `sms_messages.type` mají dvě hodnoty, ale nejsou
- * to příznaky: faktura je vydaná, nebo přijatá, zpráva přijatá, nebo
- * odeslaná. Stará verze je kreslí jako výběr, ne jako přepínač — stejné
- * rozhodnutí padlo ve formuláři (`invoices/add`, `no_bool_switch`).
+ * `invoices.invoice_type` and `sms_messages.type` have two values that are
+ * not flags: an invoice is issued or received, a message received or sent.
  *
- * `messages.self_cancel` smí být NULL a v kopii produkce to u čtrnácti zpráv
- * je; převod typu proto jde přes `::int`, aby NULL zůstalo NULL. Postgres
- * neumí `boolean::smallint` přímo a `CASE WHEN sloupec THEN 1 ELSE 0 END` by
- * z NULL udělal nulu — tichou změnu dat uvnitř migrace typu.
+ * `messages.self_cancel` may be NULL, and is for fourteen messages of the
+ * production copy, so the type changes through `::int` to keep NULL NULL.
+ * Postgres has no direct `boolean::smallint`, and a `CASE WHEN` would turn
+ * NULL into zero.
  */
 return new class extends Migration
 {
-    /** @var array<string, string> tabulka => sloupec */
+    /** @var array<string, string> table => column */
     private const array COLUMNS = [
         'invoices' => 'invoice_type',
         'job_reports' => 'payment_type',
@@ -35,7 +32,7 @@ return new class extends Migration
         'sms_messages' => 'type',
     ];
 
-    /** Jediný z nich, který má v baseline výchozí hodnotu. */
+    /** The only one of them with a default in the baseline. */
     private const string WITH_DEFAULT = 'job_reports';
 
     public function up(): void

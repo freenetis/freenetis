@@ -79,7 +79,7 @@ final class BaselineSchemaTest extends TestCase
     {
         $this->assertSame(
             [],
-            self::missingIndexes(BaselineBrief::indexes($name), BaselineBrief::indexesInDatabase($name)),
+            $this->missingIndexes(BaselineBrief::indexes($name), BaselineBrief::indexesInDatabase($name)),
         );
     }
 
@@ -92,16 +92,13 @@ final class BaselineSchemaTest extends TestCase
     {
         $declared = [...BaselineBrief::indexes($name), ...BaselineBrief::uniqueIndexes($name)];
 
-        $this->assertSame([], self::missingIndexes(BaselineBrief::indexesInDatabase($name), $declared));
+        $this->assertSame([], $this->missingIndexes(BaselineBrief::indexesInDatabase($name), $declared));
     }
 
     #[DataProvider('baselineTables')]
     public function test_it_declares_every_unique_index_the_brief_lists(string $name): void
     {
-        $this->assertSame([], self::missingIndexes(
-            BaselineBrief::uniqueIndexes($name),
-            BaselineBrief::uniqueIndexesInDatabase($name),
-        ));
+        $this->assertSame([], $this->missingIndexes(BaselineBrief::uniqueIndexes($name), BaselineBrief::uniqueIndexesInDatabase($name)));
     }
 
     public function test_it_is_locked_to_the_same_legacy_version_the_conversion_accepts(): void
@@ -134,7 +131,7 @@ final class BaselineSchemaTest extends TestCase
      * @param  list<list<string>>  $actual
      * @return list<string>
      */
-    private static function missingIndexes(array $expected, array $actual): array
+    private function missingIndexes(array $expected, array $actual): array
     {
         $built = array_map(static fn (array $columns): string => implode(', ', $columns), $actual);
 

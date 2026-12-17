@@ -8,14 +8,7 @@ use App\Models\Enums\UserKind;
 use App\Models\User;
 use App\Models\UserFavouritePage;
 
-/**
- * Kam uživatele po přihlášení poslat — pořadí staré verze
- * (`controllers/login.php`): výchozí oblíbená stránka, jinak detail člena,
- * a běžného uživatele (ne hlavního) na jeho vlastní detail.
- *
- * Až bude ve frontendu úvodní stránka (5.17), stane se výchozím cílem
- * a oblíbená stránka ji dál přebije.
- */
+/** The order of the legacy login: the default favourite page, else the member's detail, and for a non-main user their own detail. */
 final class LandingPage
 {
     public function for(User $user): string

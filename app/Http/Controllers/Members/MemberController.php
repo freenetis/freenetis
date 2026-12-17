@@ -27,28 +27,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 
 /**
- * Členové — `Members_Controller::show_all` staré verze.
+ * Legacy `Members_Controller::show_all`. The column of a disabled module is
+ * not declared at all, so it cannot be filtered by either.
  *
- * Co výpis ukazuje, rozhodují moduly a nastavení: číselné řady, finance,
- * přesměrování a bílá listina si každé svůj sloupec přinesou, nebo ne.
- * Sloupec vypnutého modulu se **nedeklaruje**, takže se podle něj nedá ani
- * filtrovat — viditelnost je prezentace, oprávnění a moduly jsou něco
- * jiného (5.2).
+ * Left out on purpose:
  *
- * Dvě věci z téhle akce tu nejsou:
- *
- * * **režim `$regs`** — tlačítko „Upravit přihlášky“ promění výpis ve
- *   formulář se zatržítky a hromadně je uloží (`members.php:169` a `:304`).
- *   Kontrakt gridu drží `form` na `false` a je to zápis; patří k F4.5.
- * * **akce „Smazat člena“** — stará verze ji deklaruje pod podmínkou
- *   `is_former_for_more_than_limit_years`, jenže ta volá
- *   `test::object_has_attributes($item, 'type', 'leaving_date')` se dvěma
- *   řetězci místo pole, takže vrací `false` vždycky
- *   (`helpers/test.php:43`). Akce se tím ve staré verzi nikdy nevykreslí
- *   a `members/delete_former` se stejnou podmínkou odmítne i přímý
- *   přístup (`members.php:3587`). Mazání bývalého člena je tedy ve staré
- *   verzi nedosažitelné; jestli ho nová verze má oživit, rozhodne F4.5
- *   spolu s tou akcí.
+ * - the `$regs` mode, which turns the listing into a form of checkboxes: the
+ *   grid contract keeps `form` at `false` and it is a write;
+ * - the "Delete member" action: its legacy condition
+ *   `is_former_for_more_than_limit_years` calls `test::object_has_attributes()`
+ *   with two strings instead of an array and is always false, so legacy never
+ *   renders it and `members/delete_former` refuses direct access too.
  */
 class MemberController extends Controller
 {
@@ -80,7 +69,7 @@ class MemberController extends Controller
         ]);
     }
 
-    /** Spojení na cloudy stojí šest tabulek — přidá se, jen když se podle nich filtruje. */
+    /** The cloud join costs six tables, so it is added only when filtered by. */
     private function asksForCloud(GridState $state): bool
     {
         foreach ($state->filter->filter->conditions as $condition) {
@@ -137,9 +126,8 @@ class MemberController extends Controller
             ->filterable()
             ->link('sequences/show', 'sequence_name');
 
-        // Řadit podle pořadového čísla stará verze umí (`members.php:70`),
-        // filtrovat ne — formulář pro něj pole nemá. Je to tatáž data pod
-        // týmž nastavením a týmž oprávněním, takže přibylo.
+        // Legacy orders by the sequence number and cannot filter by it; the filter is added on purpose, as the same data
+        // under the same setting and permission.
         $grid->column('sequence_number', __('members.sequence_number'))->orderable()->filterable();
     }
 
@@ -180,11 +168,9 @@ class MemberController extends Controller
     }
 
     /**
-     * Pole, podle kterých stará verze filtruje, ale sloupec pro ně nemá.
-     *
-     * Deklarované být musí, protože filtrovat smí jen deklarovaný sloupec
-     * (5.2.4). `applicant_connected_from` tu není: patřilo modulu
-     * samoregistrace, který se zahazuje (kapitola 8, O5).
+     * Fields legacy filters by without a column; only a declared column may be
+     * filtered. `applicant_connected_from` belonged to the dropped
+     * self-registration module.
      */
     private function filterOnlyColumns(GridDefinition $grid, User $user): void
     {
@@ -195,12 +181,8 @@ class MemberController extends Controller
             $grid->column($name, __('members.'.$name))->type($type)->filterable()->hiddenByDefault();
         }
 
-        // Filtr na přihlašovací jméno uživatele člena odpovídá na otázku
-        // „komu patří login X", a to nikde ve výpisu vidět není. Stará
-        // verze ho sice deklaruje, ale přijde o něj: `Filter_form::add()`
-        // klíčuje podle jména a druhé volání to první přepíše
-        // (`members.php:4759`), takže jí zbude jen „Přidal (přihl. jméno)".
-        // Tady jsou oba, a ten o uživatelích za právem je vidět.
+        // Legacy declares both login filters, but `Filter_form::add()` keys by name
+        // and the second overwrites the first; here both exist.
         if ($user->can('users.view')) {
             $grid->column('login', __('members.login'))->filterable()->hiddenByDefault();
         }
@@ -227,7 +209,7 @@ class MemberController extends Controller
         }
     }
 
-    /** Přidat člena jde i nad skrytou tabulkou — stará verze to tlačítko mimo skrytí drží. */
+    /** Legacy keeps the add button outside the hiding of the table. */
     private function addButton(GridDefinition $grid, User $user): void
     {
         if ($user->can('create', Member::class)) {
@@ -236,11 +218,9 @@ class MemberController extends Controller
     }
 
     /**
-     * Exporty a upozornění berou s sebou, podle čeho je výpis zúžený.
-     *
-     * Stará verze k nim lepí `server::query_string()`, aby vCard, CSV
-     * i upozornění platily pro to, co je vidět, ne pro celou tabulku. Nové
-     * zúžení je v `g[<grid>][…]`, takže se přikládá celý dotaz.
+     * Exports and notifications carry the query that narrows the listing, as
+     * legacy appends `server::query_string()`; the narrowing lives in
+     * `g[<grid>][…]`, so the whole query goes along.
      */
     private function buttons(GridDefinition $grid, User $user, ?string $query): void
     {

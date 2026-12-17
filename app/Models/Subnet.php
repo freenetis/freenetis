@@ -52,7 +52,7 @@ class Subnet extends Model
     }
 
     /**
-     * Podsíť má jednoho vlastníka (`models/subnet.php:46`).
+     * A subnet has one owner, as legacy declares it.
      *
      * @return HasOne<SubnetsOwner, $this>
      */

@@ -11,14 +11,14 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Duplicity proti unikátním klíčům cíle, které stará databáze nehlídala —
- * 10 IP adres v `ip_addresses`, klíče doplněné tabulkám bez primárního
- * klíče.
+ * Duplicates against the target's unique keys that the legacy database
+ * did not enforce: 10 IP addresses in `ip_addresses`, and the keys added
+ * to tables without a primary key.
  *
- * Porovnává se tak, jak bude porovnávat Postgres: `citext` bez ohledu na
- * velikost písmen, ale s diakritikou; ostatní binárně. `utf8_czech_ci`
- * staré databáze by sloučilo i „a" s „á" a hlásilo duplicity, které
- * v cíli nebudou. NULL se nepočítá — v unikátním indexu se neporovnává.
+ * Compared the way Postgres will: `citext` case-insensitively but with
+ * diacritics, everything else binary. The legacy `utf8_czech_ci` would
+ * merge "a" with "á" and report duplicates the target will not have.
+ * NULL is not counted; a unique index does not compare it.
  */
 final class DuplicateCheck implements Check
 {
@@ -39,7 +39,7 @@ final class DuplicateCheck implements Check
 
     /**
      * @param  list<string>  $key
-     * @return list<string> výrazy, podle kterých se porovnává (`:t` = kvalifikace tabulky), nebo nic, když klíč ve staré tabulce není celý
+     * @return list<string> expressions to compare by (`:t` is the table qualifier); empty when the legacy table lacks part of the key
      */
     private function expressions(SchemaMap $map, string $table, array $key): array
     {
@@ -93,8 +93,8 @@ final class DuplicateCheck implements Check
     }
 
     /**
-     * Řádky, které ve skupině stejných hodnot nejsou první (nejnižší id) —
-     * ty, kterých se rozhodnutí týká; první zůstává.
+     * Rows that are not the first (lowest id) in a group of equal values:
+     * the decision is about them, the first one stays.
      *
      * @param  list<string>  $expressions
      */

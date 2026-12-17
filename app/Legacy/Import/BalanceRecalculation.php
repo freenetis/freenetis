@@ -7,8 +7,8 @@ namespace App\Legacy\Import;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Rozhodnutí `recalculate` u rozejitých zůstatků (N2): zůstatek účtu se po
- * nahrání převodů spočítá z nich znovu — stejně, jak ho počítá preflight.
+ * Decision `recalculate` on drifted balances: after the transfers are
+ * loaded the account balance is computed from them the way preflight does.
  */
 final class BalanceRecalculation
 {

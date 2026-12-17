@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Version;
 
-/**
- * Verze produktu (5.3) — jediné místo, kde je číslo zapsané.
- *
- * Do vydání nese `-dev`, aby se záloha nebo hlášení z vývojového buildu
- * nedaly splést s vydanou 2.0.0. Číslo je nezávislé na verzi schématu,
- * kontraktu i API; co spolu funguje, říká verze kontraktu, ne tohle.
- */
+/** The only place the number is written; `-dev` until the release, so a development build cannot pass for the released 2.0.0. */
 final readonly class ProductVersion
 {
     public const string NUMBER = '2.0.0-dev';
 
-    /** @param  string|null  $build  krátký hash commitu, ze kterého je image */
+    /** @param  string|null  $build  the short hash of the commit the image was built from */
     public function __construct(private ?string $build) {}
 
     public function number(): string
@@ -28,7 +22,7 @@ final readonly class ProductVersion
         return $this->build;
     }
 
-    /** Číslo i s buildem, jak ho SemVer zapisuje: `2.0.0-dev+be577199`. */
+    /** The SemVer form with the build: `2.0.0-dev+be577199`. */
     public function full(): string
     {
         return $this->build === null ? self::NUMBER : self::NUMBER.'+'.$this->build;

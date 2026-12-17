@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Čím spoj vede (`Link_Model`).
+ * The medium a link runs over (`Link_Model`).
  */
 enum LinkMedium: int
 {

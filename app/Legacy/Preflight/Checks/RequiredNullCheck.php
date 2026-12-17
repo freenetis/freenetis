@@ -11,9 +11,9 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * NULL ve sloupci, který cíl vyžaduje. Nejednoznačné — nedá se uhodnout,
- * co tam mělo být —, takže převod zastaví, dokud o tom nerozhodne
- * `resolutions` (smazat řádky, nebo doplnit hodnotu).
+ * NULL in a column the target requires. What belonged there cannot be
+ * guessed, so it blocks until the admin decides (delete the rows or
+ * supply a value).
  */
 final class RequiredNullCheck implements Check
 {

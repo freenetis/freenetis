@@ -13,16 +13,17 @@ use ReflectionNamedType;
 use RuntimeException;
 
 /**
- * Modely, jejich vztahy a cizí klíče, které v databázi opravdu stojí.
+ * Models, their relations and the foreign keys really present in the
+ * database.
  *
- * Vztahy se čtou odrazem a cizí klíče z katalogu Postgresu, ne ze seznamu
- * v kódu — seznam by se dal zapomenout aktualizovat zároveň s modelem.
+ * Relations are read by reflection and foreign keys from the Postgres
+ * catalogue: a list in code could be forgotten when a model changes.
  */
 final class ModelRelations
 {
     /**
-     * Spojovací tabulky: dvojice cizích klíčů, kterou Eloquent obslouží
-     * vazbou `belongsToMany`, takže vlastní model nepotřebují.
+     * Pivot tables: a pair of foreign keys Eloquent serves through
+     * `belongsToMany`, so they need no model.
      *
      * @var list<string>
      */
@@ -72,8 +73,8 @@ final class ModelRelations
     }
 
     /**
-     * Vztahy jednoho modelu podle jeho návratových typů — jen ty, které
-     * deklaruje kód projektu.
+     * One model's relations by their return types, only those the project's
+     * code declares.
      *
      * @param  class-string<Model>  $class
      * @return array<string, Relation<Model, Model, mixed>>
@@ -92,9 +93,9 @@ final class ModelRelations
             if ($method->getNumberOfParameters() > 0 || ! $type instanceof ReflectionNamedType) {
                 continue;
             }
-            // Vztahy, které přinesl balíček (spatie `HasRoles`), drží jeho
-            // konfigurace, ne schéma baseline — `teams()` míří na sloupec,
-            // který bez zapnutých týmů nikde není.
+            // Relations brought by a package (spatie `HasRoles`) follow its
+            // configuration, not the baseline schema: `teams()` points at a column
+            // that does not exist with teams off.
             $file = $method->getFileName();
             if ($file === false || str_contains($file, '/vendor/')) {
                 continue;
@@ -112,7 +113,7 @@ final class ModelRelations
     }
 
     /**
-     * Model nad tabulkou, nebo null u spojovací tabulky.
+     * The model over a table, or null for a pivot table.
      *
      * @return class-string<Model>|null
      */
@@ -128,7 +129,7 @@ final class ModelRelations
     }
 
     /**
-     * Cizí klíče, které v databázi stojí.
+     * The foreign keys present in the database.
      *
      * @return list<array{table: string, column: string, target: string}>
      */

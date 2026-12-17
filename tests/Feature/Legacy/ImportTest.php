@@ -20,8 +20,8 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Import (F2b.2, 5.8): data ze staré databáze do zmigrovaného Postgresu,
- * s rozhodnutími správce a deterministickými převody.
+ * Import of legacy data into the migrated Postgres, with the
+ * administrator's decisions and deterministic conversions.
  */
 class ImportTest extends TestCase
 {
@@ -146,9 +146,9 @@ class ImportTest extends TestCase
             });
             $this->legacyTable("CREATE TABLE {$table} (id int NOT NULL PRIMARY KEY, note text NOT NULL)");
         }
-        // Pád musí přijít z něčeho, co preflight nevidí — podmínku `CHECK`
-        // v cíli nečte, zatímco hodnoty, které zná (NUL, délka, duplicita),
-        // blokuje dřív, než se zapíše první řádek.
+        // The failure must come from something preflight does not see: it reads no
+        // `CHECK` constraint of the target, while the values it knows (NUL, length,
+        // duplicates) block before the first row is written.
         DB::statement("ALTER TABLE probe_z ADD CONSTRAINT probe_z_note_check CHECK (note <> 'spadni')");
         $this->legacyRows('probe_a', [['id' => 1, 'note' => 'a']]);
         $this->legacyRows('probe_z', [['id' => 1, 'note' => 'spadni']]);
@@ -167,11 +167,11 @@ class ImportTest extends TestCase
     }
 
     /**
-     * `swap-back` platí pro sloupec nálezu, ne pro celý řádek.
+     * `swap-back` applies to the finding's column, not to the whole row.
      *
-     * Stará verze ukládá souřadnice prohozeně (9.1 K10), takže se převod
-     * osy prohazuje; rozhodnutí „tyhle už jsou správně" se týká bodů
-     * v jednom sloupci — tabulka jich může nést víc.
+     * The legacy app stores coordinates swapped, so the conversion swaps the
+     * axes; "these are already right" concerns the points of one column, and
+     * a table may hold several.
      */
     public function test_keeping_the_axes_applies_to_the_column_it_was_decided_for(): void
     {
@@ -181,8 +181,8 @@ class ImportTest extends TestCase
             $table->geometry('work', subtype: 'point', srid: 4326)->nullable();
         });
         $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, home point NULL, work point NULL)');
-        // `home` je už prohozený (délka, šířka), takže ho preflight najde;
-        // `work` je v pořadí staré verze a převod ho prohodit má.
+        // `home` is already swapped (longitude, latitude), so preflight finds it;
+        // `work` is in the legacy order and the conversion must swap it.
         DB::connection('legacy')->insert(
             "INSERT INTO probe VALUES (1, PointFromText('POINT(17 49)'), PointFromText('POINT(50.5 16.5)'))",
         );
@@ -197,9 +197,9 @@ class ImportTest extends TestCase
     }
 
     /**
-     * Dvě tabulky, které na sebe ukazují navzájem — `members.user_id` ↔
-     * `users.member_id`. Cyklus se rozetne na sloupci, který smí být chvíli
-     * prázdný, a doplní se samostatným krokem.
+     * Two tables pointing at each other: `members.user_id` and
+     * `users.member_id`. The cycle is cut on the column that may stay empty
+     * for a while and is filled in by a separate step.
      */
     public function test_two_tables_that_point_at_each_other_are_both_loaded(): void
     {
@@ -228,7 +228,7 @@ class ImportTest extends TestCase
         $this->assertEquals(1, DB::table('probe_u')->value('member_id'));
     }
 
-    /** Bajt NUL Postgres v textu neunese; o tom, co s takovým textem, rozhoduje správce. */
+    /** Postgres takes no NUL byte in text; the administrator decides what happens to such text. */
     public function test_a_nul_byte_is_stripped_when_the_administrator_says_so(): void
     {
         Schema::create('probe', static function (Blueprint $table): void {
@@ -246,11 +246,9 @@ class ImportTest extends TestCase
     }
 
     /**
-     * Pokračovat se smí jen pod týmiž rozhodnutími.
-     *
-     * Nahrané tabulky nesou ta dřívější, takže by převod vznikl napůl podle
-     * jedněch a napůl podle druhých — a soubor rozhodnutí je právě proto,
-     * aby zkušební i ostrý běh dopadly stejně.
+     * Resuming is allowed only under the same decisions: the loaded tables
+     * carry the earlier ones, and the decisions file exists so that the trial
+     * and the real run end the same.
      */
     public function test_an_interrupted_import_refuses_to_continue_under_other_decisions(): void
     {
@@ -276,10 +274,8 @@ class ImportTest extends TestCase
     }
 
     /**
-     * Nález, který nejmenuje řádky, zastaví import před prvním zápisem.
-     *
-     * Dřív se to poznalo až u té tabulky, tedy v půlce převodu a s hotovými
-     * kroky za sebou.
+     * A finding that names no rows stops the import before the first write;
+     * it used to show only at its table, halfway through the conversion.
      */
     public function test_a_decision_that_cannot_be_carried_out_stops_before_the_first_write(): void
     {
@@ -309,11 +305,10 @@ class ImportTest extends TestCase
     }
 
     /**
-     * Do cíle bez schématu nové verze se nenahrává.
+     * Nothing is loaded into a target without the new schema.
      *
-     * Tabulky se párují podle jména, takže nad nezmigrovanou databází je
-     * průnik prázdný — a import bez tohoto odmítnutí ohlásil „Import je
-     * hotový" a nenahrál nic.
+     * Tables pair by name, so over an unmigrated database the intersection is
+     * empty, and the import used to report success having loaded nothing.
      */
     public function test_an_import_with_nothing_to_pair_refuses_instead_of_reporting_success(): void
     {

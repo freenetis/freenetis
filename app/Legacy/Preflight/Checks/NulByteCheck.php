@@ -10,11 +10,13 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Bajt NUL v textu. MySQL ho ve `varchar` i `text` dovolí, Postgres ne.
+ * A NUL byte in text: MySQL allows it in `varchar` and `text`, Postgres
+ * does not.
  *
- * Bez tohoto nálezu projede import osmdesát tabulek a spadne na jediném
- * řádku — v okně přepnutí je to hodina na opravu staré databáze. Rozhodnout
- * o něm musí správce: smysl toho textu kód neuhodne.
+ * Without this finding the import passes eighty tables and fails on
+ * a single row, which in the switch-over window costs an hour of fixing
+ * the legacy database. The admin must decide: code cannot guess what the
+ * text means.
  */
 final class NulByteCheck implements Check
 {

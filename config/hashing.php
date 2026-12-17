@@ -9,9 +9,9 @@ return [
     | Default Hash Driver
     |--------------------------------------------------------------------------
     |
-    | Ovladač `freenetis` je bcrypt, který navíc ověří hesla zahašovaná starou
-    | verzí (`sha1` bez soli) a označí je k přehašování, takže se přepíšou při
-    | prvním přihlášení — viz `App\Support\Hashing\LegacyAwareHasher`.
+    | `freenetis` is bcrypt that also verifies legacy passwords (unsalted
+    | `sha1`) and marks them for rehash on first login, see
+    | `App\Support\Hashing\LegacyAwareHasher`.
     |
     */
 

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Legacy\Schema;
 
-/** Sloupec cílového schématu — tak, jak ho postavily migrace (5.8). */
+/** A column of the target schema as the migrations built it. */
 final readonly class TargetColumn
 {
     /**
-     * @param  string  $typeName  jméno typu v Postgresu: `int8`, `bool`, `inet`, `numeric`, …
-     * @param  string  $type  celý typ, např. `numeric(14,2)` nebo `character varying(254)`
+     * @param  string  $typeName  the Postgres type name: `int8`, `bool`, `inet`, `numeric`, …
+     * @param  string  $type  the full type, e.g. `numeric(14,2)` or `character varying(254)`
      */
     public function __construct(
         public string $name,
@@ -29,13 +29,13 @@ final readonly class TargetColumn
         return preg_match('/^numeric\(\d+,(\d+)\)$/', $this->type, $match) === 1 ? (int) $match[1] : null;
     }
 
-    /** Počet číslic, které `numeric` unese; u ostatních typů null. */
+    /** The number of digits a `numeric` holds; null for other types. */
     public function precision(): ?int
     {
         return preg_match('/^numeric\((\d+),\d+\)$/', $this->type, $match) === 1 ? (int) $match[1] : null;
     }
 
-    /** Nejvyšší hodnota celočíselného typu; u ostatních null. */
+    /** The highest value of an integer type; null for other types. */
     public function integerMaximum(): ?int
     {
         return match ($this->typeName) {

@@ -9,19 +9,18 @@ use Tests\Support\BaselineBrief;
 use Tests\TestCase;
 
 /**
- * `down()` každé migrace, spuštěné aspoň jednou.
+ * Runs the `down()` of every migration at least once.
  *
- * Šestnáct migrací ho má a nikdy neběželo: suita jede `migrate:fresh`,
- * tedy jen `up()`. Čtyři sta řádků ručně zrcadleného `down()` u cizích
- * klíčů se tak mohlo rozejít s `up()` a poznalo by se to až při ručním
- * vracení na produkci.
+ * The suite runs `migrate:fresh`, so only `up()`; four hundred lines of
+ * hand-mirrored `down()` for foreign keys could drift unnoticed until a
+ * manual rollback in production.
  *
- * Schválně bez `RefreshDatabase`: tenhle test databází hýbe sám a nechává
- * ji po sobě čerstvě zmigrovanou.
+ * No `RefreshDatabase` on purpose: the test moves the database itself and
+ * leaves it freshly migrated.
  */
 class MigrationRollbackTest extends TestCase
 {
-    /** Co nepatří žádné migraci: tabulka PostGISu a protokol migrací samotných. */
+    /** What belongs to no migration: PostGIS's table and the migration log itself. */
     private const array FOREIGN = ['spatial_ref_sys', 'migrations'];
 
     public function test_every_migration_can_be_taken_back_and_run_again(): void

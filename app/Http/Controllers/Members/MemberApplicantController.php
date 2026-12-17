@@ -20,17 +20,11 @@ use App\Ui\Page\Breadcrumbs;
 use Illuminate\Http\Request;
 
 /**
- * Zájemci o členství — `Members_Controller::applicants` staré verze.
+ * Legacy `Members_Controller::applicants`. The table is not hidden on first
+ * load: legacy does not ask `grid_hide_on_first_load` here.
  *
- * Tabulka se tu neskrývá při prvním načtení jako u členů: zájemců je
- * řádově méně a stará verze se `grid_hide_on_first_load` v téhle akci
- * neptá.
- *
- * Co z téhle akce **nejde** s F4.1: zatržítko „schválit“ a hromadné
- * schválení vybraných. Zatržítko je formulářový sloupec a kontrakt gridu
- * drží `form` na `false`, hromadná akce vede na `approve_multiple_applicants`,
- * které zapisuje — obojí patří k workflow členství (F4.5), kde schvalování
- * vzniká.
+ * The approve checkbox and the bulk approval are left out: the grid contract
+ * keeps `form` at `false` and `approve_multiple_applicants` writes.
  */
 class MemberApplicantController extends Controller
 {
@@ -63,10 +57,8 @@ class MemberApplicantController extends Controller
         $grid->column('id', __('members.id'))->orderable()->type(ColumnType::Number)->filterable();
         $grid->column('name', __('members.name'))->orderable()->filterable()->searchable();
         $grid->column('street', __('members.street'))->orderable()->type(ColumnType::Select)->filterable()->searchable();
-        // Číslo popisné je text: v kopii produkce je 169 adres tvaru
-        // `86/9`. Filtrační formulář staré verze mu říká `number`, ale
-        // žádnou podmínku na tvar hodnoty nemá, takže `= '86/9'` tam byl
-        // platný dotaz; jako číslo deklarované by ho nová verze odmítla.
+        // A street number is text: the production copy has 169 like `86/9`. Legacy calls the filter a number but never
+        // checks the value, so `= '86/9'` was a valid query there; declared as a number, the filter here would refuse it.
         $grid->column('street_number', __('members.street_number'))->orderable()->filterable();
         $grid->column('town', __('members.town'))->orderable()->type(ColumnType::Select)->filterable()->searchable();
         $grid->column('applicant_registration_datetime', __('members.applicants.registration_time'))
@@ -86,12 +78,9 @@ class MemberApplicantController extends Controller
     }
 
     /**
-     * Schválit jde zájemce, který podal přihlášku.
-     *
-     * Stará verze se ptá `condition::is_applicant_registration`, což je
-     * „přihláška přišla, **nebo** to nastavení samoregistrace nevyžaduje“.
-     * Modul samoregistrace se zahazuje (kapitola 8, O5) a s ním i to
-     * nastavení, takže zbývá první polovina.
+     * Legacy `condition::is_applicant_registration` also passes when
+     * self-registration does not require an application; that module is dropped,
+     * so only "the application has arrived" remains.
      */
     private function actions(GridDefinition $grid, User $user): void
     {

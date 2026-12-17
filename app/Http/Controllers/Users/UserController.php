@@ -22,13 +22,9 @@ use App\Ui\Page\Breadcrumbs;
 use Illuminate\Http\Request;
 
 /**
- * Uživatelé — `Users_Controller::show_all` staré verze.
- *
- * Tady se zavírá díra z kapitoly 5.2: stará verze čte výpis dotazem
- * `SELECT u.*` (`models/user.php:174`) a `Grid::_toArray()` pošle celý
- * řádek, takže hash hesla i `application_password` v otevřeném tvaru
- * odejdou do prohlížeče každému, kdo smí vidět seznam. Nová verze posílá
- * jen deklarované sloupce a žádný z nich heslo není.
+ * Legacy `Users_Controller::show_all` reads the listing with `SELECT u.*` and
+ * sends the whole row, password hash and plain `application_password`
+ * included. Only declared columns leave here, and none is a password.
  */
 class UserController extends Controller
 {
@@ -53,10 +49,8 @@ class UserController extends Controller
     }
 
     /**
-     * Nadpis nad tabulkou drží stará verze v samotném gridu
-     * (`new Grid('users', __('List of all users'))`) a `headline` nechává
-     * prázdný; `GridDefinition` titulek nemá, takže ho nese `headline` —
-     * uživatel vidí tentýž text na témž místě.
+     * Legacy keeps the title in the grid itself and leaves `headline` empty;
+     * `GridDefinition` has no title, so `headline` carries it to the same place.
      */
     private function page(GridDefinition $grid): UiView
     {
@@ -91,11 +85,8 @@ class UserController extends Controller
     }
 
     /**
-     * Pole, podle kterých stará verze filtruje, ale sloupec pro ně nemá.
-     *
-     * Deklarované být musí, protože filtrovat smí jen deklarovaný sloupec
-     * (5.2.4). Skryté jsou proto, že je výpis staré verze neukazuje; kdo
-     * si je zapne, uvidí je.
+     * Fields legacy filters by without a column. Only a declared column may be
+     * filtered; they are hidden because the legacy listing does not show them.
      */
     private function filterOnlyColumns(GridDefinition $grid): void
     {
@@ -109,11 +100,8 @@ class UserController extends Controller
     }
 
     /**
-     * Export kontaktů — stará verze ho nad skrytou tabulkou nenabízí.
-     *
-     * Bere s sebou, podle čeho je výpis zúžený: stará verze k němu lepí
-     * `server::query_string()` (`users.php:174`), aby vCard platila pro to,
-     * co je vidět, ne pro všechny uživatele.
+     * Legacy does not offer the export over a hidden table. The export carries
+     * the query that narrows the listing, so the vCard covers what is shown.
      */
     private function buttons(GridDefinition $grid, ?string $query): void
     {

@@ -8,13 +8,7 @@ use App\Models\Vlan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 
-/**
- * VLANy s počtem zařízení, která na nich mají rozhraní, a jejich jmény —
- * `Vlan_Model::get_all_vlans` staré verze.
- *
- * `GROUP_CONCAT` je v Postgresu `string_agg`; jména jdou podle abecedy,
- * protože MySQL pořadí neslibovalo žádné.
- */
+/** The device names are sorted alphabetically: the legacy `GROUP_CONCAT` promised no order. */
 final class VlansOverview
 {
     /** @return Builder<Vlan> */

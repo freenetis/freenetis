@@ -19,10 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Uložené pohledy (kapitola 5.2.4).
- *
- * Nahrazují `filter_queries`, které ukládaly aliasy tabulek ze SQL,
- * číselné kódy operátorů a čtyři souběžná pole bez vlastníka.
+ * Saved views, replacing `filter_queries`, which stored SQL table aliases,
+ * numeric operator codes and four parallel arrays without an owner.
  */
 class SavedViewTest extends TestCase
 {
@@ -57,7 +55,7 @@ class SavedViewTest extends TestCase
         $this->assertSame(25, $state->perPage);
     }
 
-    /** Pohled přečkal změnu gridu, takže se měří proti dnešní deklaraci. */
+    /** A view outlives changes of its grid, so it is measured against today's declaration. */
     public function test_a_view_that_names_what_the_grid_no_longer_has_loads_incomplete(): void
     {
         $state = SavedView::stateFor($this->grid(), [
@@ -124,7 +122,7 @@ class SavedViewTest extends TestCase
         $this->assertCount(2, GridView::query()->visibleTo((int) $owner->id)->get());
     }
 
-    /** Pohled o SQL neví nic — nese jména polí, ne aliasy tabulek. */
+    /** A view knows nothing of SQL: it carries field names, not table aliases. */
     public function test_what_is_stored_is_field_names_not_table_aliases(): void
     {
         $view = GridView::factory()->create([
@@ -142,7 +140,7 @@ class SavedViewTest extends TestCase
         $decoded = json_decode($stored, true);
         $this->assertIsArray($decoded);
         $this->assertIsArray($decoded['filter']);
-        // `jsonb` si pořadí klíčů přerovnává samo, takže se porovnává obsah.
+        // `jsonb` reorders keys itself, so the content is compared.
         $this->assertEquals(
             [['field' => 'balance', 'op' => 'lt', 'value' => 0]],
             $decoded['filter']['conditions'],
@@ -153,8 +151,8 @@ class SavedViewTest extends TestCase
 
     public function test_a_shared_view_without_an_owner_is_the_one_the_administrator_keeps(): void
     {
-        // Továrna nechává sloupce s výchozí hodnotou na databázi (F2.2),
-        // takže čerstvě vytvořený model je ještě nezná.
+        // The factory leaves columns with a default to the database, so a freshly
+        // created model does not know them yet.
         $shared = GridView::factory()->shared()->create()->fresh();
 
         $this->assertNotNull($shared);

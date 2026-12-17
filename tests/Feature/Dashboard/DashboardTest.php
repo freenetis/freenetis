@@ -16,10 +16,9 @@ use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
- * Katalog úvodní stránky (5.17): co uživatel smí vidět, v jeho pořadí.
- *
- * Vypnutý modul nebo chybějící oprávnění znamená, že widget neexistuje —
- * ne že je prázdný.
+ * The dashboard catalogue: what the user may see, in their order. A module
+ * switched off or a missing permission means the widget does not exist,
+ * not that it is empty.
  */
 class DashboardTest extends TestCase
 {

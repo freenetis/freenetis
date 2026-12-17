@@ -7,7 +7,8 @@ namespace App\Legacy\Import;
 use RuntimeException;
 
 /**
- * Import narazil na něco, co preflight nehlásil, nebo co nejde provést.
- * Rozpracovaná tabulka se vrátí, hotové zůstávají a další běh pokračuje.
+ * The import met something preflight did not report or that cannot be
+ * done. The table in progress is rolled back, finished ones stay and the
+ * next run resumes.
  */
 final class ImportFailure extends RuntimeException {}

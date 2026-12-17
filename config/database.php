@@ -67,15 +67,12 @@ return [
         ],
 
         /*
-         * Stará instalace (MySQL/MariaDB), ze které čtou příkazy
-         * `freenetis:legacy:*` (5.8). Jen pro převod — po okně přepnutí
-         * odchází spolu s `app/Legacy/`. Bez `strict` a s prázdným
-         * `sql_mode`, jinak by se nedalo přečíst `0000-00-00`, kvůli
-         * kterému převod existuje. Kódování `utf8`, ne `utf8mb4`: tak jsou
-         * staré tabulky (N12). Zóna spojení UTC výslovně: sloupce typu
-         * `TIMESTAMP` MySQL ukládá v UTC a vrací v zóně spojení, takže by
-         * jinak čas závisel na nastavení serveru (`DATETIME` zónu nemá
-         * a převádí se jako pražský čas, N3).
+         * The legacy MySQL/MariaDB installation the `freenetis:legacy:*`
+         * commands read; it leaves together with `app/Legacy/`. No `strict`
+         * and an empty `sql_mode`, or `0000-00-00` could not be read. `utf8`,
+         * not `utf8mb4`, as the legacy tables are. The connection zone is UTC
+         * explicitly: MySQL returns `TIMESTAMP` in the connection zone
+         * (`DATETIME` has none and is converted as Prague time).
          */
         'legacy' => [
             'driver' => 'mysql',
@@ -128,11 +125,9 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
 
             /*
-             * Totéž pásmo jako `app.timezone`. Bez něj čte sezení v UTC a
-             * `to_char()`, `CURRENT_DATE` i datum ve filtru znamenají jiný
-             * den než ten, který uživatel vidí v buňce: komentář napsaný
-             * po půlnoci by nesl včerejšek a filtr „od 1. března" by
-             * záznam z 00:30 vynechal.
+             * Same zone as `app.timezone`: a session in UTC would make
+             * `to_char()`, `CURRENT_DATE` and filter dates mean a different
+             * day than the one the user sees just after midnight.
              */
             'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
         ],

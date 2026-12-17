@@ -7,19 +7,20 @@ namespace App\Legacy\Import;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * V jakém pořadí se tabulky nahrávají: rodič před potomkem, aby cizí klíče
- * platily po každé tabulce, ne až na konci.
+ * The load order: parent before child, so foreign keys hold after every
+ * table, not only at the end.
  *
- * Kde to nejde — tabulka odkazuje sama na sebe (`transfers.previous_transfer_id`)
- * nebo dvě na sebe navzájem (`members.user_id` ↔ `users.member_id`) — se
- * sloupec nahraje prázdný a doplní samostatným krokem, až je odkazovaná
- * tabulka celá. Schéma ani oprávnění k vypínání klíčů to nepotřebuje.
+ * Where that is impossible, a table referring to itself
+ * (`transfers.previous_transfer_id`) or two referring to each other
+ * (`members.user_id` ↔ `users.member_id`), the column is loaded empty and
+ * filled by a separate step once the referenced table is complete. That
+ * needs neither a schema change nor the right to disable keys.
  */
 final readonly class ImportPlan
 {
     /**
      * @param  list<Step>  $steps
-     * @param  array<string, list<string>>  $deferred  tabulka => sloupce nahrané nejdřív prázdné
+     * @param  array<string, list<string>>  $deferred  table => columns loaded empty at first
      */
     private function __construct(
         public array $steps,
@@ -69,7 +70,7 @@ final readonly class ImportPlan
 
     /**
      * @param  list<string>  $tables
-     * @return array<string, array<string, string>> tabulka => sloupec => odkazovaná tabulka
+     * @return array<string, array<string, string>> table => column => referenced table
      */
     private static function edges(SchemaMap $map, array $tables): array
     {
@@ -94,7 +95,7 @@ final readonly class ImportPlan
      * @param  list<string>  $tables
      * @param  list<string>  $order
      * @param  array<string, array<string, string>>  $edges
-     * @return list<string> tabulky, jejichž rodiče jsou už v pořadí
+     * @return list<string> tables whose parents are already in the order
      */
     private static function ready(array $tables, array $order, array $edges): array
     {
@@ -106,9 +107,9 @@ final readonly class ImportPlan
     }
 
     /**
-     * Cyklus se rozetne na sloupci, který v něm opravdu leží a smí být
-     * chvíli prázdný — ne na kterékoli vazbě, která jen čeká na tabulku
-     * z cyklu.
+     * A cycle is cut at a column that really lies in it and may stay empty
+     * for a while, not at any reference that merely waits for a table of
+     * the cycle.
      *
      * @param  list<string>  $tables
      * @param  list<string>  $order
@@ -156,8 +157,8 @@ final readonly class ImportPlan
     }
 
     /**
-     * Doplnění odloženého sloupce přijde hned za tabulkou, na kterou odkazuje
-     * (nebo za tabulkou samou, je-li později).
+     * The fill of a deferred column comes right after the table it refers to
+     * (or after its own table, if that comes later).
      *
      * @param  list<string>  $order
      * @param  array<string, array<string, string>>  $deferred

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * O čem se hlasuje (`Vote_Model`). Je to zároveň rozlišovač polymorfní
- * vazby `fk_id` — `morphTo()` ho dostane s mapou typů.
+ * What is voted on (`Vote_Model`). Also the discriminator of the polymorphic
+ * `fk_id`; `morphTo()` gets it through the morph map.
  */
 enum VotedKind: int
 {

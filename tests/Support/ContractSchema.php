@@ -12,23 +12,23 @@ use PHPUnit\Framework\Assert;
 use RuntimeException;
 
 /**
- * Zmrazený tvar odpovědí, proti kterému se nová verze měří.
+ * The frozen shape of the answers the new version is measured against.
  *
- * Schémata vznikají ze zod definic ve frontendu a kopii vedle testů dělá
- * `python3 docs/contract/build.py`. Kopie je tu proto, že pipeline
- * backendu frontendový repozitář nevidí; že se od předlohy neliší,
- * hlídá `ContractSchemaTest`.
+ * The schemas come from the zod definitions of the frontend and
+ * `python3 docs/contract/build.py` copies them beside the tests, because
+ * the backend's pipeline does not see the frontend's repository;
+ * `ContractSchemaTest` watches that the copy says what the source does.
  */
 final class ContractSchema
 {
     public const string DIRECTORY = __DIR__.'/../Contract/schema';
 
     /**
-     * Předloha s kontraktem — v pipeline nemusí být vůbec.
+     * The source of the contract, which a pipeline may not have at all.
      *
-     * Frontend nové verze nemusí stát v hlavním checkoutu: na `main` je
-     * produkce proti staré verzi, přepis se dělá na `develop-laravel`,
-     * klidně ve worktree vedle. `FREENETIS_FRONTEND` řekne kde.
+     * The frontend of the new version need not stand in the main checkout:
+     * `main` is production against the old version and the rewrite is on
+     * `develop-laravel`, perhaps in a worktree; `FREENETIS_FRONTEND` says where.
      */
     public static function source(): string
     {
@@ -39,12 +39,24 @@ final class ContractSchema
             : __DIR__.'/../../../Freenetis/frontend/contract/schema';
     }
 
+    /** The copies of the schemas of `/app/v1`, each describing a whole answer; read as `app/{name}`. */
+    public const string APP_DIRECTORY = self::DIRECTORY.'/app';
+
+    /** Where the frontend generates the schemas of `/app/v1`, which a pipeline may not have beside it. */
+    public static function appSource(): string
+    {
+        $frontend = getenv('FREENETIS_FRONTEND');
+
+        return (is_string($frontend) && $frontend !== ''
+            ? rtrim($frontend, '/')
+            : dirname(__DIR__, 3).'/freenetis-frontend-laravel').'/contract/app/schema';
+    }
+
     /**
-     * Verze kontraktu, kterou schémata v adresáři nesou (`$id`).
+     * The version of the contract the schemas of a directory carry (`$id`).
      *
-     * Vedlejší checkout frontendu může stát na kterékoli větvi — na `main`
-     * je produkce proti staré verzi, kontrakt přepisu je na `develop-laravel`
-     * —, takže se předloha porovnává jen tehdy, když mluví o témž kontraktu.
+     * The frontend's checkout may stand on any branch, so the source is
+     * compared only when it speaks of the same contract.
      */
     public static function versionOf(string $directory): ?string
     {
@@ -60,7 +72,7 @@ final class ContractSchema
         return preg_match('#/contract/([^/]+)/#', $id, $matches) === 1 ? $matches[1] : null;
     }
 
-    /** @param  mixed  $payload  Hotový JSON jako řetězec, nebo data k zakódování. */
+    /** @param  mixed  $payload  finished JSON as a string, or data to encode */
     public static function assertMatches(string $name, mixed $payload, string $message = ''): void
     {
         $result = (new Validator)->validate(
@@ -90,22 +102,20 @@ final class ContractSchema
         $path = self::DIRECTORY.'/'.$name.'.json';
 
         if (! is_file($path)) {
-            throw new RuntimeException("Schéma `{$name}` neexistuje: {$path}");
+            throw new RuntimeException("The schema `{$name}` does not exist: {$path}");
         }
 
-        // Bez `true`: `{}` ve schématu musí zůstat objektem, jinak z něj
-        // po cestě přes pole vznikne `[]` a validátor ho odmítne.
+        // Without `true`, because `{}` of a schema has to stay an object for the validator.
         return (object) self::withoutStringKeyNames(json_decode((string) file_get_contents($path)));
     }
 
     /**
-     * Zahodí `propertyNames: {type: "string"}`.
+     * Drops `propertyNames: {type: "string"}`.
      *
-     * V JSON je jméno vlastnosti řetězec vždycky, takže to pravidlo
-     * nic neomezuje. V PHP ale `{"1": "…"}` projde přes `get_object_vars()`
-     * a klíč `"1"` se stane číslem — validátor pak odmítne i odpověď,
-     * kterou stará verze posílá každý den a frontend ji vykresluje.
-     * Ověřeno na zachycené odpovědi: padá na ní stejně.
+     * A property name is always a string in JSON, so the rule limits
+     * nothing; in PHP the key `"1"` turns into a number on its way through
+     * `get_object_vars()` and the validator then refuses an answer the old
+     * version sends every day, which a captured answer has shown.
      */
     private static function withoutStringKeyNames(mixed $schema): mixed
     {
@@ -131,10 +141,10 @@ final class ContractSchema
     }
 
     /**
-     * Pole z PHP se musí stát objektem, jinak validátor mapu nepozná.
+     * A PHP array has to become an object, or the validator does not know a map.
      *
-     * Hotový JSON se proto předává jako řetězec: `{}` v něm zůstane mapou,
-     * kdežto přes pole by se z něj stalo `[]` a tvar by se tím změnil.
+     * Finished JSON is therefore handed over as a string: its `{}` stays a
+     * map, while through an array it would become `[]`.
      */
     private static function asJson(mixed $payload): mixed
     {

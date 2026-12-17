@@ -9,7 +9,7 @@ use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
-/** Text delší, než cílový sloupec unese. Postgres by ho odmítl, ne ořízl. */
+/** Text longer than the target column holds: Postgres would reject it, not truncate it. */
 final class LengthCheck implements Check
 {
     public function findings(SchemaMap $map): iterable

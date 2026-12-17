@@ -22,10 +22,7 @@ use function Laravel\Prompts\progress;
 use function Laravel\Prompts\table;
 use function Laravel\Prompts\warning;
 
-/**
- * Poslední krok průvodce: nabídne export tabulek, které se nepřenášejí,
- * a po potvrzení nahraje data (F2b.2) a vypíše protokol.
- */
+/** Offers the export of the tables left behind before it loads the data. */
 final readonly class ImportStep
 {
     public function __construct(

@@ -8,16 +8,15 @@ use App\Legacy\Import\StepResult;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Otočení vazby náhledů (F2b.4, N5).
+ * Reverses the thumbnail link.
  *
- * Ve staré verzi vede `files.file_id` **od originálu k náhledu**
- * (`controllers/address_points.php:1199`): fotka adresního bodu si drží id
- * svého zmenšeného obrázku. Náhled tím nemá jak zjistit, komu patří —
- * a protože se přístup k souboru v nové verzi odvozuje od záznamu, ke
- * kterému soubor patří, musel by se jeho rodič hledat zpětným průchodem.
+ * In legacy `files.file_id` leads from the original to its thumbnail
+ * (`controllers/address_points.php`): an address point's photo holds the
+ * id of its downscaled image. A thumbnail thus cannot tell whom it
+ * belongs to, and since access to a file derives from the record owning
+ * it, its parent would have to be found by a reverse lookup.
  *
- * Po převodu ukazuje náhled na originál. Kontrola práva je tím přímý dotaz
- * a zmizí celá třída případů „nedokážu zjistit, čí to je".
+ * After the conversion the thumbnail points at the original.
  */
 final class ThumbnailLinks
 {
@@ -31,18 +30,17 @@ final class ThumbnailLinks
 
         DB::statement('DROP TABLE IF EXISTS '.self::PAIRS);
 
-        // Na jeden náhled může ukazovat víc originálů — staré schéma to
-        // nezakazuje (`files.file_id` má jen `KEY`). Otočený odkaz unese
-        // jeden, takže se vybere nejstarší z nich a zbytek se spočítá;
-        // bez toho by Postgres vybral kterýkoli a zbylé vazby by zmizely
-        // potichu.
+        // Several originals may point at one thumbnail: the legacy schema does
+        // not forbid it (`files.file_id` has only a `KEY`). The reversed link
+        // holds one, so the oldest is picked and the rest counted; otherwise
+        // Postgres would pick any and the other links would vanish silently.
         DB::statement('CREATE TEMPORARY TABLE '.self::PAIRS.' AS SELECT file_id AS thumbnail, MIN(id) AS original FROM files WHERE file_id IS NOT NULL GROUP BY file_id');
 
         $read = DB::table('files')->whereNotNull('file_id')->count();
 
-        // Nejdřív se odkaz z originálu zahodí, pak se zapíše z náhledu:
-        // cizí klíč `files.file_id` platí po každém příkazu, takže dvojice
-        // nesmí ani na chvíli ukazovat na sebe navzájem.
+        // The link is dropped from the original first and written from the
+        // thumbnail after: the foreign key `files.file_id` is checked after each
+        // statement, so a pair must never point at each other.
         DB::update('UPDATE files SET file_id = NULL WHERE file_id IS NOT NULL');
         $reversed = DB::update('UPDATE files f SET file_id = p.original FROM '.self::PAIRS.' p WHERE f.id = p.thumbnail');
 

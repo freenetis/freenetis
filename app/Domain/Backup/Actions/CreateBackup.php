@@ -2,22 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Backup;
+namespace App\Domain\Backup\Actions;
 
+use App\Domain\Backup\Archive;
+use App\Domain\Backup\BackupOptions;
+use App\Domain\Backup\BackupResult;
+use App\Domain\Backup\DatabaseDump;
+use App\Domain\Backup\Manifest;
+use App\Domain\Backup\Retention;
+use App\Domain\Backup\SchemaVersion;
 use App\Support\Version\ProductVersion;
 use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 
 /**
- * Pořízení zálohy (5.15).
- *
- * **Nejdřív databáze, pak soubory.** Soubor přidaný během zálohy je pak
- * jen osiřelý bajt navíc; při opačném pořadí by v archivu byl záznam
- * o souboru, který v něm není. Z těch dvou chyb je jedna neškodná
- * a druhá ne.
- *
- * `.env` v archivu **není** — nese tajemství a patří do správy serveru.
+ * The database goes first, then the files: a file added meanwhile is a harmless orphan, the other order
+ * would archive a record of a file that is not there. `.env` is left out: it holds secrets.
  */
 final readonly class CreateBackup
 {
@@ -30,7 +31,7 @@ final readonly class CreateBackup
         private ProductVersion $version,
     ) {}
 
-    public function at(string $workingDirectory, BackupOptions $options, ?string $out = null): BackupResult
+    public function handle(string $workingDirectory, BackupOptions $options, ?string $out = null): BackupResult
     {
         $this->disk->ensureDirectoryExists($workingDirectory);
 

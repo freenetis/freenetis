@@ -6,7 +6,7 @@ namespace App\Legacy\Preflight;
 
 use App\Legacy\Schema\SchemaMap;
 
-/** Jedna kontrola preflightu. Jen čte, nic nemění. */
+/** A preflight check only reads. */
 interface Check
 {
     /** @return iterable<Finding> */

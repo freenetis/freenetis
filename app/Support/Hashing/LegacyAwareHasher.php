@@ -8,18 +8,9 @@ use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Hashing\BcryptHasher;
 
 /**
- * Ověří heslo zahašované starou verzí a řekne, že patří přehašovat.
- *
- * Stará verze ukládá `sha1($password)` bez soli (`models/user.php:463`) —
- * v produkci je takových hesel všech 5151. Nová hesla jsou bcrypt; stará se
- * tiše přepíšou při prvním úspěšném přihlášení, o což se postará Laravel sám
- * (`EloquentUserProvider::rehashPasswordIfRequired()`) právě podle
- * `needsRehash()`.
- *
- * Volitelný `md5` fallback staré verze se nepřenáší (rozhodnuto 2026-10-20):
- * přepínač `pasword_check_for_md5` v produkční `config` vůbec není a žádné
- * heslo nemá 32 znaků, takže ho nic nepoužívá. Kdo by ho přesto měl, projde
- * přes zapomenuté heslo.
+ * The legacy app stores an unsalted `sha1($password)`; such a hash verifies here and reports `needsRehash()`,
+ * so the first successful login replaces it with bcrypt. The legacy optional `md5` fallback is deliberately
+ * not ported: production holds no such hash, and whoever had one goes through the forgotten password.
  */
 final readonly class LegacyAwareHasher implements Hasher
 {
@@ -44,9 +35,7 @@ final readonly class LegacyAwareHasher implements Hasher
             return hash_equals($hashedValue, sha1((string) $value));
         }
 
-        // Cokoliv jiného než bcrypt by `BcryptHasher` ohlásil výjimkou —
-        // třeba `md5`, který stará verze uměla jako fallback. Neznámý tvar
-        // hesla je odmítnuté přihlášení, ne chyba serveru.
+        // `BcryptHasher` throws on anything but bcrypt; an unknown hash is a refused login, not a server error.
         if (password_get_info($hashedValue)['algoName'] !== 'bcrypt') {
             return false;
         }

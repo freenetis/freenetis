@@ -10,13 +10,12 @@ use App\Legacy\Resolutions;
 use App\Legacy\Schema\TargetColumn;
 
 /**
- * Co průvodce k blokujícímu nálezu nabídne a jak to řekne správci. Nabízí
- * jen to, co převod umí (`Resolutions`) a co cílový sloupec snese —
- * vyprázdnit povinný sloupec nejde.
+ * The wizard offers only what the import can do (`Resolutions`) and what
+ * the target column allows: a required column cannot be emptied.
  */
 final class Choices
 {
-    /** Nález zůstane otevřený; průvodce se na něj zeptá příště. */
+    /** The finding stays open; the wizard asks again next time. */
     public const string LATER = 'later';
 
     private const array LABELS = [
@@ -35,7 +34,7 @@ final class Choices
         'take-disk' => 'Přenést soubor tak, jak je na disku (opraví velikost a součet v záznamu)',
     ];
 
-    /** Kde obecný popis akce u konkrétního nálezu neříká, co se stane. */
+    /** Where the general label of an action does not say what happens for a particular finding. */
     private const array LABELS_FOR = [
         'reference.orphan.set-null' => 'Vyprázdnit odkaz (NULL), řádky ponechat',
         'reference.cascade.set-null' => 'Vyprázdnit odkaz (NULL), řádky ponechat',
@@ -45,8 +44,8 @@ final class Choices
     ];
 
     /**
-     * @param  list<?TargetColumn>  $columns  sloupce nálezu; u složeného klíče víc než jeden
-     * @return array<string, string> akce => popis, poslední je „rozhodnu později"
+     * @param  list<?TargetColumn>  $columns  the finding's columns; more than one for a composite key
+     * @return array<string, string> action => label, the last one is "decide later"
      */
     public static function for(Finding $finding, array $columns, bool $decided = false): array
     {
@@ -62,9 +61,9 @@ final class Choices
     }
 
     /**
-     * Vyprázdnit jde jen to, co prázdné smí být — u složeného klíče všechny
-     * jeho sloupce. Nález bez sloupce se netýká hodnoty, takže se u něj
-     * `set-null` nenabízí vůbec.
+     * Only what may be empty can be emptied, for a composite key all of its
+     * columns. A finding without a column is not about a value, so `set-null`
+     * is not offered for it at all.
      *
      * @param  list<?TargetColumn>  $columns
      */

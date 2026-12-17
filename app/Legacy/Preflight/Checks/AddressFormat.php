@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Legacy\Preflight\Checks;
 
 /**
- * Co přijmou typy `inet`, `macaddr` a `cidr` v Postgresu.
- *
- * MariaDB 10.1 nemá funkci, která by odpovídala právě jim (`INET_ATON`
- * vezme i `127.1`), takže se hodnoty ověřují tady.
+ * What Postgres `inet`, `macaddr` and `cidr` accept. MariaDB 10.1 has no
+ * function matching them exactly (`INET_ATON` takes even `127.1`), so
+ * values are verified here.
  */
 final class AddressFormat
 {
@@ -18,15 +17,15 @@ final class AddressFormat
     }
 
     /**
-     * Začátek IPv6 adresy, kterému chybí zbytek: doplní se dvojtečkami do
-     * konce. `2a05:2100:87a0:` prefix je, `192.168.10.1:80` ne.
+     * The start of an IPv6 address missing its rest, valid once padded with
+     * colons: `2a05:2100:87a0:` is a prefix, `192.168.10.1:80` is not.
      */
     public static function isIpv6Prefix(string $value): bool
     {
         return filter_var(rtrim($value, ':').'::', FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
     }
 
-    /** Zápisy, které `macaddr` přijme: `08:00:2b:01:02:03`, `08-00-…`, `0800.2b01.0203`, `08002b010203` … */
+    /** Notations `macaddr` accepts: `08:00:2b:01:02:03`, `08-00-…`, `0800.2b01.0203`, `08002b010203` … */
     public static function isMac(string $value): bool
     {
         return preg_match('/^[0-9a-f]{2}([:-])(?:[0-9a-f]{2}\1){4}[0-9a-f]{2}$/i', $value) === 1
@@ -35,8 +34,8 @@ final class AddressFormat
     }
 
     /**
-     * Síť z adresy a masky, jak ji staré tabulky drží ve dvou sloupcích.
-     * `cidr` odmítne síť s nastavenými bity hostitele (`10.0.0.5/24`).
+     * A network from address and mask, which legacy tables keep in two
+     * columns. `cidr` rejects a network with host bits set (`10.0.0.5/24`).
      */
     public static function isNetwork(string $address, string $mask): bool
     {
@@ -49,7 +48,7 @@ final class AddressFormat
 
         $inverted = ~$bits & 0xFFFFFFFF;
 
-        // Maska musí být souvislá řada jedniček zleva: po inverzi 0…01…1.
+        // The mask must be a contiguous run of ones from the left: 0…01…1 when inverted.
         return ($inverted & ($inverted + 1)) === 0 && ($network & $inverted) === 0;
     }
 }

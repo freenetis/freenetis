@@ -9,15 +9,15 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Co frontend dostane, když to pod `/app/v1` spadne.
+ * What the frontend gets when something under `/app/v1` throws.
  *
- * Výjimku, kterou nikdo nechytil, vykresluje Laravel plochou: jméno třídy
- * pod `exception`, vedle něj zpráva, soubor a řádek. Frontend pozná chybu
- * backendu od odpovědi se stránkou právě podle té dvojice `exception` +
- * `message`, takže je to tvar, na kterém stojí — ne vnitřnost frameworku.
+ * Laravel renders an uncaught exception flat: the class name under
+ * `exception`, then message, file and line. The frontend tells a backend
+ * error from a page answer by the pair `exception` + `message`, so that
+ * shape is relied on.
  *
- * S vypnutým laděním nesmí ven nic víc: cesty v souborovém systému ani
- * výpis zásobníku nepatří do prohlížeče.
+ * With debugging off nothing more may leave: file system paths and stack
+ * traces do not belong in a browser.
  */
 class ThrownErrorTest extends TestCase
 {
@@ -49,9 +49,8 @@ class ThrownErrorTest extends TestCase
     }
 
     /**
-     * Rám zásobníku nenese argumenty, se kterými se volalo — Laravel je
-     * z každého vyhazuje. Frontend ten výpis kreslí, takže rám bez nich je
-     * normální stav, ne rozbitá odpověď.
+     * A stack frame carries no call arguments; Laravel strips them. The
+     * frontend draws the trace, so a frame without them is the normal state.
      */
     public function test_no_frame_of_the_trace_carries_what_it_was_called_with(): void
     {
@@ -79,7 +78,7 @@ class ThrownErrorTest extends TestCase
         $answer->assertExactJson(['message' => 'Server Error']);
     }
 
-    /** Odpověď je JSON i bez hlavičky, která by o něj řekla — frontend ji vždycky neposílá. */
+    /** The answer is JSON even without a header asking for it; the frontend does not always send one. */
     public function test_the_answer_is_json_even_when_nobody_asked_for_it(): void
     {
         config(['app.debug' => false]);

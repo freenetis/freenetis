@@ -12,11 +12,11 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Uživatel, který má právě tahle oprávnění a žádná jiná.
+ * A user with exactly these permissions and no others.
  *
- * Jméno mimo katalog test odmítne: spatie se na neznámé oprávnění ptát umí
- * (vrátí „nesmí“), takže překlep v Policy vypadá jako fungující
- * autorizace — a test, který si jméno sám vyrobí, to zakryje.
+ * A name outside the catalogue is refused: spatie answers "may not" for an
+ * unknown permission, so a typo in a policy looks like working
+ * authorization, and a test making up its own name would hide it.
  */
 trait UserWithPermissions
 {

@@ -22,10 +22,8 @@ use Tests\Support\PayloadReader;
 use Tests\TestCase;
 
 /**
- * Grid jako metadata (kapitola 5.2).
- *
- * Tvar se měří proti zmrazenému schématu, ne proti tomu, co se zrovna
- * napsalo — jinak by se kontrakt posouval s každou úpravou.
+ * The grid as metadata, measured against the frozen schema so that the
+ * contract does not shift with every edit.
  */
 class GridContractTest extends TestCase
 {
@@ -61,8 +59,9 @@ class GridContractTest extends TestCase
     }
 
     /**
-     * Stará verze serializuje celý řádek ORM, a proto `users/show_all`
-     * dodnes posílá hash hesla i aplikační heslo v otevřeném tvaru.
+     * The legacy app serializes the whole ORM row, which is why its
+     * `users/show_all` sends the password hash and the application password in
+     * the clear.
      */
     public function test_a_column_nobody_declared_cannot_reach_the_answer(): void
     {
@@ -133,8 +132,8 @@ class GridContractTest extends TestCase
 
         $this->assertNotContains('comment', PayloadReader::of($grid->toUiArray())->fieldNames());
 
-        // Pořadí určuje deklarace, ne výběr: přetahování sloupců je až
-        // „později" (kapitola 5.2.5), takže výběr sloupec jen zapíná.
+        // The declaration sets the order, not the selection, which only switches
+        // a column on.
         $chosen = $grid->state(new GridState(columns: ['id', 'comment']))->toUiArray();
         $this->assertSame(['id', 'actions', 'comment'], PayloadReader::of($chosen)->fieldNames());
     }

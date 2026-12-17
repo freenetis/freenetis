@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Jak se schvalovací kolo vyhodnocuje (`Approval_type_Model`): podle
- * většiny odevzdaných hlasů, nebo podle většiny všech oprávněných.
+ * How an approval round is decided (`Approval_type_Model`): by majority of cast
+ * votes, or of everyone entitled to vote.
  */
 enum ApprovalRule: int
 {

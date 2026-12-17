@@ -8,9 +8,9 @@ use App\Legacy\Schema\SchemaMap;
 use RuntimeException;
 
 /**
- * Tabulky, které se nepřenášejí (zrušené moduly, místní rozšíření), do
- * CSV — než je převod nechá být (5.8). Soubor na tabulku, první řádek jsou
- * jména sloupců. Obsahují data členů; kam s nimi, rozhodne správce.
+ * Exports the tables that are not converted (dropped modules, local
+ * extensions) to CSV, a file per table with column names in the first
+ * row. They hold members' data; where they go is the admin's call.
  */
 final readonly class LeftBehindExport
 {
@@ -21,7 +21,7 @@ final readonly class LeftBehindExport
 
     /**
      * @param  list<string>  $tables
-     * @return array<string, int> tabulka => vyexportovaných řádků
+     * @return array<string, int> table => exported rows
      */
     public function export(array $tables, string $directory): array
     {

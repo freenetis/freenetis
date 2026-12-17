@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Kdo si smí zprávu odklikat sám (`Message_Model`).
+ * Who may dismiss the message themselves (`Message_Model`).
  */
 enum SelfCancel: int
 {

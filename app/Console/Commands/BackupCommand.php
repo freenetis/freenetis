@@ -4,20 +4,13 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Backup\Actions\CreateBackup;
 use App\Domain\Backup\BackupConfiguration;
 use App\Domain\Backup\BackupOptions;
-use App\Domain\Backup\CreateBackup;
 use App\Domain\Backup\UnreadableArchive;
 use Illuminate\Console\Command;
 
-/**
- * `php artisan freenetis:backup`
- *
- * Server se zálohuje jako celek; tenhle příkaz je navíc — a stojí za to
- * kvůli vedlejšímu užitku: **dá se s ním nacvičit obnova** a přenést
- * instanci jinam. Totéž potřebuje návratové okno (N7) i zkoušky
- * přechodu.
- */
+/** The server is backed up as a whole anyway; this command exists so a restore can be rehearsed and an instance moved. */
 final class BackupCommand extends Command
 {
     protected $signature = 'freenetis:backup
@@ -34,7 +27,7 @@ final class BackupCommand extends Command
         $options = $this->optionsFor($configuration, is_string($out));
 
         try {
-            $result = $backup->at(storage_path('app/backup-work'), $options, is_string($out) ? $out : null);
+            $result = $backup->handle(storage_path('app/backup-work'), $options, is_string($out) ? $out : null);
         } catch (UnreadableArchive $failure) {
             $this->error($failure->getMessage());
 
@@ -52,13 +45,7 @@ final class BackupCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Nastavení aplikace, přebité přepínači pro jeden běh.
-     *
-     * `--out` znamená „ulož to sem", ne „ulož to sem a ještě to rozešli":
-     * nacvičit obnovu nemá poslat archiv na S3. Cíl se při něm použije
-     * jen tehdy, když ho někdo vyjmenoval `--disk`.
-     */
+    /** `--out` means "save here", not "and also distribute": a target is used with it only when `--disk` names one. */
     private function optionsFor(BackupConfiguration $configuration, bool $toFolder): BackupOptions
     {
         $options = $configuration->options();

@@ -14,11 +14,11 @@ use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
 /**
- * Otočení vazby náhledů (F2b.4, N5).
+ * Turning the thumbnail reference around.
  *
- * Ve staré verzi drží odkaz originál, takže náhled neví, komu patří.
- * V nové se přístup k souboru odvozuje od záznamu, ke kterému patří —
- * proto se vazba při převodu otáčí a hledání se mění v dotaz.
+ * In the legacy app the original holds the reference, so a thumbnail does
+ * not know whose it is. File access now derives from the record a file
+ * belongs to, so the conversion turns the reference around.
  */
 class ThumbnailLinksTest extends TestCase
 {
@@ -37,7 +37,7 @@ class ThumbnailLinksTest extends TestCase
         $this->assertSame(1, $result->changes['files.thumbnail (reversed)'] ?? null);
     }
 
-    /** Soubor bez náhledu se nemá čím otočit a zůstane, jak byl. */
+    /** A file without a thumbnail has nothing to turn and stays as it was. */
     public function test_a_file_without_a_thumbnail_is_left_alone(): void
     {
         $this->file(2);
@@ -50,8 +50,8 @@ class ThumbnailLinksTest extends TestCase
     }
 
     /**
-     * Dva originály nad jedním náhledem: otočený odkaz unese jeden.
-     * Vybere se nejstarší a zbytek se spočítá — tiše zmizet nesmí.
+     * Two originals over one thumbnail: the turned reference holds one. The
+     * oldest is picked and the rest counted; none may vanish silently.
      */
     public function test_a_thumbnail_shared_by_two_files_points_at_the_older_one(): void
     {
@@ -66,7 +66,7 @@ class ThumbnailLinksTest extends TestCase
         $this->assertSame(1, $result->changes['files.thumbnail (shared by more files)'] ?? null);
     }
 
-    /** Řetěz náhledů se otočí celý. */
+    /** A chain of thumbnails is turned whole. */
     public function test_a_chain_is_turned_all_the_way(): void
     {
         $this->file(3);
@@ -78,7 +78,7 @@ class ThumbnailLinksTest extends TestCase
         $this->assertEquals([1 => null, 2 => 1, 3 => 2], DB::table('files')->orderBy('id')->pluck('file_id', 'id')->all());
     }
 
-    /** Dvojice se neprohodí zpátky: otočení je jednosměrné. */
+    /** A pair is not swapped back: the turn is one-way. */
     public function test_two_pairs_keep_to_themselves(): void
     {
         $this->file(2);
@@ -94,7 +94,7 @@ class ThumbnailLinksTest extends TestCase
         );
     }
 
-    /** Otáčí se až po doplnění `files.file_id`, které import odkládá. */
+    /** The turn comes after `files.file_id` is filled in, which the import defers. */
     public function test_the_import_turns_the_links_after_the_files_are_in(): void
     {
         $this->setUpLegacyDatabase();
@@ -111,11 +111,11 @@ class ThumbnailLinksTest extends TestCase
     }
 
     /**
-     * Krok si pro dvojice zakládá tabulku a po sobě ji zahodí.
+     * The step creates a table for the pairs and drops it afterwards.
      *
-     * Leží v `pg_temp`, takže do schématu převedené databáze nepatří a
-     * `SchemaEqualityTest` ji nevidí — zůstat po ní ale nemá: zbytek
-     * importu běží v témže spojení a druhý běh kroku by na ni narazil.
+     * It lives in `pg_temp`, outside the converted schema and unseen by
+     * `SchemaEqualityTest`, yet must not stay: the rest of the import shares
+     * the connection and a second run of the step would hit it.
      */
     public function test_the_step_leaves_no_table_of_its_own_behind(): void
     {

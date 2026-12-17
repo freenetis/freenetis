@@ -16,9 +16,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Doménové akce sítě bez HTTP — co udělají s daty, ne co z nich frontend
- * uvidí. Měkké mazání se tu měří zvlášť: v Postgresu ho nese `deleted_at`
- * v dotazu, který je psaný ručně.
+ * Network domain actions without HTTP. Soft deletion is measured
+ * separately: in Postgres a hand-written query carries `deleted_at`.
  */
 class NetworkActionsTest extends TestCase
 {
@@ -28,12 +27,12 @@ class NetworkActionsTest extends TestCase
 
     public function test_a_vlan_is_created_with_what_was_asked_for(): void
     {
-        $vlan = app(CreateVlan::class)('Klienti', 10, 'Hlavní');
+        $vlan = app(CreateVlan::class)->handle('Klienti', 10, 'Hlavní');
 
         $this->assertSame(['Klienti', 10, 'Hlavní'], [$vlan->name, $vlan->tag_802_1q, $vlan->comment]);
         $this->assertTrue($vlan->exists);
 
-        $this->assertNull(app(CreateVlan::class)('Bez komentáře', 11, null)->comment);
+        $this->assertNull(app(CreateVlan::class)->handle('Bez komentáře', 11, null)->comment);
     }
 
     public function test_the_overview_counts_the_devices_of_a_vlan_and_names_them_in_order(): void
@@ -71,7 +70,7 @@ class NetworkActionsTest extends TestCase
 
         $devices = app(DevicesOnVlan::class)->of($vlan, 'Port');
 
-        // Zařízení bez adresy jde první, jako v MySQL.
+        // A device without an address goes first, as in MySQL.
         $this->assertSame(['Switch', 'Router'], array_column($devices, 'name'));
         $this->assertEquals([0, 2], array_column($devices, 'ports_count'));
         $this->assertSame("Port 1, \nPort 2", $devices[1]['ports']);

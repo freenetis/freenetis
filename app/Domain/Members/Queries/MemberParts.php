@@ -7,16 +7,9 @@ namespace App\Domain\Members\Queries;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Kusy, které mají výpis členů i výpis zájemců společné.
- *
- * Nejsou to dva náhodně podobné dotazy: adresu a komentáře účtu čtou oba
- * stejně a stará verze je v obou místech taky opsala slovo za slovem
- * (`Member_Model::get_all_members` a `::get_registered_applicants`).
- */
+/** The parts the members' and the applicants' listings read the same way. */
 final class MemberParts
 {
-    /** Adresa přípojného místa — ulice, číslo, město, městská část. */
     public function address(QueryBuilder $query): void
     {
         $query->leftJoin('address_points', 'address_points.id', '=', 'members.address_point_id')
@@ -42,15 +35,7 @@ final class MemberParts
     }
 
     /**
-     * Komentáře účtu v jednom poli, nejnovější první.
-     *
-     * Tvar je ze staré verze včetně toho, že komentář autora bez příjmení
-     * zmizí: `CONCAT()` je v MySQL `NULL`, jakmile je `NULL` kterýkoli
-     * díl, a `||` v Postgresu se chová stejně — proto tu není `concat()`,
-     * které by `NULL` tiše přeskočilo.
-     *
-     * Oddělovač si každý výpis nese svůj: `show_all` slepuje komentáře
-     * prázdným řádkem, výpis zájemců navíc čárkou.
+     * `||`, not `concat()`: a comment by an author without a surname vanishes, as MySQL's `CONCAT()` did in the legacy app.
      *
      * @param  literal-string  $separator
      */

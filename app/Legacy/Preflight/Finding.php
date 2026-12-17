@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace App\Legacy\Preflight;
 
 /**
- * Jeden nález preflightu.
- *
- * **Nese jen počty a identifikátory, nikdy obsah řádků.** Stará databáze
- * je kopie produkce s osobními údaji členů a report se čte, přeposílá
- * a ukládá.
+ * Carries only counts and ids, never row content: the legacy database is
+ * a production copy with members' personal data, and the report is read,
+ * forwarded and stored.
  */
 final readonly class Finding
 {
-    /** @param  list<int|string>  $sample  nejvýš pár identifikátorů pro dohledání */
+    /** @param  list<int|string>  $sample  at most a few ids to look the rows up */
     public function __construct(
         public string $code,
         public Severity $severity,
@@ -36,13 +34,13 @@ final readonly class Finding
         return new self($this->code, $this->severity, $this->message, $this->table, $this->column, $this->count, $this->sample, $action, $this->rows);
     }
 
-    /** @return list<string> sloupce nálezu — u složeného klíče víc */
+    /** @return list<string> the finding's columns; several for a composite key */
     public function columns(): array
     {
         return $this->column === null ? [] : explode(',', $this->column);
     }
 
-    /** Nález kaskády — nepochází z kontroly, ale z jiných rozhodnutí (`Cascades`). */
+    /** A cascade finding comes from other decisions (`Cascades`), not from a check. */
     public function isCascade(): bool
     {
         return str_starts_with($this->code, 'reference.cascade');

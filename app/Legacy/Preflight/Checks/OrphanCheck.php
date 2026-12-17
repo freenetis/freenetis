@@ -12,12 +12,12 @@ use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
 
 /**
- * Vazby, které v cíli hlídá cizí klíč a ve staré databázi nehlídal nikdo
- * (D6) — `ON DELETE CASCADE` se u zařízení neprovedl a 5 709 řádků
- * `device_active_links_map` ukazuje na zařízení, které neexistuje.
+ * References the target guards by a foreign key and the legacy database
+ * did not: `ON DELETE CASCADE` was not carried out for devices, and 5 709
+ * rows of `device_active_links_map` point at a device that does not exist.
  *
- * `0` stará verze často používá jako „nic". Kde cíl NULL připouští, převede
- * se na NULL sám; jinak je to osiřelá vazba jako každá jiná.
+ * Legacy often uses `0` for "nothing". Where the target allows NULL it
+ * becomes NULL by itself; otherwise it is an orphan like any other.
  */
 final class OrphanCheck implements Check
 {

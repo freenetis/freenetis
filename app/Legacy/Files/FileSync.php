@@ -13,16 +13,16 @@ use RecursiveIteratorIterator;
 use SplFileInfo;
 
 /**
- * Přenos souborů staré instalace do nového úložiště (F2b.3, 5.15) —
- * předem, mimo okno přepnutí, a kolikrát je potřeba: soubor, který se od
- * minula nezměnil (cesta, velikost, čas změny), se znovu nečte. V okně
- * se tak dorovná jen rozdíl.
+ * Copies the legacy installation's files into the new store ahead of the
+ * switch-over window, as many times as needed: a file unchanged since the
+ * last run (path, size, mtime) is not read again, so the window only
+ * levels the difference.
  *
- * Starý strom ani stará databáze se nemění. Nic se nemaže.
+ * The legacy tree and database are never changed and nothing is deleted.
  */
 final readonly class FileSync
 {
-    /** Jak často se rozpracovaný manifest uloží — přerušený přenos pak nezačíná od nuly. */
+    /** How often the manifest in progress is saved, so an interrupted transfer does not start from zero. */
     private const int SAVE_EVERY = 100;
 
     public function __construct(
@@ -35,7 +35,7 @@ final readonly class FileSync
         return in_array('files', $this->map->legacy->tables(), true) ? $this->map->legacy->rowCount('files') : 0;
     }
 
-    /** @param  (Closure(): mixed)|null  $advance  po každém záznamu */
+    /** @param  (Closure(): mixed)|null  $advance  called after each record */
     public function run(string $source, string $manifestPath, ?Closure $advance = null): SyncSummary
     {
         $root = realpath($source);
@@ -77,10 +77,9 @@ final readonly class FileSync
     }
 
     /**
-     * Co o přenesených souborech říká manifest a co o nich říká úložiště
-     * (5.15, krok 3): obsah proti jménu, a k tomu počty a velikost proti
-     * reportu přenosu — jinak se pozná poškozený soubor, ale ne chybějící
-     * nebo useknutý.
+     * Compares content with its name, and counts and sizes with the transfer
+     * report: the former alone finds a damaged file but not a missing or
+     * truncated one.
      */
     public function audit(string $manifestPath): SyncAudit
     {
@@ -116,13 +115,13 @@ final readonly class FileSync
         return $audit;
     }
 
-    /** @return list<int> záznamy, jejichž uložený obsah neodpovídá svému jménu */
+    /** @return list<int> records whose stored content does not match its name */
     public function damaged(string $manifestPath): array
     {
         return $this->audit($manifestPath)->damaged;
     }
 
-    /** @return array<int, string> id => cesta ve starém stromu */
+    /** @return array<int, string> id => path in the legacy tree */
     private function rows(): array
     {
         if ($this->records() === 0) {
@@ -166,8 +165,8 @@ final readonly class FileSync
     }
 
     /**
-     * Soubor pod kořenem starého stromu. Cesta, která by z něj vedla ven
-     * (`..` jako adresář, odkaz jinam), se nečte — počítá se jako chybějící.
+     * A path that would lead out of the legacy tree's root (`..` as a
+     * directory, a link elsewhere) is not read; it counts as missing.
      */
     private function inside(string $root, string $path): ?string
     {

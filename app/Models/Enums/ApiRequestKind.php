@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Enums;
 
 /**
- * Co si účet přes API vyžádal, nebo co se s ním stalo
+ * What an API account requested, or what happened to it
  * (`Api_account_log_Model`).
  */
 enum ApiRequestKind: int

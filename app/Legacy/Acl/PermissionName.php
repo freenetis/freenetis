@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace App\Legacy\Acl;
 
 /**
- * Jméno oprávnění ze staré trojice sekce × hodnota × akce (5.5).
+ * Builds a permission name from the legacy triple section × value × action.
  *
- * Totéž pravidlo, podle kterého vznikl katalog (`docs/permissions/rules.py`),
- * jen tady nad živými daty: katalog se staví jednou u vývojáře, převod běží
- * u každé instalace. Kdyby se obě strany rozešly, udělila by se oprávnění,
- * která nikdo nekontroluje — test je proto měří proti sobě.
+ * The same rule that built the catalogue (`docs/permissions/rules.py`),
+ * here over live data; if the two sides diverged, permissions nobody
+ * checks would be granted, so a test measures them against each other.
  *
- * Jméno nese **sekci i hodnotu**: sedmnáct hodnot se opakuje ve víc sekcích
- * a `Members_Controller` × `members` je jiné právo než `Notifications_Controller`
- * × `members`. Sekce se vynechá jen tam, kde se s hodnotou kryje.
+ * The name carries both section and value: seventeen values repeat across
+ * sections, and `Members_Controller` × `members` is a different right than
+ * `Notifications_Controller` × `members`. The section is left out only
+ * where it equals the value.
  */
 final class PermissionName
 {
     /**
-     * `Dns_Contoller` je překlep v dokumentaci (`axo_doc.xml`), ne náš;
-     * živá data ho nemají a `rules.py` ho opravuje podle nich. Odřezává se
-     * tu jen proto, aby pravidlo bylo stejné na obou stranách.
+     * `Dns_Contoller` is a typo in the legacy documentation (`axo_doc.xml`);
+     * live data do not have it and `rules.py` fixes it after them. It is cut
+     * here only to keep the rule the same on both sides.
      */
     private const array SECTION_TAILS = ['_Controller', '_Contoller'];
 
@@ -42,15 +42,14 @@ final class PermissionName
     }
 
     /**
-     * `view_all` → akce `view` na cizí, `view_own` → na vlastní záznamy.
+     * `view_all` is the action `view` on others' records, `view_own` on one's own.
      *
-     * Hodnota bez přípony `_all`/`_own` je celá akcí: udělení se nesmí
-     * ztratit proto, že instalace má v `aco` něco, co tenhle tvar nemá.
-     * **Tady se generátor katalogu liší** — `build.py` odřízne poslední
-     * podtržítko bez ohledu na to, co za ním je, a na hodnotě bez
-     * podtržítka spadne. V produkci je jen osm standardních hodnot, takže
-     * se obě strany potkávají; jiná instalace dostane jméno navíc, ne
-     * udělení míň.
+     * A value without the `_all`/`_own` suffix is the action as a whole, so
+     * a grant is not lost over an unusual `aco` value. The catalogue generator
+     * differs here: `build.py` cuts at the last underscore whatever follows
+     * and fails on a value without one. Production has only the eight standard
+     * values, so both sides meet; another installation gets an extra name,
+     * not a missing grant.
      *
      * @return array{string, bool}
      */

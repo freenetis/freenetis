@@ -4,13 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-/**
- * Pole s klíči, jaké pošle klient — i čísla — převedené na mapu.
- *
- * Parametry dotazu, uložené pohledy i řádky z databáze chodí jako
- * `array<array-key, mixed>`. Tvrzení „klíče jsou řetězce" se tím nedá
- * ověřit, dokud je někdo takové neudělá; tohle je to jedno místo.
- */
+/** The one place that turns `array<array-key, mixed>` (query parameters, database rows) into a map with string keys. */
 final class StringKeys
 {
     /**

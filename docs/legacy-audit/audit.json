@@ -703,9 +703,9 @@
       "source": "8.2"
     },
     {
-      "path": "application/libraries/parser_vodafone_invoice_models/Object.php",
+      "path": "application/libraries/parser_vodafone_invoice_models/Vodafone_Invoice_Object.php",
       "area": "libraries",
-      "name": "Object.php",
+      "name": "Vodafone_Invoice_Object.php",
       "lines": 75,
       "verdict": "zahodit",
       "reason": "telefonní faktury se ruší",

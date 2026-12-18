@@ -11,7 +11,7 @@
  * 
  */
 
-define("PVI_MODELS_PATH", APPPATH . "libraries/parser_vodafone_invoice_models");
+defined("PVI_MODELS_PATH") or define("PVI_MODELS_PATH", APPPATH . "libraries/parser_vodafone_invoice_models");
 
 require_once PVI_MODELS_PATH . "/Bill_Data.php";
 require_once PVI_MODELS_PATH . "/Services.php";

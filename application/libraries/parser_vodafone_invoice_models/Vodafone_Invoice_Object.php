@@ -12,13 +12,13 @@
  */
 
 /**
- * Třída Object
+ * Třída Vodafone_Invoice_Object
  * Předek všech datových modelů.
  * Přetěžuje get a set metody.
  *
  * @author Ondřej Fibich
  */
-class Object
+class Vodafone_Invoice_Object
 {
     /**
      * Vrací hodnotu vlastnosti třídy.

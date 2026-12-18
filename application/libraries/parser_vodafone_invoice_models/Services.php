@@ -11,12 +11,12 @@
  * 
  */
 
-require_once "Call_Service.php";
-require_once "Sms_Service.php";
-require_once "Pay_Service.php";
-require_once "Internet_Service.php";
-require_once "Fixed_Call_Service.php";
-require_once "Vpn_Call_Service.php";
+require_once __DIR__ . '/Call_Service.php';
+require_once __DIR__ . '/Sms_Service.php';
+require_once __DIR__ . '/Pay_Service.php';
+require_once __DIR__ . '/Internet_Service.php';
+require_once __DIR__ . '/Fixed_Call_Service.php';
+require_once __DIR__ . '/Vpn_Call_Service.php';
 
 /**
  * Informace o fakturovaných položkách.

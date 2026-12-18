@@ -11,7 +11,7 @@
  * 
  */
 
-require_once "Call_Service.php";
+require_once __DIR__ . '/Call_Service.php';
 
 /**
  * Služba VPN hovorů

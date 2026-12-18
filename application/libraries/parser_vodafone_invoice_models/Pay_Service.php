@@ -11,7 +11,7 @@
  * 
  */
 
-require_once "Service.php";
+require_once __DIR__ . '/Service.php';
 
 /**
  * Platební služba

@@ -11,7 +11,7 @@
  * 
  */
 
-require_once "Object.php";
+require_once __DIR__ . '/Vodafone_Invoice_Object.php';
 
 /**
  * Informace o faktuře a seznam čísel, které jsou fakturované.
@@ -30,7 +30,7 @@ require_once "Object.php";
  * @property int $dph_rate
  * @property-read array $bill_numbers
  */
-class Bill_Data extends Object
+class Bill_Data extends Vodafone_Invoice_Object
 {
 
     /**

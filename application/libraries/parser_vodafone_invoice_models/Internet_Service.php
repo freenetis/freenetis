@@ -11,7 +11,7 @@
  * 
  */
 
-require_once "Service.php";
+require_once __DIR__ . '/Service.php';
 
 /**
  * Internetová služba
@@ -23,6 +23,7 @@ require_once "Service.php";
  * @property int $period
  * @property integer $transfered
  * @property string $apn
+ * @property string $number
  */
 class Internet_Service extends Service
 {
@@ -45,6 +46,12 @@ class Internet_Service extends Service
      * @var string
      */
     protected $apn;
+
+    /**
+     * Telefonní číslo, ze kterého byla data přenesena (OneNet parsery)
+     * @var string
+     */
+    protected $number;
 
     protected function set_period($period)
     {

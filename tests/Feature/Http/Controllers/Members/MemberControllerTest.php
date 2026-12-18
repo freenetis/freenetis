@@ -1,0 +1,536 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Controllers\Members;
+
+use App\Models\Account;
+use App\Models\AccountAttribute;
+use App\Models\AddressPoint;
+use App\Models\Cloud;
+use App\Models\Comment;
+use App\Models\CommentsThread;
+use App\Models\Device;
+use App\Models\EnumType;
+use App\Models\EnumTypeName;
+use App\Models\Fee;
+use App\Models\Iface;
+use App\Models\IpAddress;
+use App\Models\Member;
+use App\Models\MembersFee;
+use App\Models\MembershipInterrupt;
+use App\Models\MembersWhitelist;
+use App\Models\Message;
+use App\Models\Subnet;
+use App\Models\Town;
+use App\Models\Translation;
+use App\Models\User;
+use App\Models\VariableSymbol;
+use App\Support\Modules\Module;
+use App\Support\Settings\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\ContractSchema;
+use Tests\Support\ListingCases;
+use Tests\Support\UserWithPermissions;
+use Tests\TestCase;
+
+/**
+ * `GET /app/v1/members`, the listing of all members.
+ */
+class MemberControllerTest extends TestCase
+{
+    use ListingCases;
+    use RefreshDatabase;
+    use UserWithPermissions;
+
+    private const array EVERY_FIELD = [
+        'members.view', 'members.entrance_date.view', 'members.leaving_date.view', 'members.comment.view',
+        'members.organization_id.view', 'members.vat_organization_identifier.view', 'users.view', 'members.delete',
+    ];
+
+    private ?User $reader = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->enable(Module::Finance, Module::Notification);
+        $settings = app(Settings::class);
+
+        foreach (['redirection_enabled', 'networks_enabled', 'membership_interrupt_enabled', 'member_sequence_numbers_enabled'] as $key) {
+            $settings->set($key, true);
+        }
+    }
+
+    public function test_it_forbids_a_reader_who_may_not_list_members(): void
+    {
+        $this->read('/app/v1/members', reader: $this->userWith('members.view.own'))->assertForbidden();
+    }
+
+    public function test_it_lists_the_members_by_their_id(): void
+    {
+        $uri = $this->listingWith(3);
+
+        $ids = $this->column($this->read($uri), 'id');
+
+        $this->assertSame(Member::query()->orderBy('id')->pluck('id')->all(), $ids);
+    }
+
+    public function test_every_row_says_which_actions_hold_for_it(): void
+    {
+        $answer = $this->read($this->listingWith(2))->assertJsonCount(2, 'data');
+
+        $answer->assertJsonPath('data.0.actions', ['show'])
+            ->assertJsonPath('meta.actions.0.name', 'show')
+            ->assertJsonCount(1, 'meta.actions');
+    }
+
+    public function test_it_sorts_by_every_column_that_says_it_may_be_sorted(): void
+    {
+        $uri = $this->listingWith(3);
+        $columns = (array) $this->read($uri, reader: $this->userWith(...self::EVERY_FIELD))->json('meta.columns');
+        $sorted = 0;
+
+        foreach ($columns as $column) {
+            $this->assertIsArray($column);
+            $this->assertIsString($column['name']);
+
+            if ($column['sortable'] === true) {
+                $this->read($uri, 'sort=-'.$column['name'], $this->userWith(...self::EVERY_FIELD))->assertOk();
+                $sorted++;
+            }
+        }
+
+        $this->assertGreaterThan(10, $sorted);
+    }
+
+    /** Numbers in `enum_types` are not alphabetical, so the order a reader sees is the order of the names. */
+    public function test_sorting_by_type_sorts_by_its_translated_name(): void
+    {
+        $uri = $this->listingWith(1);
+        Member::query()->update(['type' => $this->type('Zebra')]);
+        $second = Member::factory()->createOne(['type' => $this->type('Apple')]);
+
+        $this->assertSame($second->id, $this->read($uri, 'sort=type_name')->json('data.0.id'));
+    }
+
+    public function test_the_type_is_named_in_the_readers_language(): void
+    {
+        $uri = $this->listingWith(1);
+        Member::query()->update(['type' => $this->type('Regular member', 'Řádný člen')]);
+
+        $this->read($uri, 'lang=en')->assertJsonPath('data.0.type_name', 'Regular member');
+        $answer = $this->read($uri, 'lang=cs')->assertJsonPath('data.0.type_name', 'Řádný člen');
+
+        $this->assertContains('Řádný člen', array_column((array) $this->described($answer, 'filters', 'type_name')['options'], 'label'));
+    }
+
+    public function test_it_searches_the_name_and_the_address(): void
+    {
+        $this->listingWith(1);
+        $named = Member::factory()->createOne(['name' => 'Hledaný, s. r. o.']);
+        $living = Member::factory()->createOne(['address_point_id' => AddressPoint::factory()->createOne([
+            'town_id' => Town::factory()->createOne(['town' => 'Hledanov']),
+        ])]);
+
+        $this->assertEqualsCanonicalizing(
+            [$named->id, $living->id],
+            $this->column($this->read('/app/v1/members', 'filter[search]=hledan'), 'id'),
+        );
+        $this->assertSame([$named->id], $this->column($this->read('/app/v1/members', 'filter[search]=Hledaný, s.'), 'id'));
+    }
+
+    public function test_a_text_filter_searches_a_part_its_negation_keeps_the_rest_and_empty_finds_the_blank(): void
+    {
+        $reader = $this->userWith(...self::EVERY_FIELD);
+        Member::query()->update(['comment' => 'optika']);
+        $wifi = Member::factory()->createOne(['comment' => 'Wifi na střeše']);
+        $blank = Member::factory()->createOne(['comment' => '']);
+        $none = Member::factory()->createOne(['comment' => null]);
+
+        $this->assertSame([$wifi->id], $this->column($this->read('/app/v1/members', 'filter[comment][contains][0]=wifi', $reader), 'id'));
+
+        $without = $this->column($this->read('/app/v1/members', 'filter[comment][not_contains][0]=wifi', $reader), 'id');
+        $this->assertNotContains($wifi->id, $without);
+        $this->assertContains($none->id, $without);
+
+        $this->assertEqualsCanonicalizing(
+            [$blank->id, $none->id],
+            $this->column($this->read('/app/v1/members', 'filter[comment][empty][0]=1', $reader), 'id'),
+        );
+        $this->assertNotContains($blank->id, $this->column($this->read('/app/v1/members', 'filter[comment][not_empty][0]=1', $reader), 'id'));
+    }
+
+    public function test_it_filters_by_the_type_and_by_all_but_it(): void
+    {
+        $this->listingWith(1);
+        $former = Member::factory()->createOne(['type' => $this->type('Former member')]);
+
+        $this->assertSame([$former->id], $this->column($this->read('/app/v1/members', 'filter[type_name][is][0]='.$former->type), 'id'));
+        $this->assertNotContains($former->id, $this->column($this->read('/app/v1/members', 'filter[type_name][is_not][0]='.$former->type), 'id'));
+        $this->read('/app/v1/members', 'filter[type_name][is][0]=999999')->assertStatus(400);
+    }
+
+    public function test_it_filters_by_the_name_of_the_town(): void
+    {
+        $this->listingWith(1);
+        $town = Town::factory()->createOne(['town' => 'Testov', 'quarter' => 'Zzkvart']);
+        $other = Town::factory()->createOne(['town' => 'Testov', 'quarter' => 'Divnice']);
+        $first = Member::factory()->createOne(['address_point_id' => AddressPoint::factory()->createOne(['town_id' => $town])]);
+        $second = Member::factory()->createOne(['address_point_id' => AddressPoint::factory()->createOne(['town_id' => $other])]);
+
+        $answer = $this->read('/app/v1/members', 'filter[town][is][0]=Testov');
+
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $this->column($answer, 'id'));
+        $this->assertSame(1, count(array_filter(
+            (array) $this->described($answer, 'filters', 'town')['options'],
+            static fn (mixed $option): bool => is_array($option) && $option['value'] === 'Testov',
+        )));
+        $this->assertSame([$first->id], $this->column($this->read('/app/v1/members', 'filter[quarter][contains][0]=zzkv'), 'id'));
+    }
+
+    public function test_it_filters_by_the_balance_and_shows_it_with_the_comments_of_the_account(): void
+    {
+        $this->listingWith(1);
+        $debtor = Member::factory()->createOne();
+        $thread = CommentsThread::factory()->createOne();
+        Comment::factory()->createOne(['comments_thread_id' => $thread->id, 'text' => 'Zaplatí v lednu']);
+        $account = $this->creditAccount($debtor, '-150.5', $thread->id);
+        VariableSymbol::factory()->createOne(['account_id' => $account->id, 'variable_symbol' => '111']);
+        VariableSymbol::factory()->createOne(['account_id' => $account->id, 'variable_symbol' => '222']);
+
+        $answer = $this->read('/app/v1/members', 'filter[balance][lte][0]=-100');
+
+        $this->assertSame([$debtor->id], $this->column($answer, 'id'));
+        $answer->assertJsonPath('data.0.balance', '-150.50');
+        $answer->assertJsonPath('data.0.account_comment', fn (mixed $said): bool => is_string($said) && str_contains($said, 'Zaplatí v lednu'));
+        $this->assertSame([$debtor->id], $this->column($this->read('/app/v1/members', 'filter[variable_symbol][contains][0]=222'), 'id'));
+        $this->assertSame([], $this->column($this->read('/app/v1/members', 'filter[balance][gte][0]=0&filter[balance][lte][0]=-100'), 'id'));
+        $this->assertSame([$debtor->id], $this->column($this->read('/app/v1/members', 'filter[balance][eq][0]=-150,5'), 'id'));
+        $this->assertSame([$debtor->id], $this->column($this->read('/app/v1/members', 'filter[id][eq][0]='.$debtor->id), 'id'));
+        $this->read('/app/v1/members', 'filter[id][eq][0]=abc')->assertStatus(400);
+    }
+
+    public function test_a_second_credit_account_still_lists_the_member_once(): void
+    {
+        $uri = $this->listingWith(1);
+        $member = Member::factory()->createOne();
+        $this->creditAccount($member, '10');
+        Account::factory()->createOne(['member_id' => $member->id, 'account_attribute_id' => AccountAttribute::CREDIT, 'balance' => '20']);
+
+        $this->read($uri)->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 2);
+    }
+
+    public function test_it_filters_by_the_dates_of_the_membership(): void
+    {
+        $reader = $this->userWith(...self::EVERY_FIELD);
+        Member::query()->update(['entrance_date' => '2010-01-01', 'leaving_date' => null]);
+        $recent = Member::factory()->createOne(['entrance_date' => '2025-03-10', 'leaving_date' => '2026-01-31']);
+
+        $this->assertSame(
+            [$recent->id],
+            $this->column($this->read('/app/v1/members', 'filter[entrance_date][gte][0]=2025-01-01&filter[entrance_date][lte][0]=2025-12-31', $reader), 'id'),
+        );
+        $this->assertSame([$recent->id], $this->column($this->read('/app/v1/members', 'filter[leaving_date][gte][0]=2026-01-31', $reader), 'id'));
+        $this->read('/app/v1/members', 'filter[entrance_date][gte][0]=2025-02-30', $reader)->assertStatus(400);
+    }
+
+    public function test_the_redirections_of_a_member_arrive_in_one_cell_and_are_filtered_by_their_kind(): void
+    {
+        $this->listingWith(1);
+        $member = Member::factory()->createOne();
+        $this->redirect($member, Message::DEBTOR);
+        $this->redirect($member, Message::PAYMENT_NOTICE);
+        $throughDevice = Member::factory()->createOne();
+        $user = User::factory()->createOne(['member_id' => $throughDevice->id]);
+        $this->message(Message::INTERRUPTED_MEMBERSHIP, IpAddress::factory()->createOne([
+            'member_id' => null,
+            'iface_id' => Iface::factory()->createOne(['device_id' => Device::factory()->createOne(['user_id' => $user->id])]),
+        ]));
+
+        $answer = $this->read('/app/v1/members', 'lang=cs&filter[redirect][is][0]='.Message::DEBTOR);
+
+        $this->assertSame([$member->id], $this->column($answer, 'id'));
+        $answer->assertJsonPath('data.0.redirect', 'DŽ, UP');
+        $answer->assertJsonPath('data.0.redirect_text', fn (mixed $said): bool => is_string($said) && str_contains($said, 'Dlužník'));
+        $this->assertSame(
+            [$throughDevice->id],
+            $this->column($this->read('/app/v1/members', 'filter[redirect][is][0]='.Message::INTERRUPTED_MEMBERSHIP.','.Message::FORMER_MEMBER), 'id'),
+        );
+
+        $without = $this->column($this->read('/app/v1/members', 'filter[redirect][is_not][0]='.Message::DEBTOR), 'id');
+        $this->assertNotContains($member->id, $without);
+        $this->assertContains($throughDevice->id, $without);
+        $this->assertCount(Member::query()->count() - 1, $without);
+        $this->read('/app/v1/members', 'filter[redirect][is][0]=1')->assertStatus(400);
+    }
+
+    public function test_the_whitelist_counts_the_permanent_record_first_and_forgets_one_that_ran_out(): void
+    {
+        $this->listingWith(1);
+        $both = Member::factory()->createOne();
+        MembersWhitelist::factory()->createOne(['member_id' => $both->id, 'permanent' => false, 'since' => now()->subDay(), 'until' => now()->addDay()]);
+        MembersWhitelist::factory()->createOne(['member_id' => $both->id, 'permanent' => true, 'since' => now()->subDay(), 'until' => now()->addYear()]);
+        $expired = Member::factory()->createOne();
+        MembersWhitelist::factory()->createOne(['member_id' => $expired->id, 'permanent' => true, 'since' => now()->subYear(), 'until' => now()->subDay()]);
+
+        $answer = $this->read('/app/v1/members', 'filter[whitelisted][is][0]=1');
+
+        $this->assertSame([$both->id], $this->column($answer, 'id'));
+        $answer->assertJsonPath('data.0.whitelisted', 1);
+        $this->assertContains($expired->id, $this->column($this->read('/app/v1/members', 'filter[whitelisted][is][0]=0'), 'id'));
+    }
+
+    public function test_an_interrupt_counts_only_while_its_fee_is_running(): void
+    {
+        $this->listingWith(1);
+        $running = Member::factory()->createOne();
+        $over = Member::factory()->createOne();
+        $fee = Fee::factory()->createOne();
+
+        foreach ([[$running, now()->subMonth(), now()->addMonth()], [$over, now()->subYear(), now()->subMonth()]] as [$member, $from, $to]) {
+            MembershipInterrupt::factory()->createOne([
+                'member_id' => $member->id,
+                'members_fee_id' => MembersFee::factory()->createOne([
+                    'member_id' => $member->id, 'fee_id' => $fee->id, 'activation_date' => $from, 'deactivation_date' => $to,
+                ]),
+            ]);
+        }
+
+        $this->assertSame([$running->id], $this->column($this->read('/app/v1/members', 'filter[membership_interrupt][is][0]=1'), 'id'));
+        $this->assertContains($over->id, $this->column($this->read('/app/v1/members', 'filter[membership_interrupt][is][0]=0'), 'id'));
+    }
+
+    public function test_it_filters_by_the_cloud_the_members_addresses_lie_in(): void
+    {
+        $this->listingWith(1);
+        $cloud = Cloud::factory()->createOne();
+        $subnet = Subnet::factory()->createOne();
+        DB::table('clouds_subnets')->insert(['cloud_id' => $cloud->id, 'subnet_id' => $subnet->id]);
+        $inside = Member::factory()->createOne();
+        IpAddress::factory()->createOne(['member_id' => $inside->id, 'subnet_id' => $subnet->id, 'iface_id' => Iface::factory()]);
+
+        $this->assertSame([$inside->id], $this->column($this->read('/app/v1/members', 'filter[cloud][is][0]='.$cloud->id), 'id'));
+        $this->assertNotContains($inside->id, $this->column($this->read('/app/v1/members', 'filter[cloud][is_not][0]='.$cloud->id), 'id'));
+    }
+
+    public function test_it_finds_a_member_by_the_login_of_any_of_its_users(): void
+    {
+        $reader = $this->userWith('members.view', 'users.view');
+        $member = Member::factory()->createOne();
+        User::factory()->createOne(['member_id' => $member->id, 'login' => 'prvni.uzivatel']);
+        User::factory()->createOne(['member_id' => $member->id, 'login' => 'druhy.uzivatel']);
+
+        $this->assertSame([$member->id], $this->column($this->read('/app/v1/members', 'filter[login][contains][0]=druhy', $reader), 'id'));
+        $this->read('/app/v1/members', 'filter[added_by_login][contains][0]=x', $reader)->assertOk();
+        $this->read('/app/v1/members', 'filter[added_by_login][contains][0]=x')->assertStatus(400);
+        $this->read('/app/v1/members', 'filter[login][not_contains][0]=x')->assertStatus(400);
+    }
+
+    public function test_the_former_members_past_the_limit_are_those_the_menu_counts(): void
+    {
+        $reader = $this->userWith('members.view', 'members.delete');
+        app(Settings::class)->set('member_former_limit_years', 5);
+        $past = Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYears(6)]);
+        $recent = Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYear()]);
+        Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => null]);
+
+        $this->assertSame([$past->id], $this->column($this->read('/app/v1/members', 'filter[former_past_limit][is][0]=1', $reader), 'id'));
+        $this->assertContains($recent->id, $this->column($this->read('/app/v1/members', 'filter[former_past_limit][is][0]=0', $reader), 'id'));
+        $this->actingAs($reader)->getJson('/app/v1/navigation/counts')
+            ->assertJsonFragment(['name' => 'former_members', 'count' => 1]);
+    }
+
+    /** @return array<string, array{string, string, list<string>}> a right, and the column and the filters it opens */
+    public static function fieldsBehindARight(): array
+    {
+        return [
+            'entrance date' => ['members.entrance_date.view', 'entrance_date', ['filter[entrance_date][gte][0]=2025-01-01']],
+            'leaving date' => ['members.leaving_date.view', 'leaving_date', ['filter[leaving_date][lte][0]=2025-01-01', 'filter[leaving_date][empty][0]=1']],
+            'comment' => ['members.comment.view', 'comment', ['filter[comment][contains][0]=x', 'filter[comment][not_contains][0]=x', 'filter[comment][empty][0]=1']],
+            'organization identifier' => ['members.organization_id.view', 'organization_identifier', ['filter[organization_identifier][contains][0]=x']],
+            'VAT identifier' => ['members.vat_organization_identifier.view', 'vat_organization_identifier', ['filter[vat_organization_identifier][is][0]=x']],
+        ];
+    }
+
+    /** @param  list<string>  $filters */
+    #[DataProvider('fieldsBehindARight')]
+    public function test_a_field_behind_a_right_is_neither_described_nor_sent_nor_filtered_without_it(
+        string $permission,
+        string $column,
+        array $filters,
+    ): void {
+        $uri = $this->listingWith(1);
+        $plain = $this->read($uri);
+
+        $this->assertNotContains($column, $this->names($plain->json('meta.columns')));
+        $this->assertNotContains($column, $this->names($plain->json('meta.filters')));
+        $plain->assertJsonMissingPath('data.0.'.$column);
+        $this->read($uri, 'sort='.$column)->assertStatus(400);
+
+        $reader = $this->userWith('members.view', $permission);
+
+        foreach ($filters as $filter) {
+            $this->read($uri, $filter)->assertStatus(400);
+            $this->read($uri, $filter, $reader)->assertOk();
+        }
+
+        $allowed = $this->read($uri, reader: $reader);
+
+        $this->assertContains($column, $this->names($allowed->json('meta.columns')));
+        $this->assertArrayHasKey($column, (array) $allowed->json('data.0'));
+    }
+
+    public function test_the_right_to_ones_own_field_does_not_open_it_for_everybody(): void
+    {
+        $reader = $this->userWith('members.view', 'members.entrance_date.view.own', 'members.leaving_date.view.own', 'members.comment.view.own');
+
+        $answer = $this->read($this->listingWith(1), reader: $reader);
+
+        $this->assertSame([], array_intersect(['entrance_date', 'leaving_date', 'comment'], $this->names($answer->json('meta.columns'))));
+    }
+
+    public function test_the_filters_behind_other_rights_are_refused_without_them(): void
+    {
+        $uri = $this->listingWith(1);
+
+        $this->read($uri, 'filter[login][contains][0]=x')->assertStatus(400);
+        $this->read($uri, 'filter[former_past_limit][is][0]=1')->assertStatus(400);
+    }
+
+    public function test_what_a_switched_off_part_of_the_system_shows_is_not_declared(): void
+    {
+        $this->disable(Module::Finance, Module::Notification);
+        $settings = app(Settings::class);
+
+        foreach (['redirection_enabled', 'networks_enabled', 'membership_interrupt_enabled', 'member_sequence_numbers_enabled'] as $key) {
+            $settings->set($key, false);
+        }
+
+        $uri = $this->listingWith(1);
+        $answer = $this->read($uri);
+        $gone = ['balance', 'entrance_fee', 'variable_symbol', 'whitelisted', 'redirect', 'sequence_name', 'sequence_number'];
+
+        $this->assertSame([], array_intersect($gone, $this->names($answer->json('meta.columns'))));
+        $this->assertSame(
+            [],
+            array_intersect([...$gone, 'cloud', 'membership_interrupt'], $this->names($answer->json('meta.filters'))),
+        );
+        $this->assertSame([], array_intersect($gone, array_keys((array) $answer->json('data.0'))));
+        $this->read($uri, 'filter[cloud][is][0]=1')->assertStatus(400);
+        $this->assertTableAnswer($answer);
+    }
+
+    public function test_it_describes_its_columns_and_filters(): void
+    {
+        $answer = $this->read($this->listingWith(1), 'lang=cs', $this->userWith(...self::EVERY_FIELD))
+            ->assertJsonPath('meta.key', 'members')
+            ->assertJsonPath('meta.default_sort', ['id'])
+            ->assertJsonPath('meta.mobile', [
+                'title' => 'name', 'identifier' => 'id', 'badges' => ['type_name'], 'lines' => ['town', 'balance'],
+            ]);
+
+        $this->assertSame([
+            'id', 'sequence_name', 'sequence_number', 'registration', 'type_name', 'name', 'street', 'street_number', 'town',
+            'quarter', 'balance', 'redirect', 'whitelisted', 'entrance_date', 'leaving_date', 'entrance_fee',
+            'variable_symbol', 'comment', 'organization_identifier', 'vat_organization_identifier',
+        ], $this->names($answer->json('meta.columns')));
+        $this->assertSame([
+            'id', 'sequence_name', 'sequence_number', 'registration', 'type_name', 'name', 'street', 'street_number', 'town',
+            'quarter', 'balance', 'redirect', 'whitelisted', 'entrance_date', 'leaving_date', 'entrance_fee',
+            'variable_symbol', 'comment', 'organization_identifier', 'vat_organization_identifier',
+            'membership_interrupt', 'cloud', 'login', 'added_by_login', 'former_past_limit',
+        ], $this->names($answer->json('meta.filters')));
+
+        $this->assertSame(
+            ['name' => 'name', 'label' => 'Jméno', 'type' => 'link', 'sortable' => true, 'searchable' => true, 'visible' => true,
+                'link' => ['resource' => 'members', 'key' => 'id']],
+            $this->described($answer, 'columns', 'name'),
+        );
+        $this->assertFalse($this->described($answer, 'columns', 'comment')['visible']);
+        $this->assertSame(
+            ['name' => 'comment', 'label' => 'Komentář', 'type' => 'text',
+                'operations' => ['contains', 'not_contains', 'is', 'is_not', 'empty', 'not_empty']],
+            $this->described($answer, 'filters', 'comment'),
+        );
+        $this->assertSame(
+            [['value' => 0, 'label' => 'Není'], ['value' => 1, 'label' => 'Trvale'], ['value' => 2, 'label' => 'Dočasně']],
+            $this->described($answer, 'filters', 'whitelisted')['options'],
+        );
+        $this->assertContains(
+            ['value' => Message::DEBTOR, 'label' => 'Dlužník'],
+            (array) $this->described($answer, 'filters', 'redirect')['options'],
+        );
+    }
+
+    public function test_the_answer_has_the_shape_the_frontend_reads(): void
+    {
+        $uri = $this->listingWith(2);
+        $this->creditAccount(Member::query()->firstOrFail(), '12.5');
+
+        ContractSchema::assertMatches('app/members', $this->read($uri)->getContent());
+        ContractSchema::assertMatches('app/members', $this->read($uri, reader: $this->userWith(...self::EVERY_FIELD))->getContent());
+    }
+
+    protected function listingWith(int $rows): string
+    {
+        $this->listingReader();
+
+        while (Member::query()->count() < $rows) {
+            Member::factory()->createOne(['type' => $this->type('Type '.Member::query()->count())]);
+        }
+
+        return '/app/v1/members';
+    }
+
+    protected function listingReader(): User
+    {
+        return $this->reader ??= $this->userWith('members.view');
+    }
+
+    protected function queryCeiling(): int
+    {
+        return 12;
+    }
+
+    /** A type of the members' group, translated, so a name read row by row would show in the number of queries. */
+    private function type(string $value, ?string $czech = null): int
+    {
+        if (! EnumTypeName::query()->whereKey(EnumTypeName::MEMBER_TYPES)->exists()) {
+            EnumTypeName::factory()->createOne(['id' => EnumTypeName::MEMBER_TYPES]);
+        }
+
+        Translation::factory()->createOne(['original_term' => $value, 'translated_term' => $czech ?? $value.' česky', 'lang' => 'cs']);
+
+        return (int) EnumType::factory()->createOne(['value' => $value, 'type_id' => EnumTypeName::MEMBER_TYPES])->id;
+    }
+
+    private function creditAccount(Member $member, string $balance, ?int $thread = null): Account
+    {
+        if (! AccountAttribute::query()->whereKey(AccountAttribute::CREDIT)->exists()) {
+            AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]);
+        }
+
+        return Account::factory()->createOne([
+            'member_id' => $member->id,
+            'comments_thread_id' => $thread,
+            'balance' => $balance,
+            'account_attribute_id' => AccountAttribute::CREDIT,
+        ]);
+    }
+
+    private function redirect(Member $member, int $type): void
+    {
+        $this->message($type, IpAddress::factory()->createOne(['member_id' => $member->id, 'iface_id' => Iface::factory()]));
+    }
+
+    private function message(int $type, IpAddress $address): void
+    {
+        DB::table('messages_ip_addresses')->insert([
+            'message_id' => Message::factory()->createOne(['type' => $type])->id,
+            'ip_address_id' => $address->id,
+        ]);
+    }
+}

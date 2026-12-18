@@ -13,6 +13,9 @@ class EnumTypeName extends Model
     /** @use HasFactory<EnumTypeNameFactory> */
     use HasFactory;
 
+    /** The group the types of a member belong to. */
+    public const int MEMBER_TYPES = 1;
+
     protected $table = 'enum_type_names';
 
     /** @var list<string> */

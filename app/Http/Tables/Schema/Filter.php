@@ -4,25 +4,47 @@ declare(strict_types=1);
 
 namespace App\Http\Tables\Schema;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Carbon;
+use LogicException;
 use Spatie\QueryBuilder\AllowedFilter;
 use Throwable;
 
-/** The type of a filter says how it searches; the reader picks no operator. */
+/**
+ * A filter is asked by conditions, each an operation and a value, and the same filter may be asked several times:
+ * `filter[name][contains][0]=a&filter[name][not_contains][0]=b`. All conditions hold together. The type of the
+ * filter says which operations it has; the negative ones and the ones for empty values only where the table offers them.
+ */
 final class Filter
 {
+    private const array NEGATIONS = [
+        'contains' => 'not_contains',
+        'is' => 'is_not',
+        'in' => 'not_in',
+    ];
+
+    private const array COMPARISONS = ['eq' => '=', 'neq' => '<>', 'lt' => '<', 'lte' => '<=', 'gt' => '>', 'gte' => '>='];
+
     private ?string $column = null;
 
     private bool $exact = false;
+
+    private bool $partOnly = false;
 
     private bool $negatable = false;
 
     private bool $textual = false;
 
-    private mixed $default = null;
+    private bool $emptiable = false;
+
+    /** @var (Closure(Builder<Model>, string, list<string>): mixed)|null */
+    private ?Closure $via = null;
+
+    /** @var list<array{operation: string, value: string}> */
+    private array $default = [];
 
     private bool $declared = true;
 
@@ -64,6 +86,7 @@ final class Filter
         return new self($name, 'network');
     }
 
+    /** A filter that only asks whether the column holds anything. */
     public static function empty(string $name): self
     {
         return new self($name, 'empty');
@@ -77,10 +100,18 @@ final class Filter
         return $this;
     }
 
-    /** A text filter that matches the whole value instead of a part of it. */
+    /** A text filter that matches the whole value only, never a part of it. */
     public function exact(): self
     {
         $this->exact = true;
+
+        return $this;
+    }
+
+    /** A text filter that searches a part only: its column holds several values written into one. */
+    public function partOnly(): self
+    {
+        $this->partOnly = true;
 
         return $this;
     }
@@ -93,7 +124,7 @@ final class Filter
         return $this;
     }
 
-    /** Offers the negation as `filter[{name}_not]`. */
+    /** Offers the negative operations: `not_contains`, `is_not`, `not_in`. */
     public function negatable(): self
     {
         $this->negatable = true;
@@ -101,10 +132,32 @@ final class Filter
         return $this;
     }
 
-    /** The value that holds until the address names the filter; a range takes `['from' => …, 'to' => …]`. */
-    public function default(mixed $value): self
+    /** Offers `empty` and `not_empty` beside the filter's own operations. */
+    public function emptiable(): self
     {
-        $this->default = $value;
+        $this->emptiable = true;
+
+        return $this;
+    }
+
+    /**
+     * Searches by something that is not a column of the query; it is handed every operation the filter offers
+     * but `empty` and `not_empty`. A select hands over its checked values, a boolean `['1']` or `['0']`,
+     * any other type the one value typed.
+     *
+     * @param  Closure(Builder<Model>, string, list<string>): mixed  $apply  the query, the operation and the values
+     */
+    public function via(Closure $apply): self
+    {
+        $this->via = $apply;
+
+        return $this;
+    }
+
+    /** A condition that holds until the address names the filter; called again, it adds another. */
+    public function default(string $operation, int|string $value): self
+    {
+        $this->default[] = ['operation' => $operation, 'value' => (string) $value];
 
         return $this;
     }
@@ -129,17 +182,63 @@ final class Filter
         return $this->declared;
     }
 
+    /**
+     * The operations the filter offers, the one a reader most likely means first.
+     *
+     * @return list<string>
+     */
+    public function operations(): array
+    {
+        $own = match ($this->type) {
+            'text' => match (true) {
+                $this->exact => ['is'],
+                $this->partOnly => ['contains'],
+                default => ['contains', 'is'],
+            },
+            'select', 'boolean' => ['is'],
+            'number', 'date' => ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'],
+            'network' => ['in'],
+            default => [],
+        };
+
+        if ($this->negatable) {
+            $own = array_merge(...array_map(
+                static fn (string $operation): array => isset(self::NEGATIONS[$operation])
+                    ? [$operation, self::NEGATIONS[$operation]]
+                    : [$operation],
+                $own,
+            ));
+        }
+
+        return $this->emptiable || $this->type === 'empty' ? [...$own, 'empty', 'not_empty'] : $own;
+    }
+
     /** @return list<AllowedFilter> */
     public function allowed(): array
     {
-        return match ($this->type) {
-            'number', 'date' => $this->range(),
-            'empty' => [$this->callback(
-                $this->name.'_empty',
-                fn (Builder $query, mixed $value): Builder => $this->isEmpty($query, $this->truthy($value)),
-            )],
-            default => $this->single(),
-        };
+        // The filter splits the values of a select itself: in any other value a comma is what the reader typed.
+        $filter = AllowedFilter::callback($this->name, function (Builder $query, mixed $asked): void {
+            foreach ($this->conditions($asked) as [$operation, $value]) {
+                $this->apply($query, $operation, $value);
+            }
+        })->delimiter('');
+
+        if ($this->default !== []) {
+            $default = [];
+            $offered = $this->operations();
+
+            foreach ($this->default as $condition) {
+                if (! in_array($condition['operation'], $offered, true)) {
+                    throw new LogicException("Filter {$this->name} has a default by an operation it does not offer.");
+                }
+
+                $default[$condition['operation']][] = $condition['value'];
+            }
+
+            $filter->default($default);
+        }
+
+        return [$filter];
     }
 
     /** @return array<string, mixed> */
@@ -149,73 +248,89 @@ final class Filter
             'name' => $this->name,
             'label' => $label,
             'type' => $this->type,
+            'operations' => $this->operations(),
             'options' => $this->options,
-            'negatable' => $this->negatable ?: null,
-            'match' => $this->exact ? 'exact' : null,
-            'default' => $this->default,
+            'default' => $this->default === [] ? null : $this->default,
         ], static fn (mixed $value): bool => $value !== null);
     }
 
-    /** @return list<AllowedFilter> */
-    private function single(): array
+    /**
+     * The conditions an address asks of the filter. Named with no value, the filter asks nothing and its default
+     * is off; anything that is not a list of values under an operation the filter offers answers 400.
+     *
+     * @return list<array{string, string}>
+     */
+    private function conditions(mixed $asked): array
     {
-        $filter = $this->callback(
-            $this->name,
-            fn (Builder $query, mixed $value): Builder => $this->apply($query, $value, false),
-        );
-
-        if ($this->default !== null) {
-            $filter->default($this->default);
+        if (in_array($asked, [null, '', []], true)) {
+            return [];
         }
 
-        if (! $this->negatable) {
-            return [$filter];
-        }
+        abort_unless(is_array($asked), 400, "Filter {$this->name} is asked as filter[{$this->name}][operation][0]=value.");
 
-        return [$filter, $this->callback(
-            $this->name.'_not',
-            fn (Builder $query, mixed $value): Builder => $this->apply($query, $value, true),
-        )];
-    }
+        $offered = $this->operations();
+        $conditions = [];
 
-    /** @return list<AllowedFilter> */
-    private function range(): array
-    {
-        $bounds = [];
-
-        foreach (['from' => '>=', 'to' => '<='] as $side => $operator) {
-            $bound = $this->callback(
-                $this->name.'_'.$side,
-                fn (Builder $query, mixed $value): Builder => $this->bound($query, $operator, $value),
+        foreach ($asked as $operation => $values) {
+            abort_unless(
+                is_string($operation) && in_array($operation, $offered, true),
+                400,
+                "Filter {$this->name} offers only: ".implode(', ', $offered).'.',
             );
+            abort_unless(is_array($values), 400, "Filter {$this->name} takes a list of values under {$operation}.");
 
-            if (is_array($this->default) && isset($this->default[$side])) {
-                $bound->default($this->default[$side]);
+            foreach ($values as $value) {
+                if ($value === null || $value === '') {
+                    continue;
+                }
+
+                // The query builder reads the words true and false as booleans; here they are what was typed.
+                $value = is_bool($value) ? ($value ? 'true' : 'false') : $value;
+
+                abort_unless(is_scalar($value), 400, "Filter {$this->name} takes plain values.");
+
+                $conditions[] = [$operation, (string) $value];
             }
-
-            $bounds[] = $bound;
         }
 
-        return $bounds;
+        return $conditions;
     }
 
     /**
      * @param  Builder<Model>  $query
-     * @return Builder<Model>
      */
-    private function apply(Builder $query, mixed $value, bool $negated): Builder
+    private function apply(Builder $query, string $operation, string $value): void
     {
-        $column = $this->qualified($query);
+        if ($operation === 'empty' || $operation === 'not_empty') {
+            abort_unless($value === '1', 400, "Filter {$this->name} takes 1 under {$operation}.");
+            $this->isEmpty($query, $operation === 'empty');
 
-        return match ($this->type) {
+            return;
+        }
+
+        if ($this->via !== null) {
+            ($this->via)($query, $operation, match ($this->type) {
+                'select' => $this->values($value),
+                'boolean' => [$this->truth($value) ? '1' : '0'],
+                default => [$value],
+            });
+
+            return;
+        }
+
+        $column = $this->qualified($query);
+        $negated = in_array($operation, self::NEGATIONS, true);
+
+        match ($this->type) {
             'select' => $this->oneOf($query, $column, $this->values($value), $negated),
-            'boolean' => $query->where($column, $this->truthy($value)),
+            'boolean' => $query->where($column, $this->truth($value)),
+            'number', 'date' => $this->compare($query, self::COMPARISONS[$operation], $value),
             'network' => $negated
                 ? $query->where(fn (Builder $not): Builder => $not
                     ->whereNot($column, '<<=', $this->networkOf($value))
                     ->orWhereNull($column))
                 : $query->where($column, '<<=', $this->networkOf($value)),
-            default => $this->matchText($query, $column, $this->scalar($value), $negated),
+            default => $this->matchText($query, $column, $value, $operation),
         };
     }
 
@@ -243,35 +358,51 @@ final class Filter
     }
 
     /**
+     * The whole value is compared whatever the case, as a part of it is.
+     *
      * @param  Builder<Model>  $query
      * @return Builder<Model>
      */
-    private function matchText(Builder $query, string $column, string $value, bool $negated): Builder
+    private function matchText(Builder $query, string $column, string $value, string $operation): Builder
     {
-        if ($value === '') {
-            return $query;
+        $whole = $operation === 'is' || $operation === 'is_not';
+        $needle = addcslashes($value, '%_\\');
+        $needle = $whole ? $needle : '%'.$needle.'%';
+
+        if (! in_array($operation, self::NEGATIONS, true)) {
+            return $query->where($column, 'ilike', $needle);
         }
 
-        $operator = $this->exact ? '=' : 'ilike';
-        $needle = $this->exact ? $value : '%'.addcslashes($value, '%_\\').'%';
-
-        if (! $negated) {
-            return $query->where($column, $operator, $needle);
-        }
-
+        // A row with nothing in the column does not hold the text either.
         return $query->where(fn (Builder $not): Builder => $not
-            ->whereNot($column, $operator, $needle)
+            ->whereNot($column, 'ilike', $needle)
             ->orWhereNull($column));
     }
 
     /**
      * @param  Builder<Model>  $query
-     * @param  '<='|'>='  $operator
+     * @param  '<'|'<='|'<>'|'='|'>'|'>='  $operator
      * @return Builder<Model>
      */
-    private function bound(Builder $query, string $operator, mixed $value): Builder
+    private function compare(Builder $query, string $operator, string $value): Builder
     {
-        $value = $this->scalar($value);
+        if ($operator !== '<>') {
+            return $this->bound($query, $operator, $value);
+        }
+
+        // A row with nothing in the column is not that value either.
+        $column = $this->qualified($query);
+
+        return $query->where(fn (Builder $not): Builder => $this->bound($not, '<>', $value)->orWhereNull($column));
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  '<'|'<='|'<>'|'='|'>'|'>='  $operator
+     * @return Builder<Model>
+     */
+    private function bound(Builder $query, string $operator, string $value): Builder
+    {
         $column = $this->qualified($query);
 
         if ($this->type === 'number') {
@@ -300,7 +431,8 @@ final class Filter
 
         // A day the calendar does not have would otherwise roll over into the next month.
         abort_unless(
-            $day instanceof Carbon && $day->toDateString() === $value,
+            // The database has no year before the first.
+            $day instanceof Carbon && $day->toDateString() === $value && $day->year >= 1,
             400,
             "Filter {$this->name} takes a date as YYYY-MM-DD.",
         );
@@ -309,9 +441,8 @@ final class Filter
     }
 
     /** An address or a network the database can read, so a typo answers 400 and not a failed query. */
-    private function networkOf(mixed $value): string
+    private function networkOf(string $network): string
     {
-        $network = $this->scalar($value);
         $parts = explode('/', $network, 2);
         $address = $parts[0];
         $prefix = $parts[1] ?? null;
@@ -343,19 +474,6 @@ final class Filter
             : $query->whereNotNull($column)->where($text, '<>', '');
     }
 
-    /** @param  callable(Builder<Model>, mixed): mixed  $apply */
-    private function callback(string $name, callable $apply): AllowedFilter
-    {
-        return AllowedFilter::callback($name, static function (Builder $query, mixed $value) use ($apply): void {
-            // An address that names the filter with no value switches it off, its default included.
-            if (in_array($value, [null, '', []], true)) {
-                return;
-            }
-
-            $apply($query, $value);
-        });
-    }
-
     /**
      * @param  Builder<Model>  $query
      * @param  literal-string  $rest
@@ -377,37 +495,21 @@ final class Filter
         return $query->qualifyColumn($this->column ?? $this->name);
     }
 
-    /** A comma separates values only for a select, so the parts the query builder split are joined again. */
-    private function scalar(mixed $value): string
-    {
-        if (is_array($value)) {
-            return implode(',', array_map(static fn (mixed $part): string => is_scalar($part) ? (string) $part : '', $value));
-        }
-
-        return is_scalar($value) ? (string) $value : '';
-    }
-
     /**
-     * The values a select asks for, each one a value the filter offers when it declares its options.
+     * The values a select asks for, divided by commas, each one a value the filter offers when it declares its options.
      *
      * @return list<string>
      */
-    private function values(mixed $value): array
+    private function values(string $value): array
     {
         $offered = $this->options === null
             ? null
             : array_map(static fn (array $option): string => (string) $option['value'], $this->options);
-        $values = [];
+        $values = explode(',', $value);
 
-        foreach (is_array($value) ? $value : [$value] as $part) {
-            $one = match (true) {
-                is_bool($part) => $part ? 'true' : 'false',
-                is_scalar($part) => (string) $part,
-                default => null,
-            };
-
+        foreach ($values as $one) {
             abort_if(
-                $one === null || ($offered !== null && ! in_array($one, $offered, true)),
+                $offered !== null && ! in_array($one, $offered, true),
                 400,
                 "Filter {$this->name} takes only the values it offers.",
             );
@@ -416,15 +518,15 @@ final class Filter
                 400,
                 "Filter {$this->name} takes whole numbers.",
             );
-
-            $values[] = $one;
         }
 
         return $values;
     }
 
-    private function truthy(mixed $value): bool
+    private function truth(string $value): bool
     {
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        abort_unless(in_array($value, ['1', '0', 'true', 'false'], true), 400, "Filter {$this->name} takes 1 or 0.");
+
+        return $value === '1' || $value === 'true';
     }
 }

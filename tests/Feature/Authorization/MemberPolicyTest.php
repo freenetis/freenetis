@@ -114,6 +114,9 @@ class MemberPolicyTest extends TestCase
             'viewAny' => ['viewAny', ['members.view']],
             'create' => ['create', ['members.new']],
             'deleteAny' => ['deleteAny', ['members.delete']],
+            'viewAnyEntranceDate' => ['viewAnyEntranceDate', ['members.entrance_date.view']],
+            'viewAnyLeavingDate' => ['viewAnyLeavingDate', ['members.leaving_date.view']],
+            'viewAnyComment' => ['viewAnyComment', ['members.comment.view']],
             'viewOrganizationIdentifier' => ['viewOrganizationIdentifier', ['members.organization_id.view']],
             'viewVatOrganizationIdentifier' => ['viewVatOrganizationIdentifier', ['members.vat_organization_identifier.view']],
             'createTransfers' => ['createTransfers', ['accounts.transfers.new']],
@@ -520,6 +523,36 @@ class MemberPolicyTest extends TestCase
     }
 
     /** A method added to the Policy without a case here would be a rule nobody proved. */
+    #[DataProvider('partsOfTheListing')]
+    public function test_a_part_of_the_listing_asks_for_the_members_and_for_what_the_installation_runs(
+        string $ability,
+        Module|string $switch,
+    ): void {
+        $settings = app(Settings::class);
+        $key = $switch instanceof Module ? $switch->setting() : $switch;
+        $settings->set($key, true);
+
+        $this->assertTrue($this->userWith('members.view')->can($ability, Member::class));
+        $this->assertFalse($this->userWith('users.view')->can($ability, Member::class));
+
+        $settings->set($key, false);
+
+        $this->assertFalse($this->userWith('members.view')->can($ability, Member::class));
+    }
+
+    /** @return array<string, array{string, Module|string}> */
+    public static function partsOfTheListing(): array
+    {
+        return [
+            'viewAnyBalance' => ['viewAnyBalance', Module::Finance],
+            'viewAnyWhitelistState' => ['viewAnyWhitelistState', Module::Notification],
+            'viewAnyRedirection' => ['viewAnyRedirection', 'redirection_enabled'],
+            'viewAnySequenceNumber' => ['viewAnySequenceNumber', 'member_sequence_numbers_enabled'],
+            'viewAnyMembershipInterrupt' => ['viewAnyMembershipInterrupt', 'membership_interrupt_enabled'],
+            'viewAnyCloud' => ['viewAnyCloud', 'networks_enabled'],
+        ];
+    }
+
     public function test_every_method_of_the_policy_has_a_case_here(): void
     {
         $covered = array_unique([
@@ -531,6 +564,7 @@ class MemberPolicyTest extends TestCase
             ...array_column(self::states(), 0),
             ...array_column(self::usersOfAMember(), 0),
             ...array_column(self::modules(), 0),
+            ...array_column(self::partsOfTheListing(), 0),
         ]);
 
         $declared = [];

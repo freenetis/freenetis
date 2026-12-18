@@ -42,7 +42,7 @@ trait ListingCases
 
     public function test_it_answers_400_for_a_filter_it_does_not_declare(): void
     {
-        $this->read($this->listingWith(1), 'filter[password]=x')->assertStatus(400);
+        $this->read($this->listingWith(1), 'filter[password][contains][0]=x')->assertStatus(400);
     }
 
     public function test_it_answers_400_for_a_column_it_does_not_declare(): void

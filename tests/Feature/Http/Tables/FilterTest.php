@@ -9,7 +9,10 @@ use App\Http\Tables\Schema\Filter;
 use App\Models\Enums\TicketState;
 use App\Models\IpAddress;
 use App\Models\Ticket;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Http\Tables\Fixtures\AddressProbeTable;
 use Tests\Feature\Http\Tables\Fixtures\AsksTables;
@@ -18,7 +21,7 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * The type of a filter says how it searches; the reader picks no operator.
+ * A filter is asked by conditions: an operation and a value, as often as the reader likes.
  */
 class FilterTest extends TestCase
 {
@@ -26,41 +29,57 @@ class FilterTest extends TestCase
     use RefreshDatabase;
     use UserWithPermissions;
 
+    /** @param  list<string>  $operations */
     #[DataProvider('types')]
-    public function test_a_filter_of_every_type_describes_itself(string $type): void
+    public function test_a_filter_of_every_type_describes_itself(string $type, array $operations): void
     {
         $filter = Filter::{$type}('price');
 
         $this->assertInstanceOf(Filter::class, $filter);
-        $this->assertSame(['name' => 'price', 'label' => 'Cena', 'type' => $type], $filter->toMeta('Cena'));
+        $this->assertSame(
+            ['name' => 'price', 'label' => 'Cena', 'type' => $type, 'operations' => $operations],
+            $filter->toMeta('Cena'),
+        );
     }
 
-    /** @return array<string, array{string}> */
+    /** @return array<string, array{string, list<string>}> */
     public static function types(): array
     {
+        $comparisons = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'];
+
         return [
-            'text' => ['text'], 'select' => ['select'], 'boolean' => ['boolean'], 'number' => ['number'],
-            'date' => ['date'], 'network' => ['network'], 'empty' => ['empty'],
+            'text' => ['text', ['contains', 'is']], 'select' => ['select', ['is']], 'boolean' => ['boolean', ['is']],
+            'number' => ['number', $comparisons], 'date' => ['date', $comparisons], 'network' => ['network', ['in']],
+            'empty' => ['empty', ['empty', 'not_empty']],
         ];
     }
 
     public function test_what_a_filter_offers_shows_in_its_description(): void
     {
         $this->assertSame(
-            ['name' => 'login', 'label' => 'Login', 'type' => 'text', 'negatable' => true, 'match' => 'exact'],
+            ['name' => 'login', 'label' => 'Login', 'type' => 'text', 'operations' => ['is', 'is_not']],
             Filter::text('login')->exact()->negatable()->toMeta('Login'),
         );
         $this->assertSame(
-            [
-                'name' => 'priority', 'label' => 'Priorita', 'type' => 'select',
-                'options' => [['value' => 1, 'label' => 'Nízká'], ['value' => 2, 'label' => 'Střední']],
-                'default' => 2,
-            ],
-            Filter::select('priority')->options([1 => 'Nízká', 2 => 'Střední'])->default(2)->toMeta('Priorita'),
+            ['contains', 'not_contains', 'is', 'is_not', 'empty', 'not_empty'],
+            Filter::text('street')->negatable()->emptiable()->toMeta('Ulice')['operations'],
+        );
+        $this->assertSame(['in', 'not_in'], Filter::network('ip')->negatable()->toMeta('IP')['operations']);
+        $this->assertSame(
+            ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'empty', 'not_empty'],
+            Filter::date('leaving_date')->emptiable()->toMeta('Vystoupil')['operations'],
         );
         $this->assertSame(
-            ['from' => '2026-01-01'],
-            Filter::date('create_date')->default(['from' => '2026-01-01'])->toMeta('Vytvořeno')['default'],
+            [
+                'name' => 'priority', 'label' => 'Priorita', 'type' => 'select', 'operations' => ['is'],
+                'options' => [['value' => 1, 'label' => 'Nízká'], ['value' => 2, 'label' => 'Střední']],
+                'default' => [['operation' => 'is', 'value' => '2']],
+            ],
+            Filter::select('priority')->options([1 => 'Nízká', 2 => 'Střední'])->default('is', 2)->toMeta('Priorita'),
+        );
+        $this->assertSame(
+            [['operation' => 'gte', 'value' => '2026-01-01'], ['operation' => 'lte', 'value' => '2026-12-31']],
+            Filter::date('create_date')->default('gte', '2026-01-01')->default('lte', '2026-12-31')->toMeta('Vytvořeno')['default'],
         );
         $this->assertArrayNotHasKey('column', Filter::text('subject')->column('title')->toMeta('Předmět'));
     }
@@ -70,27 +89,58 @@ class FilterTest extends TestCase
         $this->tickets(['Výměna routeru' => [], 'Nejde internet' => [], 'ROUTER hoří' => []]);
         $table = $this->ticketsWith(Filter::text('title'));
 
-        $this->assertSame(['Výměna routeru', 'ROUTER hoří'], $this->ask($table, Ticket::query(), ['filter' => ['title' => 'router']], 'title'));
-        $this->assertSame(['Výměna routeru', 'Nejde internet', 'ROUTER hoří'], $this->ask($table, Ticket::query(), ['filter' => ['title' => '']], 'title'));
+        $this->assertSame(['Výměna routeru', 'ROUTER hoří'], $this->titles($table, ['title' => ['contains' => ['router']]]));
     }
 
     /** A comma separates values only for a select; in a text it is part of what the reader typed. */
     public function test_a_text_filter_keeps_a_comma_and_takes_wildcards_literally(): void
     {
-        $this->tickets(['jedna, dvě' => [], 'jedna' => [], 'dvě' => [], '50% sleva' => [], '50 kusů' => []]);
+        $this->tickets(['jedna, dvě' => [], 'jedna' => [], 'dvě' => [], '50% sleva' => [], '50 kusů' => [], 'true' => []]);
         $table = $this->ticketsWith(Filter::text('title'));
 
-        $this->assertSame(['jedna, dvě'], $this->ask($table, Ticket::query(), ['filter' => ['title' => 'jedna, dvě']], 'title'));
-        $this->assertSame(['50% sleva'], $this->ask($table, Ticket::query(), ['filter' => ['title' => '50%']], 'title'));
+        $this->assertSame(['jedna, dvě'], $this->titles($table, ['title' => ['contains' => ['jedna, dvě']]]));
+        $this->assertSame(['50% sleva'], $this->titles($table, ['title' => ['contains' => ['50%']]]));
+        $this->assertSame(['50% sleva'], $this->titles($table, ['title' => ['is' => ['50% SLEVA']]]));
+        $this->assertSame(['true'], $this->titles($table, ['title' => ['contains' => ['true']]]), 'The word true is a text like any other.');
     }
 
-    public function test_an_exact_text_filter_matches_the_whole_value(): void
+    public function test_the_same_filter_is_asked_as_often_as_the_reader_likes(): void
+    {
+        $this->tickets(['router doma' => [], 'router venku' => [], 'anténa doma' => [], 'router doma 2' => []]);
+        $table = $this->ticketsWith(Filter::text('title')->negatable());
+
+        $this->assertSame(
+            ['router doma', 'router doma 2'],
+            $this->titles($table, ['title' => ['contains' => ['router', 'doma']]]),
+            'Conditions of one operation hold together.',
+        );
+        $this->assertSame(
+            ['router doma'],
+            $this->titles($table, ['title' => ['contains' => ['router', 'doma'], 'not_contains' => ['2']]]),
+        );
+        $this->assertSame(
+            ['router doma'],
+            $this->titles($table, ['title' => ['contains' => ['router', 'router', 'doma'], 'not_contains' => ['2', 'venku']]]),
+        );
+    }
+
+    public function test_a_text_is_the_whole_value_whatever_the_case(): void
     {
         $this->tickets(['router' => [], 'router 2' => [], 'Router' => []]);
+        $table = $this->ticketsWith(Filter::text('title')->negatable());
+
+        $this->assertSame(['router', 'Router'], $this->titles($table, ['title' => ['is' => ['router']]]));
+        $this->assertSame([], $this->titles($table, ['title' => ['is' => ['rout']]]));
+        $this->assertSame(['router 2'], $this->titles($table, ['title' => ['is_not' => ['ROUTER']]]));
+    }
+
+    public function test_an_exact_text_filter_offers_no_search_for_a_part(): void
+    {
+        $this->tickets(['router' => [], 'router 2' => []]);
         $table = $this->ticketsWith(Filter::text('title')->exact());
 
-        $this->assertSame(['router'], $this->ask($table, Ticket::query(), ['filter' => ['title' => 'router']], 'title'));
-        $this->assertSame([], $this->ask($table, Ticket::query(), ['filter' => ['title' => 'rout']], 'title'));
+        $this->assertSame(['router'], $this->titles($table, ['title' => ['is' => ['router']]]));
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['title' => ['contains' => ['rout']]]]));
     }
 
     /** A row with nothing in the column does not contain the text either, so the negation keeps it. */
@@ -99,16 +149,56 @@ class FilterTest extends TestCase
         $this->tickets(['router' => ['phone' => '777'], 'anténa' => ['phone' => '608'], 'kabel' => ['phone' => null]]);
         $table = $this->ticketsWith(Filter::text('phone')->negatable());
 
-        $this->assertSame(['router'], $this->ask($table, Ticket::query(), ['filter' => ['phone' => '77']], 'title'));
-        $this->assertSame(['anténa', 'kabel'], $this->ask($table, Ticket::query(), ['filter' => ['phone_not' => '77']], 'title'));
+        $this->assertSame(['router'], $this->titles($table, ['phone' => ['contains' => ['77']]]));
+        $this->assertSame(['anténa', 'kabel'], $this->titles($table, ['phone' => ['not_contains' => ['77']]]));
+        $this->assertSame(['router', 'kabel'], $this->titles($table, ['phone' => ['is_not' => ['608']]]));
     }
 
-    public function test_a_filter_that_is_not_negatable_takes_no_negation(): void
+    public function test_a_filter_takes_only_the_operations_it_offers(): void
     {
-        $table = $this->ticketsWith(Filter::text('title'), Filter::select('state'));
+        $table = $this->ticketsWith(
+            Filter::text('title'),
+            Filter::select('state'),
+            Filter::number('priority'),
+            Filter::text('phone')->via(static fn (): null => null),
+        );
 
-        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['title_not' => 'x']]));
-        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['state_not' => '1']]));
+        foreach ([
+            ['title' => ['not_contains' => ['x']]],
+            ['title' => ['empty' => ['1']]],
+            ['title' => ['gte' => ['1']]],
+            ['title' => ['nonsense' => ['x']]],
+            ['title' => [0 => 'x']],
+            ['state' => ['is_not' => ['1']]],
+            ['priority' => ['contains' => ['1']]],
+            ['priority' => ['empty' => ['1']]],
+            ['phone' => ['not_contains' => ['x']]],
+        ] as $filter) {
+            $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => $filter]), (string) json_encode($filter));
+        }
+    }
+
+    /** @param  array<string, mixed>  $filter */
+    #[DataProvider('shapesNotRead')]
+    public function test_an_address_of_another_shape_answers_400(array $filter): void
+    {
+        $table = $this->ticketsWith(Filter::text('title'), Filter::number('priority'), Filter::select('state'));
+
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => $filter]));
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function shapesNotRead(): array
+    {
+        return [
+            'a bare value, as the filters were once asked' => [['title' => 'router']],
+            'a bare number' => [['priority' => '2']],
+            'the word true, which the query builder reads as a boolean' => [['title' => 'true']],
+            'a value under an operation that is no list' => [['title' => ['contains' => 'router']]],
+            'a list inside a list' => [['title' => ['contains' => [['router']]]]],
+            'an old bound' => [['priority_from' => ['gte' => ['1']]]],
+            'an old negation' => [['state_not' => ['is' => ['1']]]],
+        ];
     }
 
     public function test_a_filter_may_search_a_column_of_another_name(): void
@@ -116,8 +206,8 @@ class FilterTest extends TestCase
         $this->tickets(['router' => [], 'anténa' => []]);
         $table = $this->ticketsWith(Filter::text('subject')->column('title'));
 
-        $this->assertSame(['router'], $this->ask($table, Ticket::query(), ['filter' => ['subject' => 'rout']], 'title'));
-        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['title' => 'rout']]));
+        $this->assertSame(['router'], $this->titles($table, ['subject' => ['contains' => ['rout']]]));
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['title' => ['contains' => ['rout']]]]));
     }
 
     public function test_a_select_filter_takes_one_value_or_several(): void
@@ -128,10 +218,13 @@ class FilterTest extends TestCase
         ]);
         $table = $this->ticketsWith(Filter::select('state')->options(TicketState::class)->negatable());
 
-        $this->assertSame(['planned'], $this->ask($table, Ticket::query(), ['filter' => ['state' => '2']], 'title'));
-        $this->assertSame(['new', 'done'], $this->ask($table, Ticket::query(), ['filter' => ['state' => '1,4']], 'title'));
-        $this->assertSame(['new', 'planned'], $this->ask($table, Ticket::query(), ['filter' => ['state_not' => '4']], 'title'));
-        $this->assertSame(['planned'], $this->ask($table, Ticket::query(), ['filter' => ['state_not' => '1,4']], 'title'));
+        $this->assertSame(['planned'], $this->titles($table, ['state' => ['is' => ['2']]]));
+        $this->assertSame(['new', 'done'], $this->titles($table, ['state' => ['is' => ['1,4']]]));
+        $this->assertSame(['new', 'planned'], $this->titles($table, ['state' => ['is_not' => ['4']]]));
+        $this->assertSame(['planned'], $this->titles($table, ['state' => ['is_not' => ['1,4']]]));
+        $this->assertSame(['planned'], $this->titles($table, ['state' => ['is_not' => ['1', '4']]]), 'Two conditions, both hold.');
+        $this->assertSame([], $this->titles($table, ['state' => ['is' => ['1', '4']]]), 'A row has one state, never two.');
+        $this->assertSame(['new'], $this->titles($table, ['state' => ['is' => ['1,4'], 'is_not' => ['4']]]));
     }
 
     /** @param  array<string, mixed>  $filter */
@@ -151,11 +244,11 @@ class FilterTest extends TestCase
     public static function selectionsNotOffered(): array
     {
         return [
-            'a word' => [['state' => 'abc']],
-            'a negated word' => [['state_not' => 'abc']],
-            'a number nothing offers' => [['state' => '99999999999999999999']],
-            'one of several' => [['priority' => '1,2,x']],
-            'a value that is a list of lists' => [['state' => ['a' => ['b' => '1']]]],
+            'a word' => [['state' => ['is' => ['abc']]]],
+            'a negated word' => [['state' => ['is_not' => ['abc']]]],
+            'a number nothing offers' => [['state' => ['is' => ['99999999999999999999']]]],
+            'one of several' => [['priority' => ['is' => ['1,2,x']]]],
+            'the second of two conditions' => [['priority' => ['is' => ['1', 'x']]]],
         ];
     }
 
@@ -166,14 +259,14 @@ class FilterTest extends TestCase
         $this->tickets(['theirs' => ['member_id' => $member, 'priority' => 2], 'other' => ['member_id' => null, 'priority' => 3]]);
         $table = $this->ticketsWith(Filter::select('member_id')->negatable(), Filter::select('priority'));
 
-        $this->assertSame(['theirs'], $this->ask($table, Ticket::query(), ['filter' => ['member_id' => (string) $member]], 'title'));
-        $this->assertSame(['theirs', 'other'], $this->ask($table, Ticket::query(), ['filter' => ['priority' => '2,3']], 'title'));
-        $this->assertSame([], $this->ask($table, Ticket::query(), ['filter' => ['priority' => '99999999999']], 'title'), 'A number wider than the column matches nothing.');
-        $this->assertSame(['theirs', 'other'], $this->ask($table, Ticket::query(), ['filter' => ['member_id_not' => '999999999999999999']], 'title'));
+        $this->assertSame(['theirs'], $this->titles($table, ['member_id' => ['is' => [(string) $member]]]));
+        $this->assertSame(['theirs', 'other'], $this->titles($table, ['priority' => ['is' => ['2,3']]]));
+        $this->assertSame([], $this->titles($table, ['priority' => ['is' => ['99999999999']]]), 'A number wider than the column matches nothing.');
+        $this->assertSame(['theirs', 'other'], $this->titles($table, ['member_id' => ['is_not' => ['999999999999999999']]]));
 
-        foreach (['abc', '1,x', '1.5', '1e3', '9999999999999999999', ' 1', ['a' => ['b' => '1']]] as $refused) {
-            $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['priority' => $refused]]));
-            $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['member_id_not' => $refused]]));
+        foreach (['abc', '1,x', '1.5', '1e3', '9999999999999999999', ' 1'] as $refused) {
+            $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['priority' => ['is' => [$refused]]]]));
+            $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['member_id' => ['is_not' => [$refused]]]]));
         }
     }
 
@@ -182,10 +275,9 @@ class FilterTest extends TestCase
         $this->tickets(['wifi' => ['phone' => 'Jan'], 'cable' => ['phone' => 'Eva'], 'nobody' => ['phone' => null]]);
         $table = $this->ticketsWith(Filter::select('phone')->ofText()->negatable());
 
-        $this->assertSame(['wifi'], $this->ask($table, Ticket::query(), ['filter' => ['phone' => 'Jan']], 'title'));
-        $this->assertSame(['wifi', 'cable'], $this->ask($table, Ticket::query(), ['filter' => ['phone' => 'Jan,Eva']], 'title'));
-        $this->assertSame(['cable', 'nobody'], $this->ask($table, Ticket::query(), ['filter' => ['phone_not' => 'Jan']], 'title'));
-        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['phone' => ['a' => ['b' => '1']]]]));
+        $this->assertSame(['wifi'], $this->titles($table, ['phone' => ['is' => ['Jan']]]));
+        $this->assertSame(['wifi', 'cable'], $this->titles($table, ['phone' => ['is' => ['Jan,Eva']]]));
+        $this->assertSame(['cable', 'nobody'], $this->titles($table, ['phone' => ['is_not' => ['Jan']]]));
     }
 
     /** A row with no value is none of the values asked for, so the negation keeps it. */
@@ -195,8 +287,8 @@ class FilterTest extends TestCase
         $this->tickets(['theirs' => ['member_id' => $member], 'nobody\'s' => ['member_id' => null]]);
         $table = $this->ticketsWith(Filter::select('member_id')->negatable());
 
-        $this->assertSame(['theirs'], $this->ask($table, Ticket::query(), ['filter' => ['member_id' => (string) $member]], 'title'));
-        $this->assertSame(['nobody\'s'], $this->ask($table, Ticket::query(), ['filter' => ['member_id_not' => (string) $member]], 'title'));
+        $this->assertSame(['theirs'], $this->titles($table, ['member_id' => ['is' => [(string) $member]]]));
+        $this->assertSame(['nobody\'s'], $this->titles($table, ['member_id' => ['is_not' => [(string) $member]]]));
     }
 
     /** @param  list<string>  $expected */
@@ -207,9 +299,37 @@ class FilterTest extends TestCase
         $this->address('10.0.0.2', dhcp: false);
         AddressProbeTable::$filters = static fn (): array => [Filter::boolean('dhcp')];
 
-        $rows = $this->ask(AddressProbeTable::for($this->userWith()), IpAddress::query(), ['filter' => ['dhcp' => $value]], 'ip_address');
+        $rows = $this->ask(AddressProbeTable::for($this->userWith()), IpAddress::query(), ['filter' => ['dhcp' => ['is' => [$value]]]], 'ip_address');
 
         $this->assertSame($expected, $rows);
+    }
+
+    public function test_a_boolean_filter_takes_a_yes_or_a_no_only(): void
+    {
+        AddressProbeTable::$filters = static fn (): array => [Filter::boolean('dhcp')];
+        $table = AddressProbeTable::for($this->userWith());
+
+        foreach (['2', 'banana', 'yes', '-1'] as $refused) {
+            $this->assertSame(400, $this->statusOf($table, IpAddress::query(), ['filter' => ['dhcp' => ['is' => [$refused]]]]));
+        }
+    }
+
+    public function test_a_text_filter_of_several_values_in_one_searches_a_part_only(): void
+    {
+        $this->tickets(['novak, svoboda' => [], 'dvorak' => []]);
+        $table = $this->ticketsWith(Filter::text('title')->partOnly()->negatable());
+
+        $this->assertSame(['contains', 'not_contains'], Filter::text('title')->partOnly()->negatable()->toMeta('T')['operations']);
+        $this->assertSame(['novak, svoboda'], $this->titles($table, ['title' => ['contains' => ['svoboda']]]));
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['title' => ['is' => ['novak']]]]));
+    }
+
+    public function test_a_default_by_an_operation_the_filter_does_not_offer_is_a_mistake_of_the_table(): void
+    {
+        $table = $this->ticketsWith(Filter::select('state')->default('is_not', 1));
+
+        $this->expectException(LogicException::class);
+        $table->rows(Ticket::query(), Request::create('/app/v1/probe'));
     }
 
     /** @return array<string, array{string, list<string>}> */
@@ -221,17 +341,31 @@ class FilterTest extends TestCase
         ];
     }
 
-    public function test_a_number_filter_is_a_range_with_both_bounds_included(): void
+    public function test_a_number_filter_compares(): void
     {
-        $this->tickets(['one' => ['priority' => 1], 'two' => ['priority' => 2], 'three' => ['priority' => 3]]);
+        $this->tickets(['one' => ['priority' => 1], 'two' => ['priority' => 2], 'twelve' => ['priority' => 12]]);
         $table = $this->ticketsWith(Filter::number('priority'));
 
-        $this->assertSame(['two', 'three'], $this->ask($table, Ticket::query(), ['filter' => ['priority_from' => '2']], 'title'));
-        $this->assertSame(['one', 'two'], $this->ask($table, Ticket::query(), ['filter' => ['priority_to' => '2']], 'title'));
-        $this->assertSame(
-            ['two'],
-            $this->ask($table, Ticket::query(), ['filter' => ['priority_from' => '2', 'priority_to' => '2']], 'title'),
-        );
+        $this->assertSame(['two'], $this->titles($table, ['priority' => ['eq' => ['2']]]));
+        $this->assertSame(['one', 'twelve'], $this->titles($table, ['priority' => ['neq' => ['2']]]));
+        $this->assertSame(['one'], $this->titles($table, ['priority' => ['lt' => ['2']]]));
+        $this->assertSame(['one', 'two'], $this->titles($table, ['priority' => ['lte' => ['2']]]));
+        $this->assertSame(['twelve'], $this->titles($table, ['priority' => ['gt' => ['2']]]));
+        $this->assertSame(['two', 'twelve'], $this->titles($table, ['priority' => ['gte' => ['2']]]));
+        $this->assertSame(['two'], $this->titles($table, ['priority' => ['gte' => ['2'], 'lte' => ['11']]]), 'Two conditions make a range.');
+        $this->assertSame(['one'], $this->titles($table, ['priority' => ['neq' => ['2', '12']]]));
+    }
+
+    /** A row with nothing in the column is not that value either. */
+    public function test_a_number_that_is_not_a_value_keeps_rows_without_one(): void
+    {
+        $member = $this->userWith()->member_id;
+        $this->tickets(['theirs' => ['member_id' => $member], 'nobody\'s' => ['member_id' => null]]);
+        $table = $this->ticketsWith(Filter::number('member_id'), Filter::date('create_date'));
+
+        $this->assertSame(['nobody\'s'], $this->titles($table, ['member_id' => ['neq' => [(string) $member]]]));
+        $this->assertSame(['theirs', 'nobody\'s'], $this->titles($table, ['create_date' => ['neq' => ['2020-01-01']]]));
+        $this->assertSame([], $this->titles($table, ['create_date' => ['neq' => ['2025-06-01']]]));
     }
 
     /** A bound wider than the column is compared, not sent to the database as a number it cannot hold, and not clamped. */
@@ -243,20 +377,21 @@ class FilterTest extends TestCase
             : [1, 3];
         $this->tickets(['low' => [$column => $low], 'high' => [$column => $high]]);
         $table = $this->ticketsWith(Filter::number($column));
-        $ask = fn (string $side, string $bound): array => $this->ask($table, Ticket::query(), ['filter' => [$column.'_'.$side => $bound]], 'title');
+        $ask = fn (string $operation, string $bound): array => $this->titles($table, [$column => [$operation => [$bound]]]);
 
         foreach (['2147483648', '99999999999', '9223372036854775808', str_repeat('9', 30)] as $wide) {
-            $this->assertSame([], $ask('from', $wide));
-            $this->assertSame(['low', 'high'], $ask('to', $wide));
-            $this->assertSame(['low', 'high'], $ask('from', '-'.$wide));
-            $this->assertSame([], $ask('to', '-'.$wide));
+            $this->assertSame([], $ask('gte', $wide));
+            $this->assertSame(['low', 'high'], $ask('lte', $wide));
+            $this->assertSame(['low', 'high'], $ask('gte', '-'.$wide));
+            $this->assertSame([], $ask('lte', '-'.$wide));
+            $this->assertSame([], $ask('eq', $wide));
         }
 
         $this->assertLessThan($high, $low);
-        $this->assertSame(['high'], $ask('from', (string) $high));
-        $this->assertSame(['low'], $ask('to', (string) $low));
-        $this->assertSame(['low', 'high'], $ask('to', '2147483647'));
-        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => [$column.'_from' => str_repeat('9', 31)]]));
+        $this->assertSame(['high'], $ask('gte', (string) $high));
+        $this->assertSame(['low'], $ask('lte', (string) $low));
+        $this->assertSame(['low', 'high'], $ask('lte', '2147483647'));
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => [$column => ['gte' => [str_repeat('9', 31)]]]]));
     }
 
     /** @return array<string, array{string}> */
@@ -265,41 +400,43 @@ class FilterTest extends TestCase
         return ['an integer column' => ['priority'], 'a bigint column' => ['member_id']];
     }
 
-    public function test_a_decimal_bound_works_on_a_whole_number_column(): void
+    public function test_a_decimal_works_on_a_whole_number_column(): void
     {
         $this->tickets(['one' => ['priority' => 1], 'two' => ['priority' => 2], 'three' => ['priority' => 3]]);
         $table = $this->ticketsWith(Filter::number('priority'));
 
-        $this->assertSame(['three'], $this->ask($table, Ticket::query(), ['filter' => ['priority_from' => '2.5']], 'title'));
-        $this->assertSame(['one', 'two'], $this->ask($table, Ticket::query(), ['filter' => ['priority_to' => '2,5']], 'title'));
+        $this->assertSame(['three'], $this->titles($table, ['priority' => ['gte' => ['2.5']]]));
+        $this->assertSame(['one', 'two'], $this->titles($table, ['priority' => ['lte' => ['2,5']]]));
+        $this->assertSame([], $this->titles($table, ['priority' => ['eq' => ['2,5']]]));
     }
 
-    /** @param  array<string, string>  $filter */
-    #[DataProvider('malformedBounds')]
-    public function test_a_bound_that_cannot_be_read_answers_400(array $filter): void
+    /** @param  array<string, array<string, list<string>>>  $filter */
+    #[DataProvider('malformedValues')]
+    public function test_a_value_that_cannot_be_read_answers_400(array $filter): void
     {
         $table = $this->ticketsWith(Filter::number('priority'), Filter::date('create_date'));
 
         $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => $filter]));
     }
 
-    /** @return array<string, array{array<string, string>}> */
-    public static function malformedBounds(): array
+    /** @return array<string, array{array<string, array<string, list<string>>>}> */
+    public static function malformedValues(): array
     {
         return [
-            'a number that is a word' => [['priority_from' => 'many']],
-            'a number with a unit' => [['priority_to' => '5 ks']],
-            'a number asked without a bound' => [['priority' => '2']],
-            'a date that is a word' => [['create_date_from' => 'yesterday']],
-            'a date in the Czech order' => [['create_date_to' => '31.1.2025']],
-            'a date with a time' => [['create_date_from' => '2025-01-01 10:00:00']],
-            'a date that does not exist' => [['create_date_from' => '2025-02-30']],
-            'a date without its zeros' => [['create_date_from' => '2025-1-5']],
-            'a date asked without a bound' => [['create_date' => '2025-01-01']],
+            'a number that is a word' => [['priority' => ['gte' => ['many']]]],
+            'a number with a unit' => [['priority' => ['lte' => ['5 ks']]]],
+            'an exact number that is a word' => [['priority' => ['eq' => ['two']]]],
+            'the second of two numbers' => [['priority' => ['gte' => ['1', 'x']]]],
+            'a date that is a word' => [['create_date' => ['gte' => ['yesterday']]]],
+            'a date in the Czech order' => [['create_date' => ['lte' => ['31.1.2025']]]],
+            'a date with a time' => [['create_date' => ['gte' => ['2025-01-01 10:00:00']]]],
+            'a date that does not exist' => [['create_date' => ['eq' => ['2025-02-30']]]],
+            'a date without its zeros' => [['create_date' => ['gte' => ['2025-1-5']]]],
+            'a date of the year nought' => [['create_date' => ['gte' => ['0000-01-01']]]],
         ];
     }
 
-    public function test_a_date_filter_is_a_range_of_whole_days(): void
+    public function test_a_date_filter_compares_whole_days(): void
     {
         $this->tickets([
             'first' => ['create_date' => '2025-01-01 00:00:00'],
@@ -308,12 +445,11 @@ class FilterTest extends TestCase
         ]);
         $table = $this->ticketsWith(Filter::date('create_date'));
 
-        $this->assertSame(['last moment', 'after'], $this->ask($table, Ticket::query(), ['filter' => ['create_date_from' => '2025-01-31']], 'title'));
-        $this->assertSame(['first', 'last moment'], $this->ask($table, Ticket::query(), ['filter' => ['create_date_to' => '2025-01-31']], 'title'));
-        $this->assertSame(
-            ['first'],
-            $this->ask($table, Ticket::query(), ['filter' => ['create_date_from' => '2025-01-01', 'create_date_to' => '2025-01-01']], 'title'),
-        );
+        $this->assertSame(['last moment', 'after'], $this->titles($table, ['create_date' => ['gte' => ['2025-01-31']]]));
+        $this->assertSame(['first', 'last moment'], $this->titles($table, ['create_date' => ['lte' => ['2025-01-31']]]));
+        $this->assertSame(['after'], $this->titles($table, ['create_date' => ['gt' => ['2025-01-31']]]));
+        $this->assertSame(['last moment'], $this->titles($table, ['create_date' => ['eq' => ['2025-01-31']]]));
+        $this->assertSame(['first'], $this->titles($table, ['create_date' => ['gte' => ['2025-01-01'], 'lte' => ['2025-01-01']]]));
     }
 
     public function test_a_network_filter_finds_the_addresses_inside_a_network(): void
@@ -323,11 +459,13 @@ class FilterTest extends TestCase
         }
         AddressProbeTable::$filters = static fn (): array => [Filter::network('ip_address')->negatable()];
         $table = AddressProbeTable::for($this->userWith());
+        $ask = fn (array $filter): array => $this->ask($table, IpAddress::query(), ['filter' => ['ip_address' => $filter]], 'ip_address');
 
-        $this->assertSame(['10.0.0.1', '10.0.0.200'], $this->ask($table, IpAddress::query(), ['filter' => ['ip_address' => '10.0.0.0/24']], 'ip_address'));
-        $this->assertSame(['10.0.0.1', '10.0.0.200', '10.0.1.1'], $this->ask($table, IpAddress::query(), ['filter' => ['ip_address' => '10.0.0.0/8']], 'ip_address'));
-        $this->assertSame(['10.0.1.1'], $this->ask($table, IpAddress::query(), ['filter' => ['ip_address' => '10.0.1.1']], 'ip_address'));
-        $this->assertSame(['10.0.1.1', '192.168.1.1'], $this->ask($table, IpAddress::query(), ['filter' => ['ip_address_not' => '10.0.0.0/24']], 'ip_address'));
+        $this->assertSame(['10.0.0.1', '10.0.0.200'], $ask(['in' => ['10.0.0.0/24']]));
+        $this->assertSame(['10.0.0.1', '10.0.0.200', '10.0.1.1'], $ask(['in' => ['10.0.0.0/8']]));
+        $this->assertSame(['10.0.1.1'], $ask(['in' => ['10.0.1.1']]));
+        $this->assertSame(['10.0.1.1', '192.168.1.1'], $ask(['not_in' => ['10.0.0.0/24']]));
+        $this->assertSame(['10.0.1.1'], $ask(['in' => ['10.0.0.0/8'], 'not_in' => ['10.0.0.0/24']]));
     }
 
     /** An address that is missing lies in no network, so the negation keeps its row like any other negation does. */
@@ -339,8 +477,8 @@ class FilterTest extends TestCase
         AddressProbeTable::$filters = static fn (): array => [Filter::network('ip_address')->negatable()];
         $table = AddressProbeTable::for($this->userWith());
 
-        $kept = $this->ask($table, IpAddress::query(), ['filter' => ['ip_address_not' => '10.0.0.0/24']], 'id');
-        $found = $this->ask($table, IpAddress::query(), ['filter' => ['ip_address' => '10.0.0.0/24']], 'id');
+        $kept = $this->ask($table, IpAddress::query(), ['filter' => ['ip_address' => ['not_in' => ['10.0.0.0/24']]]], 'id');
+        $found = $this->ask($table, IpAddress::query(), ['filter' => ['ip_address' => ['in' => ['10.0.0.0/24']]]], 'id');
 
         $this->assertCount(2, $kept);
         $this->assertContains($without->id, $kept);
@@ -352,7 +490,7 @@ class FilterTest extends TestCase
     {
         AddressProbeTable::$filters = static fn (): array => [Filter::network('ip_address')];
 
-        $status = $this->statusOf(AddressProbeTable::for($this->userWith()), IpAddress::query(), ['filter' => ['ip_address_not' => '10.0.0.0/24']]);
+        $status = $this->statusOf(AddressProbeTable::for($this->userWith()), IpAddress::query(), ['filter' => ['ip_address' => ['not_in' => ['10.0.0.0/24']]]]);
 
         $this->assertSame(400, $status);
     }
@@ -364,8 +502,8 @@ class FilterTest extends TestCase
         AddressProbeTable::$filters = static fn (): array => [Filter::network('ip_address')->negatable()];
         $table = AddressProbeTable::for($this->userWith());
 
-        $this->assertSame(400, $this->statusOf($table, IpAddress::query(), ['filter' => ['ip_address' => $network]]));
-        $this->assertSame(400, $this->statusOf($table, IpAddress::query(), ['filter' => ['ip_address_not' => $network]]));
+        $this->assertSame(400, $this->statusOf($table, IpAddress::query(), ['filter' => ['ip_address' => ['in' => [$network]]]]));
+        $this->assertSame(400, $this->statusOf($table, IpAddress::query(), ['filter' => ['ip_address' => ['not_in' => [$network]]]]));
     }
 
     /** @return array<string, array{string}> */
@@ -386,20 +524,44 @@ class FilterTest extends TestCase
         $this->address('10.0.0.1');
         AddressProbeTable::$filters = static fn (): array => [Filter::network('ip_address')];
 
-        $rows = $this->ask(AddressProbeTable::for($this->userWith()), IpAddress::query(), ['filter' => ['ip_address' => '2001:db8::/32']], 'ip_address');
+        $rows = $this->ask(AddressProbeTable::for($this->userWith()), IpAddress::query(), ['filter' => ['ip_address' => ['in' => ['2001:db8::/32']]]], 'ip_address');
 
         $this->assertSame(['2001:db8::1'], $rows);
     }
 
-    public function test_an_empty_filter_is_or_is_not_empty(): void
+    public function test_a_filter_asks_whether_the_column_holds_anything(): void
     {
         $this->tickets(['with a phone' => ['phone' => '777'], 'without' => ['phone' => null], 'blank' => ['phone' => '']]);
-        $table = $this->ticketsWith(Filter::empty('phone'), Filter::empty('priority'));
+        $table = $this->ticketsWith(Filter::empty('phone'), Filter::empty('priority'), Filter::text('title')->emptiable(), Filter::date('create_date')->emptiable());
 
-        $this->assertSame(['without', 'blank'], $this->ask($table, Ticket::query(), ['filter' => ['phone_empty' => '1']], 'title'));
-        $this->assertSame(['with a phone'], $this->ask($table, Ticket::query(), ['filter' => ['phone_empty' => '0']], 'title'));
-        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['phone' => '777']]));
-        $this->assertSame(200, $this->statusOf($table, Ticket::query(), ['filter' => ['priority_empty' => '1']]), 'A column that is no text is asked the same way.');
+        $this->assertSame(['without', 'blank'], $this->titles($table, ['phone' => ['empty' => ['1']]]));
+        $this->assertSame(['with a phone'], $this->titles($table, ['phone' => ['not_empty' => ['1']]]));
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['phone' => ['contains' => ['777']]]]));
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['phone' => ['empty' => ['0']]]]), 'There is one way to ask for either.');
+        $this->assertSame([], $this->titles($table, ['priority' => ['empty' => ['1']]]), 'A column that is no text is asked the same way.');
+        $this->assertSame([], $this->titles($table, ['create_date' => ['empty' => ['1']]]));
+        $this->assertSame(['blank'], $this->titles($table, ['title' => ['contains' => ['bla'], 'not_empty' => ['1']]]));
+    }
+
+    /** What a filter searches by need not be a column; it is told the operation and the values. */
+    public function test_a_filter_may_search_by_its_own_rule(): void
+    {
+        $this->tickets(['one' => ['priority' => 1], 'two' => ['priority' => 2], 'three' => ['priority' => 3]]);
+        $seen = [];
+        $rule = static function (Builder $query, string $operation, array $values) use (&$seen): void {
+            $seen[] = [$operation, $values];
+            $query->whereIn('priority', $values, not: $operation === 'is_not');
+        };
+        $table = $this->ticketsWith(
+            Filter::select('level')->options([1 => 'low', 2 => 'medium', 3 => 'high'])->negatable()->via($rule),
+            Filter::boolean('flag')->via($rule),
+        );
+
+        $this->assertSame(['one', 'three'], $this->titles($table, ['level' => ['is' => ['1,3']]]));
+        $this->assertSame(['two'], $this->titles($table, ['level' => ['is_not' => ['1,3']]]));
+        $this->assertSame(['one'], $this->titles($table, ['flag' => ['is' => ['true']]]));
+        $this->assertSame([['is', ['1', '3']], ['is_not', ['1', '3']], ['is', ['1']]], $seen);
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['flag' => ['is_not' => ['1']]]]));
     }
 
     /** @param  array<string, mixed>  $address */
@@ -411,16 +573,16 @@ class FilterTest extends TestCase
             'done' => ['state' => TicketState::Done, 'create_date' => '2025-03-01 10:00:00', 'priority' => 3, 'phone' => null],
         ]);
         $table = $this->ticketsWith(
-            Filter::select('state')->options(TicketState::class)->negatable()->default(TicketState::New->value),
-            Filter::date('create_date')->default(['from' => '2025-02-01']),
-            Filter::number('priority')->default(['to' => 2]),
+            Filter::select('state')->options(TicketState::class)->negatable()->default('is', TicketState::New->value),
+            Filter::date('create_date')->default('gte', '2025-02-01'),
+            Filter::number('priority')->default('lte', 2),
             Filter::text('title')->negatable(),
             Filter::empty('phone'),
         );
-        $none = ['state' => '', 'create_date_from' => '', 'priority_to' => ''];
+        $none = ['state' => '', 'create_date' => '', 'priority' => ''];
 
-        $this->assertSame([], $this->ask($table, Ticket::query(), [], 'title'), 'The three defaults together leave no row.');
-        $this->assertSame(['new', 'done'], $this->ask($table, Ticket::query(), ['filter' => [...$none, ...$address]], 'title'));
+        $this->assertSame([], $this->titles($table, null), 'The three defaults together leave no row.');
+        $this->assertSame(['new', 'done'], $this->titles($table, [...$none, ...$address]));
     }
 
     /** @return array<string, array{array<string, mixed>}> */
@@ -428,11 +590,10 @@ class FilterTest extends TestCase
     {
         return [
             'only the defaults cleared' => [[]],
-            'a cleared value' => [['title' => '']],
-            'a cleared negation' => [['state_not' => '', 'title_not' => '']],
-            'a cleared bound without a default' => [['create_date_to' => '', 'priority_from' => '']],
-            'a cleared emptiness' => [['phone_empty' => '']],
-            'a value the middleware has turned into null' => [['state' => null, 'create_date_from' => null, 'priority_to' => null]],
+            'a filter with no value' => [['title' => '']],
+            'a condition with no value' => [['title' => ['contains' => ['']], 'state' => ['is_not' => ['']]]],
+            'an operation with no condition' => [['title' => ['contains' => []], 'phone' => ['empty' => ['']]]],
+            'a value the middleware has turned into null' => [['state' => null, 'create_date' => ['gte' => [null]], 'priority' => null]],
         ];
     }
 
@@ -444,16 +605,16 @@ class FilterTest extends TestCase
             'old' => ['state' => TicketState::Done, 'create_date' => '2024-01-01 10:00:00'],
         ]);
         $table = $this->ticketsWith(
-            Filter::select('state')->options(TicketState::class)->default(TicketState::New->value),
-            Filter::date('create_date')->default(['from' => '2025-01-01']),
+            Filter::select('state')->options(TicketState::class)->default('is', TicketState::New->value),
+            Filter::date('create_date')->default('gte', '2025-01-01'),
         );
 
-        $this->assertSame(['new'], $this->ask($table, Ticket::query(), [], 'title'));
-        $this->assertSame(['new', 'done'], $this->ask($table, Ticket::query(), ['filter' => ['state' => '']], 'title'));
-        $this->assertSame(['new'], $this->ask($table, Ticket::query(), ['filter' => ['create_date_from' => '']], 'title'));
+        $this->assertSame(['new'], $this->titles($table, null));
+        $this->assertSame(['new', 'done'], $this->titles($table, ['state' => '']));
+        $this->assertSame(['new'], $this->titles($table, ['create_date' => '']));
     }
 
-    /** A default holds until the address names the filter, with any value. */
+    /** A default holds until the address names the filter, with any condition; what the address asks then replaces all of it. */
     public function test_a_default_holds_until_the_address_names_the_filter(): void
     {
         $this->tickets([
@@ -461,26 +622,28 @@ class FilterTest extends TestCase
             'done' => ['state' => TicketState::Done, 'create_date' => '2025-03-01 10:00:00'],
         ]);
         $table = $this->ticketsWith(
-            Filter::select('state')->default(TicketState::New->value),
-            Filter::date('create_date')->default(['to' => '2025-12-31']),
+            Filter::select('state')->default('is', TicketState::New->value),
+            Filter::date('create_date')->default('gte', '2024-06-01')->default('lte', '2025-12-31'),
         );
 
-        $this->assertSame(['new'], $this->ask($table, Ticket::query(), [], 'title'));
-        $this->assertSame(['done'], $this->ask($table, Ticket::query(), ['filter' => ['state' => '4']], 'title'));
-        $this->assertSame(['new', 'done'], $this->ask($table, Ticket::query(), ['filter' => ['state' => '1,4']], 'title'));
-        $this->assertSame([], $this->ask($table, Ticket::query(), ['filter' => ['create_date_to' => '2024-12-31']], 'title'));
+        $this->assertSame(['new'], $this->titles($table, null));
+        $this->assertSame(['done'], $this->titles($table, ['state' => ['is' => ['4']]]));
+        $this->assertSame(['new', 'done'], $this->titles($table, ['state' => ['is' => ['1,4']]]));
+        $this->assertSame([], $this->titles($table, ['create_date' => ['lte' => ['2024-12-31']]]));
+        $this->assertSame([], $this->titles($table, ['state' => '', 'create_date' => ['gte' => ['2025-06-01']]]), 'The default end of the range is gone with the rest.');
     }
 
-    public function test_the_default_of_a_range_sets_the_bound_it_names(): void
+    public function test_a_default_of_two_conditions_holds_both(): void
     {
         $this->tickets([
             'old' => ['create_date' => '2024-01-01 10:00:00'],
             'recent' => ['create_date' => '2025-03-01 10:00:00'],
+            'coming' => ['create_date' => '2026-03-01 10:00:00'],
         ]);
-        $table = $this->ticketsWith(Filter::date('create_date')->default(['from' => '2025-01-01']));
+        $table = $this->ticketsWith(Filter::date('create_date')->default('gte', '2025-01-01')->default('lte', '2025-12-31'));
 
-        $this->assertSame(['recent'], $this->ask($table, Ticket::query(), [], 'title'));
-        $this->assertSame(['old', 'recent'], $this->ask($table, Ticket::query(), ['filter' => ['create_date_from' => '2024-01-01']], 'title'));
+        $this->assertSame(['recent'], $this->titles($table, null));
+        $this->assertSame(['old', 'recent', 'coming'], $this->titles($table, ['create_date' => ['gte' => ['2024-01-01']]]));
     }
 
     /** A filter behind a right is not declared for a reader without it, so it answers 400 as any unknown one. */
@@ -489,8 +652,8 @@ class FilterTest extends TestCase
         $table = $this->ticketsWith(Filter::text('title'), Filter::text('name')->when(false));
 
         $this->assertSame(['title'], $this->namesOf($table->meta()['filters']));
-        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['name' => 'Jan']]));
-        $this->assertSame(200, $this->statusOf($table, Ticket::query(), ['filter' => ['title' => 'x']]));
+        $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['name' => ['contains' => ['Jan']]]]));
+        $this->assertSame(200, $this->statusOf($table, Ticket::query(), ['filter' => ['title' => ['contains' => ['x']]]]));
     }
 
     public function test_filters_narrow_the_listing_together(): void
@@ -502,14 +665,20 @@ class FilterTest extends TestCase
         ]);
         $table = $this->ticketsWith(Filter::text('title'), Filter::select('state'), Filter::number('priority'));
 
-        $rows = $this->ask(
-            $table,
-            Ticket::query(),
-            ['filter' => ['title' => 'router', 'state' => '1,4', 'priority_from' => '2']],
-            'title',
-        );
+        $rows = $this->titles($table, [
+            'title' => ['contains' => ['router']], 'state' => ['is' => ['1,4']], 'priority' => ['gte' => ['2']],
+        ]);
 
         $this->assertSame(['router 2'], $rows);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $filter
+     * @return list<mixed>
+     */
+    private function titles(TicketProbeTable $table, ?array $filter): array
+    {
+        return $this->ask($table, Ticket::query(), $filter === null ? [] : ['filter' => $filter], 'title');
     }
 
     private function ticketsWith(Filter ...$filters): TicketProbeTable

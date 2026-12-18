@@ -79,6 +79,10 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.members.applicants')
         ->can('viewAny', Member::class);
 
+    Route::get('members', [MemberController::class, 'index'])
+        ->name('app.members.index')
+        ->can('viewAny', Member::class);
+
     Route::get('members/show_all', [MemberController::class, 'showAll'])
         ->name('app.members.show_all')
         ->can('viewAny', Member::class);

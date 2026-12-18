@@ -8,6 +8,7 @@ use App\Models\AccountAttribute;
 use App\Models\Member;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -245,6 +246,54 @@ final readonly class MembersOverview
             ->whereRaw('members_whitelists.since <= CURRENT_DATE')
             ->whereRaw('members_whitelists.until >= CURRENT_DATE')
             ->groupBy('members_whitelists.member_id');
+    }
+
+    /** @return list<string> the names of the towns members live in */
+    public function towns(): array
+    {
+        /** @var list<string> $names */
+        $names = DB::table('towns')
+            ->whereIn('id', DB::table('address_points')
+                ->whereIn('id', DB::table('members')->select('address_point_id'))
+                ->select('town_id'))
+            ->distinct()
+            ->orderBy('town')
+            ->pluck('town')
+            ->all();
+
+        return $names;
+    }
+
+    /**
+     * Narrows the overview to the members redirected by one of the types, or by none of them.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  list<int>  $types
+     */
+    public function redirectedBy(Builder $query, array $types, bool $not): void
+    {
+        $asked = '{'.implode(',', $types).'}';
+
+        $not
+            ? $query->whereRaw('(members.redirect_types IS NULL OR NOT (members.redirect_types && ?::smallint[]))', [$asked])
+            : $query->whereRaw('members.redirect_types && ?::smallint[]', [$asked]);
+    }
+
+    /**
+     * The addresses of the listed member that lie in one of the clouds, for `WHERE EXISTS`.
+     *
+     * @param  list<int>  $clouds
+     */
+    public function addressesInClouds(array $clouds): QueryBuilder
+    {
+        return DB::table('clouds_subnets')
+            ->join('ip_addresses', 'ip_addresses.subnet_id', '=', 'clouds_subnets.subnet_id')
+            ->join('ifaces', 'ifaces.id', '=', 'ip_addresses.iface_id')
+            ->leftJoin('devices', 'devices.id', '=', 'ifaces.device_id')
+            ->leftJoin('users', 'users.id', '=', 'devices.user_id')
+            ->selectRaw('1')
+            ->whereIntegerInRaw('clouds_subnets.cloud_id', $clouds)
+            ->whereRaw('COALESCE(users.member_id, ip_addresses.member_id) = members.id');
     }
 
     private function cloudsOfMember(): QueryBuilder

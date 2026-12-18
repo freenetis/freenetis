@@ -350,7 +350,7 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 
 | co | kde | úkol |
 | --- | --- | --- |
-| obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `show_all` routy, `VlanController`, dashboard | F4.11, F4.12 |
+| obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `show_all` routy (výpis členů už má novou adresu `GET members`; stará zůstává kvůli testům staré vrstvy), `VlanController`, dashboard | F4.11, F4.12 |
 | uložené pohledy nad starou obálkou | `app/Ui/Grid/Views/`, `GridView` | F4.13 |
 | archivace (měkké mazání) jen u části modelů, bez práv `viewTrashed`, `restore` a bez odděleného práva na skutečné smazání; `MemberPolicy::delete` zatím drží staré pravidlo (jen dávno bývalý člen) | `app/Models/`, katalog oprávnění | F4.14 |
 | hlášky po uložení přes session (`CollectStatusMessages`) | skupina `web` | F4.11 |

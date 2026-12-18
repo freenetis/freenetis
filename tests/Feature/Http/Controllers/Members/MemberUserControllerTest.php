@@ -130,7 +130,7 @@ class MemberUserControllerTest extends TestCase
     /** A column that is searched is not a filter of its own unless the table declares one. */
     public function test_a_searched_column_is_not_a_filter_by_itself(): void
     {
-        $this->read($this->listingWith(1), 'filter[surname]=el')->assertStatus(400);
+        $this->read($this->listingWith(1), 'filter[surname][contains][0]=el')->assertStatus(400);
     }
 
     public function test_it_describes_its_columns(): void

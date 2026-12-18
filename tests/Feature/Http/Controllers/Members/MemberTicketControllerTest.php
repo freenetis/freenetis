@@ -190,19 +190,19 @@ class MemberTicketControllerTest extends TestCase
     public static function filters(): array
     {
         return [
-            'one state' => ['filter[state]=1', ['new']],
-            'one of several states' => ['filter[state]=1,4', ['new', 'done']],
-            'not a state' => ['filter[state_not]=4', ['new', 'planned']],
-            'none of several states' => ['filter[state_not]=1,2', ['done']],
-            'a priority' => ['filter[priority]=2', ['planned']],
-            'one of several priorities' => ['filter[priority]=1,3', ['new', 'done']],
-            'created from a day, that day included' => ['filter[create_date_from]=2025-01-31', ['planned', 'done']],
-            'created to a day, the whole day included' => ['filter[create_date_to]=2025-01-31', ['new', 'planned']],
+            'one state' => ['filter[state][is][0]=1', ['new']],
+            'one of several states' => ['filter[state][is][0]=1,4', ['new', 'done']],
+            'not a state' => ['filter[state][is_not][0]=4', ['new', 'planned']],
+            'none of several states' => ['filter[state][is_not][0]=1,2', ['done']],
+            'a priority' => ['filter[priority][is][0]=2', ['planned']],
+            'one of several priorities' => ['filter[priority][is][0]=1,3', ['new', 'done']],
+            'created from a day, that day included' => ['filter[create_date][gte][0]=2025-01-31', ['planned', 'done']],
+            'created to a day, the whole day included' => ['filter[create_date][lte][0]=2025-01-31', ['new', 'planned']],
             'created within a range' => [
-                'filter[create_date_from]=2025-01-01&filter[create_date_to]=2025-01-31',
+                'filter[create_date][gte][0]=2025-01-01&filter[create_date][lte][0]=2025-01-31',
                 ['new', 'planned'],
             ],
-            'filters together' => ['filter[state_not]=1&filter[create_date_to]=2025-01-31', ['planned']],
+            'filters together' => ['filter[state][is_not][0]=1&filter[create_date][lte][0]=2025-01-31', ['planned']],
         ];
     }
 
@@ -231,7 +231,7 @@ class MemberTicketControllerTest extends TestCase
     {
         $listing = $this->listingWith(3);
 
-        foreach (['filter[state]=', 'filter[state_not]=', 'filter[priority]=', 'filter[create_date_from]=', 'filter[create_date_to]='] as $cleared) {
+        foreach (['filter[state]=', 'filter[state][is_not][0]=', 'filter[priority]=', 'filter[create_date][gte][0]=', 'filter[create_date]='] as $cleared) {
             $this->read($listing, $cleared)->assertOk()->assertJsonCount(3, 'data');
         }
     }
@@ -240,15 +240,16 @@ class MemberTicketControllerTest extends TestCase
     public static function filtersNotDeclared(): array
     {
         return [
-            'a priority has no negation' => ['filter[priority_not]=1'],
-            'a date is asked by its bounds' => ['filter[create_date]=2025-01-01'],
-            'a bound that is no date' => ['filter[create_date_from]=yesterday'],
-            'a bound in another format' => ['filter[create_date_to]=31.1.2025'],
-            'a column that is only searched' => ['filter[title]=router'],
-            'a state that is no state' => ['filter[state]=abc'],
-            'a negated state that is no state' => ['filter[state_not]=abc'],
-            'a state the listing does not offer' => ['filter[state]=99999999999999999999'],
-            'one of the priorities is none' => ['filter[priority]=1,2,x'],
+            'a priority has no negation' => ['filter[priority][is_not][0]=1'],
+            'a value without an operation' => ['filter[create_date]=2025-01-01'],
+            'a state asked the old way' => ['filter[state_not]=4'],
+            'a bound that is no date' => ['filter[create_date][gte][0]=yesterday'],
+            'a bound in another format' => ['filter[create_date][lte][0]=31.1.2025'],
+            'a column that is only searched' => ['filter[title][contains][0]=router'],
+            'a state that is no state' => ['filter[state][is][0]=abc'],
+            'a negated state that is no state' => ['filter[state][is_not][0]=abc'],
+            'a state the listing does not offer' => ['filter[state][is][0]=99999999999999999999'],
+            'one of the priorities is none' => ['filter[priority][is][0]=1,2,x'],
             'a state that is not a value at all' => ['filter[state][a][b]=1'],
         ];
     }
@@ -290,9 +291,9 @@ class MemberTicketControllerTest extends TestCase
         $this->assertSame($priorities, $this->described($answer, 'columns', 'priority')['options']);
 
         $this->assertSame([
-            ['name' => 'state', 'label' => 'Stav', 'type' => 'select', 'options' => $states, 'negatable' => true],
-            ['name' => 'priority', 'label' => 'Priorita', 'type' => 'select', 'options' => $priorities],
-            ['name' => 'create_date', 'label' => 'Vytvořeno', 'type' => 'date'],
+            ['name' => 'state', 'label' => 'Stav', 'type' => 'select', 'operations' => ['is', 'is_not'], 'options' => $states],
+            ['name' => 'priority', 'label' => 'Priorita', 'type' => 'select', 'operations' => ['is'], 'options' => $priorities],
+            ['name' => 'create_date', 'label' => 'Vytvořeno', 'type' => 'date', 'operations' => ['eq', 'neq', 'lt', 'lte', 'gt', 'gte']],
         ], $answer->json('meta.filters'));
     }
 

@@ -122,6 +122,53 @@ class MemberPolicy
         return $this->allows($user, 'members.comment.view', 'members.comment.view.own', $member);
     }
 
+    /** In a listing the field shows for every member, so the right to see only one's own does not open it. */
+    public function viewAnyEntranceDate(User $user): bool
+    {
+        return $user->can('members.entrance_date.view');
+    }
+
+    public function viewAnyLeavingDate(User $user): bool
+    {
+        return $user->can('members.leaving_date.view');
+    }
+
+    public function viewAnyComment(User $user): bool
+    {
+        return $user->can('members.comment.view');
+    }
+
+    /** What the listing of all members shows only where the installation runs it. */
+    public function viewAnyBalance(User $user): Response
+    {
+        return $this->behind(Module::Finance, $this->viewAny($user));
+    }
+
+    public function viewAnyWhitelistState(User $user): Response
+    {
+        return $this->behind(Module::Notification, $this->viewAny($user));
+    }
+
+    public function viewAnyRedirection(User $user): bool
+    {
+        return $this->viewAny($user) && $this->settings->bool('redirection_enabled');
+    }
+
+    public function viewAnySequenceNumber(User $user): bool
+    {
+        return $this->viewAny($user) && $this->settings->bool('member_sequence_numbers_enabled');
+    }
+
+    public function viewAnyMembershipInterrupt(User $user): bool
+    {
+        return $this->viewAny($user) && $this->settings->bool('membership_interrupt_enabled');
+    }
+
+    public function viewAnyCloud(User $user): bool
+    {
+        return $this->viewAny($user) && $this->settings->bool('networks_enabled');
+    }
+
     public function viewOrganizationIdentifier(User $user): bool
     {
         return $user->can('members.organization_id.view');

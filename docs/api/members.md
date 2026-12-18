@@ -11,6 +11,7 @@ neshodí ostatní.
 
 | adresa | controller | autorizace (`MemberPolicy`) |
 | --- | --- | --- |
+| `GET members` | `MemberController@index` (`MemberTable`) | `viewAny` |
 | `GET members/{member}` | `MemberDetailController@show` | `view` |
 | `GET members/{member}/account` | `MemberAccountController@show` | `viewAccount` — modul Finance; sdružení účet nemá |
 | `GET members/{member}/users` | `MemberUserController@index` | `view` |
@@ -25,6 +26,40 @@ To pravidlo platí pro části stránky, tedy pro adresy. Brány odkazů
 a tlačítek (`viewTransfers`, `usePaymentCalculator`, `createAccountComment`
 a další) odpovídají u člena, pro kterého cíl neexistuje — sdružení, člen
 bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
+
+## Výpis všech členů (`GET members`)
+
+`MemberTable` čte `MembersOverview` a kreslí ho stránka frontendu
+`members/show_all`. Proti staré verzi:
+
+- Sloupec i jeho filtr za právem, modulem nebo nastavením se čtenáři bez
+  nich nedeklarují a klíč v řádku chybí: zůstatek, variabilní symbol
+  a vstupní příspěvek (Finance), přesměrování (`redirection_enabled`),
+  bílá listina (Upozornění), pořadové číslo
+  (`member_sequence_numbers_enabled`), data vstupu a vystoupení,
+  komentář, IČ a DIČ (vlastní práva — ve výpisu jen s právem „všechny",
+  právo „vlastní" je neotevře).
+- O modulu a nastavení rozhoduje `MemberPolicy` (`viewAnyBalance`,
+  `viewAnyWhitelistState`, `viewAnyRedirection`, `viewAnySequenceNumber`,
+  `viewAnyMembershipInterrupt`, `viewAnyCloud`); tabulka se jen ptá.
+- Filtry mimo sloupce: přerušení členství, oblast (`networks_enabled`),
+  přihlašovací jméno a kdo člena přidal (obojí právo na uživatele) a „bývalý
+  člen déle než N let" (`filter[former_past_limit][is][0]=1`, jen s `deleteAny`
+  — totéž, co počítá `navigation/counts` jako `former_members`).
+- Filtry se skládají z podmínek jako ve staré verzi (pole, operace,
+  hodnota; totéž pole vícekrát; vše platí zároveň). Proti ní chybí
+  vypnutí podmínky bez jejího smazání a našeptávání hodnot; „je" u textu
+  nehledí na velikost písmen, ale na diakritiku ano.
+- Ulice je textový filtr a město výběr z názvů měst, ve kterých členové
+  bydlí; našeptávání adres zatím nemá adresu.
+- U zůstatku jde `account_comment` (komentáře k účtu); odkaz na přidání
+  komentáře přibude s jeho cílem.
+- Nepřenáší se: skrytí tabulky při prvním otevření, filtr a tlačítko
+  samoregistrace, režim úprav přihlášek, export, hromadná upozornění,
+  přidání člena a řádkové akce „převody" a „smazat člena" — akce a tlačítka
+  přibudou se svými cíli.
+- Stará adresa `members/show_all` (`MemberController@showAll`, obálka
+  `UiView`) zůstává, dokud ji čtou testy staré vrstvy; odejde s `app/Ui/`.
 
 ## Základ stránky
 

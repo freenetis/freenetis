@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Enums\UserKind;
 use Database\Factories\MemberFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,6 +65,20 @@ class Member extends Model
         'notification_by_email',
         'notification_by_sms',
     ];
+
+    /**
+     * Former members who left at least that many years ago; one with no leaving date is not among them.
+     *
+     * @param  Builder<$this>  $query
+     * @return Builder<$this>
+     */
+    #[Scope]
+    protected function formerPastLimit(Builder $query, int $years): Builder
+    {
+        return $query
+            ->where($query->qualifyColumn('type'), self::FORMER)
+            ->where($query->qualifyColumn('leaving_date'), '<=', now()->subYears($years)->toDateString());
+    }
 
     /** @return BelongsTo<AddressPoint, $this> */
     public function addressPoint(): BelongsTo

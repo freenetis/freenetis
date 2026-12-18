@@ -348,6 +348,28 @@
                   "empty"
                 ]
               },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "contains",
+                    "not_contains",
+                    "is",
+                    "is_not",
+                    "empty",
+                    "not_empty",
+                    "eq",
+                    "neq",
+                    "lt",
+                    "lte",
+                    "gt",
+                    "gte",
+                    "in",
+                    "not_in"
+                  ]
+                }
+              },
               "options": {
                 "type": "array",
                 "items": {
@@ -383,71 +405,47 @@
                   "additionalProperties": false
                 }
               },
-              "negatable": {
-                "type": "boolean",
-                "const": true
-              },
-              "match": {
-                "type": "string",
-                "const": "exact"
-              },
               "default": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "number"
-                        }
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "enum": [
+                        "contains",
+                        "not_contains",
+                        "is",
+                        "is_not",
+                        "empty",
+                        "not_empty",
+                        "eq",
+                        "neq",
+                        "lt",
+                        "lte",
+                        "gt",
+                        "gte",
+                        "in",
+                        "not_in"
                       ]
+                    },
+                    "value": {
+                      "type": "string"
                     }
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "from": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "number"
-                          }
-                        ]
-                      },
-                      "to": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "number"
-                          }
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  }
-                ]
+                  "required": [
+                    "operation",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
               "name",
               "label",
-              "type"
+              "type",
+              "operations"
             ],
             "additionalProperties": false
           }

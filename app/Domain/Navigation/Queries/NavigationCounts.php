@@ -54,9 +54,6 @@ final readonly class NavigationCounts
     /** A former member with no leaving date is not counted, as in the old version. */
     private function formerMembersPastTheLimit(): int
     {
-        return Member::query()
-            ->where('type', Member::FORMER)
-            ->where('leaving_date', '<=', now()->subYears($this->settings->int('member_former_limit_years'))->toDateString())
-            ->count();
+        return Member::query()->formerPastLimit($this->settings->int('member_former_limit_years'))->count();
     }
 }

@@ -173,47 +173,101 @@ výše.
 
 - Jedno hledací pole nad tabulkou je `filter[search]=…` a hledá ve všech
   `searchable` sloupcích bez ohledu na velikost písmen.
-- Chování filtru určuje jeho typ; uživatel operátor nevybírá:
+- Filtr se ptá **podmínkami**: podmínka je operace a hodnota, a tentýž
+  filtr jde použít vícekrát. Adresa nese každou podmínku pod jejím
+  pořadím v rámci operace:
 
-| `Filter::…` | adresa | hledá |
+  ```
+  filter[name][contains][0]=novák
+  filter[name][contains][1]=jan
+  filter[name][not_contains][0]=s.r.o.
+  filter[id][gte][0]=5&filter[id][lte][0]=20
+  ```
+
+  Všechny podmínky platí zároveň, ať jsou z jednoho filtru nebo z více.
+  Pořadí je v adrese proto, že frontend nese parametry jako mapu a dva
+  stejné klíče by splynuly.
+- Které operace filtr nabízí, určuje jeho typ; popis je nese jako
+  `operations`, první je ta, kterou čtenář nejspíš myslí:
+
+| `Filter::…` | operace | hodnota |
 | --- | --- | --- |
-| `text` | `filter[title]=wifi` | obsahuje |
-| `select` | `filter[state]=1,2` | je jedno z |
-| `boolean` | `filter[locked]=1` | je / není |
-| `number` | `filter[price_from]=100&filter[price_to]=500` | rozsah, každá mez zvlášť |
-| `date` | `filter[create_date_from]=2026-01-01&filter[create_date_to]=…` | rozsah, každá mez zvlášť |
-| `network` | `filter[ip_address]=10.0.0.0/24` | adresa je v síti |
-| `empty` | `filter[comment_empty]=1` | je / není prázdné |
+| `text` | `contains`, `is` | text; obojí bez ohledu na velikost písmen, `is` celá hodnota |
+| `select` | `is` | jedna nebo víc hodnot oddělených čárkou — „je jedno z" |
+| `boolean` | `is` | `1` nebo `0` |
+| `number` | `eq`, `neq`, `lt`, `lte`, `gt`, `gte` | číslo |
+| `date` | `eq`, `neq`, `lt`, `lte`, `gt`, `gte` | den jako `YYYY-MM-DD`, porovnává se celý den |
+| `network` | `in` | adresa nebo síť `10.0.0.0/24` |
+| `empty` | `empty`, `not_empty` | `1` |
 
-- Meze rozsahu jsou včetně. Čárka odděluje hodnoty jen u `select`;
-  u `text` a u hledání je součástí hledaného textu.
-- `->default(...)` dá filtru výchozí hodnotu (převody za posledních
-  sedm dní); popis ji nese jako `default` a platí, dokud adresa filtr
-  neuvede.
-- Filtr uvedený bez hodnoty (`filter[state]=`, `filter[price_from]=`,
-  `filter[price_to]=`, `filter[state_not]=`) znamená „nefiltrovat": nic
-  neomezí, výchozí hodnotu filtru vypne a nikdy neodpoví 400. Bez klíče
-  v adrese platí výchozí hodnota. Frontend tak pošle prázdnou hodnotu,
-  když čtenář filtr s výchozí hodnotou zruší.
+- Další operace filtr nabízí jen tam, kde to tabulka povolí:
+  `->negatable()` přidá zápory (`not_contains`, `is_not`, `not_in`),
+  `->emptiable()` přidá `empty` a `not_empty` (jde i u čísla a data:
+  „datum vystoupení je prázdné"), `Filter::text('login')->exact()`
+  nabízí jen celou hodnotu (`is`), `->partOnly()` jen část (`contains`)
+  — pro sloupec, který drží víc hodnot spojených do jedné (přihlašovací
+  jména člena). Operace, kterou filtr nenabízí, odpoví 400; výchozí
+  podmínka s takovou operací je chyba deklarace (`LogicException`).
+- Záporná operace (`not_contains`, `is_not`, `not_in`, `neq`) ponechá
+  řádky, které ve sloupci nic nemají. `empty` bere za prázdné `NULL`
+  i prázdný řetězec.
+- Rozsah jsou dvě podmínky (`gte` a `lte`). Čárka odděluje hodnoty jen
+  u `select`; jinde je součástí toho, co čtenář napsal, stejně jako slova
+  `true` a `false`.
+- `->default('gte', '2026-01-01')` dá filtru výchozí podmínku, další
+  volání přidá další; popis je nese jako
+  `default: [{operation, value}]`. Platí, dokud adresa filtr neuvede —
+  cokoli adresa o filtru řekne, nahradí jeho výchozí podmínky celé.
+- Filtr uvedený bez hodnoty (`filter[state]=`, i `filter[state][is][0]=`)
+  znamená „nefiltrovat": nic neomezí, výchozí podmínky filtru vypne
+  a nikdy neodpoví 400. Frontend tak pošle prázdnou hodnotu, když čtenář
+  zruší poslední podmínku filtru s výchozí hodnotou.
+- Jiný tvar adresy odpoví 400: holá hodnota (`filter[state]=1`, tak se
+  filtry psaly dřív), hodnota pod operací, která není seznam, seznam
+  v seznamu. `empty` a `not_empty` berou jen `1`.
+- `boolean` bere `1`, `0`, `true` a `false`, jinak 400.
+- Hodnota možnosti `select` nesmí obsahovat čárku: ta hodnoty odděluje.
 - `select` s deklarovanými `options` bere jen hodnoty, které nabízí;
-  jiná hodnota odpoví 400. Hodnota, která není skalár, odpoví 400 vždy.
-  `select` bez `options` bere jen celá čísla (nejvýš 18 číslic, jinak
-  400) — sloupec za ním je typicky cizí klíč; filtr nad textovým
-  sloupcem to řekne `->ofText()` a bere pak jakýkoli skalár.
+  jiná hodnota odpoví 400. `select` bez `options` bere jen celá čísla
+  (nejvýš 18 číslic, jinak 400) — sloupec za ním je typicky cizí klíč;
+  filtr nad textovým sloupcem to řekne `->ofText()` a bere pak jakýkoli
+  text.
 - `number` bere celé nebo desetinné číslo (nejvýš 30 číslic před
-  čárkou a 10 za ní, jinak 400). Mez mimo rozsah sloupce se neořezává:
-  porovná se, jak je, takže `filter[priority_from]=99999999999` nenajde
-  nic.
+  čárkou a 10 za ní, jinak 400). Hodnota mimo rozsah sloupce se
+  neořezává: porovná se, jak je, takže
+  `filter[priority][gte][0]=99999999999` nenajde nic.
 - `page` je kladné celé číslo o nejvýš devíti číslicích, jinak 400;
   stránka za koncem výpisu je prázdná.
-- `empty` bere za prázdné `NULL` i prázdný řetězec; zápor (`_not`)
-  u `text`, `select` i `network` řádky bez hodnoty ponechá.
 - Filtr podle sloupce za právem se čtenáři bez práva nedeklaruje, takže
   v adrese odpoví 400 jako každý neznámý.
-- Zápor a přesnou shodu filtr nabízí jen tam, kde to tabulka povolí:
-  `->negatable()` přidá adresu `filter[state_not]=…` a přepínač „není",
-  `Filter::text('login')->exact()` hledá celou hodnotu. Popis nese
-  `negatable: true`, resp. `match: "exact"`.
+- `->via(fn (Builder $query, string $operation, array $values) => …)`
+  dá filtru vlastní podmínku tam, kde nestačí sloupec (přesměrování
+  podle pole typů, oblast přes `EXISTS`). Dostane každou operaci, kterou
+  filtr nabízí, kromě `empty` a `not_empty`. Hodnoty `select`
+  a `boolean` dostane ověřené, u ostatních typů to, co čtenář napsal;
+  SQL patří do dotazové třídy v `Domain`.
+- Lišta filtrů: nad tabulkou stojí za každou podmínku štítek
+  („Jméno obsahuje novák ×") a tlačítko „Přidat filtr", které nabízí
+  všechny deklarované filtry — i ty, které mají sloupec. Klik na štítek
+  podmínku změní, křížek ji zruší; výchozí podmínky jsou vidět jako
+  štítky od začátku. Trychtýř v hlavičce sloupce je jen zkratka: přidá
+  podmínku na svůj sloupec a ukazuje, kolik jich sloupec má. Podmínka se
+  použije až tlačítkem v editoru, ne při psaní. Na úzké obrazovce se
+  štítky sbalí za tlačítko s jejich počtem.
+- Sloupec, podle kterého se filtruje, je vidět vždy, i když je
+  ve výchozím stavu skrytý nebo ho čtenář skryl; ve výběru sloupců je
+  zamčený a ikona říká proč. Po zrušení filtru se vrátí, jak byl.
+  Sloupec, podle kterého se jen řadí, skrýt jde.
+- Sloupce podle čtenáře: resource řádku s traitem `ListsColumns` dostane
+  od `Table::answer()` jména deklarovaných sloupců a klíč za právem,
+  modulem nebo nastavením pošle jen tehdy, když je jeho sloupec
+  deklarovaný (`$this->when($this->declares('balance'), …)`).
+- Stav v adrese stránky: výpis, který je celou stránkou (`AppTable`
+  s `inAddress`), píše to, na co se ptá, do adresy stejnými parametry,
+  jakými se ptá backendu, a z adresy se otevře. Adresa, kterou backend
+  odmítne 400 (filtr za právem, které čtenář nemá), otevře výpis bez
+  filtrů a řekne to; jiné selhání prvního načtení adresu nemění.
+  Výpisy uvnitř detailu stav v adrese nemají — je jich na stránce víc.
 
 ## Stránkování
 
@@ -311,7 +365,9 @@ pohled drží tutéž sadu parametrů.
   výchozí a požádá o výpis s jeho parametry. Backend výpisu sám nic
   nedoplňuje, takže adresa vždy říká celý stav a výpis bez filtru jde
   vyžádat i s výchozím pohledem.
-- Uložený obsah pohledu: `{v: 1, sort, filter, search, columns, per_page}`.
+- Uložený obsah pohledu: `{v: 1, sort, filter, search, columns, per_page}`;
+  `filter` je uspořádaný seznam podmínek `[{name, operation, value}]`,
+  ne mapa adresy — ta pořadí mezi filtry nedrží.
 - Tabulka `grid_views` se přejmenuje na `table_views`, sloupec `grid_id`
   na `table` (hodnota `meta.key`). `meta.key` je jedinečný na třídu
   tabulky: výpis tiketů člena (`members.tickets`) a výpis všech tiketů
@@ -326,10 +382,12 @@ pohled drží tutéž sadu parametrů.
 - Poslední použitý stav se neukládá (žádný koncept).
 - Pohled se při použití ověří proti dnešní deklaraci tabulky: sloupec
   nebo filtr, který už neexistuje nebo na něj čtenář nemá právo, se
-  z pohledu vynechá.
+  z pohledu vynechá, stejně jako podmínka s operací, kterou filtr už
+  nenabízí.
 - Uložené filtry staré verze (`filter_queries`) se převádí do pohledů
-  při převodu databáze; mapování pole a operátoru na typ filtru vzniká
-  s portem daného výpisu. Stará verze nemá u filtru vlastníka a její
+  při převodu databáze; řádek starého filtru (pole, operátor, hodnoty)
+  je jedna podmínka, mapování pole a operátoru na filtr a operaci vzniká
+  s portem daného výpisu. Vypnuté řádky (`on = 0`) se nepřenáší. Stará verze nemá u filtru vlastníka a její
   výchozí filtr platí všem, proto z nich vznikají veřejné pohledy.
   Uložený filtr, který se na typy převést nedá, převod vypíše a nepřenese.
 

@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Tables\Members;
+
+use App\Domain\Members\Queries\MembersOverview;
+use App\Http\Resources\MemberRowResource;
+use App\Http\Tables\Schema\Action;
+use App\Http\Tables\Schema\Column;
+use App\Http\Tables\Schema\Filter;
+use App\Http\Tables\Schema\Mobile;
+use App\Http\Tables\Schema\Table;
+use App\Models\Cloud;
+use App\Models\Enums\SequenceKind;
+use App\Models\EnumType;
+use App\Models\EnumTypeName;
+use App\Models\Member;
+use App\Models\Message;
+use App\Models\Sequence;
+use App\Models\User;
+use App\Support\Settings\Settings;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\App;
+
+/**
+ * Every member, read from `MembersOverview`. A filter named as a column is asked from that column's header;
+ * the others have no column of their own.
+ *
+ * @extends Table<null>
+ */
+final class MemberTable extends Table
+{
+    protected string $key = 'members';
+
+    protected string $translations = 'members';
+
+    protected string $resource = MemberRowResource::class;
+
+    protected function columns(): array
+    {
+        $numbered = $this->may('viewAnySequenceNumber');
+        $finance = $this->may('viewAnyBalance');
+
+        return [
+            Column::number('id')->sortable(),
+            Column::text('sequence_name')->sortable()->when($numbered),
+            Column::text('sequence_number')->sortable()->when($numbered),
+            Column::boolean('registration')->sortable(),
+            Column::text('type_name')->sortable(),
+            Column::link('name')->to('members')->sortable()->searchable(),
+            Column::text('street')->sortable()->searchable(),
+            Column::text('street_number')->sortable(),
+            Column::text('town')->sortable()->searchable(),
+            Column::text('quarter')->sortable(),
+            Column::money('balance')->sortable()->when($finance),
+            Column::text('redirect')->sortable()->when($this->may('viewAnyRedirection')),
+            Column::badge('whitelisted')->options($this->whitelistStates())->sortable()
+                ->when($this->may('viewAnyWhitelistState')),
+            Column::date('entrance_date')->sortable()->hiddenByDefault()
+                ->when($this->may('viewAnyEntranceDate')),
+            Column::date('leaving_date')->sortable()->hiddenByDefault()
+                ->when($this->may('viewAnyLeavingDate')),
+            Column::money('entrance_fee')->sortable()->hiddenByDefault()->when($finance),
+            Column::text('variable_symbol')->searchable()->hiddenByDefault()->when($finance),
+            Column::text('comment')->hiddenByDefault()->when($this->may('viewAnyComment')),
+            Column::text('organization_identifier')->hiddenByDefault()
+                ->when($this->may('viewOrganizationIdentifier')),
+            Column::text('vat_organization_identifier')->hiddenByDefault()
+                ->when($this->may('viewVatOrganizationIdentifier')),
+        ];
+    }
+
+    protected function filters(): array
+    {
+        $numbered = $this->may('viewAnySequenceNumber');
+        $finance = $this->may('viewAnyBalance');
+
+        return [
+            Filter::number('id'),
+            Filter::select('sequence_name')->column('sequence_id')->options($this->sequences())->negatable()->when($numbered),
+            Filter::text('sequence_number')->negatable()->emptiable()->when($numbered),
+            Filter::boolean('registration'),
+            Filter::select('type_name')->column('type')->options($this->types())->negatable(),
+            Filter::text('name')->negatable(),
+            Filter::text('street')->negatable()->emptiable(),
+            Filter::text('street_number')->negatable()->emptiable(),
+            Filter::select('town')->ofText()->options($this->towns())->negatable(),
+            Filter::text('quarter')->negatable()->emptiable(),
+            Filter::number('balance')->when($finance),
+            Filter::select('redirect')->options($this->redirects())->negatable()->via($this->redirected(...))
+                ->when($this->may('viewAnyRedirection')),
+            Filter::select('whitelisted')->options($this->whitelistStates())->negatable()
+                ->when($this->may('viewAnyWhitelistState')),
+            Filter::date('entrance_date')->when($this->may('viewAnyEntranceDate')),
+            Filter::date('leaving_date')->emptiable()->when($this->may('viewAnyLeavingDate')),
+            Filter::number('entrance_fee')->when($finance),
+            Filter::text('variable_symbol')->partOnly()->negatable()->emptiable()->when($finance),
+            Filter::text('comment')->negatable()->emptiable()->when($this->may('viewAnyComment')),
+            Filter::text('organization_identifier')->negatable()->emptiable()
+                ->when($this->may('viewOrganizationIdentifier')),
+            Filter::text('vat_organization_identifier')->negatable()->emptiable()
+                ->when($this->may('viewVatOrganizationIdentifier')),
+            Filter::boolean('membership_interrupt')->when($this->may('viewAnyMembershipInterrupt')),
+            Filter::select('cloud')->options($this->clouds())->negatable()->via($this->inClouds(...))
+                ->when($this->may('viewAnyCloud')),
+            Filter::text('login')->partOnly()->negatable()->when($this->user->can('viewAny', User::class)),
+            Filter::text('added_by_login')->negatable()->emptiable()->when($this->user->can('viewAny', User::class)),
+            Filter::boolean('former_past_limit')->via($this->formerPastLimit(...))
+                ->when($this->may('deleteAny')),
+        ];
+    }
+
+    protected function actions(): array
+    {
+        return [
+            Action::show('members')->can('view'),
+        ];
+    }
+
+    protected function mobile(): Mobile
+    {
+        $lines = $this->may('viewAnyBalance') ? ['town', 'balance'] : ['town'];
+
+        return Mobile::card(title: 'name', identifier: 'id')->badges('type_name')->lines(...$lines);
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $types
+     */
+    private function redirected(Builder $query, string $operation, array $types): void
+    {
+        App::make(MembersOverview::class)->redirectedBy($query, array_map(intval(...), $types), not: $operation === 'is_not');
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $clouds
+     */
+    private function inClouds(Builder $query, string $operation, array $clouds): void
+    {
+        $query->whereExists(
+            App::make(MembersOverview::class)->addressesInClouds(array_map(intval(...), $clouds)),
+            not: $operation === 'is_not',
+        );
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $flag
+     */
+    private function formerPastLimit(Builder $query, string $operation, array $flag): void
+    {
+        $past = Member::query()->formerPastLimit($this->settings()->int('member_former_limit_years'))->select('id');
+
+        $flag === ['1']
+            ? $query->whereIn('members.id', $past)
+            : $query->whereNotIn('members.id', $past);
+    }
+
+    /** @return array<int, string> */
+    private function whitelistStates(): array
+    {
+        return [
+            0 => (string) __('members.whitelist_states.none'),
+            1 => (string) __('members.whitelist_states.permanent'),
+            2 => (string) __('members.whitelist_states.temporary'),
+        ];
+    }
+
+    /** @return array<int, string> the message types a member is redirected by, as `MembersOverview` names them */
+    private function redirects(): array
+    {
+        $types = [
+            Message::INTERRUPTED_MEMBERSHIP => 'interrupted_membership',
+            Message::DEBTOR => 'debtor',
+            Message::PAYMENT_NOTICE => 'payment_notice',
+            Message::UNALLOWED_CONNECTING_PLACE => 'unallowed_connecting_place',
+            Message::CONNECTION_TEST_EXPIRED => 'connection_test_expired',
+            Message::FORMER_MEMBER => 'former_member',
+            Message::USER => 'user',
+        ];
+
+        return array_map(static fn (string $key): string => (string) __('members.redirect.'.$key.'.text'), $types);
+    }
+
+    /** @return array<int, string> */
+    private function types(): array
+    {
+        $locale = App::getLocale();
+
+        return EnumType::query()
+            ->where('type_id', EnumTypeName::MEMBER_TYPES)
+            ->with('translations')
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(static fn (EnumType $type): array => [$type->id => $type->translatedIn($locale)])
+            ->all();
+    }
+
+    /** @return array<int, string> */
+    private function sequences(): array
+    {
+        /** @var array<int, string> */
+        return Sequence::query()->where('type', SequenceKind::Member)->where('active', true)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /** @return array<int, string> */
+    private function clouds(): array
+    {
+        /** @var array<int, string> */
+        return Cloud::query()->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /** @return array<string, string> the names members live in; a town is filtered by its name, since one name has a row per quarter */
+    private function towns(): array
+    {
+        $names = App::make(MembersOverview::class)->towns();
+
+        return array_combine($names, $names);
+    }
+
+    private function may(string $ability): bool
+    {
+        return $this->user->can($ability, Member::class);
+    }
+
+    private function settings(): Settings
+    {
+        return App::make(Settings::class);
+    }
+}

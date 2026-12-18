@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Tables\Schema;
 
 use App\Http\Resources\Concerns\ListsActions;
+use App\Http\Resources\Concerns\ListsColumns;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,6 +53,9 @@ abstract class Table
     {
         return new static($user, $parent);
     }
+
+    /** @var list<Filter>|null */
+    private ?array $declaredFilters = null;
 
     /** @return list<Column> */
     abstract protected function columns(): array;
@@ -115,16 +119,24 @@ abstract class Table
         ));
         $offered = [];
 
+        $columns = array_map(static fn (Column $column): string => $column->name, $this->declaredColumns());
+
         $collection = $this->resource::collection($rows);
-        $collection->collection?->each(function (mixed $row) use ($rowActions, &$offered): void {
+        $collection->collection?->each(function (mixed $row) use ($rowActions, $columns, &$offered): void {
             if (! $row instanceof JsonResource || ! $row->resource instanceof Model) {
                 return;
             }
 
             $names = $this->namesAllowed($rowActions, $row->resource);
             $offered = [...$offered, ...$names];
+            $uses = class_uses_recursive($row);
 
-            if (in_array(ListsActions::class, class_uses_recursive($row), true)) {
+            if (in_array(ListsColumns::class, $uses, true)) {
+                /** @phpstan-ignore method.notFound (the trait was just checked) */
+                $row->withColumns($columns);
+            }
+
+            if (in_array(ListsActions::class, $uses, true)) {
                 /** @phpstan-ignore method.notFound (the trait was just checked) */
                 $row->withActions($names);
             }
@@ -163,10 +175,12 @@ abstract class Table
         return array_values(array_filter($this->columns(), static fn (Column $column): bool => $column->isDeclared()));
     }
 
-    /** @return list<Filter> */
+    /** @return list<Filter> built once: the options of a filter may cost a query */
     private function declaredFilters(): array
     {
-        return array_values(array_filter($this->filters(), static fn (Filter $filter): bool => $filter->isDeclared()));
+        return $this->declaredFilters ??= array_values(
+            array_filter($this->filters(), static fn (Filter $filter): bool => $filter->isDeclared()),
+        );
     }
 
     /** @return list<AllowedSort> */
@@ -217,7 +231,7 @@ abstract class Table
                 static function (Builder $query, mixed $value) use ($searched): void {
                     self::search($query, $searched, $value);
                 },
-            );
+            )->delimiter('');
         }
 
         return $filters;
@@ -229,8 +243,8 @@ abstract class Table
      */
     private static function search(Builder $query, array $columns, mixed $value): void
     {
-        // The query builder splits on commas; here a comma is part of what was typed.
-        $term = is_array($value) ? implode(',', array_filter($value, is_scalar(...))) : $value;
+        // The query builder reads the words true and false as booleans; here they are what was typed.
+        $term = is_bool($value) ? ($value ? 'true' : 'false') : $value;
 
         if (! is_scalar($term) || (string) $term === '') {
             return;

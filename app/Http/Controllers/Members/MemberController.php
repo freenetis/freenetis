@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Members;
 
 use App\Domain\Members\Queries\MembersOverview;
 use App\Http\Controllers\Controller;
+use App\Http\Tables\Members\MemberTable;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Modules\Module;
@@ -23,11 +24,14 @@ use App\Ui\Grid\MobileLayout;
 use App\Ui\Grid\Query\GridQuery;
 use App\Ui\Grid\RowAction;
 use App\Ui\Page\Breadcrumbs;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\App;
 
 /**
- * Legacy `Members_Controller::show_all`. The column of a disabled module is
+ * `index` is the listing of the new table layer; `showAll` is legacy `Members_Controller::show_all` on the old
+ * one and leaves with it. The column of a disabled module is
  * not declared at all, so it cannot be filtered by either.
  *
  * Left out on purpose:
@@ -45,6 +49,13 @@ class MemberController extends Controller
         private readonly Settings $settings,
         private readonly Modules $modules,
     ) {}
+
+    public function index(Request $request, MembersOverview $members, #[CurrentUser] User $user): AnonymousResourceCollection
+    {
+        $table = MemberTable::for($user);
+
+        return $table->answer($table->rows($members->query(App::getLocale()), $request));
+    }
 
     public function showAll(Request $request, MembersOverview $members, FirstLoad $firstLoad): UiView
     {

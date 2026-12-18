@@ -89,7 +89,7 @@ class TableTest extends TestCase
                 'visible' => true, 'link' => ['resource' => 'test-tickets', 'key' => 'id'],
             ])
             ->assertJsonPath('meta.columns.3.visible', false)
-            ->assertJsonPath('meta.filters.1', ['name' => 'create_date', 'label' => 'Vytvořeno', 'type' => 'date'])
+            ->assertJsonPath('meta.filters.1', ['name' => 'create_date', 'label' => 'Vytvořeno', 'type' => 'date', 'operations' => ['eq', 'neq', 'lt', 'lte', 'gt', 'gte']])
             ->assertJsonPath('data.0.title', 'a')
             ->assertJsonPath('data.0.actions', []);
 
@@ -122,14 +122,14 @@ class TableTest extends TestCase
             $this->ticket(['title' => 'router '.$index, 'state' => TicketState::New]);
         }
 
-        $next = $this->listing('sort=-title&filter[search]=router&filter[state]=1')
+        $next = $this->listing('sort=-title&filter[search]=router&filter[state][is][0]=1')
             ->assertJsonPath('meta.total', 30)
             ->json('links.next');
 
         $this->assertIsString($next);
         parse_str((string) parse_url($next, PHP_URL_QUERY), $query);
         $this->assertSame('-title', $query['sort']);
-        $this->assertSame(['search' => 'router', 'state' => '1'], $query['filter']);
+        $this->assertSame(['search' => 'router', 'state' => ['is' => ['1']]], $query['filter']);
         $this->assertSame('2', $query['page']);
     }
 

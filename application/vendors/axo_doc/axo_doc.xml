@@ -2837,7 +2837,7 @@
     <object name="parser_vodafone_invoice_models/Call_Service" type="library"></object>
     <object name="parser_vodafone_invoice_models/Fixed_Call_Service" type="library"></object>
     <object name="parser_vodafone_invoice_models/Internet_Service" type="library"></object>
-    <object name="parser_vodafone_invoice_models/Object" type="library"></object>
+    <object name="parser_vodafone_invoice_models/Vodafone_Invoice_Object" type="library"></object>
     <object name="parser_vodafone_invoice_models/Pay_Service" type="library"></object>
     <object name="parser_vodafone_invoice_models/RoamingSms_Service" type="library"></object>
     <object name="parser_vodafone_invoice_models/Service" type="library"></object>

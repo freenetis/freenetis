@@ -29,7 +29,7 @@
 | `Phone_notifications.php` | 141 | **zahodit** | mobilní aplikace skončila | 8.2 |
 | `Ssh_ubiquiti.php` | 101 | **zahodit** | nepoužívá se a v kontejneru nefunguje | 8.2, 5.13 |
 | `Json.php` | 91 | **zahodit** | vtiger se ruší | 8.2 |
-| `Object.php` | 75 | **zahodit** | telefonní faktury se ruší | 8.2 |
+| `Vodafone_Invoice_Object.php` | 75 | **zahodit** | telefonní faktury se ruší | 8.2 |
 | `Internet_Service.php` | 65 | **zahodit** | telefonní faktury se ruší | 8.2 |
 | `Call_Service.php` | 62 | **zahodit** | telefonní faktury se ruší | 8.2 |
 | `Sms_Service.php` | 58 | **zahodit** | telefonní faktury se ruší | 8.2 |

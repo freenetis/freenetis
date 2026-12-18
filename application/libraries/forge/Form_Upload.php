@@ -288,7 +288,7 @@ class Form_Upload extends Form_Input {
 	'xht'   => array('application/xhtml+xml'),
 	'xl'    => array('application/excel'),
 	'xls'   => array('application/excel', 'application/vnd.ms-excel'),
-	'xml'   => array('text/xml'),
+	'xml'   => array('text/xml', 'application/xml'),
 	'xsl'   => array('text/xml'),
 	'zip'   => array('application/x-zip', 'application/zip', 'application/x-zip-compressed')
 );

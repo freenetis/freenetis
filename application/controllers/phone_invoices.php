@@ -221,16 +221,26 @@ class Phone_invoices_Controller extends Controller
 					$phone_invoice->transaction_commit();
 					$this->redirect_json_aware('/phone_invoices/show/' . $phone_invoice->id . '/');
 				}
-				catch (Exception $e)
+				// parsers may also throw an Error (TypeError, DivisionByZeroError)
+				// on an unexpected input, e.g. a file of another parser
+				catch (Throwable $e)
 				{
 					$phone_invoice->transaction_rollback();
-					
+
+					if (!($e instanceof Exception))
+					{
+						$e = new ErrorException(
+							$e->getMessage(), 0, E_ERROR,
+							$e->getFile(), $e->getLine(), $e
+						);
+					}
+
 					Log::add_exception($e);
 
 					status::error(nl2br($e->getMessage()), $e, FALSE);
 				}
 			}
-			
+
 			if (file_exists($form->file1->value))
 			{
 				unlink($form->file1->value);

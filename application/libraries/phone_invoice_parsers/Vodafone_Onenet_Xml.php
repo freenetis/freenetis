@@ -11,7 +11,7 @@
  * 
  */
 
-define("PVI_MODELS_PATH", APPPATH . "libraries/parser_vodafone_invoice_models");
+defined("PVI_MODELS_PATH") or define("PVI_MODELS_PATH", APPPATH . "libraries/parser_vodafone_invoice_models");
 
 require_once PVI_MODELS_PATH . "/Bill_Data.php";
 require_once PVI_MODELS_PATH . "/Services.php";
@@ -301,7 +301,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							$service->real_cost = (float)$xml->readString();
 							break;
 						case 'r_dur':
-							$service->duration = gmdate('H:i:s', $xml->readString());
+							$service->duration = gmdate('H:i:s', (int) $xml->readString());
 							break;
 						case 'pGroup':
 							$service->group = $xml->readString();
@@ -341,10 +341,10 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							$phone_list[] = $xml->readString();
 							break;
 						case 'cost':
-							$phone_list_total_cost += $xml->readString();
+							$phone_list_total_cost += (float)$xml->readString();
 							break;
 						case 'cost_tax':
-							$phone_list_total_cost_tax += $xml->readString();
+							$phone_list_total_cost_tax += (float)$xml->readString();
 							break;
 					}
 				}

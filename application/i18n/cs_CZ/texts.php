@@ -3709,6 +3709,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'wrong gateway connection informations' => 'Chybné informace k připojení k bráně',
 	'wrong phone number or identification of user' => 'Nesprávné telefonní číslo nebo identifikace odesílatele',
 	'wrong phone number of reciever' => 'Nesprávné telefonní číslo příjemce',
+	'wrong vat format' => 'Chybný formát DPH',
 	'wrote on' => 'napsal(a)',
 	'year' => 'Rok',
 	'years' => 'Let',

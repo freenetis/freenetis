@@ -11,7 +11,7 @@
  * 
  */
 
-require_once "Object.php";
+require_once __DIR__ . '/Vodafone_Invoice_Object.php';
 
 /**
  * Předek všech služeb operátora
@@ -21,7 +21,7 @@ require_once "Object.php";
  * @property DateTime $date_time
  * @property float $price
  */
-class Service extends Object
+class Service extends Vodafone_Invoice_Object
 {
 
     /**

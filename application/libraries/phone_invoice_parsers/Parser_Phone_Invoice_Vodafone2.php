@@ -11,7 +11,7 @@
  * 
  */
 
-define("PVI_MODELS_PATH", APPPATH . "libraries/parser_vodafone_invoice_models");
+defined("PVI_MODELS_PATH") or define("PVI_MODELS_PATH", APPPATH . "libraries/parser_vodafone_invoice_models");
 
 require_once PVI_MODELS_PATH . "/Bill_Data.php";
 require_once PVI_MODELS_PATH . "/Services.php";
@@ -416,7 +416,11 @@ class Parser_Phone_Invoice_Vodafone2 extends Parser_Phone_Invoice
                 }
                 else
                 {
-                    throw new Exception(self::em(self::BILL_INFO_ERROR_PARSE, $tli));
+                    throw new Exception(self::em(
+                            __("Cannot load heading of invoice") . " " .
+                            __("Wrong VAT format"),
+                            $tli
+                    ));
                 }
                 // vyhledání zůčtovacího období
                 while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))

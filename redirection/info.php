@@ -20,25 +20,19 @@
 // loading to access database password
 define('SYSPATH', str_replace('\\', '/', realpath('system')).'/');
 require '../config.php';
-require_once '/var/www/html/application/vendors/vendor/autoload.php';
+require_once '../application/vendors/vendor/autoload.php';
 // connect to database
 $link = mysqli_connect($config['db_host'], $config['db_user'], $config['db_password']) or die(mysqli_error($link));
 mysqli_query($link, "SET CHARACTER SET utf8") or die(mysqli_error($link));
 mysqli_query($link, "SET NAMES utf8") or die(mysqli_error($link));
 mysqli_select_db($link, $config['db_name']) or die(mysqli_error($link));
 
-// obtain ip address
-// preview of redirection can be viewed by passing GET argument
-if (isset($_GET['ip_address']))
-{
-	$ip_address = $_GET['ip_address'];
-	$get = true;
-}
-// otherwise it is real redirection, we have to use ip address of remote visitor
-else
-{
-	$ip_address = $_SERVER['REMOTE_ADDR'];
-}
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store');
+
+// always the visitor's own IP address: this page has no session or ACL,
+// so it must not show data of an IP address given in the URL, see #1312
+$ip_address = $_SERVER['REMOTE_ADDR'];
 
 // check validity of ip address
 if (!preg_match ("/^((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])$/", $ip_address))
@@ -98,7 +92,7 @@ $contact = $contact_array['text'];
 //remove double culry brackets from text
 $loader = new Twig\Loader\ArrayLoader(['index' => $contact]);
 $twig = new Twig\Environment($loader);
-$contact = $twig->render('index', $message);
+$contact = $twig->render('index', $info ? $info : array());
 
 // sanitize HTML of messages (XSS), see #1232
 $purifier_config = HTMLPurifier_Config::createDefault();

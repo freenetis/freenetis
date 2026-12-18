@@ -409,6 +409,95 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 				: json_decode($encoded, $assoc);
 	}
 
+	/**
+	 * Columns a row of the datasource never carries to the new frontend,
+	 * unless a field of the grid uses them. The queries behind the grids
+	 * select more than the grids show (often `d.*` or `u.*`), and the JSON
+	 * sends the rows whole: these columns would give the login and the
+	 * password of a device, or the password hash of a user, to anyone who
+	 * may see the list. The legacy page prints only the fields, so it
+	 * shows none of them.
+	 *
+	 * @var array
+	 */
+	private static $hidden_columns = array
+	(
+		'login', 'password', 'application_password', 'password_request'
+	);
+
+	/**
+	 * Whether a field definition uses the given column: as its name, or as
+	 * any value of its settings (the label column of a link, an action's
+	 * column, a callback argument ...).
+	 *
+	 * @param mixed $value  field definitions (arrays and objects)
+	 * @param string $column
+	 * @return bool
+	 */
+	private static function _uses_column($value, $column)
+	{
+		if (is_string($value))
+		{
+			return $value === $column;
+		}
+
+		if (is_array($value) || is_object($value))
+		{
+			foreach ((array) $value as $item)
+			{
+				if (self::_uses_column($item, $column))
+				{
+					return TRUE;
+				}
+			}
+		}
+
+		return FALSE;
+	}
+
+	/**
+	 * Removes the hidden columns no field uses from the rows of the
+	 * datasource (see $hidden_columns).
+	 *
+	 * @param array $rows  rows as arrays or objects
+	 * @param array $fields  field definitions
+	 * @return array
+	 */
+	private static function _strip_hidden_columns($rows, $fields)
+	{
+		if (!is_array($rows))
+		{
+			return $rows;
+		}
+
+		$columns = array();
+
+		foreach (self::$hidden_columns as $column)
+		{
+			if (!self::_uses_column($fields, $column))
+			{
+				$columns[] = $column;
+			}
+		}
+
+		foreach ($rows as $key => $row)
+		{
+			foreach ($columns as $column)
+			{
+				if (is_array($row))
+				{
+					unset($rows[$key][$column]);
+				}
+				else if (is_object($row))
+				{
+					unset($rows[$key]->$column);
+				}
+			}
+		}
+
+		return $rows;
+	}
+
 	public function jsonSerialize() : mixed
 	{
 		return $this->_toArray();
@@ -529,6 +618,9 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 		}
 
 		$this->add_form_field_values($data);
+		$data['datasource'] = self::_strip_hidden_columns(
+				$data['datasource'], $data['fields']
+		);
 
 		$data['separator'] = $this->separator;
 		$data['method'] = $this->method;

@@ -3292,7 +3292,16 @@ class Json_Controller extends Controller
 	 */
 	public function device_login()
 	{
-		$term = $this->input->get('term');
+		$term = trim((string) $this->input->get('term'));
+
+		// the legacy page shows the login of a device only with this right,
+		// and an empty term would list them all
+		if ($term === '' ||
+			!$this->acl_check_view('Devices_Controller', 'login'))
+		{
+			echo json_encode(array());
+			return;
+		}
 
 		$device_model = new Device_Model();
 
@@ -3312,7 +3321,16 @@ class Json_Controller extends Controller
 	 */
 	public function device_password()
 	{
-		$term = $this->input->get('term');
+		$term = trim((string) $this->input->get('term'));
+
+		// the legacy page shows the password of a device only with this right,
+		// and an empty term would list them all
+		if ($term === '' ||
+			!$this->acl_check_view('Devices_Controller', 'password'))
+		{
+			echo json_encode(array());
+			return;
+		}
 
 		$device_model = new Device_Model();
 

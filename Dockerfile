@@ -1,4 +1,4 @@
-FROM php:8.4.28-apache-bookworm
+FROM php:8.4.29-apache-bookworm
 
 RUN apt-get update && \
 	apt-get install -y --no-install-recommends \

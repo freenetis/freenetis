@@ -1,10 +1,11 @@
 FROM debian:bookworm-slim
 
 # PHP 5.6 is EOL upstream, security fixes are provided by deb.sury.org.
-# Minimal package version with backported fixes from PHP 8.2.36
-# (November 2026, CVE-2026-115560 and others). Raise it with each security
-# release, it also invalidates the cached layer with older packages.
-ARG PHP_MIN_VERSION=5.6.40-108
+# Minimal package version with backported fixes from PHP 8.2.37
+# (December 2026, CVE-2026-151113, CVE-2026-128988 and others). Raise it
+# with each security release, it also invalidates the cached layer with
+# older packages.
+ARG PHP_MIN_VERSION=5.6.40-114
 RUN apt-get update && \
 	apt-get install -y --no-install-recommends ca-certificates curl lsb-release && \
 	curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb && \

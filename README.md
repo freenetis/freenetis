@@ -3,73 +3,85 @@
 FreenetIS is an open source information system for managing community-based networks.
 It provides features like payment management, user and device management, services management etc.
 
-* [Home page](https://www.freenetis.org) ([source](https://gitlab.slavicin.unart.cz/freenetis/web))
-* [Documentation (CZE)](http://wiki.freenetis.org)
-* [Installation instruction (CZE)](http://wiki.freenetis.org/index.php/Instalace)
-* [Developer page](https://dev.freenetis.org/projects/freenetis)
-* [DEB repository](http://repository.freenetis.org)
+* [Domovská stránka](https://www.freenetis.org)
+* [Instalace a upgrade](https://www.freenetis.org/install/)
+* [Dokumentace](https://wiki.freenetis.org)
+* [Hlášení chyb a požadavků](https://gitlab.slavicin.unart.cz/freenetis/freenetis/-/issues)
+* [Nové uživatelské rozhraní (freenetis-frontend)](https://gitlab.slavicin.unart.cz/freenetis/freenetis-frontend)
 
-## Lokální vývojové prostředí
+Vývoj probíhá na [GitLabu](https://gitlab.slavicin.unart.cz/freenetis/freenetis).
+Repozitář [na GitHubu](https://github.com/freenetis/freenetis) je jen jeho
+automatické zrcadlo, issues ani pull requesty se tam nesledují.
 
-Celý stack — MariaDB, legacy Kohana backend a nový Next.js frontend — nastartuje
-jeden příkaz:
+## Instalace
 
-```bash
-./dev.sh
-```
+Od verze 1.2 se FreenetIS instaluje přes Docker. Instalátor s
+`docker-compose.yml` (databáze, backend a nové uživatelské rozhraní) a postup
+instalace, upgradu i přechodu ze starší instalace jsou na
+[www.freenetis.org/install](https://www.freenetis.org/install/).
 
-Pak odpovídá:
+Obraz backendu je na Docker Hubu jako
+[`freenetis/freenetis`](https://hub.docker.com/r/freenetis/freenetis):
 
-| | |
+| Tag | Obsah |
 | --- | --- |
-| <http://localhost:3000> | nový frontend (`next dev`) |
-| <http://localhost:1515> | legacy backend (Apache + PHP 8.4) |
-| `localhost:3306` | MariaDB (`freenetis` / `freenetis`, root `root`) |
+| `1.2`, `1.2.0`, … | vydané verze |
+| `latest` | poslední vydaná verze |
+| `develop` | vývojová verze z větve `develop` |
 
-Skript nic nepřepisuje — co chybí, doplní, a jinak nechá věci být. Na čisté
-klonu založí `config.php` z `config-sample.php`, `docker-compose.yml`
-z `docker-compose-example.yml` a `frontend/.env.local`
-z `frontend/.env.example` (do něj je ještě potřeba doplnit
-`NEXT_PUBLIC_MAPYCZ_API_KEY`, jinak nepojedou mapy). První tři jmenované soubory
-jsou v `.gitignore`, proto je čerstvý klon nemá a je nutné je odvodit ze vzorů,
-které verzované jsou. Databázi plní seeder `docker/init.sql`, který si
-`docker-compose-example.yml` připojuje jako `docker-entrypoint-initdb.d`.
+### Konfigurace obrazu
 
-Backend se startuje přes `docker compose up -d --wait`, takže frontend naběhne
-teprve ve chvíli, kdy backend skutečně odpovídá — ne jen kdy existuje jeho
-container. `app` k tomu má healthcheck s `start_period` 90 s, protože entrypoint
-před předáním řízení Apachi ještě pouští `composer install`.
+Konfigurace (`config.php`) se při každém startu kontejneru vygeneruje
+z proměnných prostředí `FREENETIS_*`: název proměnné bez prefixu a malými
+písmeny je klíč z [`config-sample.php`](config-sample.php), např.
+`FREENETIS_DB_HOST` → `$config['db_host']`. Povinné jsou `FREENETIS_DB_HOST`,
+`FREENETIS_DB_NAME`, `FREENETIS_DB_USER` a `FREENETIS_DB_PASSWORD` (neprázdné).
+Ruční úpravy vygenerovaného `config.php` se při startu přepíší; vlastní soubor
+lze místo toho připojit jako volume – pak v něm nastavte `files_basepath` na
+`/var/www/files/`, jinak se nahrané soubory ukládají do `media/upload/`, která
+není volume a je veřejně dostupná.
 
-Zastavení: `Ctrl-C` ukončí frontend, `docker compose down` zbytek.
+| Proměnná | Význam |
+| --- | --- |
+| `FREENETIS_DB_*` | připojení k databázi |
+| `FREENETIS_DOMAIN`, `FREENETIS_PROTOCOL` | adresa, na které je backend dostupný |
+| `FREENETIS_ALLOWED_FRONTEND_DOMAIN` | adresa nového uživatelského rozhraní (CORS) |
+| `FREENETIS_FILES_BASEPATH` | nahrané soubory, výchozí `/var/www/files/` (mimo webroot) |
+| `FREENETIS_PHP_*` | nastavení PHP, např. `FREENETIS_PHP_UPLOAD_MAX_FILESIZE=16M` |
+| `FREENETIS_SCHEDULER` | `false` vypne plánovač spouštěný v kontejneru každou minutu |
+| `FREENETIS_TRUSTED_PROXIES` | adresy nebo rozsahy (CIDR) reverzních proxy, jejichž `X-Forwarded-For` se má brát v úvahu, oddělené mezerou |
 
-### Proč frontend (pro vývoj) neběží v containeru
+Data, která je potřeba zachovat, jsou ve volumes `/var/www/files`,
+`/var/www/html/upload`, `/var/www/html/media/files/emails` a
+`/var/www/html/logs`. Databáze musí běžet s prázdným `sql_mode`
+(`--sql-mode=""`).
 
-`docker-compose.yml` službu `frontend` **má** — jako produkční image
-(`frontend/Dockerfile`, `node server.js`), schovanou za profilem `frontend`,
-takže ji běžné `docker compose up` (a tedy `./dev.sh`) nespouští. Nahodit ji
-jde samostatně:
+Přesměrování a upozorňování členů potřebuje skutečnou IP adresu klienta: před
+kontejnerem musí být reverzní proxy, která posílá `X-Forwarded-For`, a její
+adresa musí být v `FREENETIS_TRUSTED_PROXIES`. Bez toho se hlavička ignoruje,
+aby se nikdo nemohl vydávat za jinou adresu.
+
+### Verze 1.1
+
+Verze 1.1.x se dál udržuje ve větvi `1.1.x` a instaluje se z
+[DEB repozitáře](http://repository.freenetis.org).
+
+## Vývoj
+
+Vývojové prostředí s novým uživatelským rozhraním je v projektu
+[freenetis-frontend](https://gitlab.slavicin.unart.cz/freenetis/freenetis-frontend).
+
+Testy běží v CI (`.gitlab-ci.yml`) proti MariaDB naplněné z `tests/test.sql`:
 
 ```bash
-docker compose up frontend   # http://localhost:3000
+# PHPUnit (konfigurace podle tests/config.sample.ini)
+application/vendors/vendor/bin/phpunit
+
+# Unit tester proti běžící instanci
+cd application/vendors/unit_tester/
+./tester.sh http://localhost admin admin123
 ```
 
-Prohlížeč se v ní na backend dostává přes `NEXT_PUBLIC_BACKEND_*` z prostředí
-služby (publikované `localhost:1515`; container je čte při spuštění, image je
-pro každou instalaci stejný), ale server-side fetche (`app/api/freenetis/*`,
-server actions přihlášení) čtou za běhu `BACKEND_INTERNAL_URL` — v compose síti
-`http://app:80`, protože `localhost` by byl v containeru jeho vlastní loopback.
-Vývojový provoz (`./dev.sh`) proměnnou nenastavuje, takže se chová jako dřív.
-
-Vývoj jako takový ale zůstává na hostiteli: containerizace `next dev` na macOS
-by stála víc, než by přinesla. Turbopack HMR přes bind mount je výrazně
-pomalejší a `node_modules` i `.next` by musely být container-only volumes,
-protože nativní závislosti (`sharp`, `lightningcss`, `@next/swc`) jsou vázané
-na platformu — hostitelské `node_modules` postavené na macOS v linuxovém
-containeru nefungují. Containerizovaný frontend dává smysl hlavně pro CI a
-prostředí, kde se nedevelopuje na macOS.
-
-### Docker
-
-`docker compose build` stojí na `php:8.4-apache-bookworm` (Debian 12).
-Rozšíření `imap` už od PHP 8.4 není součástí jádra, proto ho
-[`Dockerfile`](Dockerfile) instaluje z PECL.
+Obraz se staví z [`Dockerfile`](Dockerfile) na `php:8.4-apache-bookworm`
+(Debian 12). Rozšíření `imap` už od PHP 8.4 není součástí jádra, proto ho
+instaluje z PECL.

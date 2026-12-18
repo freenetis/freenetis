@@ -4,8 +4,15 @@ stages:
 - deploy
   
 variables:
-  IMAGE_COMMIT: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:$CI_COMMIT_SHA
-  IMAGE_LATEST: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:latest
+  # Named by the ref slug: a tag pipeline has no CI_COMMIT_BRANCH.
+  IMAGE_COMMIT: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG:$CI_COMMIT_SHA
+  IMAGE_LATEST: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG:latest
+
+  # Docker Hub repository of the release images. Publishing needs the masked,
+  # protected CI/CD variables DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (an access
+  # token with Read & Write); without them the job is skipped. Version tags
+  # must be protected to receive them.
+  DOCKERHUB_REPOSITORY: freenetis/freenetis
 
   DOCKER_DRIVER: overlay2
   
@@ -63,8 +70,48 @@ phpunit:
 
 push:
   stage: deploy
+  rules:
+  - if: $CI_COMMIT_BRANCH
   script:
   - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
   - docker pull $IMAGE_COMMIT
   - docker tag $IMAGE_COMMIT $IMAGE_LATEST
   - docker push $IMAGE_LATEST
+
+# A version tag X.Y.Z publishes :X.Y.Z, :X.Y and :latest to the project's
+# registry. Only the newest release line is tagged from this file (1.1.x has
+# its own CI), so :latest always follows the newest version.
+release:
+  stage: deploy
+  rules:
+  - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/
+  script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
+  - docker pull $IMAGE_COMMIT
+  - for tag in $CI_COMMIT_TAG ${CI_COMMIT_TAG%.*} latest; do
+      docker tag $IMAGE_COMMIT $CI_REGISTRY_IMAGE:$tag;
+      docker push $CI_REGISTRY_IMAGE:$tag;
+    done
+
+# Docker Hub: a version tag X.Y.Z publishes :X.Y.Z, :X.Y and :latest,
+# develop publishes :develop.
+dockerhub:
+  stage: deploy
+  rules:
+  - if: $DOCKERHUB_USERNAME == null || $DOCKERHUB_TOKEN == null || $DOCKERHUB_USERNAME == "" || $DOCKERHUB_TOKEN == ""
+    when: never
+  - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/
+    variables:
+      DOCKERHUB_TAGS: $CI_COMMIT_TAG latest
+  - if: $CI_COMMIT_BRANCH == "develop"
+    variables:
+      DOCKERHUB_TAGS: develop
+  script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
+  - docker pull $IMAGE_COMMIT
+  - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+  - if [ -n "$CI_COMMIT_TAG" ]; then DOCKERHUB_TAGS="$DOCKERHUB_TAGS ${CI_COMMIT_TAG%.*}"; fi
+  - for tag in $DOCKERHUB_TAGS; do
+      docker tag $IMAGE_COMMIT $DOCKERHUB_REPOSITORY:$tag;
+      docker push $DOCKERHUB_REPOSITORY:$tag;
+    done

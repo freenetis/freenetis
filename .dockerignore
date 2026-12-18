@@ -1,23 +1,36 @@
 .git
+.claude/
+.gitlab-ci.yml
+
+# Local configuration and runtime data never belong in the image.
 config.php
+.htaccess
+.env
 /upload/
 /logs/
 /media/upload/
-*.sql
+/media/files/
 /address_points_photos/
 /device_photos/
+/application/cache/*
 
-# The backend image is the legacy PHP app only; the new frontend builds from
-# frontend/Dockerfile with frontend/ as its own context. Sending frontend's
-# installed packages and its dev build cache along with every backend build
-# meant a 29 GB context (.next alone reaches tens of gigabytes once the dev
-# server has been running), which docker spends longer uploading than the
-# build itself takes.
-/frontend/node_modules/
-/frontend/.next/
-/node_modules/
+# Dependencies are installed by the image build itself (composer install
+# --no-dev); a local vendor directory may hold development packages.
+/application/vendors/vendor/
 
-# Local database dumps - the gzipped ones slipped past the *.sql rule above.
+# Development only: tests run from the CI checkout, not from the image.
+/tests/
+/.phpunit.cache/
+/phpunit.xml
+/doc/
+/docs/
+AGENTS.md
+CLAUDE.md
+
+# Database dumps.
+*.sql
 *.sql.gz
 
-/.phpunit.cache/
+# A frontend checkout or its packages next to the backend.
+/frontend/
+/node_modules/

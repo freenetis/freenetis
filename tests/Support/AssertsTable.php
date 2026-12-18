@@ -29,7 +29,7 @@ trait AssertsTable
             'links' => ['first', 'last', 'prev', 'next'],
             'meta' => [
                 'current_page', 'last_page', 'per_page', 'total',
-                'key', 'per_page_options', 'default_sort', 'columns', 'filters', 'actions', 'summary', 'mobile',
+                'key', 'per_page_options', 'default_sort', 'columns', 'filters', 'actions', 'summary', 'mobile', 'chosen_columns',
             ],
         ]);
 
@@ -157,8 +157,25 @@ trait AssertsTable
             ...(is_array($mobile['lines'] ?? null) ? $mobile['lines'] : []),
         ];
 
+        $hidden = array_map(
+            static fn (array $column): string => self::text($column['name'] ?? null),
+            array_filter($columns, static fn (array $column): bool => ($column['visible'] ?? null) === false),
+        );
+
         foreach (array_filter($used, static fn (mixed $name): bool => $name !== null) as $name) {
             Assert::assertContains($name, $declared, 'The mobile card names a column the listing does not declare.');
+            // What a card shows by default is shown on a wide screen by default too.
+            Assert::assertNotContains($name, $hidden, 'The mobile card names a column hidden by default.');
+        }
+
+        $hideable = array_map(
+            static fn (array $column): string => self::text($column['name'] ?? null),
+            array_filter($columns, static fn (array $column): bool => ($column['hideable'] ?? null) === true),
+        );
+
+        foreach (array_filter([$mobile['title'] ?? null, $mobile['identifier'] ?? null], static fn (mixed $name): bool => $name !== null) as $name) {
+            // A card is called by what is always shown.
+            Assert::assertNotContains($name, $hideable, 'The mobile card is called by a column the reader may hide.');
         }
     }
 

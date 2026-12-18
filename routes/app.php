@@ -18,8 +18,10 @@ use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
 use App\Http\Controllers\Navigation\NavigationCountController;
 use App\Http\Controllers\Network\VlanController;
+use App\Http\Controllers\Tables\TableColumnChoiceController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
+use App\Http\Tables\Tables;
 use App\Models\Member;
 use App\Models\User;
 use App\Models\Vlan;
@@ -70,6 +72,11 @@ Route::middleware('auth')->group(function (): void {
     Route::put('dashboard', [DashboardController::class, 'update'])
         ->name('app.dashboard.update')
         ->withoutAuthorization('a user arranges only their own dashboard');
+
+    Route::put('table-columns/{table}', [TableColumnChoiceController::class, 'update'])
+        ->name('app.table-columns.update')
+        ->where('table', Tables::pattern())
+        ->withoutAuthorization('a user keeps only their own choice of columns; a listing leaves out what it does not declare to the reader');
 
     Route::get('dashboard/widgets/{widget}', WidgetController::class)
         ->name('app.dashboard.widget')

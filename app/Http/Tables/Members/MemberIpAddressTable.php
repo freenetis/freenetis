@@ -30,7 +30,7 @@ final class MemberIpAddressTable extends Table
         return [
             Column::number('id')->sortable(),
             Column::text('ip_address')->sortable()->searchable(),
-            Column::text('redirection'),
+            Column::text('redirection')->hideable(),
         ];
     }
 

@@ -274,13 +274,13 @@ class MemberTicketControllerTest extends TestCase
         }
 
         $this->assertSame([
-            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'state', 'label' => 'Stav', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'type_name', 'label' => 'Druh', 'type' => 'text', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'title', 'label' => 'Předmět', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true],
-            ['name' => 'comment', 'label' => 'Popis', 'type' => 'text', 'sortable' => false, 'searchable' => true, 'visible' => false],
-            ['name' => 'create_date', 'label' => 'Vytvořeno', 'type' => 'datetime', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'priority', 'label' => 'Priorita', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true],
+            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
+            ['name' => 'state', 'label' => 'Stav', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true],
+            ['name' => 'type_name', 'label' => 'Druh', 'type' => 'text', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true],
+            ['name' => 'title', 'label' => 'Předmět', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
+            ['name' => 'comment', 'label' => 'Popis', 'type' => 'text', 'sortable' => false, 'searchable' => true, 'visible' => false, 'hideable' => true],
+            ['name' => 'create_date', 'label' => 'Vytvořeno', 'type' => 'datetime', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true],
+            ['name' => 'priority', 'label' => 'Priorita', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true],
         ], $columns);
 
         $states = $this->described($answer, 'columns', 'state')['options'];
@@ -378,7 +378,7 @@ class MemberTicketControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 6;
+        return 7;
     }
 
     /** A type of its own for each row, so a translation read row by row would show in the number of queries. */

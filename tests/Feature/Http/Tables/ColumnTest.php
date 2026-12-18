@@ -35,6 +35,7 @@ class ColumnTest extends TestCase
             'sortable' => false,
             'searchable' => false,
             'visible' => true,
+            'hideable' => false,
         ], $column->toMeta('Cena'));
     }
 
@@ -54,6 +55,13 @@ class ColumnTest extends TestCase
         $this->assertTrue($meta['sortable']);
         $this->assertTrue($meta['searchable']);
         $this->assertFalse($meta['visible']);
+        $this->assertTrue($meta['hideable']);
+    }
+
+    public function test_a_column_is_always_shown_unless_the_reader_may_hide_it(): void
+    {
+        $this->assertFalse(Column::text('title')->toMeta('Název')['hideable']);
+        $this->assertTrue(Column::text('title')->hideable()->toMeta('Název')['hideable']);
     }
 
     /** The database column behind a sort or a search is the backend's own business. */
@@ -62,7 +70,7 @@ class ColumnTest extends TestCase
         $meta = Column::text('type_name')->sortable(by: 'type')->searchable(in: 'name')->toMeta('Druh');
 
         $this->assertSame(
-            ['name' => 'type_name', 'label' => 'Druh', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true],
+            ['name' => 'type_name', 'label' => 'Druh', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
             $meta,
         );
     }

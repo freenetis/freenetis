@@ -445,7 +445,7 @@ class MemberControllerTest extends TestCase
         ], $this->names($answer->json('meta.filters')));
 
         $this->assertSame(
-            ['name' => 'name', 'label' => 'Jméno', 'type' => 'link', 'sortable' => true, 'searchable' => true, 'visible' => true,
+            ['name' => 'name', 'label' => 'Jméno', 'type' => 'link', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false,
                 'link' => ['resource' => 'members', 'key' => 'id']],
             $this->described($answer, 'columns', 'name'),
         );
@@ -492,7 +492,7 @@ class MemberControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 12;
+        return 13;
     }
 
     /** A type of the members' group, translated, so a name read row by row would show in the number of queries. */

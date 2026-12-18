@@ -30,9 +30,9 @@ final class MemberContactTable extends Table
     {
         return [
             Column::number('id')->sortable(),
-            Column::text('type_name')->sortable(by: 'type'),
+            Column::text('type_name')->sortable(by: 'type')->hideable(),
             Column::text('value')->sortable()->searchable(),
-            Column::text('comment'),
+            Column::text('comment')->hideable(),
         ];
     }
 

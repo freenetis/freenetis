@@ -240,6 +240,9 @@
               "visible": {
                 "type": "boolean"
               },
+              "hideable": {
+                "type": "boolean"
+              },
               "options": {
                 "type": "array",
                 "items": {
@@ -298,7 +301,8 @@
               "type",
               "sortable",
               "searchable",
-              "visible"
+              "visible",
+              "hideable"
             ],
             "additionalProperties": false
           }
@@ -653,6 +657,35 @@
               "type": "null"
             }
           ]
+        },
+        "chosen_columns": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "shown": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "hidden": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "shown",
+                "hidden"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -671,7 +704,8 @@
         "filters",
         "actions",
         "summary",
-        "mobile"
+        "mobile",
+        "chosen_columns"
       ],
       "additionalProperties": false
     }

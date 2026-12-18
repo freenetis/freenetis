@@ -118,7 +118,9 @@ final class BaselineSchemaTest extends TestCase
             // Saved grid views, which replace `filter_queries`.
             'grid_views',
             // The layout of a user's dashboard.
-            'user_dashboards'];
+            'user_dashboards',
+            // The columns a user added to or hid from a listing.
+            'table_column_choices'];
 
         $this->assertEqualsCanonicalizing(
             BaselineBrief::tableNames(),

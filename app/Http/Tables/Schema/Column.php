@@ -18,6 +18,8 @@ final class Column
 
     private bool $visible = true;
 
+    private bool $hideable = false;
+
     private bool $declared = true;
 
     /** @var list<array{value: int|string, label: string, tone?: string}>|null */
@@ -89,11 +91,26 @@ final class Column
         return $this;
     }
 
+    /** A column the reader may hide; one without it is always shown. */
+    public function hideable(): self
+    {
+        $this->hideable = true;
+
+        return $this;
+    }
+
+    /** A column the reader may add, and so hide again. */
     public function hiddenByDefault(): self
     {
         $this->visible = false;
+        $this->hideable = true;
 
         return $this;
+    }
+
+    public function isHideable(): bool
+    {
+        return $this->hideable;
     }
 
     /** Declares the column only for a reader the condition holds for. */
@@ -151,6 +168,7 @@ final class Column
             'sortable' => $this->sortable,
             'searchable' => $this->searchable,
             'visible' => $this->visible,
+            'hideable' => $this->hideable,
             'options' => $this->options,
             'link' => $this->link,
         ], static fn (mixed $value): bool => $value !== null);

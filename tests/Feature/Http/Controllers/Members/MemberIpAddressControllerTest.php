@@ -154,9 +154,9 @@ class MemberIpAddressControllerTest extends TestCase
             ]);
 
         $this->assertSame([
-            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'ip_address', 'label' => 'IP adresa', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true],
-            ['name' => 'redirection', 'label' => 'Přesměrování', 'type' => 'text', 'sortable' => false, 'searchable' => false, 'visible' => true],
+            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
+            ['name' => 'ip_address', 'label' => 'IP adresa', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
+            ['name' => 'redirection', 'label' => 'Přesměrování', 'type' => 'text', 'sortable' => false, 'searchable' => false, 'visible' => true, 'hideable' => true],
         ], $answer->json('meta.columns'));
     }
 
@@ -319,7 +319,7 @@ class MemberIpAddressControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 7;
+        return 8;
     }
 
     /** @return array{Member, IpAddress} */

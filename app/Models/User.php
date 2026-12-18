@@ -313,6 +313,12 @@ class User extends Authenticatable
         return $this->hasOne(UserDashboard::class);
     }
 
+    /** @return HasMany<TableColumnChoice, $this> */
+    public function tableColumnChoices(): HasMany
+    {
+        return $this->hasMany(TableColumnChoice::class);
+    }
+
     /** @return HasMany<GridView, $this> */
     public function gridViews(): HasMany
     {

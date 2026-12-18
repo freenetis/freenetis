@@ -86,7 +86,7 @@ class TableTest extends TestCase
             ->assertJsonPath('meta.actions', [])
             ->assertJsonPath('meta.columns.2', [
                 'name' => 'title', 'label' => 'Předmět', 'type' => 'link', 'sortable' => true, 'searchable' => true,
-                'visible' => true, 'link' => ['resource' => 'test-tickets', 'key' => 'id'],
+                'visible' => true, 'hideable' => false, 'link' => ['resource' => 'test-tickets', 'key' => 'id'],
             ])
             ->assertJsonPath('meta.columns.3.visible', false)
             ->assertJsonPath('meta.filters.1', ['name' => 'create_date', 'label' => 'Vytvořeno', 'type' => 'date', 'operations' => ['eq', 'neq', 'lt', 'lte', 'gt', 'gte']])

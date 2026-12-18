@@ -137,10 +137,10 @@ class MemberContactControllerTest extends TestCase
             ]);
 
         $this->assertSame([
-            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'type_name', 'label' => 'Druh', 'type' => 'text', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'value', 'label' => 'Hodnota', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true],
-            ['name' => 'comment', 'label' => 'Poznámka', 'type' => 'text', 'sortable' => false, 'searchable' => false, 'visible' => true],
+            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
+            ['name' => 'type_name', 'label' => 'Druh', 'type' => 'text', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true],
+            ['name' => 'value', 'label' => 'Hodnota', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
+            ['name' => 'comment', 'label' => 'Poznámka', 'type' => 'text', 'sortable' => false, 'searchable' => false, 'visible' => true, 'hideable' => true],
         ], $answer->json('meta.columns'));
     }
 
@@ -218,7 +218,7 @@ class MemberContactControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 8;
+        return 9;
     }
 
     /** A type of its own for each row, so a translation read row by row would show in the number of queries. */

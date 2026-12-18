@@ -31,12 +31,12 @@ final class MemberTicketTable extends Table
     {
         return [
             Column::number('id')->sortable(),
-            Column::badge('state')->options(TicketState::class)->sortable(),
-            Column::text('type_name')->sortable(by: 'type'),
+            Column::badge('state')->options(TicketState::class)->sortable()->hideable(),
+            Column::text('type_name')->sortable(by: 'type')->hideable(),
             Column::text('title')->sortable()->searchable(),
             Column::text('comment')->searchable()->hiddenByDefault(),
-            Column::datetime('create_date')->sortable(),
-            Column::badge('priority')->options($this->priorities())->sortable(),
+            Column::datetime('create_date')->sortable()->hideable(),
+            Column::badge('priority')->options($this->priorities())->sortable()->hideable(),
         ];
     }
 

@@ -28,11 +28,11 @@ final class MemberTicketTable extends Table
     {
         return [
             Column::number('id')->sortable(),
-            Column::badge('state')->options(TicketState::class)->sortable(),
-            Column::text('type_name')->sortable(by: 'type'),
+            Column::badge('state')->options(TicketState::class)->sortable()->hideable(),
+            Column::text('type_name')->sortable(by: 'type')->hideable(),
             Column::text('title')->sortable()->searchable(),
             Column::text('comment')->searchable()->hiddenByDefault(),
-            Column::datetime('create_date')->sortable(),
+            Column::datetime('create_date')->sortable()->hideable(),
         ];
     }
 
@@ -100,10 +100,10 @@ Sloupec, filtr ani akce, které nejsou v deklaraci, v adrese nejdou použít
     "default_sort": ["-create_date", "-id"],
     "columns": [
       { "name": "state", "label": "Stav", "type": "badge", "sortable": true,
-        "searchable": false, "visible": true,
+        "searchable": false, "visible": true, "hideable": true,
         "options": [ { "value": 2, "label": "Řeší se", "tone": "warning" } ] },
       { "name": "title", "label": "Název", "type": "link", "sortable": true,
-        "searchable": true, "visible": true,
+        "searchable": true, "visible": true, "hideable": false,
         "link": { "resource": "tickets", "key": "id" } }
     ],
     "filters": [
@@ -126,7 +126,8 @@ Sloupec, filtr ani akce, které nejsou v deklaraci, v adrese nejdou použít
         "after": "reload" }
     ],
     "mobile": { "title": "title", "identifier": "id", "badges": ["state"],
-                "lines": ["member_name", "create_date"] }
+                "lines": ["member_name", "create_date"] },
+    "chosen_columns": { "shown": ["comment"], "hidden": ["create_date"] }
   }
 }
 ```
@@ -152,8 +153,32 @@ Sloupec, filtr ani akce, které nejsou v deklaraci, v adrese nejdou použít
 - `->sortable()` a `->searchable()` smí mít jen sloupec, který databáze
   umí řadit a prohledat. Sloupec počítaný nebo přeložený se řadí podle
   jiného sloupce zápisem `->sortable(by: 'type')`.
+- `->hideable()` posílá `hideable: true`: uživatel smí sloupec skrýt.
+  Sloupec bez něj je vidět vždy a frontend ho mezi sloupci k výběru
+  nenabídne; tak zůstávají třeba ID a jméno člena. Výchozí je
+  neskrývatelný, každý další sloupec se tedy označí.
 - `->hiddenByDefault()` posílá `visible: false`; uživatel si sloupec
-  zapne.
+  zapne, a tím ho smí i skrýt (`hideable` zahrnuje).
+- Výchozí sloupce jsou dvoje: na široké obrazovce `visible`, na telefonu
+  sloupce karty (`mobile()`, oddíl Mobilní karta).
+- **Výběr sloupců si uživatel pamatuje**, na počítači i na telefonu stejně:
+  ukládá se, co k výchozím přidal a co z nich skryl, ne celá sada.
+  Vrácené přepnutí se do výběru nezapíše: sloupec zpátky ve výchozím stavu
+  zařízení, na kterém ho uživatel přepnul, z výběru zmizí. Zbytek
+  zůstává podle výchozích zařízení, takže sloupec, který do tabulky
+  přibude, se objeví podle svého výchozího.
+  - `PUT table-columns/{table}` s tělem `{shown: [...], hidden: [...]}`
+    výběr uloží (204), dva prázdné seznamy ho zapomenou. `{table}` je
+    `meta.key` výpisu z `App\Http\Tables\Tables`; jiný klíč odpoví 404.
+  - Routa nic neautorizuje: uživatel mění jen vlastní výběr. Jméno sloupce
+    se kontroluje jen tvarem, protože sloupce výpisu závisí na čtenáři
+    a na rodiči; výpis vrací výběr v `meta.chosen_columns` pročištěný od
+    sloupců, které čtenáři nedeklaruje nebo které skrýt nesmí (`null`,
+    když nic nezbude).
+    Frontend pak ukládá celý výběr znovu, takže sloupec, ke kterému
+    uživatel mezitím ztratil právo, z výběru při další změně vypadne.
+  - Sloupec, podle kterého se filtruje, frontend ukáže vždy, ale do výběru
+    ho uloží, jen když ho uživatel zvolil sám.
 - Výčet, ze kterého sloupec nebo filtr bere možnosti, implementuje
   `App\Models\Enums\Labelled` (`label()`, `tone()`); krátký číselník jde
   předat jako pole `hodnota => popisek`. Odstíny: `success`, `warning`,
@@ -379,7 +404,10 @@ pohled drží tutéž sadu parametrů.
 - Při otevření výpisu bez parametrů platí: vlastní výchozí pohled, jinak
   veřejný výchozí, jinak výpis bez filtru. Jako vlastní výchozí jde
   nastavit i veřejný pohled.
-- Poslední použitý stav se neukládá (žádný koncept).
+- Poslední použitý stav filtrů, hledání a řazení se neukládá (žádný
+  koncept). Ukládá se jen osobní výběr sloupců (oddíl Sloupce); pohled,
+  který nese `columns`, má přednost, dokud je vybraný. Co změna sloupců
+  udělá s vybraným pohledem, rozhodne F4.13.
 - Pohled se při použití ověří proti dnešní deklaraci tabulky: sloupec
   nebo filtr, který už neexistuje nebo na něj čtenář nemá právo, se
   z pohledu vynechá, stejně jako podmínka s operací, kterou filtr už
@@ -405,6 +433,11 @@ protected function mobile(): Mobile
 ```
 
 Tabulka bez `mobile()` se na telefonu kreslí jako seznam prvních sloupců.
+
+Karta jsou výchozí sloupce telefonu. Název a číslo záznamu na ní zůstávají
+vždy, štítky a řádky ukazují, co je podle výběru uživatele vidět (oddíl
+Sloupce). Sloupec karty proto nesmí být `hiddenByDefault()` a název
+a číslo karty nesmí být `hideable()` — obojí hlídá `AssertsTable`.
 
 ## Co výpisy zatím neumí
 

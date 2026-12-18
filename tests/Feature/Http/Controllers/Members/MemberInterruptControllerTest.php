@@ -146,14 +146,14 @@ class MemberInterruptControllerTest extends TestCase
             ]);
 
         $this->assertSame([
-            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'from', 'label' => 'Od', 'type' => 'date', 'sortable' => false, 'searchable' => false, 'visible' => true],
-            ['name' => 'to', 'label' => 'Do', 'type' => 'date', 'sortable' => false, 'searchable' => false, 'visible' => true],
+            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
+            ['name' => 'from', 'label' => 'Od', 'type' => 'date', 'sortable' => false, 'searchable' => false, 'visible' => true, 'hideable' => false],
+            ['name' => 'to', 'label' => 'Do', 'type' => 'date', 'sortable' => false, 'searchable' => false, 'visible' => true, 'hideable' => true],
             [
                 'name' => 'end_after_interrupt_end', 'label' => 'Ukončí členství', 'type' => 'boolean',
-                'sortable' => true, 'searchable' => false, 'visible' => true,
+                'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true,
             ],
-            ['name' => 'comment', 'label' => 'Poznámka', 'type' => 'text', 'sortable' => false, 'searchable' => true, 'visible' => true],
+            ['name' => 'comment', 'label' => 'Poznámka', 'type' => 'text', 'sortable' => false, 'searchable' => true, 'visible' => true, 'hideable' => true],
         ], $answer->json('meta.columns'));
     }
 
@@ -217,7 +217,7 @@ class MemberInterruptControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 6;
+        return 7;
     }
 
     /**

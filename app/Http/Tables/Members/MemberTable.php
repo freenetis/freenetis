@@ -45,19 +45,19 @@ final class MemberTable extends Table
 
         return [
             Column::number('id')->sortable(),
-            Column::text('sequence_name')->sortable()->when($numbered),
-            Column::text('sequence_number')->sortable()->when($numbered),
-            Column::boolean('registration')->sortable(),
-            Column::text('type_name')->sortable(),
+            Column::text('sequence_name')->sortable()->when($numbered)->hideable(),
+            Column::text('sequence_number')->sortable()->when($numbered)->hideable(),
+            Column::boolean('registration')->sortable()->hideable(),
+            Column::text('type_name')->sortable()->hideable(),
             Column::link('name')->to('members')->sortable()->searchable(),
-            Column::text('street')->sortable()->searchable(),
-            Column::text('street_number')->sortable(),
-            Column::text('town')->sortable()->searchable(),
-            Column::text('quarter')->sortable(),
-            Column::money('balance')->sortable()->when($finance),
-            Column::text('redirect')->sortable()->when($this->may('viewAnyRedirection')),
+            Column::text('street')->sortable()->searchable()->hideable(),
+            Column::text('street_number')->sortable()->hideable(),
+            Column::text('town')->sortable()->searchable()->hideable(),
+            Column::text('quarter')->sortable()->hideable(),
+            Column::money('balance')->sortable()->when($finance)->hideable(),
+            Column::text('redirect')->sortable()->when($this->may('viewAnyRedirection'))->hideable(),
             Column::badge('whitelisted')->options($this->whitelistStates())->sortable()
-                ->when($this->may('viewAnyWhitelistState')),
+                ->when($this->may('viewAnyWhitelistState'))->hideable(),
             Column::date('entrance_date')->sortable()->hiddenByDefault()
                 ->when($this->may('viewAnyEntranceDate')),
             Column::date('leaving_date')->sortable()->hiddenByDefault()

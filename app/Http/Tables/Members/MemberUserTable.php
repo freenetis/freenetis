@@ -30,11 +30,11 @@ final class MemberUserTable extends Table
     {
         return [
             Column::number('id')->sortable(),
-            Column::text('name')->sortable()->searchable(),
-            Column::text('middle_name')->searchable(),
+            Column::text('name')->sortable()->searchable()->hideable(),
+            Column::text('middle_name')->searchable()->hideable(),
             Column::text('surname')->sortable()->searchable(),
-            Column::text('login')->sortable()->searchable(),
-            Column::badge('type')->options(UserKind::class)->sortable(),
+            Column::text('login')->sortable()->searchable()->hideable(),
+            Column::badge('type')->options(UserKind::class)->sortable()->hideable(),
         ];
     }
 

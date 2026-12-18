@@ -166,7 +166,34 @@ abstract class Table
             'actions' => $this->actionsMeta($offeredRowActions),
             'summary' => $this->summary(),
             'mobile' => $this->mobile()?->toMeta(),
+            'chosen_columns' => $this->chosenColumns(),
         ];
+    }
+
+    /**
+     * What the reader added to or hid from this listing, with what is no longer declared to them left out.
+     *
+     * @return array{shown: list<string>, hidden: list<string>}|null
+     */
+    private function chosenColumns(): ?array
+    {
+        $choice = $this->user->tableColumnChoices()->where('table', $this->key)->value('choice');
+
+        if (! is_array($choice)) {
+            return null;
+        }
+
+        $hideable = array_map(
+            static fn (Column $column): string => $column->name,
+            array_filter($this->declaredColumns(), static fn (Column $column): bool => $column->isHideable()),
+        );
+        $kept = static fn (mixed $names): array => array_values(array_intersect(
+            array_filter(is_array($names) ? $names : [], is_string(...)),
+            $hideable,
+        ));
+        $chosen = ['shown' => $kept($choice['shown'] ?? null), 'hidden' => $kept($choice['hidden'] ?? null)];
+
+        return $chosen['shown'] === [] && $chosen['hidden'] === [] ? null : $chosen;
     }
 
     /** @return list<Column> */

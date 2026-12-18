@@ -28,9 +28,9 @@ final class MemberInterruptTable extends Table
         return [
             Column::number('id')->sortable(),
             Column::date('from'),
-            Column::date('to'),
-            Column::boolean('end_after_interrupt_end')->sortable(),
-            Column::text('comment')->searchable(),
+            Column::date('to')->hideable(),
+            Column::boolean('end_after_interrupt_end')->sortable()->hideable(),
+            Column::text('comment')->searchable()->hideable(),
         ];
     }
 

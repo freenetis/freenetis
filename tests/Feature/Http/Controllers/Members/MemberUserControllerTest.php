@@ -144,13 +144,13 @@ class MemberUserControllerTest extends TestCase
             ]);
 
         $this->assertSame([
-            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true],
-            ['name' => 'name', 'label' => 'Jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true],
-            ['name' => 'middle_name', 'label' => 'Prostřední jméno', 'type' => 'text', 'sortable' => false, 'searchable' => true, 'visible' => true],
-            ['name' => 'surname', 'label' => 'Příjmení', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true],
-            ['name' => 'login', 'label' => 'Uživatelské jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true],
+            ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
+            ['name' => 'name', 'label' => 'Jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => true],
+            ['name' => 'middle_name', 'label' => 'Prostřední jméno', 'type' => 'text', 'sortable' => false, 'searchable' => true, 'visible' => true, 'hideable' => true],
+            ['name' => 'surname', 'label' => 'Příjmení', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
+            ['name' => 'login', 'label' => 'Uživatelské jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => true],
             [
-                'name' => 'type', 'label' => 'Typ', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true,
+                'name' => 'type', 'label' => 'Typ', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true,
                 'options' => [['value' => 1, 'label' => 'hlavní'], ['value' => 2, 'label' => 'další']],
             ],
         ], $answer->json('meta.columns'));
@@ -227,6 +227,6 @@ class MemberUserControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 5;
+        return 6;
     }
 }

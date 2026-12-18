@@ -97,7 +97,26 @@ class Device_Model extends ORM
 	 */
 	public function jsonSerialize() : mixed
     {
-		return $this->as_array() + [
+		$data = $this->as_array();
+
+		// The legacy page shows the login and the password of a device only
+		// with these rights, the JSON for the new frontend may not carry
+		// them to anyone else (wherever a device is serialized).
+		$controller = Controller::instance();
+
+		if (!$controller ||
+			!$controller->acl_check_view('Devices_Controller', 'login'))
+		{
+			$data['login'] = NULL;
+		}
+
+		if (!$controller ||
+			!$controller->acl_check_view('Devices_Controller', 'password'))
+		{
+			$data['password'] = NULL;
+		}
+
+		return $data + [
 			// "active_links" => $dal->get_all_active_links($this->id),
 			'address_point' => $this->address_point,
 			'service_ip_address' => $this->get_service_ip_address(),

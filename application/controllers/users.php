@@ -874,6 +874,8 @@ class Users_Controller extends Controller
 		if (!$this->acl_check_view('Users_Controller', 'application_password', $user->member->id))
 			$user->application_password = NULL;
 
+		$user->include_application_password_in_json();
+
 		$view = new View('main');
 		$view->title = __('Display user');
 		$view->breadcrumbs = $breadcrumbs;

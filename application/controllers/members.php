@@ -2331,6 +2331,12 @@ class Members_Controller extends Controller
 				$view->content->member_user->application_password = NULL;
 		}
 
+		// cleared above without the right to it
+		$user->include_application_password_in_json();
+
+		if ($view->content->member_user)
+			$view->content->member_user->include_application_password_in_json();
+
 		if (!$view->content->acl->can_view_user_comment)
 			$user->comment = NULL;
 

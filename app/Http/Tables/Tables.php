@@ -42,6 +42,38 @@ final class Tables
     /** The route pattern matching exactly these keys, their dots taken literally. */
     public static function pattern(): string
     {
-        return implode('|', array_map(static fn (string $key): string => preg_quote($key, '#'), self::keys()));
+        return self::patternOf(self::keys());
+    }
+
+    /** The route pattern matching the keys of the listings that keep saved views. */
+    public static function viewsPattern(): string
+    {
+        return self::patternOf(array_keys(self::withViews()));
+    }
+
+    /** @return class-string<Table<*>>|null the listing that keeps saved views under the key */
+    public static function withViewsOf(string $key): ?string
+    {
+        return self::withViews()[$key] ?? null;
+    }
+
+    /** @return array<string, class-string<Table<*>>> */
+    private static function withViews(): array
+    {
+        $tables = [];
+
+        foreach (self::ALL as $index => $table) {
+            if ($table::listing() !== null) {
+                $tables[self::keys()[$index]] = $table;
+            }
+        }
+
+        return $tables;
+    }
+
+    /** @param  list<string>  $keys */
+    private static function patternOf(array $keys): string
+    {
+        return implode('|', array_map(static fn (string $key): string => preg_quote($key, '#'), $keys));
     }
 }

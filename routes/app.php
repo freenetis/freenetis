@@ -19,10 +19,13 @@ use App\Http\Controllers\Members\MemberUserController;
 use App\Http\Controllers\Navigation\NavigationCountController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Tables\TableColumnChoiceController;
+use App\Http\Controllers\Tables\TableViewController;
+use App\Http\Controllers\Tables\TableViewDefaultController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
 use App\Http\Tables\Tables;
 use App\Models\Member;
+use App\Models\TableView;
 use App\Models\User;
 use App\Models\Vlan;
 use Illuminate\Support\Facades\Route;
@@ -77,6 +80,33 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.table-columns.update')
         ->where('table', Tables::pattern())
         ->withoutAuthorization('a user keeps only their own choice of columns; a listing leaves out what it does not declare to the reader');
+
+    // A saved view is found only under the listing it belongs to.
+    Route::bind('tableView', static fn (string $id, Illuminate\Routing\Route $route): TableView => TableView::query()
+        ->where('table', $route->parameter('table'))
+        ->findOrFail($id));
+
+    Route::get('table-views/{table}', [TableViewController::class, 'index'])
+        ->name('app.table-views.index')
+        ->where('table', Tables::viewsPattern())
+        ->can('viewAny', [TableView::class, 'table']);
+
+    Route::post('table-views/{table}', [TableViewController::class, 'store'])
+        ->name('app.table-views.store')
+        ->where('table', Tables::viewsPattern());
+
+    Route::put('table-views/{table}/default', [TableViewDefaultController::class, 'update'])
+        ->name('app.table-views.default')
+        ->where('table', Tables::viewsPattern());
+
+    Route::put('table-views/{table}/{tableView}', [TableViewController::class, 'update'])
+        ->name('app.table-views.update')
+        ->where('table', Tables::viewsPattern());
+
+    Route::delete('table-views/{table}/{tableView}', [TableViewController::class, 'destroy'])
+        ->name('app.table-views.destroy')
+        ->where('table', Tables::viewsPattern())
+        ->can('delete', 'tableView');
 
     Route::get('dashboard/widgets/{widget}', WidgetController::class)
         ->name('app.dashboard.widget')

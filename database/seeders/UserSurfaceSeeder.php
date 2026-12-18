@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\GridView;
 use App\Models\LoginLog;
 use App\Models\TableColumnChoice;
+use App\Models\TableView;
+use App\Models\TableViewDefault;
 use App\Models\User;
 use App\Models\UserDashboard;
 use App\Models\UserFavouritePage;
+use Database\Factories\TableViewFactory;
 use Illuminate\Database\Seeder;
 
 /**
@@ -36,11 +38,13 @@ class UserSurfaceSeeder extends Seeder
 
             TableColumnChoice::factory()->createOne(['user_id' => $user->id]);
 
-            GridView::factory()->createOne([
+            $own = TableView::factory()->createOne(['user_id' => $user->id, 'name' => 'Registrovaní']);
+            TableView::factory()->public()->createOne([
                 'user_id' => $user->id,
-                'grid_id' => 'members-show-all-grid',
-                'name' => 'Moji členové',
+                'name' => 'Bez registrace',
+                'definition' => TableViewFactory::registered('0'),
             ]);
+            TableViewDefault::factory()->createOne(['user_id' => $user->id, 'table_view_id' => $own->id]);
         }
     }
 }

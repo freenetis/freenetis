@@ -242,6 +242,50 @@ final class Filter
         return [$filter];
     }
 
+    /** Why the filter does not take a condition, or null when it does; the listing and a saved view ask alike. */
+    public function refusal(string $operation, string $value): ?string
+    {
+        if (! in_array($operation, $this->operations(), true)) {
+            return "Filter {$this->name} offers only: ".implode(', ', $this->operations()).'.';
+        }
+
+        if ($operation === 'empty' || $operation === 'not_empty') {
+            return $value === '1' ? null : "Filter {$this->name} takes 1 under {$operation}.";
+        }
+
+        return match (true) {
+            $this->type === 'select' => $this->refusedValues($value),
+            $this->type === 'boolean' => in_array($value, ['1', '0', 'true', 'false'], true)
+                ? null
+                : "Filter {$this->name} takes 1 or 0.",
+            // A filter that searches by something else takes the value as typed.
+            $this->via !== null => null,
+            $this->type === 'number' => preg_match('/^-?\d{1,30}([.,]\d{1,10})?$/', $value) === 1
+                ? null
+                : "Filter {$this->name} takes a number.",
+            $this->type === 'date' => self::day($value) === null
+                ? "Filter {$this->name} takes a date as YYYY-MM-DD."
+                : null,
+            $this->type === 'network' => self::isNetwork($value)
+                ? null
+                : "Filter {$this->name} takes an address or a network as 10.0.0.0/24.",
+            default => null,
+        };
+    }
+
+    /** A condition as far as the filter still takes it: a select keeps the values it still offers. */
+    public function narrowed(string $operation, string $value): ?string
+    {
+        if ($this->type !== 'select' || $operation === 'empty' || $operation === 'not_empty'
+            || ! in_array($operation, $this->operations(), true)) {
+            return $this->refusal($operation, $value) === null ? $value : null;
+        }
+
+        $kept = array_filter(explode(',', $value), fn (string $one): bool => $this->refusedValues($one) === null);
+
+        return $kept === [] ? null : implode(',', $kept);
+    }
+
     /** @return array<string, mixed> */
     public function toMeta(string $label): array
     {
@@ -302,8 +346,13 @@ final class Filter
      */
     private function apply(Builder $query, string $operation, string $value): void
     {
+        $refusal = $this->refusal($operation, $value);
+
+        if ($refusal !== null) {
+            abort(400, $refusal);
+        }
+
         if ($operation === 'empty' || $operation === 'not_empty') {
-            abort_unless($value === '1', 400, "Filter {$this->name} takes 1 under {$operation}.");
             $this->isEmpty($query, $operation === 'empty');
 
             return;
@@ -327,10 +376,10 @@ final class Filter
             'boolean' => $query->where($column, $this->truth($value)),
             'number', 'date' => $this->compare($query, self::COMPARISONS[$operation], $value),
             'network' => $negated
-                ? $query->where(fn (Builder $not): Builder => $not
-                    ->whereNot($column, '<<=', $this->networkOf($value))
+                ? $query->where(static fn (Builder $not): Builder => $not
+                    ->whereNot($column, '<<=', $value)
                     ->orWhereNull($column))
-                : $query->where($column, '<<=', $this->networkOf($value)),
+                : $query->where($column, '<<=', $value),
             default => $this->matchText($query, $column, $value, $operation),
         };
     }
@@ -405,12 +454,6 @@ final class Filter
         $column = $this->qualified($query);
 
         if ($this->type === 'number') {
-            abort_unless(
-                preg_match('/^-?\d{1,30}([.,]\d{1,10})?$/', $value) === 1,
-                400,
-                "Filter {$this->name} takes a number.",
-            );
-
             if (preg_match('/^-?\d{1,9}$/', $value) === 1) {
                 return $query->where($column, $operator, (int) $value);
             }
@@ -422,39 +465,32 @@ final class Filter
             );
         }
 
+        return $query->whereDate($column, $operator, (string) self::day($value)?->toDateString());
+    }
+
+    /** A day the calendar has, so one that does not never rolls over into the next month. */
+    private static function day(string $value): ?Carbon
+    {
         try {
             $day = Carbon::createFromFormat('!Y-m-d', $value);
         } catch (Throwable) {
-            $day = null;
+            return null;
         }
 
-        // A day the calendar does not have would otherwise roll over into the next month.
-        abort_unless(
-            // The database has no year before the first.
-            $day instanceof Carbon && $day->toDateString() === $value && $day->year >= 1,
-            400,
-            "Filter {$this->name} takes a date as YYYY-MM-DD.",
-        );
-
-        return $query->whereDate($column, $operator, $day->toDateString());
+        // The database has no year before the first.
+        return $day instanceof Carbon && $day->toDateString() === $value && $day->year >= 1 ? $day : null;
     }
 
     /** An address or a network the database can read, so a typo answers 400 and not a failed query. */
-    private function networkOf(string $network): string
+    private static function isNetwork(string $network): bool
     {
         $parts = explode('/', $network, 2);
         $address = $parts[0];
         $prefix = $parts[1] ?? null;
         $bits = str_contains($address, ':') ? 128 : 32;
 
-        abort_unless(
-            filter_var($address, FILTER_VALIDATE_IP) !== false
-                && ($prefix === null || (ctype_digit($prefix) && (int) $prefix <= $bits)),
-            400,
-            "Filter {$this->name} takes an address or a network as 10.0.0.0/24.",
-        );
-
-        return $network;
+        return filter_var($address, FILTER_VALIDATE_IP) !== false
+            && ($prefix === null || (ctype_digit($prefix) && (int) $prefix <= $bits));
     }
 
     /**
@@ -495,37 +531,37 @@ final class Filter
     }
 
     /**
-     * The values a select asks for, divided by commas, each one a value the filter offers when it declares its options.
+     * The values a select asks for, divided by commas.
      *
      * @return list<string>
      */
     private function values(string $value): array
     {
+        return explode(',', $value);
+    }
+
+    /** Why a select does not take the values, each one it offers when it declares its options. */
+    private function refusedValues(string $value): ?string
+    {
         $offered = $this->options === null
             ? null
             : array_map(static fn (array $option): string => (string) $option['value'], $this->options);
-        $values = explode(',', $value);
 
-        foreach ($values as $one) {
-            abort_if(
-                $offered !== null && ! in_array($one, $offered, true),
-                400,
-                "Filter {$this->name} takes only the values it offers.",
-            );
-            abort_if(
-                $offered === null && ! $this->textual && preg_match('/^-?\d{1,18}$/', $one) !== 1,
-                400,
-                "Filter {$this->name} takes whole numbers.",
-            );
+        foreach (explode(',', $value) as $one) {
+            if ($offered !== null && ! in_array($one, $offered, true)) {
+                return "Filter {$this->name} takes only the values it offers.";
+            }
+
+            if ($offered === null && ! $this->textual && preg_match('/^-?\d{1,18}$/', $one) !== 1) {
+                return "Filter {$this->name} takes whole numbers.";
+            }
         }
 
-        return $values;
+        return null;
     }
 
     private function truth(string $value): bool
     {
-        abort_unless(in_array($value, ['1', '0', 'true', 'false'], true), 400, "Filter {$this->name} takes 1 or 0.");
-
         return $value === '1' || $value === 'true';
     }
 }

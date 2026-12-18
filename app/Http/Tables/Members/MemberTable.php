@@ -38,6 +38,11 @@ final class MemberTable extends Table
 
     protected string $resource = MemberRowResource::class;
 
+    public static function listing(): string
+    {
+        return Member::class;
+    }
+
     protected function columns(): array
     {
         $numbered = $this->may('viewAnySequenceNumber');

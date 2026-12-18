@@ -375,50 +375,70 @@ Action::make('cancel_redirection')->icon(Icon::Cancel)
 
 ## Uložené pohledy
 
-Pohled je uložený stav výpisu pod `meta.key`: řazení, filtry, hledání,
-viditelné sloupce a velikost stránky. Stav výpisu je celý v adrese, takže
-pohled drží tutéž sadu parametrů.
+Pohled je pojmenovaný stav výpisu pod `meta.key`: řazení, hledání,
+filtry, velikost stránky a volitelně sloupce. Drží ho jen výpis, který
+nevisí pod záznamem — tabulka to řekne metodou `listing()`, která vrací
+model výpisu (`MemberTable` → `Member`). Výpisy na detailu záznamu
+pohledy nemají.
 
 | adresa | k čemu |
 | --- | --- |
-| `GET table-views?table=tickets` | pohledy, které čtenář vidí: vlastní a sdílené |
-| `POST table-views` | uložit pohled |
-| `PUT table-views/{view}` | přejmenovat, změnit, nastavit jako výchozí |
-| `DELETE table-views/{view}` | smazat |
+| `GET table-views/{table}` | pohledy, které čtenář vidí: nejdřív vlastní, pak veřejné |
+| `POST table-views/{table}` | uložit nový pohled (201) |
+| `PUT table-views/{table}/{view}` | přejmenovat, změnit obsah, zveřejnit, skrýt, nastavit veřejný výchozí |
+| `DELETE table-views/{table}/{view}` | smazat (200 s `meta.message`) |
+| `PUT table-views/{table}/default` | `{view: id \| null}` — vlastní výchozí pohled čtenáře (204) |
 
-- Viditelné sloupce jsou v adrese výpisu jako `columns=id,title,state`;
-  sloupec mimo deklaraci odpoví 400.
+- Obsah pohledu (`definition`):
+  `{v: 1, sort, search, filters: [{name, conditions: [{operation, value}]}], columns, per_page}`.
+  `filters` je seznam, protože jsonb nedrží pořadí klíčů. Filtr s prázdným
+  `conditions` vypíná výchozí podmínku filtru, stejně jako `filter[jméno]=`
+  v adrese. Hodnota podmínky je tatáž, jakou frontend posílá v adrese
+  (výběr čárkami, `empty`/`not_empty` s `1`). `columns` je `null`, nebo
+  rozdíl proti výchozím sloupcům jako u osobního výběru
+  (`{shown, hidden}`); `sort`, `search` a `per_page` mohou být `null`
+  = výchozí výpisu.
 - **Pohled používá frontend, ne backend:** načte `table-views`, vybere
   výchozí a požádá o výpis s jeho parametry. Backend výpisu sám nic
   nedoplňuje, takže adresa vždy říká celý stav a výpis bez filtru jde
   vyžádat i s výchozím pohledem.
-- Uložený obsah pohledu: `{v: 1, sort, filter, search, columns, per_page}`;
-  `filter` je uspořádaný seznam podmínek `[{name, operation, value}]`,
-  ne mapa adresy — ta pořadí mezi filtry nedrží.
-- Tabulka `grid_views` se přejmenuje na `table_views`, sloupec `grid_id`
-  na `table` (hodnota `meta.key`). `meta.key` je jedinečný na třídu
-  tabulky: výpis tiketů člena (`members.tickets`) a výpis všech tiketů
-  (`tickets`) jsou dva klíče.
-- Číst pohledy tabulky smí, kdo smí číst její výpis.
-- Každý si ukládá vlastní pohledy. Čtenář s právem na správu veřejných
-  pohledů smí pohled označit jako veřejný (vidí ho všichni) a jako
-  veřejný výchozí.
-- Při otevření výpisu bez parametrů platí: vlastní výchozí pohled, jinak
-  veřejný výchozí, jinak výpis bez filtru. Jako vlastní výchozí jde
-  nastavit i veřejný pohled.
+- **Sloupce:** pohled je nese jen tehdy, když je čtenář při uložení
+  přibalí. Pohled bez sloupců nechává osobní výběr; pohled se sloupci má
+  přednost, dokud je vybraný, a změna sloupců ho jen označí jako
+  změněný — uloží se až uložením pohledu.
+- **Ověření:** při uložení se obsah porovná s tím, co výpis čtenáři
+  deklaruje, a co výpis nenabízí, odpoví 422. Při čtení se totéž
+  vynechá a odpověď to vyjmenuje v `dropped` (`{kind, name, label}`);
+  pohled se nezahazuje. Kontrolu hodnoty filtru mají výpis i pohled
+  společnou (`Filter::refusal()`); výběr přijde jen o možnosti, které
+  už nenabízí, a podmínka až o poslední. Pohled nikdy výpis nerozšíří:
+  jsou to tytéž parametry, které jdou přes autorizovanou routu výpisu.
+- **Kdo co smí** (`TableViewPolicy`): číst pohledy smí, kdo smí číst
+  výpis (`viewAny` modelu výpisu); uložit vlastní smí každý takový čtenář.
+  Vlastní pohled mění a maže vlastník; cizí soukromý pohled pro ostatní
+  neexistuje (404). Veřejný pohled — zveřejnit, změnit, skrýt, smazat
+  i nastavit jako výchozí pro všechny — smí jen čtenář s právem staré
+  verze na uložené filtry (`filter_queries.edit`, `.delete`), i vlastník.
+  `meta.actions` říká, zda čtenář smí ukládat (`create`) a zveřejňovat
+  (`publish`); každý pohled nese své `actions` (`update`, `delete`).
+- **Výchozí:** při otevření výpisu bez parametrů platí vlastní výchozí
+  pohled (dokud ho čtenář vidí), jinak veřejný výchozí, jinak výpis bez
+  filtru; odpověď ho dává v `meta.default_view`. Vlastní výchozí patří
+  čtenáři (`table_view_defaults`), takže si jeden veřejný pohled může
+  vybrat víc lidí. Veřejný výchozí je na výpis nejvýš jeden; nový
+  nahradí starý. Skrytý pohled přestane být výchozím pro ostatní,
+  smazaný pro všechny.
+- Jméno pohledu je jedinečné mezi pohledy téhož vlastníka a výpisu.
+  Současná úprava téhož pohledu: platí poslední uložení (ochrana přijde
+  s F4.16); kolize jmen nebo dvou veřejných výchozích odpoví 409.
 - Poslední použitý stav filtrů, hledání a řazení se neukládá (žádný
-  koncept). Ukládá se jen osobní výběr sloupců (oddíl Sloupce); pohled,
-  který nese `columns`, má přednost, dokud je vybraný. Co změna sloupců
-  udělá s vybraným pohledem, rozhodne F4.13.
-- Pohled se při použití ověří proti dnešní deklaraci tabulky: sloupec
-  nebo filtr, který už neexistuje nebo na něj čtenář nemá právo, se
-  z pohledu vynechá, stejně jako podmínka s operací, kterou filtr už
-  nenabízí.
+  koncept).
 - Uložené filtry staré verze (`filter_queries`) se převádí do pohledů
   při převodu databáze; řádek starého filtru (pole, operátor, hodnoty)
   je jedna podmínka, mapování pole a operátoru na filtr a operaci vzniká
   s portem daného výpisu. Vypnuté řádky (`on = 0`) se nepřenáší. Stará verze nemá u filtru vlastníka a její
-  výchozí filtr platí všem, proto z nich vznikají veřejné pohledy.
+  výchozí filtr platí všem, proto z nich vznikají veřejné pohledy bez
+  vlastníka; ty zůstávají veřejné.
   Uložený filtr, který se na typy převést nedá, převod vypíše a nepřenese.
 
 ## Mobilní karta

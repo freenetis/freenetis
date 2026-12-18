@@ -8,18 +8,14 @@ use App\Ui\Grid\Filter\Filter;
 use App\Ui\Grid\Filter\ParsedFilter;
 
 /**
- * Stav jednoho gridu: stránka, řazení, filtr, hledání, vybrané sloupce.
- *
- * Je to tentýž objekt, který chodí v URL jako `g[<id>][…]` a který se
- * ukládá do `grid_views` — proto se drží pohromadě a ne po kouscích
- * v controlleru.
+ * One grid's page, order, filter, search and chosen columns, as the address carries them under `g[<id>][…]`.
  */
 final readonly class GridState
 {
     /**
      * @param  list<Sorting>  $sort
-     * @param  list<string>|null  $columns  vybrané sloupce; `null` = výchozí viditelnost
-     * @param  array<string, mixed>  $summaries  souhrny nad celým odfiltrovaným výsledkem
+     * @param  list<string>|null  $columns  the chosen columns; `null` keeps the default visibility
+     * @param  array<string, mixed>  $summaries  summaries over the whole filtered result
      */
     public function __construct(
         public int $page = 1,

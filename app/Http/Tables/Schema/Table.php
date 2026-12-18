@@ -55,6 +55,23 @@ abstract class Table
         return new static($user, $parent);
     }
 
+    /**
+     * The model whose listing of its own this is: only a listing that hangs under no record keeps saved views,
+     * and a reader reads them by the right to read the listing.
+     *
+     * @return class-string<Model>|null
+     */
+    public static function listing(): ?string
+    {
+        return null;
+    }
+
+    /** A saved view held against what the listing declares to the reader. */
+    public function viewCheck(): ViewCheck
+    {
+        return new ViewCheck($this->declaredColumns(), $this->declaredFilters(), $this->perPageOptions, $this->translations);
+    }
+
     /** @var list<Filter>|null */
     private ?array $declaredFilters = null;
 

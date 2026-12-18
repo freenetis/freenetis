@@ -343,7 +343,6 @@ Nová stránka se píše podle členské stránky, chování se bere ze staré v
 | testy stránky | `tests/Feature/Http/Controllers/Members/`, `tests/Feature/Authorization/MemberPolicyTest.php`, `tests/Support/ListingCases.php` |
 | frontendová půlka | v repozitáři frontendu `app/[lang]/(pages)/(formatted)/members/show/[id]/` a `contract/app/` |
 | co stránka dělala ve staré verzi | Kohana `../Freenetis/application` (větev `develop-frontend`) a tatáž stránka ve frontendu, dokud čte starou obálku |
-| uložené pohledy staré obálky (podklad pro F4.13) | `app/Ui/Grid/Views/` |
 
 Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 úkolu, který ho nahradil.
@@ -351,7 +350,6 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | co | kde | úkol |
 | --- | --- | --- |
 | obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `show_all` routy (výpis členů už má novou adresu `GET members`; stará zůstává kvůli testům staré vrstvy), `VlanController`, dashboard | F4.11, F4.12 |
-| uložené pohledy nad starou obálkou | `app/Ui/Grid/Views/`, `GridView` | F4.13 |
 | archivace (měkké mazání) jen u části modelů, bez práv `viewTrashed`, `restore` a bez odděleného práva na skutečné smazání; `MemberPolicy::delete` zatím drží staré pravidlo (jen dávno bývalý člen) | `app/Models/`, katalog oprávnění | F4.14 |
 | hlášky po uložení přes session (`CollectStatusMessages`) | skupina `web` | F4.11 |
 | `userOf()` v základním controlleru | `Controller.php`, volají ho už jen staré controllery | F4.12 |

@@ -115,8 +115,8 @@ final class BaselineSchemaTest extends TestCase
             'role_has_permissions',
             // Application settings, which replace the key-value table `config`.
             'settings',
-            // Saved grid views, which replace `filter_queries`.
-            'grid_views',
+            // Saved views of listings, which replace `filter_queries`, and the one each reader opens with.
+            'table_views', 'table_view_defaults',
             // The layout of a user's dashboard.
             'user_dashboards',
             // The columns a user added to or hid from a listing.

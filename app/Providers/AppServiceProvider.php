@@ -25,7 +25,7 @@ use Illuminate\Support\ServiceProvider;
 final class AppServiceProvider extends ServiceProvider
 {
     /** The route parameters that name a record by its numeric id. */
-    private const array RECORD_KEYS = ['member', 'vlan'];
+    private const array RECORD_KEYS = ['member', 'vlan', 'tableView'];
 
     public function register(): void
     {

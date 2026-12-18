@@ -319,10 +319,16 @@ class User extends Authenticatable
         return $this->hasMany(TableColumnChoice::class);
     }
 
-    /** @return HasMany<GridView, $this> */
-    public function gridViews(): HasMany
+    /** @return HasMany<TableView, $this> */
+    public function tableViews(): HasMany
     {
-        return $this->hasMany(GridView::class);
+        return $this->hasMany(TableView::class);
+    }
+
+    /** @return HasMany<TableViewDefault, $this> */
+    public function tableViewDefaults(): HasMany
+    {
+        return $this->hasMany(TableViewDefault::class);
     }
 
     /** @return BelongsToMany<Cloud, $this> */

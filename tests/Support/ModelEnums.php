@@ -9,9 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The enums in `App\Models\Enums` and the columns cast to them, read from
  * the enum files and the model casts.
- *
- * Enums elsewhere (`App\Ui\Grid\Views\ViewKind` on `grid_views`) are not
- * about columns of the converted schema and stay out.
  */
 final class ModelEnums
 {

@@ -142,6 +142,32 @@ class MemberControllerTest extends TestCase
         $this->assertSame([$named->id], $this->column($this->read('/app/v1/members', 'filter[search]=Hledaný, s.'), 'id'));
     }
 
+    public function test_the_search_and_a_text_filter_ignore_the_accents_and_the_case(): void
+    {
+        $reader = $this->userWith(...self::EVERY_FIELD);
+        Member::query()->update(['name' => 'Ostatní', 'comment' => 'optika']);
+        $novak = Member::factory()->createOne(['name' => 'Jan Novák']);
+        $cerna = Member::factory()->createOne(['name' => 'Eva Černá', 'comment' => 'Wifi na střeše']);
+
+        $this->assertSame([$novak->id], $this->column($this->read('/app/v1/members', 'filter[search]=nova', $reader), 'id'));
+        $this->assertSame([$cerna->id], $this->column($this->read('/app/v1/members', 'filter[search]=CERNA', $reader), 'id'));
+        $this->assertSame([$cerna->id], $this->column($this->read('/app/v1/members', 'filter[comment][contains][0]=strese', $reader), 'id'));
+        $this->assertSame([$cerna->id], $this->column($this->read('/app/v1/members', 'filter[comment][is][0]=WIFI NA STRESE', $reader), 'id'));
+        $this->assertNotContains($cerna->id, $this->column($this->read('/app/v1/members', 'filter[comment][not_contains][0]=strese', $reader), 'id'));
+        $this->assertNotContains($cerna->id, $this->column($this->read('/app/v1/members', 'filter[comment][is_not][0]=wifi na strese', $reader), 'id'));
+    }
+
+    /** `unaccent` turns `％`, `＿` and `∖` into the wildcards and the escape of `LIKE`. */
+    public function test_what_becomes_a_wildcard_without_its_accents_is_still_what_was_typed(): void
+    {
+        $reader = $this->userWith(...self::EVERY_FIELD);
+        Member::factory()->createOne(['comment' => 'a\\']);
+
+        $this->assertSame([], $this->column($this->read('/app/v1/members', 'filter[search]='.urlencode('％'), $reader), 'id'));
+        $this->assertSame([], $this->column($this->read('/app/v1/members', 'filter[search]='.urlencode('＿'), $reader), 'id'));
+        $this->assertCount(1, $this->column($this->read('/app/v1/members', 'filter[comment][is][0]='.urlencode('a∖'), $reader), 'id'));
+    }
+
     public function test_a_text_filter_searches_a_part_its_negation_keeps_the_rest_and_empty_finds_the_blank(): void
     {
         $reader = $this->userWith(...self::EVERY_FIELD);

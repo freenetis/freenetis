@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ui\Grid\Query;
 
 use App\Support\Database\ColumnExpression;
+use App\Support\Database\TextMatch;
 use App\Ui\Grid\Filter\Condition;
 use App\Ui\Grid\Filter\Filter;
 use App\Ui\Grid\Filter\FilterMatch;
@@ -58,10 +59,10 @@ final class FilterApplier
             FilterOperator::Lte => $query->where($column, '<=', $value),
             FilterOperator::Gt => $query->where($column, '>', $value),
             FilterOperator::Gte => $query->where($column, '>=', $value),
-            FilterOperator::Contains => $query->where($column, 'ilike', LikePattern::contains(self::text($value))),
-            FilterOperator::NotContains => self::orEmpty($query, $column, static fn (Builder $one) => $one->where($column, 'not ilike', LikePattern::contains(self::text($value)))),
-            FilterOperator::StartsWith => $query->where($column, 'ilike', LikePattern::escape(self::text($value)).'%'),
-            FilterOperator::EndsWith => $query->where($column, 'ilike', '%'.LikePattern::escape(self::text($value))),
+            FilterOperator::Contains => TextMatch::like($query, $column, self::text($value)),
+            FilterOperator::NotContains => self::orEmpty($query, $column, static fn (Builder $one) => TextMatch::notLike($one, $column, self::text($value))),
+            FilterOperator::StartsWith => TextMatch::like($query, $column, self::text($value), 'start'),
+            FilterOperator::EndsWith => TextMatch::like($query, $column, self::text($value), 'end'),
             FilterOperator::In => $query->whereIn($column, self::values($value)),
             FilterOperator::NotIn => self::orEmpty($query, $column, static fn (Builder $one) => $one->whereNotIn($column, self::values($value))),
             FilterOperator::Between => $query->whereBetween($column, self::pair($value)),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Tables\Schema;
 
+use App\Support\Database\TextMatch;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -366,16 +367,14 @@ final class Filter
     private function matchText(Builder $query, string $column, string $value, string $operation): Builder
     {
         $whole = $operation === 'is' || $operation === 'is_not';
-        $needle = addcslashes($value, '%_\\');
-        $needle = $whole ? $needle : '%'.$needle.'%';
+        $at = $whole ? 'whole' : 'anywhere';
 
         if (! in_array($operation, self::NEGATIONS, true)) {
-            return $query->where($column, 'ilike', $needle);
+            return TextMatch::like($query, $column, $value, $at);
         }
 
         // A row with nothing in the column does not hold the text either.
-        return $query->where(fn (Builder $not): Builder => $not
-            ->whereNot($column, 'ilike', $needle)
+        return $query->where(fn (Builder $not): Builder => TextMatch::notLike($not, $column, $value, $at)
             ->orWhereNull($column));
     }
 

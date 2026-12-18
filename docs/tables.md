@@ -197,7 +197,9 @@ výše.
 ## Hledání a filtry
 
 - Jedno hledací pole nad tabulkou je `filter[search]=…` a hledá ve všech
-  `searchable` sloupcích bez ohledu na velikost písmen.
+  `searchable` sloupcích bez ohledu na velikost písmen a diakritiku
+  (`nova` najde `Novák`, `cerna` najde `Černá`). Každé hledání textu jde
+  přes `App\Support\Database\TextMatch`.
 - Filtr se ptá **podmínkami**: podmínka je operace a hodnota, a tentýž
   filtr jde použít vícekrát. Adresa nese každou podmínku pod jejím
   pořadím v rámci operace:
@@ -217,7 +219,7 @@ výše.
 
 | `Filter::…` | operace | hodnota |
 | --- | --- | --- |
-| `text` | `contains`, `is` | text; obojí bez ohledu na velikost písmen, `is` celá hodnota |
+| `text` | `contains`, `is` | text; obojí bez ohledu na velikost písmen a diakritiku, `is` celá hodnota |
 | `select` | `is` | jedna nebo víc hodnot oddělených čárkou — „je jedno z" |
 | `boolean` | `is` | `1` nebo `0` |
 | `number` | `eq`, `neq`, `lt`, `lte`, `gt`, `gte` | číslo |

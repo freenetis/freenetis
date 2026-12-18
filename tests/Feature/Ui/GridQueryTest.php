@@ -178,6 +178,23 @@ class GridQueryTest extends TestCase
         );
     }
 
+    public function test_search_and_a_text_filter_ignore_the_accents_and_the_case(): void
+    {
+        $this->users('Novák', 'Černá', 'Dvořák');
+        $only = fn (FilterOperator $operator, string $value): int => count($this->load(new GridState(
+            filter: new ParsedFilter(new Filter([new Condition('surname', $operator, $value)])),
+        ))->rows());
+
+        $this->assertCount(1, $this->load(new GridState(search: 'nova'))->rows());
+        $this->assertCount(1, $this->load(new GridState(search: 'CERNA'))->rows());
+        $this->assertSame(1, $only(FilterOperator::Contains, 'dvorak'));
+        $this->assertSame(1, $only(FilterOperator::StartsWith, 'cer'));
+        $this->assertSame(2, $only(FilterOperator::EndsWith, 'AK'));
+        $this->assertSame(2, $only(FilterOperator::NotContains, 'novak'));
+        $this->assertCount(0, $this->load(new GridState(search: '％'))->rows());
+        $this->assertSame(0, $only(FilterOperator::EndsWith, 'k∖'));
+    }
+
     public function test_any_means_any_and_all_means_all(): void
     {
         $this->users('Adamec', 'Bartoš', 'Cejp');

@@ -7,6 +7,7 @@ namespace App\Http\Tables\Schema;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Http\Resources\Concerns\ListsColumns;
 use App\Models\User;
+use App\Support\Database\TextMatch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -277,11 +278,9 @@ abstract class Table
             return;
         }
 
-        $needle = '%'.addcslashes((string) $term, '%_\\').'%';
-
-        $query->where(static function (Builder $any) use ($columns, $needle): void {
+        $query->where(static function (Builder $any) use ($columns, $term): void {
             foreach ($columns as $column) {
-                $any->orWhere($any->qualifyColumn($column), 'ilike', $needle);
+                TextMatch::like($any, $any->qualifyColumn($column), (string) $term, boolean: 'or');
             }
         });
     }

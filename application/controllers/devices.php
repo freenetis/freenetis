@@ -1260,7 +1260,6 @@ class Devices_Controller extends Controller
 		$view->content->show_ticket_grid = $show_tickets_grid;
 		$view->content->count_engineers = count($de);
 		$view->content->count_admins = count($da);
-		$view->content->ifaces = $device->ifaces;
 		$view->content->table_device_engineers = $grid_device_engineers;
 		$view->content->table_device_admins	= $grid_device_admins;
 		$view->content->grids = $grids;
@@ -5089,6 +5088,17 @@ class Devices_Controller extends Controller
 		$grids = array();
 		$iface_model = new Iface_Model();
 		$member_id = $device->user->member_id;
+
+		// The grids go to the new frontend in the JSON of the device as
+		// they are, so build only those the legacy page would show: the
+		// interfaces with the right to them and the DHCP servers with the
+		// right to IP addresses, both for the member owning the device.
+		$can_view_ifaces = $this->acl_check_view(
+				'Ifaces_Controller', 'iface', $member_id
+		);
+		$can_view_ip_addresses = $this->acl_check_view(
+				'Ip_addresses_Controller', 'ip_address', $member_id
+		);
 		
 		/** IP ADDRESSES ******************************************************/
 		
@@ -5190,7 +5200,11 @@ class Devices_Controller extends Controller
 		
 		if (is_null($only_grids) || in_array('dhcp_servers', $only_grids))
 		{
-			if ($device->is_router())
+			if ($device->is_router() && !$can_view_ip_addresses)
+			{
+				$grids['dhcp_servers'] = '';
+			}
+			else if ($device->is_router())
 			{
 				$grids['dhcp_servers'] = '';
 				
@@ -5238,7 +5252,8 @@ class Devices_Controller extends Controller
 		
 		/** INTERFACES ********************************************************/
 		
-		if (is_null($only_grids) || in_array('ifaces', $only_grids))
+		if ($can_view_ifaces &&
+				(is_null($only_grids) || in_array('ifaces', $only_grids)))
 		{
 			// interfaces of device (all) //////////////////////////////////////////
 			$ifaces = $iface_model->get_all_ifaces_of_device($device->id);
@@ -5303,7 +5318,8 @@ class Devices_Controller extends Controller
 			$grids['ifaces']->datasource($ifaces);
 		}
 		
-		if (is_null($only_grids) || in_array('internal_ifaces', $only_grids))
+		if ($can_view_ifaces &&
+				(is_null($only_grids) || in_array('internal_ifaces', $only_grids)))
 		{
 			// internal interfaces of device ///////////////////////////////////////
 			$internal_ifaces = $iface_model->get_all_ifaces_of_device(
@@ -5368,7 +5384,8 @@ class Devices_Controller extends Controller
 			}
 		}
 		
-		if (is_null($only_grids) || in_array('ethernet_ifaces', $only_grids))
+		if ($can_view_ifaces &&
+				(is_null($only_grids) || in_array('ethernet_ifaces', $only_grids)))
 		{
 			// ethernet interfaces of device ///////////////////////////////////////
 			$ethernet_ifaces = $iface_model->get_all_ifaces_of_device(
@@ -5436,7 +5453,8 @@ class Devices_Controller extends Controller
 			}
 		}
 		
-		if (is_null($only_grids) || in_array('wireless_ifaces', $only_grids))
+		if ($can_view_ifaces &&
+				(is_null($only_grids) || in_array('wireless_ifaces', $only_grids)))
 		{
 			// wireless interfaces of device ///////////////////////////////////////
 			$wireless_ifaces = $iface_model->get_all_wireless_ifaces_of_device($device->id);
@@ -5526,7 +5544,8 @@ class Devices_Controller extends Controller
 			}
 		}
 		
-		if (is_null($only_grids) || in_array('vlan_ifaces', $only_grids))
+		if ($can_view_ifaces &&
+				(is_null($only_grids) || in_array('vlan_ifaces', $only_grids)))
 		{
 			// vlans ///////////////////////////////////////////////////////////////
 			$vlan_ifaces = $iface_model->get_all_vlan_ifaces_of_device($device->id);
@@ -5597,7 +5616,8 @@ class Devices_Controller extends Controller
 			}
 		}
 		
-		if (is_null($only_grids) || in_array('ports', $only_grids))
+		if ($can_view_ifaces &&
+				(is_null($only_grids) || in_array('ports', $only_grids)))
 		{
 			// ports of device /////////////////////////////////////////////////////
 			$ports = $iface_model->get_all_ifaces_of_device(
@@ -5724,7 +5744,8 @@ class Devices_Controller extends Controller
 			}
 		}
 		
-		if (is_null($only_grids) || in_array('bridge_ifaces', $only_grids))
+		if ($can_view_ifaces &&
+				(is_null($only_grids) || in_array('bridge_ifaces', $only_grids)))
 		{
 			// bridge interfaces /////////////////////////////////////////////////////
 			$bridges = $iface_model->get_all_ifaces_of_device(
@@ -5795,6 +5816,22 @@ class Devices_Controller extends Controller
 		// here @TODO bridges and special interfaces
 		$grids['special_ifaces'] = '';
 		
+		if (!$can_view_ifaces)
+		{
+			foreach (array
+				(
+					'ifaces', 'internal_ifaces', 'ethernet_ifaces',
+					'wireless_ifaces', 'vlan_ifaces', 'ports', 'bridge_ifaces'
+				) as $key)
+			{
+				if (is_null($only_grids) || in_array($key, $only_grids))
+				{
+					$grids[$key] = '';
+				}
+			}
+		}
+		
+
 		return $grids;
 	}
 	

@@ -2,10 +2,11 @@
 -- Init data for IT tests in bank importers which contains some members and
 -- bank accounts.
 --
--- Generated over DB schema version 1.2.0~alpha26.
+-- Generated over DB schema version 1.2.0~alpha26. It contains data only and
+-- its tests run it over the 1.2.0 schema.
 --
 -- If you want to upgrade this script to new DB shema version then just install
--- 1.2.0~alpha26, run this script, upgrade to desired version and then export
+-- the current schema (1.2.0), run this script, upgrade to desired version and then export
 -- data SQL script (with truncations of tables!!).
 -- One more thing has to be done, replace truncation of config table with
 -- delete command same as found in this file and then remove line that inserts

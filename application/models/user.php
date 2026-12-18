@@ -95,6 +95,31 @@ class User_Model extends ORM
 	const SETTINGS_MONITORING_GROUP_BY = 'monitoring_group_by';
 
 	/**
+	 * Whether jsonSerialize() includes the application password. It does
+	 * not by default: a user is serialized beside many other objects
+	 * (devices, tickets, works ...), the password belongs only to the pages
+	 * of the user that check the right to it.
+	 *
+	 * @var bool
+	 */
+	private $json_application_password = FALSE;
+
+	/**
+	 * Includes the application password in jsonSerialize() of this object.
+	 * Call it only where the right Users_Controller/application_password
+	 * has been checked (and the password cleared without it).
+	 *
+	 * @param bool $include
+	 * @return User_Model
+	 */
+	public function include_application_password_in_json($include = TRUE)
+	{
+		$this->json_application_password = (bool) $include;
+
+		return $this;
+	}
+
+	/**
 	 * Prepare data for JSON parser
 	 * 
 	 * @return array
@@ -114,7 +139,9 @@ class User_Model extends ORM
 			'birthday' => $this->birthday,
 			'type' => $this->type,
 			'comment' => $this->comment,
-			'application_password' => $this->application_password,
+			'application_password' => $this->json_application_password
+				? $this->application_password
+				: NULL,
 			// 'settings' => $this->settings
 		);
 	}

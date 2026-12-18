@@ -553,6 +553,32 @@ class Redirect_Controller extends Controller
 	}
 	
 	/**
+	 * Opens the redirection preview of an IP address through a signed,
+	 * short-lived link - the redirection page itself has no session or ACL.
+	 * Allowed to the users who see preview links: in the list of redirections
+	 * and at an IP address (redirection), or at a member (member's redirection).
+	 *
+	 * @param string $ip_address
+	 */
+	public function preview($ip_address = NULL)
+	{
+		if (!$this->acl_check_view('Redirect_Controller', 'redirect') &&
+			!$this->acl_check_view('Messages_Controller', 'member'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// not valid::ip(), it refuses x.x.x.0, a host address in a /23
+		if (!is_string($ip_address) ||
+			!filter_var($ip_address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		Redirection_Preview::send($ip_address, NULL);
+	}
+	
+	/**
 	 * Function returns redirection logo
 	 * 
 	 * @author David Raska

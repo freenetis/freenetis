@@ -2889,7 +2889,7 @@ class callback
 		else
 		{
 			return html::anchor(
-					url::base().'redirection/?id='.$message->id,
+					'messages/preview/'.$message->id,
 					__('Preview'), array('target' => '_blank')
 			);
 		}
@@ -3484,7 +3484,7 @@ class callback
 			return;
 		
 		return html::anchor(
-				url::base().'redirection/?ip_address='.$item->ip_address,
+				'redirect/preview/'.$item->ip_address,
 				__('Show')
 		);
 	}

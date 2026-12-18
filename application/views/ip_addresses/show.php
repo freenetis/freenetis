@@ -10,7 +10,7 @@ if (!$ip_address->member_id && $this->acl_check_delete('Ip_addresses_Controller'
 if (module::e('redirection') && $this->acl_check_new('Redirect_Controller', 'redirect'))
 	$links[] = html::anchor('redirect/activate_to_ip_address/'.$ip_address->id, __('Activate redirection'));
 if (module::e('redirection') && $this->acl_check_view('Redirect_Controller', 'redirect'))
-	$links[] = html::anchor(url::base().'redirection/?ip_address='.$ip_address->ip_address, __('Redirection preview'));
+	$links[] = html::anchor('redirect/preview/'.$ip_address->ip_address, __('Redirection preview'));
 
 echo implode(' | ', $links);
 ?>

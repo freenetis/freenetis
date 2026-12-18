@@ -738,6 +738,35 @@ class Messages_Controller extends Controller
 	}
 
 	/**
+	 * Opens the redirection preview of a message through a signed,
+	 * short-lived link - the redirection page itself has no session or ACL.
+	 * The data of the message are filled in for the IP address of the user.
+	 *
+	 * @param integer $message_id
+	 */
+	public function preview($message_id = NULL)
+	{
+		if (!$this->acl_check_view('Messages_Controller', 'preview'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		if (!$message_id || !is_numeric($message_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$message = new Message_Model($message_id);
+
+		if (!$message->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		Redirection_Preview::send(NULL, $message->id);
+	}
+
+	/**
 	 * Updates notifications for given message.
 	 * Special notification types are updated only to coresponding members.
 	 * 

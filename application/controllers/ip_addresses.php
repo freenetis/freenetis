@@ -377,7 +377,7 @@ class Ip_addresses_Controller extends Controller
 
 		if (module::e('redirection') && $this->acl_check_view('Redirect_Controller', 'redirect'))
 		{
-			$links[] = html::anchor(url::base().'redirection/?ip_address='.$ip_address->ip_address, __('Redirection preview'));
+			$links[] = html::anchor('redirect/preview/'.$ip_address->ip_address, __('Redirection preview'));
 		}
 
 		$view = new View('main');

@@ -27,16 +27,46 @@ mysqli_query($link, "SET CHARACTER SET utf8") or die(mysqli_error($link));
 mysqli_query($link, "SET NAMES utf8") or die(mysqli_error($link));
 mysqli_select_db($link, $config['db_name']) or die(mysqli_error($link));
 
+// the page shows member data and messages link to other sites: keep the URL
+// (a signed preview link) out of Referer and of caches
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store');
+
 $redirect_to = "";
 if (isset($_GET['redirect_to']))
     $redirect_to = $_GET['redirect_to'];
 
+// a preview of another IP address or of a message only with a signed,
+// short-lived link from Redirect_Controller::preview() or
+// Messages_Controller::preview() - this page has no session or ACL, see #1312
+$get = isset($_GET['ip_address']) || isset($_GET['id']);
+
+if ($get)
+{
+	require_once '../application/libraries/Redirection_Preview.php';
+
+	$key_result = mysqli_query($link, "SELECT value FROM config WHERE name = '"
+			. Redirection_Preview::CONFIG_KEY . "'") or die(mysqli_error($link));
+	$key_array = mysqli_fetch_array($key_result);
+
+	if (!$key_array || !Redirection_Preview::verify(
+			$key_array['value'],
+			isset($_GET['ip_address']) ? $_GET['ip_address'] : NULL,
+			isset($_GET['id']) ? $_GET['id'] : NULL,
+			isset($_GET['expires']) ? $_GET['expires'] : NULL,
+			isset($_GET['token']) ? $_GET['token'] : NULL))
+	{
+		http_response_code(403);
+		echo 'Invalid or expired preview link.';
+		die();
+	}
+}
+
 // obtain ip address
-// preview of redirection can be viewed by passing GET argument
+// preview of redirection of given ip address
 if (isset($_GET['ip_address']))
 {
 	$ip_address = $_GET['ip_address'];
-	$get = true;
 }
 // otherwise it is real redirection, we have to use ip address of remote visitor
 else
@@ -44,14 +74,11 @@ else
 	$ip_address = $_SERVER['REMOTE_ADDR'];
 }
 
-// preview of type
+// preview of message
 if (isset($_GET['id']))
 {
 	$id = intval($_GET['id']);
-	$get = true;
 }
-else
-	$get = false;
 
 // check validity of ip address
 if (!preg_match ("/^((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])$/", $ip_address))

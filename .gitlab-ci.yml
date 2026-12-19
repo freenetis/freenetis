@@ -14,7 +14,7 @@ deb_package_check:
     - deb_check
   only:
     - tags
-    - master
+    - 1.1.x
     - develop
 
 deb_package_deploy_master_tag:

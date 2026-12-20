@@ -48,20 +48,42 @@ class FilterTest extends TestCase
         $comparisons = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'];
 
         return [
-            'text' => ['text', ['contains', 'is']], 'select' => ['select', ['is']], 'boolean' => ['boolean', ['is']],
-            'number' => ['number', $comparisons], 'date' => ['date', $comparisons], 'network' => ['network', ['in']],
+            'text' => ['text', ['contains', 'is', 'one_of', 'not_one_of']], 'select' => ['select', ['is']], 'boolean' => ['boolean', ['is']],
+            'number' => ['number', [...$comparisons, 'one_of', 'not_one_of']], 'date' => ['date', $comparisons], 'network' => ['network', ['in']],
             'empty' => ['empty', ['empty', 'not_empty']],
         ];
+    }
+
+    /** @return array<string, array{Filter}> */
+    public static function unpickable(): array
+    {
+        return [
+            'via' => [Filter::text('owner')->via(static fn (): null => null)],
+            'part only' => [Filter::text('logins')->partOnly()],
+            'select' => [Filter::select('state')],
+            'date' => [Filter::date('day')],
+        ];
+    }
+
+    #[DataProvider('unpickable')]
+    public function test_only_a_text_or_a_number_of_its_own_column_offers_its_values(Filter $filter): void
+    {
+        $this->expectException(LogicException::class);
+
+        $filter->offersValues()->operations();
     }
 
     public function test_what_a_filter_offers_shows_in_its_description(): void
     {
         $this->assertSame(
-            ['name' => 'login', 'label' => 'Login', 'type' => 'text', 'operations' => ['is', 'is_not']],
+            ['name' => 'login', 'label' => 'Login', 'type' => 'text', 'operations' => ['is', 'is_not', 'one_of', 'not_one_of']],
             Filter::text('login')->exact()->negatable()->toMeta('Login'),
         );
+        $this->assertSame(['one_of', 'not_one_of', 'contains', 'is'], Filter::text('login')->offersValues()->operations());
+        $this->assertSame(['contains'], Filter::text('tags')->partOnly()->operations(), 'A column of several values in one has none to pick.');
+        $this->assertSame(['contains', 'is'], Filter::text('owner')->via(static fn (): null => null)->operations(), 'Nor has a filter that asks something else.');
         $this->assertSame(
-            ['contains', 'not_contains', 'is', 'is_not', 'empty', 'not_empty'],
+            ['contains', 'not_contains', 'is', 'is_not', 'one_of', 'not_one_of', 'empty', 'not_empty'],
             Filter::text('street')->negatable()->emptiable()->toMeta('Ulice')['operations'],
         );
         $this->assertSame(['in', 'not_in'], Filter::network('ip')->negatable()->toMeta('IP')['operations']);

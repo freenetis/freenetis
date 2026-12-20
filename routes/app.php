@@ -20,6 +20,7 @@ use App\Http\Controllers\Network\VlanArchivalController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Network\VlanDeletionController;
 use App\Http\Controllers\Network\VlanDeviceController;
+use App\Http\Controllers\Network\VlanFilterValueController;
 use App\Http\Controllers\Network\VlanRestorationController;
 use App\Http\Controllers\Tables\TableColumnChoiceController;
 use App\Http\Controllers\Tables\TableViewController;
@@ -163,6 +164,11 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('vlans', [VlanController::class, 'index'])
         ->name('app.vlans.index')
+        ->can('viewAny', Vlan::class);
+
+    Route::get('vlans/filters/{filter}/values', [VlanFilterValueController::class, 'index'])
+        ->name('app.vlans.filters.values.index')
+        ->where('filter', '[a-z0-9_]+')
         ->can('viewAny', Vlan::class);
 
     Route::get('vlans/create', [VlanController::class, 'create'])

@@ -14,7 +14,7 @@ use Tests\TestCase;
 class RouteParametersTest extends TestCase
 {
     /** Parameters that name a record by something other than its numeric id. */
-    private const array STRING_KEYS = ['widget', 'table'];
+    private const array STRING_KEYS = ['widget', 'table', 'filter'];
 
     public function test_every_route_parameter_is_a_bounded_number_or_a_known_string(): void
     {

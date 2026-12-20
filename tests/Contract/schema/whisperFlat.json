@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.14.0/whisperFlat.json",
+  "$id": "https://freenetis.org/contract/0.15.0/whisperFlat.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "array",
   "items": {

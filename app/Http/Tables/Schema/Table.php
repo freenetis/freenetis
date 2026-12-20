@@ -29,6 +29,9 @@ abstract class Table
 {
     private const string ARCHIVED_KEY = 'deleted_at';
 
+    /** The most values of a column offered to be picked; more are narrowed by what the reader types. */
+    public const int MOST_VALUES = 100;
+
     /** The key of the row that says when, by whom and why it was archived (`DescribesArchive`). */
     private const string ARCHIVED_ROW_KEY = 'archived';
 
@@ -152,6 +155,38 @@ abstract class Table
     }
 
     /**
+     * The values of a filter's column among the rows the rest of the address asks for, each with how many rows hold
+     * it, null for the rows with nothing in it. The values picked under the filter itself are left out of the question,
+     * so the reader sees what else there is to pick; its other conditions hold.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>|Relation<TModel, *, *>  $source
+     * @return array{data: list<array{value: string|null, count: int}>, meta: array{complete: bool}}
+     */
+    public function values(Builder|Relation $source, Request $request, string $name): array
+    {
+        $filter = array_find($this->declaredFilters(), fn (Filter $one): bool => $one->name === $name && $this->offersValuesOf($one));
+        abort_if($filter === null, 404);
+
+        $asked = $request->duplicate($this->withoutPicked($request->query(), $name));
+        /** @var Builder<Model> $query */
+        $query = QueryBuilder::for($source, $asked)->allowedFilters(...$this->allowedFilters())->getEloquentBuilder();
+        $narrowed = $request->query('q');
+
+        if (is_string($narrowed) && trim($narrowed) !== '') {
+            TextMatch::like($query, $filter->target($query), trim($narrowed));
+        }
+
+        $values = $filter->valuesAmong($query, self::MOST_VALUES + 1);
+
+        return [
+            'data' => array_slice($values, 0, self::MOST_VALUES),
+            'meta' => ['complete' => count($values) <= self::MOST_VALUES],
+        ];
+    }
+
+    /**
      * @param  LengthAwarePaginator<int, covariant Model>  $rows
      */
     public function answer(LengthAwarePaginator $rows): AnonymousResourceCollection
@@ -203,7 +238,10 @@ abstract class Table
                 $this->declaredColumns(),
             ),
             'filters' => array_map(
-                fn (Filter $filter): array => $filter->toMeta($this->label('fields', $filter->name)),
+                fn (Filter $filter): array => [
+                    ...$filter->toMeta($this->label('fields', $filter->name)),
+                    ...($this->offersValuesOf($filter) ? ['values' => true] : []),
+                ],
                 $this->declaredFilters(),
             ),
             'actions' => $this->actionsMeta($offeredRowActions),
@@ -212,6 +250,35 @@ abstract class Table
             'chosen_columns' => $this->chosenColumns(),
             'archive' => $this->archive() === null ? null : ['key' => self::ARCHIVED_ROW_KEY],
         ];
+    }
+
+    /** A filter offers the values of its column only to a reader who has that column. */
+    private function offersValuesOf(Filter $filter): bool
+    {
+        return $filter->isOfferingValues()
+            && array_find($this->declaredColumns(), static fn (Column $column): bool => $column->name === $filter->name) !== null;
+    }
+
+    /**
+     * The address without what is picked under one filter; named with nothing left, its default stays off as asked.
+     *
+     * @param  array<mixed>  $query
+     * @return array<mixed>
+     */
+    private function withoutPicked(array $query, string $name): array
+    {
+        $filters = $query['filter'] ?? null;
+        $asked = is_array($filters) ? ($filters[$name] ?? null) : null;
+
+        if (! is_array($filters) || ! is_array($asked)) {
+            return $query;
+        }
+
+        unset($asked['one_of'], $asked['not_one_of']);
+        $filters[$name] = $asked === [] ? '' : $asked;
+        $query['filter'] = $filters;
+
+        return $query;
     }
 
     /**

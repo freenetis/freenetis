@@ -375,7 +375,9 @@
                     "gt",
                     "gte",
                     "in",
-                    "not_in"
+                    "not_in",
+                    "one_of",
+                    "not_one_of"
                   ]
                 }
               },
@@ -414,6 +416,10 @@
                   "additionalProperties": false
                 }
               },
+              "values": {
+                "type": "boolean",
+                "const": true
+              },
               "default": {
                 "type": "array",
                 "items": {
@@ -435,7 +441,9 @@
                         "gt",
                         "gte",
                         "in",
-                        "not_in"
+                        "not_in",
+                        "one_of",
+                        "not_one_of"
                       ]
                     },
                     "value": {

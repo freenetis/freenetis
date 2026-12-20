@@ -238,6 +238,39 @@ výše.
 - Záporná operace (`not_contains`, `is_not`, `not_in`, `neq`) ponechá
   řádky, které ve sloupci nic nemají. `empty` bere za prázdné `NULL`
   i prázdný řetězec.
+- **Hodnoty vybrané ze sloupce.** Filtr `text` a `number`, který se
+  ptá vlastního sloupce (bez `via` a `partOnly`), nabízí navíc `one_of`
+  a `not_one_of`. Hodnoty pod jednou z nich jsou jedna podmínka:
+  `filter[tag][one_of][0]=10&filter[tag][one_of][1]=20` je „tag je 10
+  nebo 20“, `not_one_of` „žádná z nich“ a řádek bez hodnoty projde.
+  S ostatními podmínkami platí zároveň. Text se porovná celý, včetně
+  velikosti písmen (na rozdíl od `is`), jen bez toho, co Laravel
+  z hodnoty v adrese ořízne (mezery, tabulátory, nedělitelné
+  a neviditelné znaky — `Str::trim`); číslo jako číslo (desetinná čárka
+  i číslo širší než sloupec). Nejvýš `Filter::MOST_PICKED` (100) hodnot
+  pod operací, jinak 400 — tolik, kolik ukáže seznam hodnot; uložený
+  pohled unese podmínky obou operací i další.
+  Operace nabízí každý takový filtr, `not_one_of` i bez `negatable()`,
+  aby uložený pohled s nimi platil i čtenáři, kterému se hodnoty
+  nenabízí.
+- `->offersValues()` nabídne hodnoty sloupce k výběru: popis filtru nese
+  `values: true` a `one_of`, `not_one_of` stojí první. Jen pro filtr
+  `text` nebo `number` vlastního sloupce (jinak `LogicException`)
+  a jen pro sloupec, který Resource ukazuje vždy, jak je v databázi.
+  Hodnoty dostane jen čtenář, kterému je deklarovaný sloupec stejného
+  jména jako filtr.
+- Hodnoty vrací `GET {zdroj}/filters/{filtr}/values` (route
+  `->can('viewAny', …)`, controller `{Model}FilterValueController`,
+  `Table::values()`) s parametry výpisu a nepovinným `q`:
+  `{"data": [{"value": "10", "count": 3}, {"value": null, "count": 1}],
+  "meta": {"complete": true}}`. Počítá se nad stejným dotazem jako
+  výpis — s jeho právy, archivem, hledáním a ostatními filtry —, jen
+  bez toho, co je vybrané pod filtrem samým (jeho jiné podmínky platí).
+  Počítá se nad řádky výpisu jako poddotazem, takže dotaz agendy smí
+  seskupovat i spojovat. `null` jsou řádky bez hodnoty (u textu
+  i prázdný řetězec a to, co Laravel ořízne), stojí poslední; vybrat je
+  jde jen jako `not_one_of` ostatních. Nejvýš `Table::MOST_VALUES` (100) hodnot podle
+  pořadí sloupce; víc řekne `complete: false` a zúží je `q`.
 - Rozsah jsou dvě podmínky (`gte` a `lte`). Čárka odděluje hodnoty jen
   u `select`; jinde je součástí toho, co čtenář napsal, stejně jako slova
   `true` a `false`.

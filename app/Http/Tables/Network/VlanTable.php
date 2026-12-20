@@ -47,8 +47,8 @@ final class VlanTable extends Table
     {
         return [
             Filter::number('id'),
-            Filter::text('name')->negatable(),
-            Filter::number('tag_802_1q'),
+            Filter::text('name')->negatable()->offersValues(),
+            Filter::number('tag_802_1q')->offersValues(),
         ];
     }
 

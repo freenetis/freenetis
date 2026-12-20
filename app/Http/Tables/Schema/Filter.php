@@ -16,8 +16,10 @@ use Throwable;
 
 /**
  * A filter is asked by conditions, each an operation and a value, and the same filter may be asked several times:
- * `filter[name][contains][0]=a&filter[name][not_contains][0]=b`. All conditions hold together. The type of the
- * filter says which operations it has; the negative ones and the ones for empty values only where the table offers them.
+ * `filter[name][contains][0]=a&filter[name][not_contains][0]=b`. All conditions hold together, except the values
+ * under `one_of` (any of them) and `not_one_of` (none of them), which a text or a number filter offers for values
+ * picked from the column, `not_one_of` whether or not the table offers the other negative ones. The type of the filter
+ * says which operations it has; the other negative ones and the ones for empty values only where the table offers them.
  */
 final class Filter
 {
@@ -26,6 +28,16 @@ final class Filter
         'is' => 'is_not',
         'in' => 'not_in',
     ];
+
+    private const array PICKED = ['one_of', 'not_one_of'];
+
+    /** The most values one `one_of` or `not_one_of` takes, as many as the list of a column's values shows. */
+    public const int MOST_PICKED = 100;
+
+    /** What Laravel's TrimStrings takes off the ends of a value (`Str::trim`), as a class of a PostgreSQL pattern. */
+    private const string TRIMMED = '[\u0009-\u000D\u0020\u0085\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5'
+        .'\u180E\u2000-\u200F\u2028\u2029\u202F\u205F\u2060-\u2065\u206A-\u206F\u2800\u3000\u3164\uFEFF'
+        .'\uFFA0\U0001D159\U0001D173-\U0001D17A\U000E0020]';
 
     private const array COMPARISONS = ['eq' => '=', 'neq' => '<>', 'lt' => '<', 'lte' => '<=', 'gt' => '>', 'gte' => '>='];
 
@@ -40,6 +52,8 @@ final class Filter
     private bool $textual = false;
 
     private bool $emptiable = false;
+
+    private bool $offersValues = false;
 
     /** @var (Closure(Builder<Model>, string, list<string>): mixed)|null */
     private ?Closure $via = null;
@@ -142,6 +156,26 @@ final class Filter
     }
 
     /**
+     * Offers the values of its column to be picked, through `GET {resource}/filters/{name}/values`, and asks them
+     * first. Only for a column the listing shows as it stands in the database, the same in every row.
+     */
+    public function offersValues(): self
+    {
+        $this->offersValues = true;
+
+        return $this;
+    }
+
+    public function isOfferingValues(): bool
+    {
+        if ($this->offersValues && ! $this->picks()) {
+            throw new LogicException("Filter {$this->name} offers values only as a text or a number of its own column.");
+        }
+
+        return $this->offersValues;
+    }
+
+    /**
      * Searches by something that is not a column of the query; it is handed every operation the filter offers,
      * `empty` and `not_empty` with `['1']`. A select hands over its checked values, a boolean `['1']` or `['0']`,
      * any other type the one value typed.
@@ -197,7 +231,8 @@ final class Filter
                 default => ['contains', 'is'],
             },
             'select', 'boolean' => ['is'],
-            'number', 'date' => ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'],
+            'number' => ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'],
+            'date' => ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'],
             'network' => ['in'],
             default => [],
         };
@@ -211,7 +246,19 @@ final class Filter
             ));
         }
 
+        $first = $this->isOfferingValues();
+
+        if ($this->picks()) {
+            $own = $first ? [...self::PICKED, ...$own] : [...$own, ...self::PICKED];
+        }
+
         return $this->emptiable || $this->type === 'empty' ? [...$own, 'empty', 'not_empty'] : $own;
+    }
+
+    /** Whether the filter takes values picked from its column: a text or a number compared by itself. */
+    private function picks(): bool
+    {
+        return in_array($this->type, ['text', 'number'], true) && $this->via === null && ! $this->partOnly;
     }
 
     /** @return list<AllowedFilter> */
@@ -219,9 +266,7 @@ final class Filter
     {
         // The filter splits the values of a select itself: in any other value a comma is what the reader typed.
         $filter = AllowedFilter::callback($this->name, function (Builder $query, mixed $asked): void {
-            foreach ($this->conditions($asked) as [$operation, $value]) {
-                $this->apply($query, $operation, $value);
-            }
+            $this->ask($query, $asked);
         })->delimiter('');
 
         if ($this->default !== []) {
@@ -408,6 +453,133 @@ final class Filter
     }
 
     /**
+     * Each condition on its own, the values picked under one operation together.
+     *
+     * @param  Builder<Model>  $query
+     */
+    private function ask(Builder $query, mixed $asked): void
+    {
+        $picked = [];
+
+        foreach ($this->conditions($asked) as [$operation, $value]) {
+            if (! in_array($operation, self::PICKED, true)) {
+                $this->apply($query, $operation, $value);
+
+                continue;
+            }
+
+            $refusal = $this->refusal($operation, $value);
+            abort_if($refusal !== null, 400, (string) $refusal);
+            $picked[$operation][] = $value;
+        }
+
+        foreach ($picked as $operation => $values) {
+            abort_if(count($values) > self::MOST_PICKED, 400, "Filter {$this->name} takes at most ".self::MOST_PICKED." values under {$operation}.");
+            $this->picked($query, $values, $operation === 'not_one_of');
+        }
+    }
+
+    /**
+     * Values picked from the column: a number as a number, a text as it stands without its outer spaces, which the
+     * address loses. A row with nothing in the column is none of them.
+     *
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $values
+     * @return Builder<Model>
+     */
+    private function picked(Builder $query, array $values, bool $negated): Builder
+    {
+        $column = $this->qualified($query);
+        $any = $this->type === 'number'
+            ? function (Builder $any) use ($values): void {
+                $whole = array_values(array_filter($values, static fn (string $one): bool => preg_match('/^-?\d{1,9}$/', $one) === 1));
+
+                if ($whole !== []) {
+                    $any->whereIntegerInRaw($this->qualified($any), array_map(intval(...), $whole));
+                }
+
+                // A decimal or a number wider than the column fails as a bare parameter, so it is compared as a numeric.
+                foreach (array_diff($values, $whole) as $other) {
+                    $any->whereRaw($this->onColumn($any, ' = ?::numeric'), [str_replace(',', '.', $other)], 'or');
+                }
+            }
+        : fn (Builder $any): Builder => $any->whereIn($this->trimmed($any), $values);
+
+        return $negated
+            ? $query->where(static fn (Builder $not): Builder => $not->whereNot($any)->orWhereNull($column))
+            : $query->where($any);
+    }
+
+    /**
+     * What the column holds as a value to pick: a number as it is, a text without its outer spaces and an empty one
+     * as nothing, as the address cannot ask it otherwise.
+     *
+     * @param  Builder<Model>  $query
+     * @return Expression<float|int|literal-string>
+     */
+    public function valueOf(Builder $query): Expression
+    {
+        if ($this->type === 'number') {
+            /** @phpstan-ignore argument.type (the name is a declared column quoted by the grammar, never a reader's text) */
+            return new Expression($query->getQuery()->getGrammar()->wrap($this->qualified($query)));
+        }
+
+        /** @phpstan-ignore argument.type (built from a declared column quoted by the grammar, never a reader's text) */
+        return new Expression('nullif('.$this->trimmed($query)->getValue($query->getQuery()->getGrammar()).", '')");
+    }
+
+    /**
+     * The values of the column among the rows of the query, each with how many rows hold it, in their order with
+     * nothing last as the database orders them.
+     *
+     * @param  Builder<Model>  $query
+     * @return list<array{value: string|null, count: int}>
+     */
+    public function valuesAmong(Builder $query, int $most): array
+    {
+        $value = $this->valueOf($query)->getValue($query->getQuery()->getGrammar());
+        // A number is listed as the database writes it and ordered as a number.
+        $written = $this->type === 'number' ? $value.'::text' : $value;
+        /** @phpstan-ignore argument.type (built from a declared column quoted by the grammar, never a reader's text) */
+        $listed = new Expression($written.' as value');
+        /** @phpstan-ignore argument.type (built from a declared column quoted by the grammar, never a reader's text) */
+        $sorted = new Expression($value.' as sort');
+        // Counted over the rows as the listing has them, whatever the query groups or joins.
+        $rows = $query->toBase()->reorder()->select([$listed, $sorted]);
+
+        return array_values($query->getQuery()->newQuery()
+            ->fromSub($rows, 'listed')
+            ->select('value')
+            ->selectRaw('count(*) as count')
+            ->groupBy('value', 'sort')
+            ->orderBy('sort')
+            ->limit($most)
+            ->get()
+            ->map(static fn (object $row): array => [
+                'value' => isset($row->value) && is_scalar($row->value) ? (string) $row->value : null,
+                'count' => isset($row->count) && is_numeric($row->count) ? (int) $row->count : 0,
+            ])
+            ->all());
+    }
+
+    /**
+     * The text of the column without what Laravel trims off a value the reader sends.
+     *
+     * @param  Builder<Model>  $query
+     * @return Expression<float|int|literal-string>
+     */
+    private function trimmed(Builder $query): Expression
+    {
+        $column = $query->getQuery()->getGrammar()->wrap($this->qualified($query));
+
+        // An escape string reads the same whatever `standard_conforming_strings` says.
+        $class = str_replace('\\', '\\\\', self::TRIMMED);
+
+        /** @phpstan-ignore argument.type (the name is a declared column quoted by the grammar, never a reader's text) */
+        return new Expression("regexp_replace({$column}::text, E'^{$class}+|{$class}+\$', '', 'g')");
+    }
+
+    /**
      * The whole value is compared whatever the case, as a part of it is.
      *
      * @param  Builder<Model>  $query
@@ -520,6 +692,16 @@ final class Filter
 
         /** @phpstan-ignore argument.type (the name is a declared column quoted by the grammar, never a reader's text) */
         return new Expression($column.$rest);
+    }
+
+    /**
+     * The column the filter asks, named as the query knows it.
+     *
+     * @param  Builder<Model>  $query
+     */
+    public function target(Builder $query): string
+    {
+        return $this->qualified($query);
     }
 
     /**

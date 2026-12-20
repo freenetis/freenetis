@@ -30,7 +30,9 @@ tu nic nedávají. Formulář VLAN je předlohou formulářové vrstvy
   je na detailu.
 - Počet nepočítá archivovaná rozhraní ani archivovaná zařízení, stejně
   jako detail. Ve staré verzi se výpis a detail mohly rozcházet.
-- Hledání v názvu a tagu a filtry ID, název a tag jsou nové.
+- Hledání v názvu a tagu a filtry ID, název a tag jsou nové. Název
+  a tag nabízí své hodnoty k výběru
+  (`GET vlans/filters/{name|tag_802_1q}/values`, `docs/tables.md`).
 
 ## Detail
 

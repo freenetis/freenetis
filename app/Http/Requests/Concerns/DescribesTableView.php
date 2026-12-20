@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Concerns;
 
+use App\Http\Tables\Schema\Filter;
 use App\Http\Tables\Schema\ViewCheck;
 use App\Http\Tables\Tables;
 use App\Models\User;
@@ -18,6 +19,9 @@ trait DescribesTableView
 {
     /** How many filters, conditions or columns one view may hold, well over what any listing offers. */
     private const int MOST = 100;
+
+    /** How many conditions one filter of a view may hold: values picked under both operations and the others. */
+    private const int MOST_CONDITIONS = 2 * Filter::MOST_PICKED + self::MOST;
 
     /** How long one name of a filter, column or operation may be, well over any of them. */
     private const int LONGEST = 64;
@@ -37,7 +41,7 @@ trait DescribesTableView
             'definition.filters' => ['present_with:definition', 'array', 'list', 'max:'.self::MOST],
             'definition.filters.*' => ['array:name,conditions'],
             'definition.filters.*.name' => [...$name, 'distinct'],
-            'definition.filters.*.conditions' => ['present', 'array', 'list', 'max:'.self::MOST],
+            'definition.filters.*.conditions' => ['present', 'array', 'list', 'max:'.self::MOST_CONDITIONS],
             'definition.filters.*.conditions.*' => ['array:operation,value'],
             'definition.filters.*.conditions.*.operation' => $name,
             'definition.filters.*.conditions.*.value' => ['required', 'string', 'max:1000'],

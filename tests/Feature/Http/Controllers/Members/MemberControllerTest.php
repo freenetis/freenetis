@@ -505,7 +505,7 @@ class MemberControllerTest extends TestCase
         $this->assertFalse($this->described($answer, 'columns', 'comment')['visible']);
         $this->assertSame(
             ['name' => 'comment', 'label' => 'Komentář', 'type' => 'text',
-                'operations' => ['contains', 'not_contains', 'is', 'is_not', 'empty', 'not_empty']],
+                'operations' => ['contains', 'not_contains', 'is', 'is_not', 'one_of', 'not_one_of', 'empty', 'not_empty']],
             $this->described($answer, 'filters', 'comment'),
         );
         $this->assertSame(

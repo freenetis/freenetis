@@ -2,30 +2,40 @@
 
 Závazný popis formulářové vrstvy `/app/v1`. Backend formulář popisuje,
 frontend ho podle popisu vykreslí a backend odeslaná data podle téhož
-popisu ověří. Vrstva vzniká v úkolu F4.11; do té doby je tenhle soubor
-zadání.
+popisu ověří. Vrstva stojí od F4.11; předlohou je `VlanForm`. Které typy
+polí a deklarace zatím nejsou, říkají oddíly „Typy polí" a „Opakované
+řádky": přibudou s prvním formulářem, který je potřebuje.
 
 ## Jedna deklarace, dvě čtení
 
 Formulář je třída v `app/Http/Forms/{Agenda}/`, stavební díly (`Form`,
-`Group`, `Field`, `Repeater`, `When`, `Span`) jsou v `app/Http/Forms/Schema/`.
+`Group`, `Field`, `FieldType`, `When`, `RuleDescription`, `SchemaCheck`,
+`Span`) jsou v `app/Http/Forms/Schema/`. `Repeater` přibude s prvním
+formulářem, který ho potřebuje.
 
 ```php
 final class VlanForm extends Form
 {
     protected string $translations = 'vlans';
 
-    public function schema(): array
+    public function submit(): array
+    {
+        $key = $this->model?->getKey();
+
+        return is_int($key) ? ['method' => 'PUT', 'uri' => 'vlans/'.$key] : ['method' => 'POST', 'uri' => 'vlans'];
+    }
+
+    protected function schema(): array
     {
         return [
-            Group::make('basic')->columns(2)->fields([
+            Group::make('basic')->fields(
                 Field::text('name')->rules(['required', 'string', 'min:3', 'max:250']),
-                Field::number('tag_802_1q')->rules([
+                Field::number('tag_802_1q')->stepper()->rules([
                     'required', 'integer', 'between:1,4094',
-                    Rule::unique('vlans')->ignore($this->model)->withoutTrashed(),
+                    Rule::unique('vlans', 'tag_802_1q')->ignore($this->model?->getKey()),
                 ]),
                 Field::textarea('comment')->rules(['nullable', 'string', 'max:254']),
-            ]),
+            ),
         ];
     }
 }
@@ -33,9 +43,10 @@ final class VlanForm extends Form
 
 Z deklarace se čte:
 
-- **pravidla validace** — `VlanForm::for($vlan)->rules($this->all())`
-  v `rules()` obou requestů (`Store…` předá nový model, `Update…` záznam
-  z adresy);
+- **pravidla validace** — trait `App\Http\Requests\Concerns\ReadsForm`
+  dá requestu `rules()`, `messages()` a `attributes()` z formuláře, který
+  vrátí jeho `form()` (`Store…` bez záznamu, `Update…` se záznamem
+  z adresy); `$request->values()` je to, co controller uloží;
 - **popis pro frontend** — `FormResource::make(VlanForm::for($vlan))`
   v akcích `create` a `edit`.
 
@@ -51,8 +62,13 @@ Routy se píšou po jedné (viz `CLAUDE.md`, Routy a controllery).
 | `POST vlans` | `store` | `StoreVlanRequest` | 201, `VlanResource` |
 | `GET vlans/{vlan}/edit` | `edit` | `->can('update', 'vlan')` | popis, `data` = hodnoty záznamu |
 | `PUT vlans/{vlan}` | `update` | `UpdateVlanRequest` | 200, `VlanResource` |
+| `DELETE vlans/{vlan}` | `destroy` | `->can('forceDelete', 'vlan')` | 200, `{meta: {message}}` |
 
-Úspěšný zápis nese přeloženou hlášku v `meta.message`.
+Úspěšný zápis nese přeloženou hlášku v `meta.message`; když se část
+operace nepovedla, i seznam textů v `meta.warnings`. Frontend ukáže
+obojí. Chyba validace je 422 Laravelu, `errors` pod jmény polí; jméno
+pole v textu chyby je jeho popisek a vlastní text pravidla je
+`{agenda}.validation.{pole}.{pravidlo}`.
 
 Tělo zápisu je JSON. Formulář s polem typu `file` se odesílá jako
 `multipart/form-data` (úprava jako `POST` s `_method=PUT`).
@@ -87,8 +103,9 @@ Tělo zápisu je JSON. Formulář s polem typu `file` se odesílá jako
 - `data` má klíč pro každé pole formuláře. Hodnoty mají tvar z oddílu
   „Tvar hodnot v odpovědi" v `CLAUDE.md`.
 - Každé pole patří do skupiny. Formulář bez členění má jednu skupinu.
-- `meta.version` u úpravy je otisk uloženého záznamu; frontend ho vrací
-  v hlavičce `If-Match` (viz `CLAUDE.md`, Souběžná úprava).
+- `meta.version` (otisk uloženého záznamu, který frontend vrací
+  v hlavičce `If-Match`, viz `CLAUDE.md`, Souběžná úprava) popis zatím
+  nenese; přibude s úkolem F4.16.
 - `meta.submit` říká, kam se formulář odesílá: `{"method": "PUT",
   "uri": "vlans/7"}`. Frontend adresu neodvozuje.
 - Popis nenese nadpis stránky, drobečky ani text tlačítka pro odeslání;
@@ -122,15 +139,24 @@ Chybějící popisek pole nebo nadpis skupiny shodí test formuláře.
 | `Field::…` | `type` | hodnota |
 | --- | --- | --- |
 | `text` | `text` | řetězec |
+| `number` (volitelně `->stepper()`) | `number` | číslo |
+| `textarea` | `textarea` | řetězec |
+| `select` | `select` | hodnota |
+| `checkbox` | `checkbox` | `true` / `false` |
+
+Tyhle typy stojí. Ostatní z tabulky níž, `->multiple()`, `searchVia`,
+`creatable` a `Repeater` přibudou s prvním formulářem, který je
+potřebuje (podle plánu F4.4 až F4.6):
+
+| `Field::…` | `type` | hodnota |
+| --- | --- | --- |
 | `email`, `phone`, `url` | stejnojmenný | řetězec |
 | `ipAddress`, `macAddress` | `ip_address`, `mac_address` | řetězec |
-| `number` (volitelně `->stepper()`) | `number` | číslo |
 | `password` (volitelně `->strength()`) | `password` | řetězec, v `data` vždy `null` |
-| `textarea` | `textarea` | řetězec |
 | `richText` | `rich_text` | HTML |
-| `select` (volitelně `->multiple()`) | `select` | hodnota, nebo seznam hodnot |
+| `select` s `->multiple()` | `select` | seznam hodnot |
 | `radio` | `radio` | hodnota |
-| `checkbox`, `toggle` | stejnojmenný | `true` / `false` |
+| `toggle` | `toggle` | `true` / `false` |
 | `date`, `datetime`, `time` | stejnojmenný | ISO 8601 |
 | `file` (volitelně `->multiple()`) | `file` | soubor |
 | `hidden` | `hidden` | cokoliv |
@@ -218,7 +244,8 @@ pole nic nedrží, `false` = něco drží), a složení `all` / `any`.
 | --- | --- | --- | --- |
 | `->visibleWhen($when)` | `visible_if` | pole kreslí jen při podmínce a jinak ho neodesílá | mimo podmínku se odeslaná hodnota zahodí a uloží se `null` |
 | `->enabledWhen($when)` | `enabled_if` | mimo podmínku je pole zamčené a neodesílá se | odeslaná hodnota se zahodí, uložená zůstává |
-| `->readonlyWhen($when)`, `->readonly()` | `readonly_if` | při podmínce (nebo vždy) nejde měnit | odeslaná hodnota se zahodí, uložená zůstává |
+| `->readonlyWhen($when)` | `readonly_if` | při podmínce nejde měnit | odeslaná hodnota se zahodí, uložená zůstává |
+| `->readonly()` | `"readonly": true` | nejde měnit nikdy | odeslaná hodnota se zahodí, uložená zůstává |
 | `->revealWhen($when)` | `reveal_if` | mimo podmínku je schované za rozbalením, odesílá se | validuje se |
 | `->rulesWhen($rules, $when)` | `rules_if` | pravidla navíc při podmínce | pravidla navíc při podmínce |
 
@@ -230,25 +257,53 @@ Field::date('until')
     ->rulesWhen(['required', 'date'], When::field('permanent')->notEquals(true)),
 ```
 
+- `rules_if` je seznam `{when, …}`, kde zbytek je pravidlo v popsaném
+  tvaru (oddíl „Pravidla, která vidí frontend"), ne řetězec Laravelu:
+  `"rules_if": [{ "when": { "field": "permanent", "not_equals": true }, "required": true, "min": 1 }]`.
 - `visibleWhen` jde napsat i na skupinu; platí pak pro všechna její pole.
-- **Podmínka se vyhodnocuje nad uloženým záznamem překrytým přijatým
-  vstupem**, ne nad holým tělem požadavku: zamčené pole se neodesílá
-  a podmínka, která se na něj ptá, musí vidět jeho uloženou hodnotu.
-  Formulář si ty hodnoty skládá sám (`VlanForm::for($vlan)->rules($this->all())`).
+- **Podmínka se vyhodnocuje nad tím, co pole po uložení ponese**, ne nad
+  holým tělem požadavku (`Form::settled()`): skryté pole nese `null`, pole,
+  které vstup bere, odeslanou hodnotu, a každé jiné uloženou hodnotu (nový
+  záznam výchozí). Zamčené pole se neodesílá a podmínka, která se na něj
+  ptá, vidí jeho uloženou hodnotu; pole, které vstup nebere, podmínku
+  nerozhodne ani tehdy, když ho požadavek přesto nese. Stav pole může
+  záviset na jiném, a tak se hodnoty počítají znovu, dokud se nemění.
+  Z týchž hodnot vychází `rules()` i `values()`, takže se validace a uložení
+  nerozejdou. Frontend počítá totéž (`settledValues` v `when.ts`).
+- Podmínka smí jmenovat jen pole formuláře a podmínky, které rozhodují,
+  co pole ponese (`visibleWhen`, `enabledWhen`, `readonlyWhen`, i na
+  skupině), nesmějí jít v kruhu. Jinak formulář vyhodí `LogicException`
+  už při popisu. `rulesWhen` a `revealWhen` se ptát na vlastní pole smějí.
+  Stejně dopadne pole, které je ve formuláři dvakrát, a pravidlo, které
+  pole z požadavku vyřadí samo (`exclude_*`, `sometimes`, `missing*`):
+  takové pole se řekne podmínkou formuláře, jinak by se `rules()`
+  a `values()` znovu rozešly.
+- Každé pole nese jednu hodnotu. Seznam nebo objekt odeslaný pro pole
+  formulář odmítne (422), protože by ho podmínka četla jako „některá
+  položka“. Pole s výběrem více hodnot přibude s `->multiple()`.
+- Frontend ořezává text na krajích tak jako `TrimStrings` v Laravelu,
+  takže podmínky i délky vidí obě strany nad stejným textem.
 - Při zakládání nemá zamčené pole uloženou hodnotu; dostane výchozí
-  hodnotu z formuláře. Skryté pole s výběrem více hodnot se ukládá jako
-  prázdný seznam.
+  hodnotu z formuláře.
 - Zahozená hodnota neprojde validací (pravidlo `exclude`). U pole
   skrytého `visibleWhen` pak `Form::values()` dosadí `null`, takže
   hodnota, která už neplatí, v databázi nezůstane. Controller ukládá
-  `$form->values($request->validated())`, ne holé `validated()`.
-- Podmínku vyhodnocuje `When` v PHP a `visibilityUtils.ts` ve frontendu.
-  Obě čtou sdílenou tabulku případů (podmínka, hodnoty, výsledek) uloženou
-  u schémat ve frontendu; případ, který přidáš, projde oběma testy.
+  `$request->values()`, ne holé `validated()`.
+- Podmínku vyhodnocuje `When` v PHP a `components/_core/shared/form/when.ts`
+  ve frontendu. Obě čtou sdílenou tabulku případů (podmínka, hodnoty,
+  výsledek) `contract/app/when-cases.json` ve frontendu; backend má kopii
+  v `tests/Contract/when-cases.json` a test hlídá, že se neliší. Případ,
+  který přidáš, projde oběma testy. `visibilityUtils.ts` patří staré
+  `FormRenderer` a odejde s ní.
 - Zaškrtávátko se porovnává s `true` / `false`.
 - Porovnává se po převodu na řetězec, `true` jako `"1"` a `false` jako
   `"0"`, na obou stranách stejně. Formulář odeslaný jako multipart posílá
   řetězce a musí dát tentýž výsledek jako JSON.
+- Pole, které v hodnotách je a drží `null` nebo `[]`, drží `""`; pole,
+  které v nich není, nedrží nic (`equals` neplatí, `not_equals` platí).
+  Seznam odpovídá, když odpovídá některá jeho položka. Vybraná možnost
+  jako objekt se porovnává podle `id`, jinak podle `value`. Výčet podle
+  své hodnoty.
 
 Co je proti staré verzi jinak:
 
@@ -258,7 +313,7 @@ Co je proti staré verzi jinak:
 | `value` jako druhé jméno pro `equals` | jen `equals` |
 | podmínka bez `field` platí vždy | podmínka bez `field` je chyba deklarace |
 | pole v řádku se adresuje celým jménem (`connected[3]`) | podmínka v řádku se ptá na pole téhož řádku |
-| `readonly_if` ve frontendu nikdo nečte | frontend ho musí začít číst (F4.11) |
+| `readonly_if` ve frontendu nikdo nečte | frontend ho čte |
 
 ## Opakované řádky
 
@@ -316,7 +371,8 @@ psanou stránku a backend mu dává jen `store` / `update` s pravidly
 
 ## Testy formuláře
 
-- Popis z `create` i `edit` odpovídá schématu `formMeta`.
+- Popis z `create` i `edit` odpovídá schématu `formMeta` (pro VLAN
+  `app/vlanForm`).
 - Každé pole a skupina má popisek v `cs` i `en`.
 - Každé netriviální pravidlo má případ s odpovědí 422.
 - Pole skryté podmínkou se uloží jako `null`, ani když je v požadavku.

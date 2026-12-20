@@ -9,9 +9,9 @@ use stdClass;
 /**
  * Jediné místo, které ví, jak vypadá obálka odpovědi pro frontend.
  *
- * `{data, _global: {uri, status_messages}, _view: {name}}`. Odeslání
- * bez `_view` je podle kontraktu odpověď na odeslaný formulář, po které
- * se nic nevykresluje, jen přesměrovává.
+ * `{data, _global: {uri, status_messages}, _view: {name}}`. Zbývá jen
+ * přihlášení a odmítnutí; hlášky přes session odešly s F4.11, takže
+ * `status_messages` je vždy prázdné.
  */
 final class Envelope
 {
@@ -28,28 +28,6 @@ final class Envelope
             'data' => $data === [] ? new stdClass : $data,
             '_global' => ['uri' => $uri, 'status_messages' => $messages],
             '_view' => ['name' => $viewName],
-        ];
-    }
-
-    /**
-     * Odpověď na odeslaný formulář, po které se jen přesměrovává.
-     *
-     * `_view` tu schválně není — právě podle toho ji frontend pozná.
-     *
-     * @param  list<array{message: string, type: int}>  $messages
-     * @return array<string, mixed>
-     */
-    public static function redirect(bool $success, string $uri, array $messages, ?string $redirect = null): array
-    {
-        $data = ['success' => $success];
-
-        if ($redirect !== null) {
-            $data['redirect'] = $redirect;
-        }
-
-        return [
-            'data' => $data,
-            '_global' => ['uri' => $uri, 'status_messages' => $messages],
         ];
     }
 

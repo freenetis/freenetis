@@ -550,6 +550,18 @@
                       "query"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "resource": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "resource"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               },
@@ -577,6 +589,7 @@
                 "enum": [
                   "reload",
                   "open_record",
+                  "open_listing",
                   "none"
                 ]
               },

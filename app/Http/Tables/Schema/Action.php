@@ -143,10 +143,26 @@ final class Action
         return $this;
     }
 
-    /** `reload`, `open_record` or `none`. */
-    public function after(string $after): self
+    /**
+     * `reload`, `none`, or where to go: `open_record` of the resource, its id taken from the answer of the write,
+     * or `open_listing` of the resource.
+     */
+    public function after(string $after, ?string $resource = null): self
     {
+        if (in_array($after, ['open_record', 'open_listing'], true) !== ($resource !== null)) {
+            throw new LogicException("Action {$this->name}: only open_record and open_listing go to a resource, and they name it.");
+        }
+
+        if ($resource !== null && $this->kind === 'navigate') {
+            throw new LogicException("Action {$this->name} already goes somewhere.");
+        }
+
         $this->after = $after;
+        $this->to = match ($after) {
+            'open_record' => ['resource' => $resource, 'id' => '{id}'],
+            'open_listing' => ['resource' => $resource],
+            default => $this->kind === 'navigate' ? $this->to : null,
+        };
 
         return $this;
     }

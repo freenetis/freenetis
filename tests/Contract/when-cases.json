@@ -1,0 +1,239 @@
+{
+  "about": "Cases of the conditions between form fields. The frontend's when.ts and the backend's When read this table, and a case added here runs on both sides. `values` is the stored record overlaid with the input; a field missing from it was not sent and is not stored.",
+  "cases": [
+    {
+      "name": "a number equals the same number sent as text",
+      "when": { "field": "kind", "equals": 2 },
+      "values": { "kind": "2" },
+      "holds": true
+    },
+    {
+      "name": "a text equals the same number",
+      "when": { "field": "kind", "equals": "2" },
+      "values": { "kind": 2 },
+      "holds": true
+    },
+    {
+      "name": "another value does not equal",
+      "when": { "field": "kind", "equals": 2 },
+      "values": { "kind": 3 },
+      "holds": false
+    },
+    {
+      "name": "not_equals holds for another value",
+      "when": { "field": "kind", "not_equals": 2 },
+      "values": { "kind": 1 },
+      "holds": true
+    },
+    {
+      "name": "not_equals fails for the value",
+      "when": { "field": "kind", "not_equals": 2 },
+      "values": { "kind": "2" },
+      "holds": false
+    },
+    {
+      "name": "not_equals holds for a field nobody sent",
+      "when": { "field": "kind", "not_equals": 2 },
+      "values": {},
+      "holds": true
+    },
+    {
+      "name": "equals fails for a field nobody sent",
+      "when": { "field": "kind", "equals": 2 },
+      "values": {},
+      "holds": false
+    },
+    {
+      "name": "in holds for one of the values",
+      "when": { "field": "kind", "in": [2, 3] },
+      "values": { "kind": "3" },
+      "holds": true
+    },
+    {
+      "name": "in fails for none of them",
+      "when": { "field": "kind", "in": [2, 3] },
+      "values": { "kind": 4 },
+      "holds": false
+    },
+    {
+      "name": "not_in holds for none of them",
+      "when": { "field": "kind", "not_in": [2, 3] },
+      "values": { "kind": 4 },
+      "holds": true
+    },
+    {
+      "name": "not_in fails for one of them",
+      "when": { "field": "kind", "not_in": [2, 3] },
+      "values": { "kind": 2 },
+      "holds": false
+    },
+    {
+      "name": "a ticked box equals true",
+      "when": { "field": "permanent", "equals": true },
+      "values": { "permanent": true },
+      "holds": true
+    },
+    {
+      "name": "a ticked box sent as multipart equals true",
+      "when": { "field": "permanent", "equals": true },
+      "values": { "permanent": "1" },
+      "holds": true
+    },
+    {
+      "name": "an unticked box equals false",
+      "when": { "field": "permanent", "equals": false },
+      "values": { "permanent": false },
+      "holds": true
+    },
+    {
+      "name": "an unticked box sent as multipart equals false",
+      "when": { "field": "permanent", "equals": false },
+      "values": { "permanent": "0" },
+      "holds": true
+    },
+    {
+      "name": "an unticked box does not equal true",
+      "when": { "field": "permanent", "not_equals": true },
+      "values": { "permanent": false },
+      "holds": true
+    },
+    {
+      "name": "a list equals a value when one of its items does",
+      "when": { "field": "vlans", "equals": 5 },
+      "values": { "vlans": [1, 5] },
+      "holds": true
+    },
+    {
+      "name": "a list is in the values when one of its items is",
+      "when": { "field": "vlans", "in": [7, 5] },
+      "values": { "vlans": ["5"] },
+      "holds": true
+    },
+    {
+      "name": "a list is not in the values when none of its items is",
+      "when": { "field": "vlans", "in": [7] },
+      "values": { "vlans": [1, 5] },
+      "holds": false
+    },
+    {
+      "name": "a chosen option compares by its id",
+      "when": { "field": "town", "equals": 3 },
+      "values": { "town": { "id": 3, "label": "Slavičín" } },
+      "holds": true
+    },
+    {
+      "name": "a chosen option compares by its value",
+      "when": { "field": "town", "equals": "zlin" },
+      "values": { "town": { "value": "zlin", "label": "Zlín" } },
+      "holds": true
+    },
+    {
+      "name": "a field holding null is empty",
+      "when": { "field": "member_id", "empty": true },
+      "values": { "member_id": null },
+      "holds": true
+    },
+    {
+      "name": "a field holding an empty list is empty",
+      "when": { "field": "vlans", "empty": true },
+      "values": { "vlans": [] },
+      "holds": true
+    },
+    {
+      "name": "a field holding an empty text is empty",
+      "when": { "field": "member_id", "empty": true },
+      "values": { "member_id": "" },
+      "holds": true
+    },
+    {
+      "name": "a field nobody sent is empty",
+      "when": { "field": "member_id", "empty": true },
+      "values": {},
+      "holds": true
+    },
+    {
+      "name": "a field holding a value is not empty",
+      "when": { "field": "member_id", "empty": false },
+      "values": { "member_id": 7 },
+      "holds": true
+    },
+    {
+      "name": "zero is a value, not emptiness",
+      "when": { "field": "member_id", "empty": true },
+      "values": { "member_id": 0 },
+      "holds": false
+    },
+    {
+      "name": "a field holding null equals the empty text",
+      "when": { "field": "member_id", "equals": "" },
+      "values": { "member_id": null },
+      "holds": true
+    },
+    {
+      "name": "all holds when every part does",
+      "when": {
+        "all": [
+          { "field": "kind", "equals": 1 },
+          { "field": "wireless", "equals": true }
+        ]
+      },
+      "values": { "kind": 1, "wireless": true },
+      "holds": true
+    },
+    {
+      "name": "all fails when one part does",
+      "when": {
+        "all": [
+          { "field": "kind", "equals": 1 },
+          { "field": "wireless", "equals": true }
+        ]
+      },
+      "values": { "kind": 1, "wireless": false },
+      "holds": false
+    },
+    {
+      "name": "any holds when one part does",
+      "when": {
+        "any": [
+          { "field": "kind", "equals": 1 },
+          { "field": "member_id", "empty": true }
+        ]
+      },
+      "values": { "kind": 2, "member_id": null },
+      "holds": true
+    },
+    {
+      "name": "any fails when no part does",
+      "when": {
+        "any": [
+          { "field": "kind", "equals": 1 },
+          { "field": "member_id", "empty": true }
+        ]
+      },
+      "values": { "kind": 2, "member_id": 4 },
+      "holds": false
+    },
+    {
+      "name": "conditions nest",
+      "when": {
+        "any": [
+          {
+            "all": [
+              { "field": "kind", "equals": 1 },
+              { "field": "wireless", "equals": true }
+            ]
+          },
+          { "field": "kind", "equals": 3 }
+        ]
+      },
+      "values": { "kind": 1, "wireless": "1" },
+      "holds": true
+    },
+    {
+      "name": "a list of lists sent where a value belongs matches nothing",
+      "when": { "field": "kind", "equals": 1 },
+      "values": { "kind": [[1, 2]] },
+      "holds": false
+    }
+  ]
+}

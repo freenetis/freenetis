@@ -150,17 +150,6 @@ class ConventionsCheckTest extends TestCase
         $this->assertStringContainsString('0 chyb', $this->check());
     }
 
-    /** The old listing layer keeps its names until it leaves, and only in the files the list holds. */
-    public function test_the_controllers_of_the_old_layer_are_let_be(): void
-    {
-        $this->file(
-            'Http/Controllers/Network/VlanController.php',
-            $this->classAsking('App\\Http\\Controllers\\Network', "\$user->can('devices.view')"),
-        );
-
-        $this->assertStringContainsString('0 chyb', $this->check());
-    }
-
     public function test_a_route_may_not_name_a_permission_either(): void
     {
         $this->file('routes/app.php', "<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('members', fn (): null => null)->can('members.view');\n");

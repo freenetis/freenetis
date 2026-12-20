@@ -3,28 +3,32 @@
 declare(strict_types=1);
 
 return [
-    'vlans' => 'VLANs',
-    'list' => 'Vlans list',
-    'add' => 'Add',
-    'add_new' => 'Add new vlan',
-    'id' => 'ID',
-    'name' => 'Vlan name',
-    'name_field' => 'Name',
-    'tag' => 'Tag 802.1Q',
-    'comment' => 'Comment',
-    'devices_count' => 'Devices count',
-    'actions' => 'Actions',
-    'show' => 'Show',
-    'edit' => 'Edit',
-    'delete' => 'Delete',
-    'delete_confirm' => 'Do you really want to delete this record?',
-    'detail' => 'Vlan detail',
-    'device_name' => 'Device name',
-    'ports_count' => 'Ports count',
-    'ip_address' => 'IP address',
-    'port' => 'Port',
-    'basic_data' => 'Basic data',
-    'save' => 'Save',
-    'saved' => 'Vlan has been successfully saved.',
-    'tag_taken' => 'There is already some VLAN with this tag.',
+    'fields' => [
+        'id' => 'ID',
+        'name' => 'Name',
+        'tag_802_1q' => '802.1Q tag',
+        'comment' => 'Comment',
+        'devices_count' => 'Number of devices',
+    ],
+    'groups' => [
+        'basic' => 'Basic information',
+    ],
+    'help' => [
+        'tag_802_1q' => 'The VLAN number by 802.1Q, from 1 to 4094.',
+    ],
+    'actions' => [
+        'create' => 'Add VLAN',
+    ],
+    'confirm' => [
+        'delete' => 'Do you really want to delete this VLAN? It disappears from every port carrying it.',
+    ],
+    'messages' => [
+        'saved' => 'The VLAN has been saved.',
+        'deleted' => 'The VLAN has been deleted.',
+    ],
+    'validation' => [
+        'tag_802_1q' => [
+            'unique' => 'A VLAN with this tag already exists.',
+        ],
+    ],
 ];

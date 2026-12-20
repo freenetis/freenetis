@@ -58,7 +58,7 @@ s právem na věc vypnutého modulu dostane 404.
   Route::get('vlans/{vlan}', [VlanController::class, 'show'])->can('view', 'vlan');
   Route::get('vlans/{vlan}/edit', [VlanController::class, 'edit'])->can('update', 'vlan');
   Route::put('vlans/{vlan}', [VlanController::class, 'update']);
-  Route::delete('vlans/{vlan}', [VlanController::class, 'destroy'])->can('delete', 'vlan');
+  Route::delete('vlans/{vlan}', [VlanController::class, 'destroy'])->can('forceDelete', 'vlan');
   ```
 
   `store` a `update` autorizuje jejich FormRequest. Zápis bez vstupu
@@ -163,6 +163,11 @@ Laravel: `destroy` a `SoftDeletes`), `forceDelete` o skutečném smazání;
 akce se jmenují `archive` a `delete`. Zavádí to F4.14 se vším, co k tomu
 patří (práva v katalogu, `viewTrashed`, `restore`, `docs/deleting.md`).
 
+Výjimka do F4.14: VLAN nemá `deleted_at` a maže se doopravdy, jako ve
+staré verzi. `destroy` se ptá `VlanPolicy::forceDelete` (právo
+`vlans.vlan.delete`), akce je `delete` „Smazat“ s potvrzením. F4.14
+rozhodne, zda VLAN přejde na archivaci.
+
 Měkké mazání je výchozí: model, jehož záznamy má smysl vracet, nese
 `SoftDeletes`. Výjimkou jsou záznamy, jejichž smazání má něco uvolnit
 (`ip_addresses`), a finance, kde mazání zakazuje Policy. Smazané záznamy
@@ -176,7 +181,8 @@ hlídá částečným indexem (`WHERE deleted_at IS NULL`) a pravidlem
 - `Store{Model}Request` a `Update{Model}Request`: `authorize()` vrací
   odpověď Policy, `return Gate::inspect('update', $this->route('vlan'));`
   — jen z `Response` vznikne 404 vypnutého modulu, `$user->can()` by z něj
-  udělalo 403. `rules()` čte pravidla z třídy formuláře.
+  udělalo 403. Pravidla, hlášky i jména polí čte z třídy formuláře trait
+  `ReadsForm`; controller ukládá `$request->values()`.
 - Chyba validace je standardní 422 Laravelu, zprávy z `lang/`.
 - `store` vrací Resource nového záznamu (201), `update` Resource
   změněného, `destroy` 204. Kam stránka přejde dál, rozhoduje frontend.
@@ -328,7 +334,7 @@ Hlídá to Pint, Larastan na `max`, Rector a `tools/check-conventions.php`;
 ## Stav přechodu — co ještě není v tomhle tvaru
 
 Tyhle části jsou starší než pravidla výše. **Nový kód je nekopíruje**;
-zanikají v úkolech F4.11 až F4.14 z plánu.
+zanikají v dalších úkolech plánu.
 
 ### Předloha pro převod další agendy
 
@@ -339,6 +345,7 @@ Nová stránka se píše podle členské stránky, chování se bere ze staré v
 | jak stránka vypadá v novém tvaru | `docs/api/members.md` — rozcestník po souborech členské stránky |
 | detail a jeho části | `app/Http/Controllers/Members/MemberController.php` (`show`), `MemberAccountController.php`, `app/Http/Resources/MemberResource.php` |
 | výpis | `app/Http/Tables/Members/MemberTicketTable.php` a `MemberTicketController.php` |
+| formulář a zápis | `app/Http/Forms/Network/VlanForm.php`, `app/Http/Controllers/Network/VlanController.php` (`create` až `destroy`), `StoreVlanRequest` a `UpdateVlanRequest`, testy `tests/Feature/Http/Controllers/Network/VlanRecordTest.php` |
 | práva, stav záznamu, modul | `app/Policies/MemberPolicy.php`, `app/Policies/TicketPolicy.php` |
 | testy stránky | `tests/Feature/Http/Controllers/Members/`, `tests/Feature/Authorization/MemberPolicyTest.php`, `tests/Support/ListingCases.php` |
 | frontendová půlka | v repozitáři frontendu `app/[lang]/(pages)/(formatted)/members/show/[id]/` a `contract/app/` |
@@ -349,25 +356,15 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 
 | co | kde | úkol |
 | --- | --- | --- |
-| obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `VlanController` (výpis, detail a formulář VLAN; s nimi odejdou `app/Ui/Grid`, callbacky a generátor `docs/contract/build.py`) | F4.11 |
 | obálka odmítnutí a session | `UiView::refused`, `SessionPayload`, `AuthFormRequest` | úkol, který převede přihlášení |
 | archivace (měkké mazání) jen u části modelů, bez práv `viewTrashed`, `restore` a bez odděleného práva na skutečné smazání; `MemberPolicy::delete` zatím drží staré pravidlo (jen dávno bývalý člen) | `app/Models/`, katalog oprávnění | F4.14 |
-| hlášky po uložení přes session (`CollectStatusMessages`) | skupina `web` | F4.11 |
-| datum jako `Y-m-d H:i:s` v pražském čase | `Model::serializeDate()` a `User::serializeDate()`, čte ho starý grid VLAN; Resource nové vrstvy píšou okamžik přes `FormatsMoments` | F4.11 |
-| zákaz `create`/`update` nad modelem v controlleru | `tools/check-conventions.php` | F4.11 |
 | české komentáře a vyprávěcí docblocky | napříč `app/` | průběžně |
 | schémata staré obálky | `tests/Contract/schema/*.json` mimo `app/`; číslo kontraktu `App\Support\Version\AppContract` kryje obě vrstvy | s koncem obálky |
-| formulářová vrstva z `docs/forms.md` | zatím neexistuje | F4.11 |
-| schéma `formMeta` | zatím neexistuje | F4.11 |
-| jména oprávnění ve starém controlleru | výjimka v `tools/check-conventions.php`, jen `VlanController` | F4.11 |
 | změna hesla hlavního uživatele, který je administrátor, jiným čtenářem (stará verze: skupina ADMINS) | `MemberPolicy::editPassword` to nehlídá; chybí spolehlivý pojem role administrátora | úkol, který ten pojem zavede |
 | menu z backendu (`GET navigation`) | zatím neexistuje; menu drží frontend. `navigation/counts` už existuje (`NavigationCounts`) a počítá jen portované agendy: počet přibývá s portem své agendy | F4.15, fáze 5 |
 | ochrana souběžné úpravy (`meta.version`, `If-Match`, 409) | existuje jen výjimka `Conflict` a její překlad | F4.16 |
-| hlášky po uložení v `meta.message` a `meta.warnings` | zatím neexistují | F4.11 |
 | akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce | fáze 5 |
 | `Api\V1\`, `Machine\V1\`, `app/Services/`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
-| překlady ve tvaru `{agenda}.fields.{name}` | `lang/` má ploché klíče (`vlans.name_field`) | F4.11 |
-| controller staré obálky ve stejném jmenném prostoru | `VlanController`, pozná se podle návratového typu `UiView` | F4.11 |
 
 ## Vývojová databáze
 

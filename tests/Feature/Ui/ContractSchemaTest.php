@@ -43,7 +43,7 @@ class ContractSchemaTest extends TestCase
             }
         }
 
-        $this->assertSame([], $differences, 'Run `python3 docs/contract/build.py`.');
+        $this->assertSame([], $differences, 'Copy `contract/schema/*.json` of the frontend to `tests/Contract/schema/`.');
     }
 
     /** The schemas of `/app/v1` are generated in the frontend, so the copy is compared wherever the frontend is at hand. */
@@ -95,7 +95,6 @@ class ContractSchemaTest extends TestCase
 
         $this->assertIsArray($payload);
         ContractSchema::assertMatches('envelope', $captured);
-        ContractSchema::assertMatches('forge', json_encode(data_get($payload, 'data.form.data')));
     }
 
     public function test_every_shape_the_contract_knows_has_a_schema_to_measure_against(): void
@@ -103,8 +102,5 @@ class ContractSchemaTest extends TestCase
         $copies = array_map(basename(...), glob(ContractSchema::DIRECTORY.'/*.json') ?: []);
 
         $this->assertContains('envelope.json', $copies);
-        $this->assertContains('grid.json', $copies);
-        $this->assertContains('forge.json', $copies);
-        $this->assertContains('redirectOnly.json', $copies);
     }
 }

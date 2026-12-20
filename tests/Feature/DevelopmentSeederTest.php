@@ -32,7 +32,7 @@ class DevelopmentSeederTest extends TestCase
             'password' => DevelopmentSeeder::PASSWORD,
         ])->assertOk()->assertJsonPath('redirect', 'vlans/show_all');
 
-        $this->getJson('/app/v1/vlans/show_all')->assertOk();
+        $this->getJson('/app/v1/vlans')->assertOk();
     }
 
     /** Id 1 is the association, and the account that holds every right must not be the association's. */

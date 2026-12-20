@@ -17,6 +17,7 @@ use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
 use App\Http\Controllers\Navigation\NavigationCountController;
 use App\Http\Controllers\Network\VlanController;
+use App\Http\Controllers\Network\VlanDeviceController;
 use App\Http\Controllers\Tables\TableColumnChoiceController;
 use App\Http\Controllers\Tables\TableViewController;
 use App\Http\Controllers\Tables\TableViewDefaultController;
@@ -157,19 +158,33 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.users.index')
         ->can('viewAny', User::class);
 
-    Route::get('vlans/show_all', [VlanController::class, 'showAll'])
-        ->name('app.vlans.show_all')
+    Route::get('vlans', [VlanController::class, 'index'])
+        ->name('app.vlans.index')
         ->can('viewAny', Vlan::class);
 
-    Route::get('vlans/show/{vlan}', [VlanController::class, 'show'])
+    Route::get('vlans/create', [VlanController::class, 'create'])
+        ->name('app.vlans.create')
+        ->can('create', Vlan::class);
+
+    Route::post('vlans', [VlanController::class, 'store'])
+        ->name('app.vlans.store');
+
+    Route::get('vlans/{vlan}', [VlanController::class, 'show'])
         ->name('app.vlans.show')
-        ->can('viewAny', Vlan::class);
+        ->can('view', 'vlan');
 
-    Route::get('vlans/add', [VlanController::class, 'add'])
-        ->name('app.vlans.add')
-        ->can('create', Vlan::class);
+    Route::get('vlans/{vlan}/devices', [VlanDeviceController::class, 'index'])
+        ->name('app.vlans.devices.index')
+        ->can('view', 'vlan');
 
-    Route::post('vlans/add', [VlanController::class, 'store'])
-        ->name('app.vlans.store')
-        ->can('create', Vlan::class);
+    Route::get('vlans/{vlan}/edit', [VlanController::class, 'edit'])
+        ->name('app.vlans.edit')
+        ->can('update', 'vlan');
+
+    Route::put('vlans/{vlan}', [VlanController::class, 'update'])
+        ->name('app.vlans.update');
+
+    Route::delete('vlans/{vlan}', [VlanController::class, 'destroy'])
+        ->name('app.vlans.destroy')
+        ->can('forceDelete', 'vlan');
 });

@@ -4,15 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ui;
 
-use App\Models\Device;
-use App\Models\Iface;
-use App\Models\IfacesVlan;
-use App\Models\User;
-use App\Models\Vlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\AnswerShape;
 use Tests\Support\ContractSchema;
-use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
@@ -28,7 +22,6 @@ use Tests\TestCase;
 class CapturedAnswerTest extends TestCase
 {
     use RefreshDatabase;
-    use UserWithPermissions;
 
     protected function setUp(): void
     {
@@ -42,33 +35,6 @@ class CapturedAnswerTest extends TestCase
     public function test_the_version_answers_the_shape_that_was_captured(): void
     {
         $this->assertShape('version.laravel.json', $this->get('/version')->json());
-    }
-
-    public function test_the_list_of_vlans_answers_the_shape_that_was_captured(): void
-    {
-        Vlan::factory()->createOne(['name' => 'Správa', 'tag_802_1q' => 1]);
-
-        $answer = $this->actingAs($this->administrator())->getJson('/app/v1/vlans/show_all');
-
-        $this->assertShape('grid.vlans-show-all.laravel.json', $answer->json());
-    }
-
-    public function test_the_detail_of_a_vlan_answers_the_shape_that_was_captured(): void
-    {
-        $vlan = Vlan::factory()->createOne(['name' => 'Klienti', 'tag_802_1q' => 10, 'comment' => 'Hlavní']);
-        $iface = Iface::factory()->createOne(['device_id' => Device::factory()->createOne()->id, 'type' => 1]);
-        IfacesVlan::factory()->createOne(['iface_id' => $iface->id, 'vlan_id' => $vlan->id]);
-
-        $answer = $this->actingAs($this->administrator())->getJson('/app/v1/vlans/show/'.$vlan->id);
-
-        $this->assertShape('detail.vlans-show.laravel.json', $answer->json());
-    }
-
-    public function test_the_form_for_a_new_vlan_answers_the_shape_that_was_captured(): void
-    {
-        $answer = $this->actingAs($this->administrator())->getJson('/app/v1/vlans/add');
-
-        $this->assertShape('forge.vlans-add.laravel.json', $answer->json());
     }
 
     private function assertShape(string $fixture, mixed $live): void
@@ -87,11 +53,6 @@ class CapturedAnswerTest extends TestCase
             $fixture,
             implode(PHP_EOL, $differences),
         ));
-    }
-
-    private function administrator(): User
-    {
-        return $this->userWith('vlans.vlan.view', 'vlans.vlan.new', 'vlans.vlan.edit', 'vlans.vlan.delete');
     }
 
     private function fixtures(): string

@@ -14,9 +14,9 @@ use RuntimeException;
 /**
  * The frozen shape of the answers the new version is measured against.
  *
- * The schemas come from the zod definitions of the frontend and
- * `python3 docs/contract/build.py` copies them beside the tests, because
- * the backend's pipeline does not see the frontend's repository;
+ * The schemas come from the zod definitions of the frontend, whose
+ * `npm run contract:build` writes them; they are copied beside the tests
+ * because the backend's pipeline does not see the frontend's repository;
  * `ContractSchemaTest` watches that the copy says what the source does.
  */
 final class ContractSchema

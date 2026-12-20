@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ui;
 
-use App\Ui\Envelope\StatusMessage;
-use App\Ui\Envelope\StatusMessages;
 use App\Ui\Envelope\UiPayload;
 use App\Ui\Envelope\UiView;
 use Illuminate\Support\Facades\Route;
@@ -35,11 +33,6 @@ class EnvelopeTest extends TestCase
             Route::get('ui-test/refused', fn (): UiView => UiView::refused('Záznam neexistuje.', 404))
                 ->withoutAuthorization('testovací routa');
 
-            Route::get('ui-test/says', function (): UiView {
-                app(StatusMessages::class)->success('Člen byl přidán.');
-
-                return UiView::make('members/show');
-            })->withoutAuthorization('testovací routa');
         });
     }
 
@@ -87,34 +80,7 @@ class EnvelopeTest extends TestCase
         ContractSchema::assertMatches('envelope', $response->getContent());
     }
 
-    public function test_a_message_the_action_left_behind_travels_with_the_answer(): void
-    {
-        $response = $this->get('/app/v1/ui-test/says');
-
-        $response->assertJsonPath('_global.status_messages', [
-            ['message' => 'Člen byl přidán.', 'type' => 0],
-        ]);
-        ContractSchema::assertMatches('statusMessage', $response->json('_global.status_messages.0'));
-    }
-
-    /**
-     * A message from an action that ended in a redirect waits in the session
-     * and may be taken once, or the next request would see it too.
-     */
-    public function test_a_message_that_survived_a_redirect_is_delivered_once(): void
-    {
-        $this->session([StatusMessages::SESSION_KEY => [
-            StatusMessage::success('Člen byl přidán.')->toArray(),
-        ]]);
-
-        $this->get('/app/v1/ui-test/page')
-            ->assertJsonCount(1, '_global.status_messages');
-
-        $this->get('/app/v1/ui-test/page')
-            ->assertJsonPath('_global.status_messages', []);
-    }
-
-    public function test_a_grid_or_a_form_inside_the_page_unrolls_itself(): void
+    public function test_a_payload_inside_the_page_unrolls_itself(): void
     {
         $payload = new class implements UiPayload
         {

@@ -315,11 +315,11 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 | `icon` | klíč z výčtu `Icon`; frontend má ke každému klíči ikonu a pro neznámý klíč náhradní |
 | `scope` | `table` (tlačítko nad výpisem), `row` (u řádku), `record` (na detailu) |
 | `kind` | `navigate` — přejít na stránku · `form` — otevřít formulář popsaný na `uri` · `request` — poslat `method` na `uri` · `download` — stáhnout z `uri` |
-| `to` | jen `navigate`: `{resource, id}` pro stránku záznamu, nebo `{resource, query}` pro výpis jiné agendy s filtrem (`{"resource": "devices", "query": {"filter[user_id]": "{id}"}}`). Kterou stránkou frontend zdroj kreslí, ví frontend. |
+| `to` | u `navigate` kam vede: `{resource, id}` pro stránku záznamu, nebo `{resource, query}` pro výpis jiné agendy s filtrem (`{"resource": "devices", "query": {"filter[user_id]": "{id}"}}`). U jiné akce kam po úspěchu: `{resource, id}` s `after: open_record`, kde `{id}` doplní frontend z `data.id` odpovědi zápisu, nebo `{resource}` s `after: open_listing`. Kterou stránkou frontend zdroj kreslí, ví frontend. |
 | `uri` | adresa pod `/app/v1`. Hodnoty nadřazeného záznamu doplní backend; z řádku se doplní `{klíč}`, vnořená hodnota `{redirection.message_id}`, vždy zakódovaně pro adresu |
 | `method` | jen `request`: `POST`, `PUT` nebo `DELETE` |
 | `target` | `page` (výchozí), `dialog`, `new_tab` |
-| `after` | co po úspěchu: `reload` výpisu, `open_record` (přejít na vzniklý záznam), `none` |
+| `after` | co po úspěchu: `reload` výpisu nebo detailu, `open_record` (přejít na vzniklý záznam), `open_listing` (přejít na výpis, třeba po smazání na detailu), `none`; cíl dvou přechodů je v `to` |
 | `confirm` | přeložená otázka, na kterou se frontend zeptá před provedením |
 | `tone` | `primary` u hlavní akce výpisu, `danger` u akce, která ničí; pořadí akcí je pořadí deklarace |
 
@@ -342,7 +342,11 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 - Hodnotu, která patří k výpisu jako celku (člen je na bílé listině),
   nese `meta.summary` — seznam `{name, label, value, tone}`.
 - Standardní akce mají hotové zápisy: `Action::create()`, `show()`,
-  `edit()`, `delete()`, `restore()`. Vlastní:
+  `edit()`, `delete()`, `restore()`. Přechod po úspěchu se píše
+  `->after('open_record', 'vlans')` nebo `->after('open_listing', 'vlans')`.
+  `delete()` ve výpisu VLAN a na jeho detailu maže doopravdy (výjimka do
+  F4.14, `CLAUDE.md` Archivace a mazání); jinde `delete` nedeklaruj, dokud
+  F4.14 nezavede archivaci. Vlastní:
 
 ```php
 Action::make('send_sms')->icon(Icon::Sms)->form('sms-messages/create?contact={id}')
@@ -441,6 +445,33 @@ pohledy nemají.
   výchozí filtr platí všem, proto z nich vznikají veřejné pohledy bez
   vlastníka; ty zůstávají veřejné.
   Uložený filtr, který se na typy převést nedá, převod vypíše a nepřenese.
+
+  Operátor staré verze je číslo; na operaci nové vrstvy se převádí takto
+  (zbytek jejího popisu je v `helpers/callback.php` a `Filter_form`
+  staré verze):
+
+  | kód | stará verze | operace |
+  | :---: | --- | --- |
+  | 1 | obsahuje | `contains` |
+  | 2 | neobsahuje | `not_contains` |
+  | 3 | rovná se (`LIKE`, bez ohledu na velikost písmen) | `is` u textu, `eq` u čísla a data |
+  | 4 | nerovná se (`NOT LIKE`) | `is_not`, `neq` |
+  | 5 | rovná se (`=`) | `is`, `eq` |
+  | 6 | nerovná se (`!=`) | `is_not`, `neq` |
+  | 7 | menší než | `lt` |
+  | 8 | menší nebo rovno | `lte` |
+  | 9 | větší než | `gt` |
+  | 10 | větší nebo rovno | `gte` |
+  | 11 | bit je nastavený | zatím žádná |
+  | 12 | bit není nastavený | zatím žádná |
+  | 13 | adresa patří do podsítě | `in` u `Filter::network` |
+  | 14 | adresa nepatří do podsítě | zatím žádná |
+  | 15 | prázdné | `empty` |
+  | 16 | neprázdné | `not_empty` |
+
+  Kódy 3 a 5 (a 4 a 6) se liší jen tím, jak MySQL porovnává; nová
+  vrstva hledá text vždy bez ohledu na velikost písmen a diakritiku,
+  takže obě čísla vedou na tutéž operaci.
 
 ## Mobilní karta
 

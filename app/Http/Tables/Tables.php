@@ -11,6 +11,8 @@ use App\Http\Tables\Members\MemberIpAddressTable;
 use App\Http\Tables\Members\MemberTable;
 use App\Http\Tables\Members\MemberTicketTable;
 use App\Http\Tables\Members\MemberUserTable;
+use App\Http\Tables\Network\VlanDeviceTable;
+use App\Http\Tables\Network\VlanTable;
 use App\Http\Tables\Schema\Table;
 use App\Http\Tables\Users\UserTable;
 use LogicException;
@@ -31,6 +33,8 @@ final class Tables
         MemberTicketTable::class,
         MemberUserTable::class,
         UserTable::class,
+        VlanTable::class,
+        VlanDeviceTable::class,
     ];
 
     /** @return list<string> the `meta.key` of each */

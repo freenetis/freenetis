@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Ui\Envelope\UiView;
-use App\Ui\Form\ProvidesRules;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -16,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  * is a refusal like any other (`statesbox` in the envelope) and the endpoint
  * refuses in one shape only.
  */
-abstract class AuthFormRequest extends FormRequest implements ProvidesRules
+abstract class AuthFormRequest extends FormRequest
 {
     protected function failedValidation(Validator $validator): never
     {

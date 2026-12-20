@@ -121,6 +121,31 @@ class DomainChecksTest extends TestCase
         $this->assertSame([2], $this->only('files.without_hash')->sample);
     }
 
+    /** The new form takes 1–4094; legacy took any number that is not negative. */
+    public function test_a_vlan_tag_802_1q_has_no_room_for_is_reported(): void
+    {
+        $this->legacyTable('CREATE TABLE vlans (id int NOT NULL PRIMARY KEY, name varchar(250) NULL, tag_802_1q int NULL, comment text NULL)');
+        $this->legacyRows('vlans', [
+            ['id' => 1, 'name' => 'Výchozí', 'tag_802_1q' => 1],
+            ['id' => 2, 'name' => 'Nula', 'tag_802_1q' => 0],
+            ['id' => 3, 'name' => 'Velký', 'tag_802_1q' => 5000],
+            ['id' => 4, 'name' => 'Poslední', 'tag_802_1q' => 4094],
+        ]);
+
+        $finding = $this->only('vlan.tag_out_of_range');
+
+        $this->assertSame(Severity::Warning, $finding->severity);
+        $this->assertSame([2, 3], $finding->sample);
+    }
+
+    public function test_vlan_tags_within_the_range_say_nothing(): void
+    {
+        $this->legacyTable('CREATE TABLE vlans (id int NOT NULL PRIMARY KEY, name varchar(250) NULL, tag_802_1q int NULL, comment text NULL)');
+        $this->legacyRows('vlans', [['id' => 1, 'name' => 'Výchozí', 'tag_802_1q' => 1], ['id' => 2, 'name' => 'Bez tagu', 'tag_802_1q' => null]]);
+
+        $this->assertSame([], $this->found('vlan.tag_out_of_range'));
+    }
+
     private function accountsAndTransfers(): void
     {
         $this->legacyTable('CREATE TABLE accounts (id int NOT NULL PRIMARY KEY, balance double NULL)');

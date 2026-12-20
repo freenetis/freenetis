@@ -120,4 +120,4 @@ kontrakt:
     DB_USERNAME: freenetis
     DB_PASSWORD: freenetis
   script:
-    - php artisan test tests/Feature/Ui tests/Feature/Discovery/AppContractTest.php tests/Feature/Dashboard/DashboardContractTest.php
+    - php artisan test tests/Feature/Ui tests/Feature/Discovery/AppContractTest.php tests/Feature/Dashboard/DashboardContractTest.php tests/Feature/Http/Forms tests/Feature/Http/Controllers/Network

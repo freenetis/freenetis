@@ -4,28 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Network;
 
-use App\Http\Requests\UiFormRequest;
+use App\Http\Forms\Network\VlanForm;
+use App\Http\Requests\Concerns\ReadsForm;
+use App\Models\Vlan;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
-/**
- * Rules of the legacy `Vlans_Controller::add`. `digits_between:1,9` is
- * `valid_digit` with an upper bound: legacy lets any length through and fails
- * on the column range.
- */
-class StoreVlanRequest extends UiFormRequest
+final class StoreVlanRequest extends FormRequest
 {
-    /** @return array<string, list<string>> */
-    public function rules(): array
+    use ReadsForm;
+
+    public function authorize(): Response
     {
-        return [
-            'name' => ['required', 'string', 'min:3', 'max:250'],
-            'tag_802_1q' => ['bail', 'required', 'digits_between:1,9', 'unique:vlans,tag_802_1q'],
-            'comment' => ['nullable', 'string', 'max:254'],
-        ];
+        return Gate::inspect('create', Vlan::class);
     }
 
-    /** @return array<string, string> */
-    public function messages(): array
+    public function form(): VlanForm
     {
-        return ['tag_802_1q.unique' => __('vlans.tag_taken')];
+        return VlanForm::for();
     }
 }

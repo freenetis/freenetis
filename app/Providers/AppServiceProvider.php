@@ -12,8 +12,6 @@ use App\Support\Routing\AuthorizationWaiver;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
 use App\Support\Version\ProductVersion;
-use App\Ui\Envelope\StatusMessages;
-use App\Ui\Grid\Rows\BackendCallbacks;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
@@ -30,8 +28,6 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(SettingCatalogue::class);
         $this->app->singleton(Settings::class);
-        $this->app->scoped(StatusMessages::class);
-        $this->app->singleton(BackendCallbacks::class);
         $this->app->singleton(WidgetRegistry::class, WidgetRegistry::standard(...));
         $this->app->bind(Locales::class, fn (): Locales => new Locales(
             array_values(array_filter(Config::array('freenetis.locales'), is_string(...))),

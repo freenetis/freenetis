@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Network\Queries;
 
+use App\Models\Device;
 use App\Models\Vlan;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\JoinClause;
 
-/** The device names are sorted alphabetically: the legacy `GROUP_CONCAT` promised no order. */
+/** A device counts once however many of its interfaces carry the VLAN; archived interfaces and devices do not count. */
 final class VlansOverview
 {
     /** @return Builder<Vlan> */
@@ -16,13 +16,13 @@ final class VlansOverview
     {
         return Vlan::query()
             ->select('vlans.*')
-            ->selectRaw('COUNT(DISTINCT devices.id) AS devices_count')
-            ->selectRaw("string_agg(DISTINCT devices.name, ', ' || chr(10) ORDER BY devices.name) AS devices")
-            ->leftJoin('ifaces_vlans', 'ifaces_vlans.vlan_id', '=', 'vlans.id')
-            ->leftJoin('ifaces', 'ifaces.id', '=', 'ifaces_vlans.iface_id')
-            ->leftJoin('devices', static function (JoinClause $join): void {
-                $join->on('devices.id', '=', 'ifaces.device_id')->whereNull('devices.deleted_at');
-            })
-            ->groupBy('vlans.id');
+            ->selectSub(
+                Device::query()
+                    ->selectRaw('COUNT(*)')
+                    ->whereHas('ifaces.ifacesVlans', static function (Builder $carried): void {
+                        $carried->whereColumn('ifaces_vlans.vlan_id', 'vlans.id');
+                    }),
+                'devices_count',
+            );
     }
 }

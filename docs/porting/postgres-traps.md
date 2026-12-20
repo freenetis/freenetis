@@ -75,7 +75,7 @@ NULL přeskočí).
 
 **`LIKE` je citlivé na velikost písmen.** Pod `utf8_czech_ci` nebylo; v
 Postgresu je. Hledání proto jde přes `ILIKE`
-(`App\Ui\Grid\Query\FilterApplier:61`) a čtyři sloupce, kde se rovnost má
+(`App\Support\Database\TextMatch`) a čtyři sloupce, kde se rovnost má
 chovat bez ohledu na velikost, jsou `citext`: `users.login`,
 `api_accounts.username`, `contacts.value`, `keys.name`. **Kolace
 `cs-CZ-x-icu` tohle neřeší** — je deterministická, takže

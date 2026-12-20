@@ -22,6 +22,7 @@ use App\Legacy\Preflight\Checks\RequiredNullCheck;
 use App\Legacy\Preflight\Checks\SchemaVersionCheck;
 use App\Legacy\Preflight\Checks\SettingsCheck;
 use App\Legacy\Preflight\Checks\TargetSchemaCheck;
+use App\Legacy\Preflight\Checks\VlanTagCheck;
 use App\Legacy\Preflight\Checks\ZeroDateCheck;
 use App\Legacy\Preflight\Preflight;
 use Illuminate\Support\ServiceProvider;
@@ -50,6 +51,7 @@ final class LegacyServiceProvider extends ServiceProvider
         FilesCheck::class,
         FileSyncCheck::class,
         SettingsCheck::class,
+        VlanTagCheck::class,
     ];
 
     public function register(): void

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Enums\UserKind;
-use Carbon\Carbon;
 use Database\Factories\UserFactory;
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -15,7 +13,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Support\Facades\Config;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -385,20 +382,5 @@ class User extends Authenticatable
             'type' => UserKind::class,
             'settings' => 'array',
         ];
-    }
-
-    /**
-     * `Y-m-d H:i:s` as legacy sent it; the frontend prints a cell without a
-     * callback as it came. Date-only columns carry their format in the cast.
-     *
-     * Stored in UTC, but legacy wrote and showed Prague time and the conversion
-     * reads naive MySQL values as Prague time, so the value is converted back to
-     * `app.timezone` explicitly, however Carbon came by it.
-     */
-    protected function serializeDate(DateTimeInterface $date): string
-    {
-        return Carbon::instance($date)
-            ->setTimezone(Config::string('app.timezone'))
-            ->format('Y-m-d H:i:s');
     }
 }

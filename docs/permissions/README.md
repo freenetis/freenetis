@@ -74,7 +74,7 @@ Dnešních **1991 udělení** (pravidlo × skupina × akce) se tím rozpadne na 
 | udělení před zploštěním | 1991 |
 | udělení po zploštění | 5135 |
 | oprávnění v katalogu | 908 |
-| oprávnění, o kterých rozhodla nová verze (`permissions-decided.php`) | 3 |
-| oprávnění, se kterými pracuje `PermissionSeeder` | 911 |
+| oprávnění, o kterých rozhodla nová verze (`permissions-decided.php`) | 6 |
+| oprávnění, se kterými pracuje `PermissionSeeder` | 914 |
 
 Samotný převod dat dělá `freenetis:legacy:*` ve fázi 2b (F2b.4), protože potřebuje druhé připojení do staré MySQL. Tohle je jeho zadání a kontrolní čísla.

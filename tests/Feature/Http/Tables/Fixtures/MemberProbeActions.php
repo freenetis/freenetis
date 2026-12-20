@@ -26,7 +26,7 @@ final class MemberProbeActions extends RecordActions
             Action::make('end_membership')->icon(Icon::Cancel)->scope(Action::SCOPE_RECORD)
                 ->request('POST', 'members/{id}/membership-end')->confirm()->tone('danger')->after('reload')
                 ->can('endMembership'),
-            Action::make('delete')->icon(Icon::Delete)->scope(Action::SCOPE_RECORD)
+            Action::make('archive')->icon(Icon::Archive)->scope(Action::SCOPE_RECORD)
                 ->request('DELETE', 'members/{id}')->confirm()->can('viewComment'),
         ];
     }

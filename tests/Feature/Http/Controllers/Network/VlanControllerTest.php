@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Network;
 
+use App\Http\Tables\Network\VlanTable;
 use App\Models\Device;
 use App\Models\Iface;
 use App\Models\IfacesVlan;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Models\Vlan;
 use App\Support\Modules\Module;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\ContractSchema;
 use Tests\Support\ListingCases;
 use Tests\Support\UserWithPermissions;
@@ -95,18 +97,110 @@ class VlanControllerTest extends TestCase
         $this->read($uri)->assertJsonPath('data.0.actions', ['show'])->assertJsonPath('data.1.actions', ['show']);
 
         $editor = $this->userWith('vlans.vlan.view', 'vlans.vlan.new', 'vlans.vlan.edit', 'vlans.vlan.delete');
-        $answer = $this->read($uri, reader: $editor)->assertJsonPath('data.0.actions', ['show', 'edit', 'delete']);
+        $answer = $this->read($uri, reader: $editor)->assertJsonPath('data.0.actions', ['show', 'edit', 'archive']);
 
-        $this->assertSame(['create', 'show', 'edit', 'delete'], $this->names($answer->json('meta.actions')));
+        $this->assertSame(['create', 'show', 'edit', 'archive'], $this->names($answer->json('meta.actions')));
         $this->assertEquals(
             ['kind' => 'form', 'uri' => 'vlans/create', 'target' => 'dialog', 'after' => 'open_record', 'to' => ['resource' => 'vlans', 'id' => '{id}']],
             array_intersect_key($this->described($answer, 'actions', 'create'), array_flip(['kind', 'uri', 'target', 'after', 'to'])),
         );
         $this->assertEquals(
-            ['kind' => 'request', 'uri' => 'vlans/{id}', 'method' => 'DELETE', 'after' => 'reload'],
-            array_intersect_key($this->described($answer, 'actions', 'delete'), array_flip(['kind', 'uri', 'method', 'after'])),
+            ['kind' => 'form', 'uri' => 'vlans/{id}/archival/create', 'target' => 'dialog', 'after' => 'reload'],
+            array_intersect_key($this->described($answer, 'actions', 'archive'), array_flip(['kind', 'uri', 'target', 'after'])),
         );
-        $this->assertIsString($this->described($answer, 'actions', 'delete')['confirm']);
+    }
+
+    public function test_the_archive_stays_out_unless_the_reader_sees_it_and_asks_for_it(): void
+    {
+        $live = Vlan::factory()->createOne(['tag_802_1q' => 10]);
+        $archived = Vlan::factory()->createOne(['tag_802_1q' => 30]);
+        $archived->delete();
+        $archive = $this->userWith('vlans.vlan.view', 'vlans.vlan.view_archived', 'vlans.vlan.restore', 'vlans.vlan.delete_permanently');
+
+        $plain = $this->read('/app/v1/vlans')->assertJsonPath('meta.archive', ['key' => 'archived']);
+        $this->assertSame([$live->id], $this->column($plain, 'id'));
+        $this->assertNotContains('archive', $this->names($plain->json('meta.filters')));
+        $this->read('/app/v1/vlans', 'filter[archive][is][0]=archived')->assertStatus(400);
+
+        $offered = $this->read('/app/v1/vlans', reader: $archive);
+        $this->assertSame([$live->id], $this->column($offered, 'id'));
+        $this->assertEquals(
+            ['type' => 'select', 'default' => [['operation' => 'is', 'value' => 'active']]],
+            array_intersect_key($this->described($offered, 'filters', 'archive'), array_flip(['type', 'default'])),
+        );
+        $this->assertSame(['active', 'archived'], data_get($this->described($offered, 'filters', 'archive'), 'options.*.value'));
+
+        $only = $this->read('/app/v1/vlans', 'filter[archive][is][0]=archived', $archive);
+        $this->assertSame([$archived->id], $this->column($only, 'id'));
+        $this->assertIsString($only->json('data.0.archived.at'));
+        $only->assertJsonPath('data.0.actions', ['show', 'restore', 'delete']);
+
+        $this->assertSame([], $this->column($this->read('/app/v1/vlans', 'filter[archive][is][0]=archived&filter[archive][is][1]=active', $archive), 'id'), 'All conditions hold together.');
+
+        $both = $this->read('/app/v1/vlans', 'filter[archive][is][0]=active,archived', $archive);
+        $this->assertSame([$live->id, $archived->id], $this->column($both, 'id'));
+        $this->assertNull($both->json('data.0.archived'));
+    }
+
+    /** A row says who archived it only to a reader who may see that user. */
+    public function test_a_row_says_who_archived_it_only_to_whom_may_see_that_user(): void
+    {
+        $archivist = $this->userWith('members.view');
+        $vlan = Vlan::factory()->createOne(['tag_802_1q' => 5]);
+        $vlan->forceFill(['deleted_by' => $archivist->id, 'deleted_note' => 'Duplicita'])->save();
+        $vlan->delete();
+        $query = 'filter[archive][is][0]=archived';
+
+        $hidden = $this->read('/app/v1/vlans', $query, $this->userWith('vlans.vlan.view', 'vlans.vlan.view_archived'));
+        $this->assertSame(['at', 'note'], array_keys((array) $hidden->json('data.0.archived')));
+
+        $shown = $this->read('/app/v1/vlans', $query, $this->userWith('vlans.vlan.view', 'vlans.vlan.view_archived', 'users.view'))
+            ->assertJsonPath('data.0.archived.by', $archivist->fullName());
+        ContractSchema::assertMatches('app/vlans', (string) $shown->getContent());
+    }
+
+    /** Who archived each row is read for the page at once, not row by row. */
+    public function test_the_archive_costs_the_same_queries_however_many_rows(): void
+    {
+        $archive = $this->userWith('vlans.vlan.view', 'vlans.vlan.view_archived', 'users.view');
+        $this->actingAs($archive);
+
+        foreach (range(1, 3) as $tag) {
+            $vlan = Vlan::factory()->createOne(['tag_802_1q' => $tag]);
+            $vlan->forceFill(['deleted_by' => $this->userWith('members.view')->id])->save();
+            $vlan->delete();
+        }
+
+        $count = function () use ($archive): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->read('/app/v1/vlans', 'filter[archive][is][0]=archived', $archive)->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        $count();
+        $three = $count();
+        $vlan = Vlan::factory()->createOne(['tag_802_1q' => 4]);
+        $vlan->forceFill(['deleted_by' => $this->userWith('members.view')->id])->save();
+        $vlan->delete();
+
+        $this->assertSame($three, $count());
+    }
+
+    /** A saved view with the archive filter loses it for a reader who no longer sees the archive. */
+    public function test_a_saved_view_drops_the_archive_for_whom_does_not_see_it(): void
+    {
+        $view = [
+            'v' => 1, 'sort' => null, 'search' => null, 'columns' => null, 'per_page' => null,
+            'filters' => [['name' => 'archive', 'conditions' => [['operation' => 'is', 'value' => 'archived']]]],
+        ];
+
+        $seen = VlanTable::for($this->userWith('vlans.vlan.view', 'vlans.vlan.view_archived'))->viewCheck()->prune($view);
+        $this->assertSame([], $seen['dropped']);
+
+        $lost = VlanTable::for($this->userWith('vlans.vlan.view'))->viewCheck()->prune($view);
+        $this->assertSame([['filter', 'archive']], array_map(static fn (array $one): array => [$one['kind'], $one['name']], $lost['dropped']));
     }
 
     public function test_the_answer_has_the_shape_the_frontend_reads(): void
@@ -114,6 +208,10 @@ class VlanControllerTest extends TestCase
         $uri = $this->listingWith(2);
 
         ContractSchema::assertMatches('app/vlans', $this->read($uri, reader: $this->userWith('vlans.vlan.view', 'vlans.vlan.edit', 'vlans.vlan.new', 'vlans.vlan.delete'))->getContent());
+
+        Vlan::query()->firstOrFail()->delete();
+        $archive = $this->userWith('vlans.vlan.view', 'vlans.vlan.view_archived', 'vlans.vlan.restore', 'vlans.vlan.delete_permanently');
+        ContractSchema::assertMatches('app/vlans', $this->read($uri, 'filter[archive][is][0]=active,archived', $archive)->getContent());
     }
 
     private function carry(Vlan $vlan, Iface $iface): void

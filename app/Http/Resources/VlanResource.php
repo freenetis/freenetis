@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\DescribesArchive;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Vlan;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class VlanResource extends JsonResource
 {
-    use ListsActions;
+    use DescribesArchive, ListsActions;
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -26,6 +27,7 @@ final class VlanResource extends JsonResource
             'name' => $this->name,
             'tag_802_1q' => $this->tag_802_1q,
             'comment' => $this->comment,
+            'archived' => $this->archived($this->resource, $request),
             'actions' => $this->actions(),
         ];
     }

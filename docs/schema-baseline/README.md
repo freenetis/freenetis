@@ -22,7 +22,7 @@ Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha3
 | **nahrazuje framework** | 1 |
 | **zahodit** | 22 |
 
-Do baseline jde **97 tabulek a 706 sloupců**.
+Do baseline jde **97 tabulek a 709 sloupců**.
 Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podoba je v `schema-baseline.json`, snímek staré databáze v `legacy-schema.json`.
 
 ## Co se narovnává
@@ -35,7 +35,7 @@ Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podob
 | `int` | `integer` | 42 |
 | `tinyint` | `smallint` | 30 |
 | `double` | `numeric` | 17 |
-| `—` | `timestamptz` | 8 |
+| `—` | `timestamptz` | 9 |
 | `mediumtext` | `text` | 5 |
 | `varchar` | `citext` | 4 |
 | `text` | `jsonb` | 4 |
@@ -54,6 +54,8 @@ Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podob
 | `binary` | `bytea` | 1 |
 | `linestring` | `geometry` | 1 |
 | `int` | `numeric` | 1 |
+| `—` | `bigint` | 1 |
+| `—` | `varchar` | 1 |
 
 ## Sloupce, které musí začít připouštět NULL
 
@@ -82,7 +84,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 ## Cizí klíče
 
-Deklarovaných je dnes **168** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
+Deklarovaných je dnes **169** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
 Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 
@@ -211,6 +213,7 @@ Stará verze maže natvrdo a cestu zpátky nemá: `logs` smazání zaznamená (`
 | `subnets` | 60 smazání za 42 dní; kaskáduje do pěti tabulek |
 | `tickets` | kaskáduje do `tickets_comments`, `tickets_changes`, `tickets_files` a `tickets_users` |
 | `users` | smazání kaskáduje do 20 tabulek včetně `jobs`, `job_reports`, `sms_messages` a `mail_messages`, tedy do historie práce |
+| `vlans` | kaskáduje do `ifaces_vlans`; archivace je nechá, takže obnova vrátí VLAN na porty. Tag uvolní částečný index (F4.14) |
 
 Kde se naopak **nedělá**, aby se to nerozhodovalo znovu:
 
@@ -222,7 +225,7 @@ Kde se naopak **nedělá**, aby se to nerozhodovalo znovu:
 | `ip_addresses` | adresa má unikátní index a smazání ji má **uvolnit**; měkce smazaná by zůstala obsazená |
 | `transfers` | u peněz je měkce smazaný záznam past — převod ověřuje shodu zůstatků na haléř a `deleted_at` dělá otázku, jestli se řádek počítá. Mazání se zakazuje v Policy, ne sloupcem |
 
-Unikátní indexy zůstávají plné (`users.login`, `members.sequence_number`, `files.path`): login ani cesta k souboru se nemají recyklovat a číslo člena je historický údaj. Měkce smazaný řádek si hodnotu drží.
+Unikátní indexy zůstávají plné (`users.login`, `members.sequence_number`): login se nemá recyklovat a číslo člena je historický údaj. Měkce smazaný řádek si hodnotu drží. Ostatní jedinečné hodnoty archivovaných modelů hlídá částečný index (`docs/deleting.md`); `files.path` jedinečný není od migrace `2026_10_27_110000`.
 
 ## Nálezy
 

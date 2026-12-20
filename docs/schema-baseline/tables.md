@@ -101,7 +101,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `users_contacts` | 10900 | `user_id`, `contact_id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users_keys` | 35 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `variable_symbols` | 5476 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `vlans` | 827 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `vlans` | 827 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `votes` | 12128 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `watchers` | 22770 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `acl` | 52 | `id` | 0 | **převést a zahodit** | oprávnění přecházejí na spatie/laravel-permission a Policies; staré tabulky se po převodu ruší | kapitola 5.5, F2b.4 |

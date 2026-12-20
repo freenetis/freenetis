@@ -7,10 +7,20 @@ return [
         'create' => 'Add',
         'show' => 'Show',
         'edit' => 'Edit',
-        'delete' => 'Delete',
+        'archive' => 'Archive',
         'restore' => 'Restore',
+        'delete' => 'Delete permanently',
     ],
     'confirm' => [
-        'delete' => 'Do you really want to delete this record?',
+        'archive' => 'Archive this record? It leaves the listing until you restore it.',
+        'restore' => 'Restore this record? It comes back to the listing.',
+        'delete' => 'Delete this record permanently? This cannot be undone.',
+    ],
+    'fields' => [
+        'archive' => 'Archive',
+    ],
+    'archive' => [
+        'active' => 'Active',
+        'archived' => 'Archived',
     ],
 ];

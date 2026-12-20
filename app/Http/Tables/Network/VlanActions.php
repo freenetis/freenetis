@@ -9,7 +9,8 @@ use App\Http\Tables\Schema\RecordActions;
 use App\Models\Vlan;
 
 /**
- * What the detail of a VLAN offers; a deleted VLAN leaves nothing to show, so its page goes to the listing.
+ * What the detail of a VLAN offers. An archived VLAN stays on its page for a reader who sees the archive; a deleted
+ * one leaves nothing to show, so its page goes to the listing.
  *
  * @extends RecordActions<Vlan>
  */
@@ -21,6 +22,9 @@ final class VlanActions extends RecordActions
     {
         return [
             Action::edit('vlans')->scope(Action::SCOPE_RECORD)->can('update'),
+            Action::archive('vlans')->scope(Action::SCOPE_RECORD)->can('delete')
+                ->after(...$this->user->can('viewTrashed', Vlan::class) ? ['reload'] : ['open_listing', 'vlans']),
+            Action::restore('vlans')->scope(Action::SCOPE_RECORD)->can('restore'),
             Action::delete('vlans')->scope(Action::SCOPE_RECORD)->after('open_listing', 'vlans')->can('forceDelete'),
         ];
     }

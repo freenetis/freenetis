@@ -52,12 +52,19 @@ final class VlanTable extends Table
         ];
     }
 
+    protected function archive(): string
+    {
+        return Vlan::class;
+    }
+
     protected function actions(): array
     {
         return [
             Action::create('vlans/create')->after('open_record', 'vlans')->can('create', Vlan::class),
             Action::show('vlans')->can('view'),
             Action::edit('vlans')->can('update'),
+            Action::archive('vlans')->can('delete'),
+            Action::restore('vlans')->can('restore'),
             Action::delete('vlans')->can('forceDelete'),
         ];
     }

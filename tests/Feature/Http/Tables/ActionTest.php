@@ -129,15 +129,27 @@ class ActionTest extends TestCase
         ], Action::edit('tickets')->toMeta('L', null));
 
         $this->assertSame([
+            'name' => 'archive', 'label' => 'L', 'icon' => 'archive', 'scope' => 'row', 'kind' => 'form',
+            'uri' => 'tickets/{id}/archival/create', 'target' => 'dialog', 'after' => 'reload',
+        ], Action::archive('tickets')->toMeta('L', null));
+
+        $this->assertSame([
             'name' => 'delete', 'label' => 'L', 'icon' => 'delete', 'scope' => 'row', 'kind' => 'request',
-            'uri' => 'tickets/{id}', 'method' => 'DELETE', 'target' => 'page', 'after' => 'reload',
+            'uri' => 'tickets/{id}/permanently', 'method' => 'DELETE', 'target' => 'page', 'after' => 'reload',
             'confirm' => 'Q', 'tone' => 'danger',
         ], Action::delete('tickets')->toMeta('L', 'Q'));
+
+        $this->assertSame(
+            'contacts/{id}',
+            Action::delete('contacts', archived: false)->toMeta('L', 'Q')['uri'],
+            'A model without an archive is deleted at once.',
+        );
 
         $this->assertSame([
             'name' => 'restore', 'label' => 'L', 'icon' => 'restore', 'scope' => 'row', 'kind' => 'request',
             'uri' => 'tickets/{id}/restoration', 'method' => 'PUT', 'target' => 'page', 'after' => 'reload',
-        ], Action::restore('tickets')->toMeta('L', null));
+            'confirm' => 'Q',
+        ], Action::restore('tickets')->toMeta('L', 'Q'));
     }
 
     public function test_an_action_is_of_a_row_unless_it_says_otherwise(): void
@@ -293,7 +305,7 @@ class ActionTest extends TestCase
         TicketProbeTable::$actions = static fn (): array => [
             Action::create('tickets/create')->can('create', Ticket::class),
             Action::edit('tickets')->can('update'),
-            Action::delete('tickets')->can('update'),
+            Action::delete('tickets', archived: false)->can('update'),
         ];
         $reader = $this->userWith('ticket_system.ticket.new', 'ticket_system.ticket.edit');
         $this->actingAs($reader);
@@ -308,7 +320,7 @@ class ActionTest extends TestCase
         $full = $this->in('cs', fn (): array => $this->ticketsOf($table));
         $this->assertSame(['create', 'edit', 'delete'], array_column($full['meta']['actions'], 'name'), 'The order is the order of declaration.');
         $this->assertSame([['edit', 'delete']], array_column($full['data'], 'actions'));
-        $this->assertSame('Chcete opravdu smazat tento záznam?', $full['meta']['actions'][2]['confirm']);
+        $this->assertSame('Chcete tento záznam smazat trvale? Smazání nejde vrátit.', $full['meta']['actions'][2]['confirm']);
         $this->assertArrayNotHasKey('confirm', $full['meta']['actions'][1]);
     }
 

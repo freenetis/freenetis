@@ -53,10 +53,10 @@ final readonly class AclConversion
         [$files, $fileRows] = $this->rules->fileGrants();
         $assignments = $this->rules->assignments();
 
-        $wanted = $this->both(
+        [$wanted, $archive] = ArchiveRights::added($this->both(
             $this->rules->spread($grants, $groups, fromRoots: false),
             $this->rules->spread($files, $groups, fromRoots: true),
-        );
+        ));
 
         $roles = $this->roles($groups);
         [$permissions, $added] = $this->permissions($wanted);
@@ -71,6 +71,7 @@ final readonly class AclConversion
         ], [
             'acl.files (file_categories_permissions)' => $fileRows,
             'acl.permissions beyond the catalogue' => $added,
+            'acl.archive rights (derived from delete)' => $archive,
             'acl.granted to a group that is not there' => $withoutGroup,
             'acl.assignments without a user' => $withoutUser,
         ]);

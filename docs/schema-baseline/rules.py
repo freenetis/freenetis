@@ -480,8 +480,16 @@ SOFT_DELETES = {
     "files": "řádek nese cestu k souboru na disku, takže smazání bez stopy "
              "znamená osiřelý soubor, nebo ztracený obsah",
     "address_points": "kaskáduje do vazeb na kontakty a soubory",
+    "vlans": "kaskáduje do `ifaces_vlans`; archivace je nechá, takže obnova "
+             "vrátí VLAN na porty. Tag uvolní částečný index (F4.14)",
 }
 SOFT_DELETES_SOURCE = DECIDED
+# Tabulky, o jejichž archivaci se rozhodlo později.
+SOFT_DELETES_SOURCES = {"vlans": "rozhodnuto 2026-12-20"}
+
+# Archiv, který říká i kdo záznam archivoval (`deleted_by`, při smazání
+# uživatele NULL) a proč (`deleted_note`); obnova obojí vymaže.
+ARCHIVED_BY = {"vlans": "rozhodnuto 2026-12-20 (F4.14)"}
 
 # Proč ne u ostatních — ať se to nerozhoduje znovu.
 NO_SOFT_DELETES = {

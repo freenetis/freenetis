@@ -58,11 +58,12 @@ s právem na věc vypnutého modulu dostane 404.
   Route::get('vlans/{vlan}', [VlanController::class, 'show'])->can('view', 'vlan');
   Route::get('vlans/{vlan}/edit', [VlanController::class, 'edit'])->can('update', 'vlan');
   Route::put('vlans/{vlan}', [VlanController::class, 'update']);
-  Route::delete('vlans/{vlan}', [VlanController::class, 'destroy'])->can('forceDelete', 'vlan');
+  Route::delete('vlans/{vlan}', [VlanController::class, 'destroy']);
   ```
 
-  `store` a `update` autorizuje jejich FormRequest. Zápis bez vstupu
-  (`destroy`) autorizuje routa. `create` a `edit` vrací popis formuláře.
+  `store`, `update` a `destroy` autorizuje jejich FormRequest (`destroy`
+  přes `ArchiveRequest`, nese poznámku). Zápis bez vstupu autorizuje
+  routa. `create` a `edit` vrací popis formuláře.
 - Controller má jen akce zdroje: `index`, `create`, `store`, `show`, `edit`,
   `update`, `destroy`. Jiná operace je vlastní zdroj s vlastním
   controllerem: ukončení členství je `POST members/{member}/membership-end`
@@ -158,15 +159,12 @@ Dvě různé věci, v kódu i v textech pro uživatele:
 - **Smazání** je skutečné, nevratné odstranění řádku. Smí ho jen někteří
   uživatelé, na vlastní právo, oddělené od práva archivovat.
 
-V Policy jsou to dvě metody: `delete` rozhoduje o archivaci (jméno drží
-Laravel: `destroy` a `SoftDeletes`), `forceDelete` o skutečném smazání;
-akce se jmenují `archive` a `delete`. Zavádí to F4.14 se vším, co k tomu
-patří (práva v katalogu, `viewTrashed`, `restore`, `docs/deleting.md`).
-
-Výjimka do F4.14: VLAN nemá `deleted_at` a maže se doopravdy, jako ve
-staré verzi. `destroy` se ptá `VlanPolicy::forceDelete` (právo
-`vlans.vlan.delete`), akce je `delete` „Smazat“ s potvrzením. F4.14
-rozhodne, zda VLAN přejde na archivaci.
+V Policy jsou to metody `delete` (archivace; jméno drží Laravel:
+`destroy` a `SoftDeletes`), `viewTrashed`, `restore` a `forceDelete`
+(skutečné smazání, jen z archivu); akce se jmenují `archive`, `restore`
+a `delete`. **Než začneš mazat nebo archivovat, přečti
+`docs/deleting.md`** — způsob každého modelu, práva, jedinečné hodnoty
+a co musí port agendy pohlídat. Vzorem je VLAN.
 
 Měkké mazání je výchozí: model, jehož záznamy má smysl vracet, nese
 `SoftDeletes`. Výjimkou jsou záznamy, jejichž smazání má něco uvolnit
@@ -185,15 +183,15 @@ hlídá částečným indexem (`WHERE deleted_at IS NULL`) a pravidlem
   `ReadsForm`; controller ukládá `$request->values()`.
 - Chyba validace je standardní 422 Laravelu, zprávy z `lang/`.
 - `store` vrací Resource nového záznamu (201), `update` Resource
-  změněného, `destroy` 204. Kam stránka přejde dál, rozhoduje frontend.
+  změněného, `destroy` Resource archivovaného. Kam stránka přejde dál,
+  rozhoduje frontend.
 - Hlášku pro uživatele posílá backend: úspěšný zápis nese
   `meta.message` (přeložený text) a případně `meta.warnings` (seznam
-  textů), když se část operace nepovedla. `destroy` s hláškou odpovídá
-  200 s `{meta}` místo 204.
+  textů), když se část operace nepovedla.
 - `destroy` archivuje (maže měkce) každý model se `SoftDeletes`;
   skutečné smazání má vlastní adresu a právo (viz „Archivace a mazání“).
-  Co archivaci a smazání brání a co odejde s nimi, říká pro každý model `docs/deleting.md`
-  (vzniká v F4.14; do té doby se zeptej zadavatele).
+  Co archivaci a smazání brání a co odejde s nimi, říká pro každý model
+  `docs/deleting.md`.
 - Odmítnutí nese přeložený důvod: 403, 404 a 409 mají tělo `{message}`.
   Překládá je jedno místo, renderer výjimek v `bootstrap/app.php`: obecné
   texty bere z `lang/{jazyk}/errors.php`, vlastní důvod jen tehdy, když ho
@@ -357,7 +355,7 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | co | kde | úkol |
 | --- | --- | --- |
 | obálka odmítnutí a session | `UiView::refused`, `SessionPayload`, `AuthFormRequest` | úkol, který převede přihlášení |
-| archivace (měkké mazání) jen u části modelů, bez práv `viewTrashed`, `restore` a bez odděleného práva na skutečné smazání; `MemberPolicy::delete` zatím drží staré pravidlo (jen dávno bývalý člen) | `app/Models/`, katalog oprávnění | F4.14 |
+| archivace převedená jen u VLAN; ostatní modely s archivem ho dostanou se svým portem (`docs/deleting.md`). `MemberPolicy::delete` a `UserPolicy::delete` zatím drží staré pravidlo bez akcí archivace | `app/Policies/`, katalog oprávnění | F4.5, F4.6, fáze 5 |
 | české komentáře a vyprávěcí docblocky | napříč `app/` | průběžně |
 | schémata staré obálky | `tests/Contract/schema/*.json` mimo `app/`; číslo kontraktu `App\Support\Version\AppContract` kryje obě vrstvy | s koncem obálky |
 | změna hesla hlavního uživatele, který je administrátor, jiným čtenářem (stará verze: skupina ADMINS) | `MemberPolicy::editPassword` to nehlídá; chybí spolehlivý pojem role administrátora | úkol, který ten pojem zavede |

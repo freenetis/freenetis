@@ -33,7 +33,7 @@ final class VlanForm extends Form
                     'required',
                     'integer',
                     'between:1,4094',
-                    Rule::unique('vlans', 'tag_802_1q')->ignore($this->model?->getKey()),
+                    Rule::unique('vlans', 'tag_802_1q')->ignore($this->model?->getKey())->withoutTrashed(),
                 ]),
                 Field::textarea('comment')->rules(['nullable', 'string', 'max:254']),
             ),

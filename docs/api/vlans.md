@@ -69,14 +69,32 @@ Proti staré verzi:
   hlásí jako `vlan.tag_out_of_range`.
 - Hláška při obsazeném tagu je `vlans.validation.tag_802_1q.unique`.
 
-## Smazání
+## Archivace a smazání
 
-VLAN se maže doopravdy, jako ve staré verzi; je to řečená výjimka
-z archivace do F4.14 (`CLAUDE.md`, Archivace a mazání). Kaskáda smaže
-řádky `ifaces_vlans`, i tam, kde byl VLAN pro port výchozí. Nový port
-dostává VLAN s tagem 1, a když ho někdo smaže, nedostane žádný. Stará
-verze nehlídá ani jedno; zda smazání VLAN, který je někde výchozí,
-odmítnout, rozhodne F4.14.
+Stará verze VLAN maže doopravdy; nová ho archivuje (`docs/deleting.md`).
+
+| adresa | co | Policy | právo |
+| --- | --- | --- | --- |
+| `GET vlans/{id}/archival/create` | dialog archivace s poznámkou | `delete` | `vlans.vlan.delete` |
+| `DELETE vlans/{id}` | archivuje, s nepovinnou `deleted_note` | `delete` | `vlans.vlan.delete` |
+| `PUT vlans/{id}/restoration` | obnoví | `restore` | `vlans.vlan.restore` |
+| `DELETE vlans/{id}/permanently` | smaže trvale, jen z archivu | `forceDelete` | `vlans.vlan.delete_permanently` |
+
+Archiv vidí jen čtenář s `vlans.vlan.view_archived`; obnova i trvalé
+smazání se na něj ptají taky. VLAN si pamatuje, kdo ho archivoval a proč
+(`docs/deleting.md`, Kdo a proč).
+
+- Archivace nechává řádky `ifaces_vlans`, takže obnova vrátí VLAN na
+  všechny porty, i tam, kde byl výchozí. Trvalé smazání je smaže
+  kaskádou jako stará verze.
+- Výchozí VLAN portu archivaci ani smazání nebrání; stará verze to
+  nehlídá taky (rozhodnuto v F4.14). Nový port dostává VLAN s tagem 1,
+  a když je archivovaný nebo smazaný, nedostane žádný.
+- Tag je jedinečný mezi VLANy v provozu (částečný index); archivovaný
+  ho uvolní. Obnova VLAN, jehož tag mezitím dostal jiný, odpoví 409
+  (`vlans.messages.tag_taken`).
+- Pro budoucí stránky portů: výběr VLAN archivovaný nenabízí, port ukáže
+  archivovaný VLAN jako archivovaný.
 
 ## Co se nepřenáší
 

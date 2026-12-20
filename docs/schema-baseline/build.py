@@ -172,20 +172,55 @@ def build():
                 "default": None,
                 "collation": "",
                 "reason": "měkké mazání: " + rules.SOFT_DELETES[raw["name"]],
-                "source": rules.SOFT_DELETES_SOURCE,
+                "source": rules.SOFT_DELETES_SOURCES.get(raw["name"], rules.SOFT_DELETES_SOURCE),
                 "decided": True,
                 "identity": False,
                 "legacy_length": None,
                 "used_length": None,
             })
+        if table["soft_deletes"] and raw["name"] in rules.ARCHIVED_BY:
+            for name, pg_type, reason in (
+                ("deleted_by", "bigint", "kdo záznam archivoval"),
+                ("deleted_note", "varchar(254)", "proč byl záznam archivován"),
+            ):
+                table["columns"].append({
+                    "name": name,
+                    "legacy_type": "—",
+                    "type": pg_type,
+                    "nullable": True,
+                    "null_reason": "",
+                    "default": None,
+                    "collation": "",
+                    "reason": "archiv: " + reason,
+                    "source": rules.ARCHIVED_BY[raw["name"]],
+                    "decided": True,
+                    "identity": False,
+                    "legacy_length": None,
+                    "used_length": None,
+                })
 
         tables.append(table)
 
     model = {"schema_version": data["schema_version"], "schema_lock": rules.LOCK, "tables": tables}
     retarget_foreign_keys(model)
+    add_archivers(model)
     add_unique_indexes(model)
     keep_indexes(model)
     return model, open_columns
+
+
+def add_archivers(model):
+    """Kdo záznam archivoval, ukazuje na uživatele; jeho smazání údaj vymaže."""
+    for table in model["tables"]:
+        if table["soft_deletes"] and table["name"] in rules.ARCHIVED_BY:
+            table["foreign_keys"].append({
+                "name": "%s_deleted_by_foreign" % table["name"],
+                "column": "deleted_by",
+                "references": {"table": "users", "column": "id"},
+                "on_delete": "SET NULL",
+                "on_update": "RESTRICT",
+            })
+            table["foreign_keys"].sort(key=lambda fk: fk["column"])
 
 
 def retarget_foreign_keys(model):
@@ -570,9 +605,11 @@ def md_readme(model, open_columns):
         out.append("| `%s` | %s |" % (name, rules.NO_SOFT_DELETES[name]))
 
     out += ["", "Unikátní indexy zůstávají plné (`users.login`, "
-            "`members.sequence_number`, `files.path`): login ani cesta "
-            "k souboru se nemají recyklovat a číslo člena je historický údaj. "
-            "Měkce smazaný řádek si hodnotu drží.", "",
+            "`members.sequence_number`): login se nemá recyklovat a číslo "
+            "člena je historický údaj. Měkce smazaný řádek si hodnotu drží. "
+            "Ostatní jedinečné hodnoty archivovaných modelů hlídá částečný "
+            "index (`docs/deleting.md`); `files.path` jedinečný není od "
+            "migrace `2026_10_27_110000`.", "",
             "## Nálezy", "",
             "Nejsou to rozhodnutí o schématu, ale je potřeba o nich vědět.", ""]
     for title, explanation in rules.NOTES:

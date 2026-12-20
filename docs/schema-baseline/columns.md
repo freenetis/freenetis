@@ -1172,6 +1172,9 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `name` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `tag_802_1q` | `int(11)` | `integer` | ano | — | — |
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: kaskáduje do `ifaces_vlans`; archivace je nechá, takže obnova vrátí VLAN na porty. Tag uvolní částečný index (F4.14) |
+| `deleted_by` | `—` | `bigint` | ano | — | archiv: kdo záznam archivoval |
+| `deleted_note` | `—` | `varchar(254)` | ano | — | archiv: proč byl záznam archivován |
 
 ## `votes`
 

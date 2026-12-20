@@ -15133,7 +15133,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "vlans_deleted_by_foreign",
+     "column": "deleted_by",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [
     [
      "tag_802_1q"
@@ -15204,9 +15215,54 @@
      "identity": false,
      "legacy_length": 254,
      "used_length": 58
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: kaskáduje do `ifaces_vlans`; archivace je nechá, takže obnova vrátí VLAN na porty. Tag uvolní částečný index (F4.14)",
+     "source": "rozhodnuto 2026-12-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "deleted_by",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "archiv: kdo záznam archivoval",
+     "source": "rozhodnuto 2026-12-20 (F4.14)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "deleted_note",
+     "legacy_type": "—",
+     "type": "varchar(254)",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "archiv: proč byl záznam archivován",
+     "source": "rozhodnuto 2026-12-20 (F4.14)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
-   "soft_deletes": false
+   "soft_deletes": true
   },
   {
    "name": "votes",

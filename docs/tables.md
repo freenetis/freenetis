@@ -4,8 +4,7 @@ Závazný popis výpisů `/app/v1` a akcí, které backend nabízí. Backend ř�
 co výpis ukazuje, jak se filtruje a co se s řádkem smí dělat; frontend to
 jen vykreslí. Vrstva stojí od úkolu F4.10 (členská stránka); výpisy
 členů, žadatelů a uživatelů na ní stojí od F4.12, pohledy od F4.13, výpis
-a detail VLAN přejdou s F4.11, smazané záznamy v F4.14 — pro ně je tenhle
-soubor zadání.
+a detail VLAN od F4.11, archiv od F4.14.
 
 ## Jedna deklarace, dvě čtení
 
@@ -342,11 +341,12 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 - Hodnotu, která patří k výpisu jako celku (člen je na bílé listině),
   nese `meta.summary` — seznam `{name, label, value, tone}`.
 - Standardní akce mají hotové zápisy: `Action::create()`, `show()`,
-  `edit()`, `delete()`, `restore()`. Přechod po úspěchu se píše
-  `->after('open_record', 'vlans')` nebo `->after('open_listing', 'vlans')`.
-  `delete()` ve výpisu VLAN a na jeho detailu maže doopravdy (výjimka do
-  F4.14, `CLAUDE.md` Archivace a mazání); jinde `delete` nedeklaruj, dokud
-  F4.14 nezavede archivaci. Vlastní:
+  `edit()`, `archive()`, `restore()`, `delete()`. Přechod po úspěchu se
+  píše `->after('open_record', 'vlans')` nebo `->after('open_listing', 'vlans')`.
+  `archive()` míří na `DELETE {zdroj}/{id}`, `delete()` na
+  `DELETE {zdroj}/{id}/permanently`; model bez archivu maže
+  `Action::delete('zdroj', archived: false)` přímo `DELETE {zdroj}/{id}`
+  (`docs/deleting.md`). Vlastní:
 
 ```php
 Action::make('send_sms')->icon(Icon::Sms)->form('sms-messages/create?contact={id}')
@@ -363,20 +363,40 @@ Action::make('cancel_redirection')->icon(Icon::Cancel)
   `sections`.
 - Frontend z oprávnění ani ze stavu záznamu nic neodvozuje.
 
-## Smazané záznamy
+## Archiv
 
-- `destroy` maže měkce u každého modelu se `SoftDeletes`.
-- Výpis smazané neukazuje. Tabulka s `->withTrashedFilter()` nabídne
-  filtr `filter[trashed]=with|only` čtenáři, kterému Policy dovolí
-  `viewTrashed`; bez práva filtr deklarovaný není, takže v `meta.filters`
-  chybí a v adrese odpoví 400.
-- Řádek nese `deleted_at`; smazaný řádek má z akcí jen `restore`
-  (a `show`), pokud je Policy dovolí.
-- Obnovení je `PUT {zdroj}/{id}/restoration` → Policy `restore`,
-  controller `{Model}RestorationController@update`. Routy `show`
-  a `restoration` nesou `->withTrashed()`. Obnovení záznamu, jehož
+Které modely se archivují a co s tím souvisí, říká `docs/deleting.md`.
+
+- `destroy` archivuje každý model se `SoftDeletes`.
+- Tabulka, jejíž řádky se archivují, to řekne metodou `archive()`, která
+  vrací model (`VlanTable` → `Vlan`). Výpis pak:
+  - nese v `meta.archive` klíč, ve kterém řádek popisuje archivaci
+    (`{"key": "archived"}`, objekt `{at, by?, note}` z `DescribesArchive`);
+    řádek ho nese vždy, `null` u záznamu v provozu. Frontend pozná
+    archivovaný řádek jen podle tohohle klíče;
+  - načte kdo archivoval (`archiver`) pro celou stránku najednou;
+  - nabídne filtr `archive` typu `select` s volbami `active`
+    a `archived` (obě = vše), výchozí je `active`, čtenáři, kterému
+    Policy dovolí `viewTrashed`. Bez práva filtr deklarovaný není: ve
+    `meta.filters` chybí, v adrese odpoví 400 a výpis archivované
+    nevrátí. Uložený pohled filtr nese jako každý jiný; čtenář, který
+    právo ztratí, ho dostane v `dropped`.
+- Archivovaný řádek má z akcí jen ty, které Policy dovolí: `show`,
+  `restore` a `delete`. `update` a `delete` (archivace) odpovídají
+  u archivovaného 404, `restore` a `forceDelete` u záznamu v provozu
+  taky.
+- Routy, které archivovaný záznam vážou, nesou `->withTrashed()`:
+  `show`, části detailu, `restoration` a `permanently`. `edit`, `update`
+  a `destroy` ho nevážou (404).
+- Archivace je akce `form`: dialog `GET {zdroj}/{id}/archival/create`
+  (`{Model}ArchivalController@create`, `ArchiveForm`) odešle
+  `DELETE {zdroj}/{id}` s nepovinnou poznámkou; `destroy` odpoví
+  Resource záznamu s `meta.message` jako jiný zápis.
+- Obnovení je `PUT {zdroj}/{id}/restoration` s potvrzením → Policy `restore`,
+  `{Model}RestorationController@update`; obnovení záznamu, jehož
   jedinečnou hodnotu mezitím dostal jiný, odpoví 409.
-- Trvalé smazání přes `/app/v1` není.
+- Trvalé smazání je `DELETE {zdroj}/{id}/permanently` → Policy
+  `forceDelete`, `{Model}DeletionController@destroy`, jen z archivu.
 
 ## Uložené pohledy
 

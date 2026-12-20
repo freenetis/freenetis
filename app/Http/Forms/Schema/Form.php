@@ -31,7 +31,7 @@ abstract class Form
     /** @return list<Group> */
     abstract protected function schema(): array;
 
-    /** @return array{method: 'POST'|'PUT', uri: string} */
+    /** @return array{method: 'POST'|'PUT'|'DELETE', uri: string} */
     abstract public function submit(): array;
 
     /**
@@ -88,7 +88,7 @@ abstract class Form
         return $this->stored();
     }
 
-    /** @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT', uri: string}} */
+    /** @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT'|'DELETE', uri: string}} */
     public function describe(): array
     {
         return [

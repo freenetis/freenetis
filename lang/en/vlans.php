@@ -20,11 +20,16 @@ return [
         'create' => 'Add VLAN',
     ],
     'confirm' => [
-        'delete' => 'Do you really want to delete this VLAN? It disappears from every port carrying it.',
+        'archive' => 'Archive this VLAN? It leaves the listing until you restore it. Its ports keep it.',
+        'restore' => 'Restore this VLAN? It comes back to the listing and to the ports that carried it.',
+        'delete' => 'Delete this VLAN permanently? It disappears from every port carrying it, and this cannot be undone.',
     ],
     'messages' => [
         'saved' => 'The VLAN has been saved.',
-        'deleted' => 'The VLAN has been deleted.',
+        'archived' => 'The VLAN has been archived.',
+        'restored' => 'The VLAN has been restored.',
+        'deleted' => 'The VLAN has been deleted permanently.',
+        'tag_taken' => 'The VLAN cannot be restored: another VLAN has taken tag :tag meanwhile.',
     ],
     'validation' => [
         'tag_802_1q' => [

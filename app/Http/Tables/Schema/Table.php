@@ -12,6 +12,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,6 +27,13 @@ use Spatie\QueryBuilder\QueryBuilder;
  */
 abstract class Table
 {
+    private const string ARCHIVED_KEY = 'deleted_at';
+
+    /** The key of the row that says when, by whom and why it was archived (`DescribesArchive`). */
+    private const string ARCHIVED_ROW_KEY = 'archived';
+
+    private const string ARCHIVE_FILTER = 'archive';
+
     /** The key the frontend, saved views and custom cells know the listing by. */
     protected string $key;
 
@@ -84,6 +92,17 @@ abstract class Table
         return [];
     }
 
+    /**
+     * The model that archives the rows of this listing (docs/deleting.md); the listing then offers its archive to
+     * a reader the Policy lets see it (`viewTrashed`), and every row carries when it was archived.
+     *
+     * @return class-string<Model>|null
+     */
+    protected function archive(): ?string
+    {
+        return null;
+    }
+
     /** @return list<Action> */
     protected function actions(): array
     {
@@ -118,7 +137,13 @@ abstract class Table
         $this->refuseUnknownColumns($request);
         $this->refuseUnreadablePage($request);
 
-        return QueryBuilder::for($source, $request)
+        $query = QueryBuilder::for($source, $request);
+
+        if ($this->archive() !== null) {
+            $query->with('archiver');
+        }
+
+        return $query
             ->allowedFilters(...$this->allowedFilters())
             ->allowedSorts(...$this->allowedSorts())
             ->defaultSort(...$this->defaultSorts())
@@ -185,7 +210,34 @@ abstract class Table
             'summary' => $this->summary(),
             'mobile' => $this->mobile()?->toMeta(),
             'chosen_columns' => $this->chosenColumns(),
+            'archive' => $this->archive() === null ? null : ['key' => self::ARCHIVED_ROW_KEY],
         ];
+    }
+
+    /**
+     * Without a choice the archive stays out, as it does for a reader who may not see it; both choices are all rows.
+     */
+    private function archiveFilter(string $model): Filter
+    {
+        return Filter::select(self::ARCHIVE_FILTER)
+            ->options([
+                'active' => (string) __('tables.archive.active'),
+                'archived' => (string) __('tables.archive.archived'),
+            ])
+            ->default('is', 'active')
+            ->via(static function (Builder $query, string $operation, array $values): void {
+                $query->withoutGlobalScope(SoftDeletingScope::class);
+                $column = $query->qualifyColumn(self::ARCHIVED_KEY);
+                $active = in_array('active', $values, true);
+                $archived = in_array('archived', $values, true);
+
+                match (true) {
+                    $active && $archived => null,
+                    $archived => $query->whereNotNull($column),
+                    default => $query->whereNull($column),
+                };
+            })
+            ->when($this->user->can('viewTrashed', $model));
     }
 
     /**
@@ -223,8 +275,15 @@ abstract class Table
     /** @return list<Filter> built once: the options of a filter may cost a query */
     private function declaredFilters(): array
     {
-        return $this->declaredFilters ??= array_values(
-            array_filter($this->filters(), static fn (Filter $filter): bool => $filter->isDeclared()),
+        if ($this->declaredFilters !== null) {
+            return $this->declaredFilters;
+        }
+
+        $archive = $this->archive();
+        $filters = $archive === null ? $this->filters() : [...$this->filters(), $this->archiveFilter($archive)];
+
+        return $this->declaredFilters = array_values(
+            array_filter($filters, static fn (Filter $filter): bool => $filter->isDeclared()),
         );
     }
 

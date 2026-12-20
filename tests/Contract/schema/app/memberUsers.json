@@ -685,6 +685,25 @@
               "type": "null"
             }
           ]
+        },
+        "archive": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -704,7 +723,8 @@
         "actions",
         "summary",
         "mobile",
-        "chosen_columns"
+        "chosen_columns",
+        "archive"
       ],
       "additionalProperties": false
     }

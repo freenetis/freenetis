@@ -20,11 +20,16 @@ return [
         'create' => 'Přidat VLAN',
     ],
     'confirm' => [
-        'delete' => 'Chcete opravdu smazat tento VLAN? Zmizí ze všech portů, které ho nesou.',
+        'archive' => 'Chcete tento VLAN archivovat? Z výpisu zmizí, dokud ho neobnovíte. U portů zůstane přiřazený.',
+        'restore' => 'Chcete tento VLAN obnovit? Vrátí se do výpisu i na porty, které ho nesly.',
+        'delete' => 'Chcete tento VLAN smazat trvale? Zmizí ze všech portů, které ho nesou, a smazání nejde vrátit.',
     ],
     'messages' => [
         'saved' => 'VLAN byl úspěšně uložen.',
-        'deleted' => 'VLAN byl smazán.',
+        'archived' => 'VLAN byl archivován.',
+        'restored' => 'VLAN byl obnoven.',
+        'deleted' => 'VLAN byl trvale smazán.',
+        'tag_taken' => 'VLAN nejde obnovit: tag :tag mezitím dostal jiný VLAN.',
     ],
     'validation' => [
         'tag_802_1q' => [

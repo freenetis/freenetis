@@ -46,7 +46,7 @@ class RecordActionsTest extends TestCase
     {
         $actions = MemberProbeActions::for($this->userWith('members.edit', 'members.comment.view'), $this->member());
 
-        $this->assertSame(['edit', 'end_membership', 'delete'], $actions->names());
+        $this->assertSame(['edit', 'end_membership', 'archive'], $actions->names());
         $this->assertSame([
             [
                 'name' => 'edit', 'label' => 'Upravit člena', 'icon' => 'edit', 'scope' => 'record', 'kind' => 'form',
@@ -59,9 +59,9 @@ class RecordActionsTest extends TestCase
             ],
             [
                 // The agenda has no text of its own for these two, so the shared ones are used.
-                'name' => 'delete', 'label' => 'Smazat', 'icon' => 'delete', 'scope' => 'record', 'kind' => 'request',
+                'name' => 'archive', 'label' => 'Archivovat', 'icon' => 'archive', 'scope' => 'record', 'kind' => 'request',
                 'uri' => 'members/{id}', 'method' => 'DELETE', 'target' => 'page', 'after' => 'none',
-                'confirm' => 'Chcete opravdu smazat tento záznam?',
+                'confirm' => 'Chcete tento záznam archivovat? Z výpisu zmizí, dokud ho neobnovíte.',
             ],
         ], $actions->meta());
     }
@@ -89,7 +89,7 @@ class RecordActionsTest extends TestCase
     {
         $actions = MemberProbeActions::for($this->userWith('members.comment.view'), $this->member());
 
-        $this->assertSame(['delete'], $actions->names());
+        $this->assertSame(['archive'], $actions->names());
         $this->assertSame($actions->names(), array_column($actions->meta(), 'name'));
     }
 }

@@ -11,6 +11,7 @@ enum Icon: string
     case Show = 'show';
     case Edit = 'edit';
     case Delete = 'delete';
+    case Archive = 'archive';
     case Restore = 'restore';
     case Cancel = 'cancel';
     case Download = 'download';

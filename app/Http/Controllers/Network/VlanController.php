@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Network;
 
+use App\Domain\Archive\Actions\ArchiveRecord;
 use App\Domain\Network\Queries\VlansOverview;
 use App\Http\Controllers\Controller;
 use App\Http\Forms\Network\VlanForm;
+use App\Http\Requests\Archive\ArchiveRequest;
 use App\Http\Requests\Network\StoreVlanRequest;
 use App\Http\Requests\Network\UpdateVlanRequest;
 use App\Http\Resources\FormResource;
@@ -21,8 +23,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
- * Legacy `Vlans_Controller`. A VLAN is deleted for good, its rows in `ifaces_vlans` by the cascade, even where it is
- * the port's default VLAN; legacy does the same.
+ * Legacy `Vlans_Controller`. Its delete archives here: the VLAN keeps its rows in `ifaces_vlans`, so restoring it
+ * puts it back on its ports; deleting for good is `VlanDeletionController`.
  */
 final class VlanController extends Controller
 {
@@ -69,10 +71,10 @@ final class VlanController extends Controller
         return VlanResource::make($vlan)->additional(['meta' => ['message' => __('vlans.messages.saved')]]);
     }
 
-    public function destroy(Vlan $vlan): JsonResponse
+    public function destroy(ArchiveRequest $request, Vlan $vlan, ArchiveRecord $archive, #[CurrentUser] User $user): VlanResource
     {
-        $vlan->delete();
+        $archive->handle($vlan, $user, $request->note());
 
-        return response()->json(['meta' => ['message' => __('vlans.messages.deleted')]]);
+        return VlanResource::make($vlan->load('archiver'))->additional(['meta' => ['message' => __('vlans.messages.archived')]]);
     }
 }

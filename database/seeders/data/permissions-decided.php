@@ -23,4 +23,8 @@ return [
     'files.view',
     'files.edit',
     'files.delete',
+
+    'vlans.vlan.view_archived',
+    'vlans.vlan.restore',
+    'vlans.vlan.delete_permanently',
 ];

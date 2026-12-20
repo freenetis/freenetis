@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Archives;
 use Database\Factories\VlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Vlan extends Model
 {
     /** @use HasFactory<VlanFactory> */
-    use HasFactory;
+    use Archives, HasFactory;
 
     protected $table = 'vlans';
 
@@ -33,6 +34,7 @@ class Vlan extends Model
     {
         return [
             'tag_802_1q' => 'integer',
+            'deleted_by' => 'integer',
         ];
     }
 }

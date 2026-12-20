@@ -69,16 +69,28 @@ final class Action
             ->form($resource.'/{id}/edit')->target('dialog')->after('reload');
     }
 
-    public static function delete(string $resource): self
+    /**
+     * Archives the record in a dialog that confirms it and takes a note (`ArchiveForm`): it leaves the listing and
+     * comes back by `restore`.
+     */
+    public static function archive(string $resource): self
     {
-        return self::make('delete')->icon(Icon::Delete)
-            ->request('DELETE', $resource.'/{id}')->confirm()->tone('danger')->after('reload');
+        return self::make('archive')->icon(Icon::Archive)
+            ->form($resource.'/{id}/archival/create')->target('dialog')->after('reload');
     }
 
     public static function restore(string $resource): self
     {
         return self::make('restore')->icon(Icon::Restore)
-            ->request('PUT', $resource.'/{id}/restoration')->after('reload');
+            ->request('PUT', $resource.'/{id}/restoration')->confirm()->after('reload');
+    }
+
+    /** Deletes for good: a record of a model that archives is deleted from the archive only (docs/deleting.md). */
+    public static function delete(string $resource, bool $archived = true): self
+    {
+        return self::make('delete')->icon(Icon::Delete)
+            ->request('DELETE', $resource.'/{id}'.($archived ? '/permanently' : ''))->confirm()->tone('danger')
+            ->after('reload');
     }
 
     public function icon(Icon $icon): self

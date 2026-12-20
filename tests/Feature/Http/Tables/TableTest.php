@@ -222,7 +222,7 @@ class TableTest extends TestCase
         app()->setLocale('en');
 
         $this->assertSame('Subject', Labels::of('tickets', 'fields', 'title'));
-        $this->assertSame('Do you really want to delete this record?', Labels::of('tickets', 'confirm', 'delete'));
+        $this->assertSame('Delete this record permanently? This cannot be undone.', Labels::of('tickets', 'confirm', 'delete'));
     }
 
     private function declareActions(): void
@@ -231,7 +231,7 @@ class TableTest extends TestCase
             Action::create('test-tickets/create')->can('create', Ticket::class),
             Action::show('test-tickets')->can('update'),
             Action::edit('test-tickets')->can('update'),
-            Action::delete('test-tickets')->can('update'),
+            Action::delete('test-tickets', archived: false)->can('update'),
         ];
     }
 

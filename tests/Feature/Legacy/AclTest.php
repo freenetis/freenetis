@@ -72,6 +72,26 @@ class AclTest extends TestCase
         $this->assertNotContains('devices.view.own', $this->permissionsOf('engineers'));
     }
 
+    /** Who could delete a VLAN may archive it now, so they see the archive and restore from it; deleting for good is granted by hand. */
+    public function test_the_right_to_delete_brings_the_archive_with_it(): void
+    {
+        $this->legacyAcl();
+        $this->legacyRows('acl', [['id' => 13, 'note' => null]]);
+        $this->legacyRows('aro_groups_map', [['acl_id' => 13, 'group_id' => 2]]);
+        $this->legacyRows('axo_map', [['acl_id' => 13, 'section_value' => 'Vlans_Controller', 'value' => 'vlan']]);
+        $this->legacyRows('aco', [['id' => 3, 'value' => 'delete_all', 'name' => 'Smazat vše']]);
+        $this->legacyRows('aco_map', [['acl_id' => 13, 'value' => 'delete_all']]);
+
+        $result = app(AclConversion::class)->run();
+
+        foreach (['engineers', 'admins'] as $role) {
+            $vlans = array_values(array_filter($this->permissionsOf($role), static fn (string $name): bool => str_starts_with($name, 'vlans.')));
+            $this->assertSame(['vlans.vlan.delete', 'vlans.vlan.restore', 'vlans.vlan.view_archived'], $vlans, $role);
+        }
+        $this->assertSame([], array_values(array_filter($this->permissionsOf('all'), static fn (string $name): bool => str_starts_with($name, 'vlans.'))));
+        $this->assertSame(4, $result->changes['acl.archive rights (derived from delete)'] ?? null);
+    }
+
     /**
      * A grant to the root group holds only for its own members.
      *

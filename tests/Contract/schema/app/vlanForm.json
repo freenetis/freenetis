@@ -255,7 +255,8 @@
               "type": "string",
               "enum": [
                 "POST",
-                "PUT"
+                "PUT",
+                "DELETE"
               ]
             },
             "uri": {

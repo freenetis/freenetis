@@ -34,6 +34,39 @@
           "devices_count": {
             "type": "number"
           },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "actions": {
             "type": "array",
             "items": {
@@ -46,6 +79,7 @@
           "name",
           "tag_802_1q",
           "devices_count",
+          "archived",
           "actions"
         ],
         "additionalProperties": false
@@ -688,6 +722,25 @@
               "type": "null"
             }
           ]
+        },
+        "archive": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -707,7 +760,8 @@
         "actions",
         "summary",
         "mobile",
-        "chosen_columns"
+        "chosen_columns",
+        "archive"
       ],
       "additionalProperties": false
     }

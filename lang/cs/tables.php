@@ -7,10 +7,20 @@ return [
         'create' => 'Přidat',
         'show' => 'Zobrazit',
         'edit' => 'Upravit',
-        'delete' => 'Smazat',
+        'archive' => 'Archivovat',
         'restore' => 'Obnovit',
+        'delete' => 'Smazat trvale',
     ],
     'confirm' => [
-        'delete' => 'Chcete opravdu smazat tento záznam?',
+        'archive' => 'Chcete tento záznam archivovat? Z výpisu zmizí, dokud ho neobnovíte.',
+        'restore' => 'Chcete tento záznam obnovit? Vrátí se do výpisu.',
+        'delete' => 'Chcete tento záznam smazat trvale? Smazání nejde vrátit.',
+    ],
+    'fields' => [
+        'archive' => 'Archiv',
+    ],
+    'archive' => [
+        'active' => 'Aktivní',
+        'archived' => 'Archivované',
     ],
 ];

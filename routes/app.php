@@ -16,8 +16,11 @@ use App\Http\Controllers\Members\MemberIpAddressController;
 use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
 use App\Http\Controllers\Navigation\NavigationCountController;
+use App\Http\Controllers\Network\VlanArchivalController;
 use App\Http\Controllers\Network\VlanController;
+use App\Http\Controllers\Network\VlanDeletionController;
 use App\Http\Controllers\Network\VlanDeviceController;
+use App\Http\Controllers\Network\VlanRestorationController;
 use App\Http\Controllers\Tables\TableColumnChoiceController;
 use App\Http\Controllers\Tables\TableViewController;
 use App\Http\Controllers\Tables\TableViewDefaultController;
@@ -171,10 +174,12 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('vlans/{vlan}', [VlanController::class, 'show'])
         ->name('app.vlans.show')
+        ->withTrashed()
         ->can('view', 'vlan');
 
     Route::get('vlans/{vlan}/devices', [VlanDeviceController::class, 'index'])
         ->name('app.vlans.devices.index')
+        ->withTrashed()
         ->can('view', 'vlan');
 
     Route::get('vlans/{vlan}/edit', [VlanController::class, 'edit'])
@@ -184,7 +189,20 @@ Route::middleware('auth')->group(function (): void {
     Route::put('vlans/{vlan}', [VlanController::class, 'update'])
         ->name('app.vlans.update');
 
+    Route::get('vlans/{vlan}/archival/create', [VlanArchivalController::class, 'create'])
+        ->name('app.vlans.archival.create')
+        ->can('delete', 'vlan');
+
     Route::delete('vlans/{vlan}', [VlanController::class, 'destroy'])
-        ->name('app.vlans.destroy')
+        ->name('app.vlans.destroy');
+
+    Route::put('vlans/{vlan}/restoration', [VlanRestorationController::class, 'update'])
+        ->name('app.vlans.restoration.update')
+        ->withTrashed()
+        ->can('restore', 'vlan');
+
+    Route::delete('vlans/{vlan}/permanently', [VlanDeletionController::class, 'destroy'])
+        ->name('app.vlans.permanently.destroy')
+        ->withTrashed()
         ->can('forceDelete', 'vlan');
 });

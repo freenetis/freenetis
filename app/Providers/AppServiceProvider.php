@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Dashboard\WidgetRegistry;
-use App\Domain\Members\MemberCallbacks;
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
 use App\Support\Locale\Locales;
@@ -52,7 +51,6 @@ final class AppServiceProvider extends ServiceProvider
         // A number longer than a bigint would reach the database and fail there instead of answering 404.
         Route::patterns(array_fill_keys(self::RECORD_KEYS, '[0-9]{1,18}'));
         AuthorizationWaiver::register();
-        MemberCallbacks::register($this->app->make(BackendCallbacks::class));
 
         // The frontend's server keeps the session and CSRF cookies as its own `httpOnly` ones and sends them back; the
         // browser never sees the backend. An encrypted cookie changes with every response (new IV), and rewriting a

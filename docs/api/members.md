@@ -12,7 +12,8 @@ neshodí ostatní.
 | adresa | controller | autorizace (`MemberPolicy`) |
 | --- | --- | --- |
 | `GET members` | `MemberController@index` (`MemberTable`) | `viewAny` |
-| `GET members/{member}` | `MemberDetailController@show` | `view` |
+| `GET members/applicants` | `MemberApplicantController@index` (`MemberApplicantTable`) | `viewAny` |
+| `GET members/{member}` | `MemberController@show` | `view` |
 | `GET members/{member}/account` | `MemberAccountController@show` | `viewAccount` — modul Finance; sdružení účet nemá |
 | `GET members/{member}/users` | `MemberUserController@index` | `view` |
 | `GET members/{member}/contacts` | `MemberContactController@index` | `view` |
@@ -58,8 +59,16 @@ bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
   samoregistrace, režim úprav přihlášek, export, hromadná upozornění,
   přidání člena a řádkové akce „převody" a „smazat člena" — akce a tlačítka
   přibudou se svými cíli.
-- Stará adresa `members/show_all` (`MemberController@showAll`, obálka
-  `UiView`) zůstává, dokud ji čtou testy staré vrstvy; odejde s `app/Ui/`.
+
+## Registrovaní žadatelé (`GET members/applicants`)
+
+`MemberApplicantTable` čte `ApplicantsOverview`, který zúží členy na typ
+zájemce uvnitř odvozené tabulky, takže ho žádný filtr ani pohled
+nerozšíří. Kreslí ho stránka frontendu `members/applicants`. Sloupce
+a filtry jako ve staré verzi; čas registrace jde ven jako okamžik ISO 8601,
+komentář celý. Nepřenáší se registrace nového zájemce, schválení
+(jednotlivé i hromadné) a smazání zájemce ani dva řádky nad výpisem, které
+je popisují — přibudou se svými cíli.
 
 ## Základ stránky
 
@@ -91,7 +100,7 @@ který ji postaví pro čtenáře a člena:
 
 | výpis | tabulka | zvláštnost |
 | --- | --- | --- |
-| uživatelé | `MemberUserTable` | druh uživatele je štítek z výčtu `UserKind` |
+| uživatelé | `MemberUserTable` | čte `UsersOverview`; celé jméno v jednom sloupci jako ve výpisu všech uživatelů, druh uživatele je štítek z výčtu `UserKind` |
 | kontakty | `MemberContactTable` | kontakty hlavního uživatele; hodnotu kreslí vlastní buňka frontendu (předvolba + číslo) |
 | tikety | `MemberTicketTable` | filtry stavu (i záporný), priority a data založení |
 | přerušení | `MemberInterruptTable` | data jsou na poplatku, kterým je přerušení vedeno; podle nich se neřadí |
@@ -148,6 +157,8 @@ klíčů přibude.
 
 ## Verze
 
-Nová vrstva nemá číslo verze: backend a frontend se nasazují jako pár.
-`App\Ui\ContractVersion` a schémata v `tests/Contract/schema/` (mimo
-`app/`) patří staré obálce a zanikají s ní v F4.12.
+Backend a frontend se nasazují jako pár a kontrola dvojice v `/version`
+porovnává jedno číslo, `App\Support\Version\AppContract`. Frontend pod
+ním ve `schema.lock.json` vede otisk schémat obou vrstev, takže změna tvaru
+nové vrstvy číslo zvedne stejně jako změna staré obálky. Schémata staré
+obálky v `tests/Contract/schema/` (mimo `app/`) zanikají s ní.

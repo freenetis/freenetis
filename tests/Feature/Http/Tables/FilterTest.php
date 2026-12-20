@@ -564,6 +564,22 @@ class FilterTest extends TestCase
         $this->assertSame(400, $this->statusOf($table, Ticket::query(), ['filter' => ['flag' => ['is_not' => ['1']]]]));
     }
 
+    /** A filter that searches by its own rule decides what empty means too; no column is asked. */
+    public function test_a_filter_by_its_own_rule_is_handed_empty_and_not_empty(): void
+    {
+        $this->tickets(['one' => ['priority' => 1], 'two' => ['priority' => 2]]);
+        $seen = [];
+        $rule = static function (Builder $query, string $operation, array $values) use (&$seen): void {
+            $seen[] = [$operation, $values];
+            $query->where('priority', $operation === 'empty' ? '=' : '<>', 1);
+        };
+        $table = $this->ticketsWith(Filter::text('nowhere')->emptiable()->via($rule));
+
+        $this->assertSame(['one'], $this->titles($table, ['nowhere' => ['empty' => ['1']]]));
+        $this->assertSame(['two'], $this->titles($table, ['nowhere' => ['not_empty' => ['1']]]));
+        $this->assertSame([['empty', ['1']], ['not_empty', ['1']]], $seen);
+    }
+
     /** @param  array<string, mixed>  $address */
     #[DataProvider('filtersWithoutAValue')]
     public function test_a_filter_named_without_a_value_filters_nothing_and_drops_its_default(array $address): void

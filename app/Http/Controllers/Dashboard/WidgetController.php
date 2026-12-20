@@ -8,28 +8,25 @@ use App\Domain\Dashboard\DashboardCatalog;
 use App\Domain\Dashboard\Queries\FavouritePages;
 use App\Domain\Dashboard\WidgetRegistry;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\FavouritePageResource;
 use App\Models\User;
-use App\Models\UserFavouritePage;
-use App\Ui\Dashboard\ListWidgetPayload;
-use App\Ui\Envelope\UiView;
-use Illuminate\Http\Request;
+use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
- * A widget the user may not see does not exist: 404, not an empty list, like
- * the route of a disabled module.
+ * A widget the user may not see does not exist: 404, not an empty list, like the route of a disabled module.
+ * A list widget answers its rows with `meta.kind`.
  */
-class WidgetController extends Controller
+final class WidgetController extends Controller
 {
-    public function __invoke(Request $request, string $widget, DashboardCatalog $catalog, FavouritePages $favourites): UiView
+    public function __invoke(string $widget, DashboardCatalog $catalog, FavouritePages $favourites, #[CurrentUser] User $user): AnonymousResourceCollection
     {
-        $user = $request->user();
-        abort_unless($user instanceof User && $catalog->allows($user, $widget), 404);
+        abort_unless($catalog->allows($user, $widget), 404);
 
-        return UiView::make('dashboard_widget', match ($widget) {
-            WidgetRegistry::FAVOURITE_PAGES => (new ListWidgetPayload(array_values($favourites->of($user)->map(
-                static fn (UserFavouritePage $page): array => ['label' => $page->title, 'target' => $page->page],
-            )->all())))->toUiArray(),
+        return match ($widget) {
+            WidgetRegistry::FAVOURITE_PAGES => FavouritePageResource::collection($favourites->of($user))
+                ->additional(['meta' => ['kind' => 'list']]),
             default => abort(404),
-        });
+        };
     }
 }

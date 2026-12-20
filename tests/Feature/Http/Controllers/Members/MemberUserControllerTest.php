@@ -41,28 +41,32 @@ class MemberUserControllerTest extends TestCase
         $this->read('/app/v1/members/9999/users')->assertNotFound();
     }
 
+    /** Nor a deleted one. */
     public function test_it_lists_the_users_of_that_member_and_nobody_else(): void
     {
         $uri = $this->listingWith(3);
         User::factory()->createOne(['surname' => 'Cizí']);
 
+        User::factory()->createOne(['member_id' => (int) explode('/', $uri)[4], 'surname' => 'Archivovaný'])->delete();
+
         $answer = $this->read($uri)->assertJsonCount(3, 'data')->assertJsonPath('meta.total', 3);
 
-        $this->assertSame(['Uživatel01', 'Uživatel02', 'Uživatel03'], $this->column($answer, 'surname'));
+        $this->assertSame(['Jan Uživatel01', 'Jan Uživatel02', 'Jan Uživatel03'], $this->column($answer, 'full_name'));
     }
 
-    /** The surname first, and the id tells apart two users of one surname. */
-    public function test_it_orders_by_the_surname_and_then_the_id(): void
+    /** The surname first, then the name, and the id tells apart two users of one name. */
+    public function test_it_orders_by_the_surname_the_name_and_then_the_id(): void
     {
         $member = Member::factory()->createOne();
-        $second = User::factory()->createOne(['member_id' => $member->id, 'surname' => 'Novák']);
-        $third = User::factory()->createOne(['member_id' => $member->id, 'surname' => 'Novák']);
-        $first = User::factory()->createOne(['member_id' => $member->id, 'surname' => 'Adámek']);
+        $second = User::factory()->createOne(['member_id' => $member->id, 'name' => 'Jan', 'middle_name' => null, 'surname' => 'Novák']);
+        $third = User::factory()->createOne(['member_id' => $member->id, 'name' => 'Jan', 'middle_name' => null, 'surname' => 'Novák']);
+        $first = User::factory()->createOne(['member_id' => $member->id, 'pre_title' => 'Mgr.', 'name' => 'Zdeněk', 'surname' => 'Adámek']);
+        $fourth = User::factory()->createOne(['member_id' => $member->id, 'name' => 'Petr', 'middle_name' => null, 'surname' => 'Novák']);
 
         $answer = $this->read('/app/v1/members/'.$member->id.'/users')
-            ->assertJsonPath('meta.default_sort', ['surname', 'id']);
+            ->assertJsonPath('meta.default_sort', ['full_name', 'id']);
 
-        $this->assertSame([$first->id, $second->id, $third->id], $this->column($answer, 'id'));
+        $this->assertSame([$first->id, $second->id, $third->id, $fourth->id], $this->column($answer, 'id'));
     }
 
     /** @param  list<string>  $expected  the logins in the order the sort gives */
@@ -90,17 +94,20 @@ class MemberUserControllerTest extends TestCase
         return [
             'id' => ['id', ['bob', 'cecil', 'adam']],
             'id descending' => ['-id', ['adam', 'cecil', 'bob']],
-            'name' => ['name', ['cecil', 'adam', 'bob']],
-            'surname' => ['surname', ['bob', 'adam', 'cecil']],
-            'surname descending' => ['-surname', ['cecil', 'adam', 'bob']],
+            'full name by the surname' => ['full_name', ['bob', 'adam', 'cecil']],
+            'full name descending' => ['-full_name', ['cecil', 'adam', 'bob']],
             'login' => ['login', ['adam', 'bob', 'cecil']],
             'type and then login' => ['type,login', ['cecil', 'adam', 'bob']],
         ];
     }
 
-    public function test_the_middle_name_is_searched_but_not_sorted(): void
+    /** The parts of the name are searched within the full name and are no sort of their own. */
+    public function test_the_parts_of_the_name_are_no_sort_of_their_own(): void
     {
-        $this->read($this->listingWith(1), 'sort=middle_name')->assertStatus(400);
+        $uri = $this->listingWith(1);
+
+        $this->read($uri, 'sort=surname')->assertStatus(400);
+        $this->read($uri, 'sort=middle_name')->assertStatus(400);
     }
 
     #[DataProvider('searches')]
@@ -124,6 +131,7 @@ class MemberUserControllerTest extends TestCase
             'the middle name' => ['amo', 'jak'],
             'the surname, whatever the case' => ['KOMEN', 'jak'],
             'the login' => ['bn', 'bn'],
+            'the full name' => ['jan amos komen', 'jak'],
         ];
     }
 
@@ -140,14 +148,12 @@ class MemberUserControllerTest extends TestCase
             ->assertJsonPath('meta.filters', [])
             ->assertJsonPath('meta.summary', [])
             ->assertJsonPath('meta.mobile', [
-                'title' => 'surname', 'identifier' => 'id', 'badges' => ['type'], 'lines' => ['name', 'login'],
+                'title' => 'full_name', 'identifier' => 'id', 'badges' => ['type'], 'lines' => ['login'],
             ]);
 
         $this->assertSame([
             ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
-            ['name' => 'name', 'label' => 'Jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => true],
-            ['name' => 'middle_name', 'label' => 'Prostřední jméno', 'type' => 'text', 'sortable' => false, 'searchable' => true, 'visible' => true, 'hideable' => true],
-            ['name' => 'surname', 'label' => 'Příjmení', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
+            ['name' => 'full_name', 'label' => 'Celé jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
             ['name' => 'login', 'label' => 'Uživatelské jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => true],
             [
                 'name' => 'type', 'label' => 'Typ', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true,
@@ -160,7 +166,7 @@ class MemberUserControllerTest extends TestCase
     {
         $answer = $this->read($this->listingWith(1), 'lang=en');
 
-        $this->assertSame('Surname', $this->described($answer, 'columns', 'surname')['label']);
+        $this->assertSame('Full name', $this->described($answer, 'columns', 'full_name')['label']);
         $this->assertSame(
             [['value' => 1, 'label' => 'main'], ['value' => 2, 'label' => 'other']],
             $this->described($answer, 'columns', 'type')['options'],
@@ -212,7 +218,11 @@ class MemberUserControllerTest extends TestCase
         foreach (range(1, $rows) as $index) {
             User::factory()->createOne([
                 'member_id' => $member->id,
+                'pre_title' => null,
+                'name' => 'Jan',
+                'middle_name' => null,
                 'surname' => sprintf('Uživatel%02d', $index),
+                'post_title' => null,
                 'login' => 'u'.$member->id.'x'.$index,
             ]);
         }

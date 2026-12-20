@@ -6,8 +6,8 @@ namespace Tests\Feature\Discovery;
 
 use App\Support\Modules\Module;
 use App\Support\Settings\Settings;
+use App\Support\Version\AppContract;
 use App\Support\Version\ProductVersion;
-use App\Ui\ContractVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Schema;
@@ -35,7 +35,7 @@ class VersionTest extends TestCase
         $this->version()
             ->assertJsonPath('version', ProductVersion::NUMBER)
             ->assertJsonPath('app_api.current', 'v1')
-            ->assertJsonPath('app_api.contract', ContractVersion::VERSION);
+            ->assertJsonPath('app_api.contract', AppContract::VERSION);
     }
 
     public function test_it_names_the_build_the_image_was_made_from(): void

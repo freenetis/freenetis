@@ -6,42 +6,31 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Domain\Dashboard\Actions\SaveDashboardLayout;
 use App\Domain\Dashboard\DashboardCatalog;
-use App\Domain\Dashboard\Placement;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateDashboardRequest;
+use App\Http\Resources\DashboardWidgetResource;
 use App\Models\User;
-use App\Ui\Dashboard\DashboardPayload;
-use App\Ui\Envelope\UiView;
-use Illuminate\Http\Request;
+use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
- * Each widget's data loads separately (`WidgetController`), so a slow widget
- * does not block the others.
+ * Each widget's data loads separately (`WidgetController`), so a slow widget does not block the others.
  */
-class DashboardController extends Controller
+final class DashboardController extends Controller
 {
-    public function show(Request $request, DashboardCatalog $catalog): UiView
+    public function show(DashboardCatalog $catalog, #[CurrentUser] User $user): AnonymousResourceCollection
     {
-        return $this->view($catalog, $this->userOf($request));
+        return DashboardWidgetResource::collection($catalog->for($user));
     }
 
-    public function update(UpdateDashboardRequest $request, SaveDashboardLayout $save, DashboardCatalog $catalog): UiView
-    {
-        $user = $this->userOf($request);
+    public function update(
+        UpdateDashboardRequest $request,
+        SaveDashboardLayout $save,
+        DashboardCatalog $catalog,
+        #[CurrentUser] User $user,
+    ): AnonymousResourceCollection {
         $save->handle($user, $request->layout());
 
-        return $this->view($catalog, $user);
-    }
-
-    private function view(DashboardCatalog $catalog, User $user): UiView
-    {
-        return UiView::make('dashboard', (new DashboardPayload(array_map(
-            static fn (Placement $placement): array => [
-                'id' => $placement->widget->id,
-                'kind' => $placement->widget->kind,
-                'hidden' => $placement->hidden,
-            ],
-            $catalog->for($user),
-        )))->toUiArray());
+        return DashboardWidgetResource::collection($catalog->for($user));
     }
 }

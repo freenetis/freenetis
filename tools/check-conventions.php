@@ -97,13 +97,10 @@ const PERMISSION_NAME = '/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/';
 const POLICIES = 'Policies/';
 
 /**
- * Controllers of the old listing layer that still ask for a permission by
- * name; the list ends with task F4.12, which removes them.
+ * The controller of the old listing layer that still asks for a permission by
+ * name; it leaves with task F4.11, which moves the VLAN pages to the new layer.
  */
-const ASKS_PERMISSIONS_UNTIL_F4_12 = [
-    'Http/Controllers/Members/MemberController.php',
-    'Http/Controllers/Members/MemberApplicantController.php',
-    'Http/Controllers/Users/UserController.php',
+const ASKS_PERMISSIONS_UNTIL_F4_11 = [
     'Http/Controllers/Network/VlanController.php',
 ];
 
@@ -277,7 +274,7 @@ function isRoutes(string $path): bool
 
 function mayAskPermissions(string $inside): bool
 {
-    return str_starts_with($inside, POLICIES) || in_array($inside, ASKS_PERMISSIONS_UNTIL_F4_12, true);
+    return str_starts_with($inside, POLICIES) || in_array($inside, ASKS_PERMISSIONS_UNTIL_F4_11, true);
 }
 
 /**

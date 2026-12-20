@@ -33,7 +33,7 @@ use Tests\TestCase;
  * A field the reader may not see is absent, not present and empty, so the
  * assertions are about the key and not about its value.
  */
-class MemberDetailControllerTest extends TestCase
+class MemberShowTest extends TestCase
 {
     use MakesMembers;
     use RefreshDatabase;

@@ -11,35 +11,8 @@
           "id": {
             "type": "number"
           },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "middle_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "surname": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "full_name": {
+            "type": "string"
           },
           "login": {
             "anyOf": [
@@ -66,9 +39,7 @@
         },
         "required": [
           "id",
-          "name",
-          "middle_name",
-          "surname",
+          "full_name",
           "login",
           "type",
           "type_name",

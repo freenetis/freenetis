@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Fields behind a right of their own are left to the member's page.
+ * A row of `UsersOverview` on the member's page; fields behind a right of their own are left to the member's page.
  *
  * @mixin User
  *
@@ -23,11 +23,11 @@ final class UserRowResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $fullName = $this->resource->getAttribute('full_name');
+
         return [
             'id' => $this->id,
-            'name' => $this->name,
-            'middle_name' => $this->middle_name,
-            'surname' => $this->surname,
+            'full_name' => is_string($fullName) ? $fullName : '',
             'login' => $this->login,
             'type' => $this->type,
             'type_name' => $this->type->label(),

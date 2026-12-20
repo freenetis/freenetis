@@ -1,13 +1,9 @@
 {
-  "$id": "https://freenetis.org/contract/0.11.0/dashboardListWidget.json",
+  "$id": "https://freenetis.org/contract/app/dashboardListWidget.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "kind": {
-      "type": "string",
-      "const": "list"
-    },
-    "items": {
+    "data": {
       "type": "array",
       "items": {
         "type": "object",
@@ -23,13 +19,26 @@
           "label",
           "target"
         ],
-        "additionalProperties": {}
+        "additionalProperties": false
       }
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "list"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
-    "kind",
-    "items"
+    "data",
+    "meta"
   ],
-  "additionalProperties": {}
+  "additionalProperties": false
 }

@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ui;
 
-use App\Domain\Dashboard\WidgetRegistry;
 use App\Models\Device;
 use App\Models\Iface;
 use App\Models\IfacesVlan;
-use App\Models\Member;
 use App\Models\User;
-use App\Models\UserFavouritePage;
 use App\Models\Vlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\AnswerShape;
@@ -74,25 +71,6 @@ class CapturedAnswerTest extends TestCase
         $this->assertShape('forge.vlans-add.laravel.json', $answer->json());
     }
 
-    public function test_the_dashboard_answers_the_shape_that_was_captured(): void
-    {
-        $answer = $this->actingAs($this->reader())->getJson('/app/v1/dashboard');
-
-        // The widgets themselves are captured, not their envelope: the contract
-        // has them under the name `dashboard` (`tests/fixtures/manifest.ts`).
-        $this->assertShape('dashboard.laravel.json', $answer->json('data'));
-    }
-
-    public function test_the_widget_of_favourite_pages_answers_the_shape_that_was_captured(): void
-    {
-        $user = $this->reader();
-        UserFavouritePage::factory()->createOne(['user_id' => $user->id, 'title' => 'Členové', 'page' => 'members/show_all']);
-
-        $answer = $this->actingAs($user)->getJson('/app/v1/dashboard/widgets/'.WidgetRegistry::FAVOURITE_PAGES);
-
-        $this->assertShape('dashboard-widget.favourite-pages.laravel.json', $answer->json('data'));
-    }
-
     private function assertShape(string $fixture, mixed $live): void
     {
         $path = $this->fixtures().'/'.$fixture;
@@ -114,11 +92,6 @@ class CapturedAnswerTest extends TestCase
     private function administrator(): User
     {
         return $this->userWith('vlans.vlan.view', 'vlans.vlan.new', 'vlans.vlan.edit', 'vlans.vlan.delete');
-    }
-
-    private function reader(): User
-    {
-        return User::factory()->createOne(['member_id' => Member::factory()]);
     }
 
     private function fixtures(): string

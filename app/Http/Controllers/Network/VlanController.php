@@ -26,6 +26,7 @@ use App\Ui\Grid\RowAction;
 use App\Ui\Page\Breadcrumbs;
 use App\Ui\Page\ModelInstance;
 use App\Ui\Page\PageLinks;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
 
 /**
@@ -34,9 +35,8 @@ use Illuminate\Http\Request;
  */
 class VlanController extends Controller
 {
-    public function showAll(Request $request, VlansOverview $vlans): UiView
+    public function showAll(Request $request, VlansOverview $vlans, #[CurrentUser] User $user): UiView
     {
-        $user = $this->userOf($request);
         $grid = $this->grid($user);
 
         GridQuery::load($grid, $vlans->query(), GridRequest::stateFor($grid, StringKeys::of($request->query()), primary: true));
@@ -50,9 +50,8 @@ class VlanController extends Controller
     }
 
     /** The VLAN and the devices with an interface on it (`Vlans_Controller::show`). */
-    public function show(Request $request, Vlan $vlan, DevicesOnVlan $devices): UiView
+    public function show(Vlan $vlan, DevicesOnVlan $devices, #[CurrentUser] User $user): UiView
     {
-        $user = $this->userOf($request);
         $headline = __('vlans.detail').' - '.$vlan->name;
 
         return UiView::make('vlans/show', [
@@ -75,15 +74,15 @@ class VlanController extends Controller
         ]);
     }
 
-    public function add(Request $request): UiView
+    public function add(#[CurrentUser] User $user): UiView
     {
-        return $this->form($this->userOf($request));
+        return $this->form($user);
     }
 
-    public function store(StoreVlanRequest $request, CreateVlan $create, StatusMessages $messages): UiView|UiRedirect
+    public function store(StoreVlanRequest $request, CreateVlan $create, StatusMessages $messages, #[CurrentUser] User $user): UiView|UiRedirect
     {
         if ($request->isInvalid()) {
-            return $this->form($this->userOf($request), $request->all(), $request->failures())->withStatus(422);
+            return $this->form($user, $request->all(), $request->failures())->withStatus(422);
         }
 
         $vlan = $create->handle(

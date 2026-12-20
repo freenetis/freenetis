@@ -11,7 +11,6 @@ use App\Http\Controllers\Members\MemberAccountController;
 use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberContactController;
 use App\Http\Controllers\Members\MemberController;
-use App\Http\Controllers\Members\MemberDetailController;
 use App\Http\Controllers\Members\MemberInterruptController;
 use App\Http\Controllers\Members\MemberIpAddressController;
 use App\Http\Controllers\Members\MemberTicketController;
@@ -120,17 +119,13 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.members.index')
         ->can('viewAny', Member::class);
 
-    Route::get('members/show_all', [MemberController::class, 'showAll'])
-        ->name('app.members.show_all')
-        ->can('viewAny', Member::class);
-
     /*
      * The member's page. Its base and every other part of it has an address
      * of its own, so a part that fails or is refused leaves the rest alone.
      * Users and contacts are read with the right to the member; the parts
      * below them ask the Policy for more.
      */
-    Route::get('members/{member}', [MemberDetailController::class, 'show'])
+    Route::get('members/{member}', [MemberController::class, 'show'])
         ->name('app.members.show')
         ->can('view', 'member');
 
@@ -158,8 +153,8 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.members.ip_addresses.index')
         ->can('viewIpAddresses', 'member');
 
-    Route::get('users/show_all', [UserController::class, 'showAll'])
-        ->name('app.users.show_all')
+    Route::get('users', [UserController::class, 'index'])
+        ->name('app.users.index')
         ->can('viewAny', User::class);
 
     Route::get('vlans/show_all', [VlanController::class, 'showAll'])

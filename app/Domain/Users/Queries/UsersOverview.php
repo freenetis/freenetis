@@ -5,21 +5,23 @@ declare(strict_types=1);
 namespace App\Domain\Users\Queries;
 
 use App\Models\Contact;
+use App\Models\Member;
 use App\Models\User;
+use App\Support\Database\TextMatch;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A derived table named `users`: the grid qualifies its columns with the model's table, and `member_name`
- * or `email` are not columns of `users`. Contacts are aggregated per type so a filter sees every e-mail,
- * where the legacy `GROUP BY u.id` kept a random one. A user without a contact has `NULL`: legacy wrote
- * `IFNULL(email.value, '')` so that "does not contain" and "is empty" find him, which is the filter operators' job here.
+ * A derived table named `users`, so the listing qualifies `member_name` like a column of `users`. `full_name` is
+ * composed as `User::fullName()` composes it, legacy `User_Model::get_full_name` without its spare space at a missing part; `name_order` sorts it by the
+ * surname first.
  */
 final class UsersOverview
 {
-    /** @var array<string, int> listing column => the contact type that fills it */
-    private const array CONTACT_TYPES = [
+    /** @var array<string, int> filter => the contact type it searches */
+    public const array CONTACT_TYPES = [
         'email' => Contact::EMAIL,
         'phone' => Contact::PHONE,
         'jabber' => Contact::JABBER,
@@ -32,46 +34,55 @@ final class UsersOverview
         return User::query()->fromSub($this->flattened(), 'users');
     }
 
+    /** @return Builder<User> */
+    public function ofMember(Member $member): Builder
+    {
+        return $this->query()->where('users.member_id', $member->id);
+    }
+
+    /**
+     * Each contact of the user is compared on its own, where legacy kept an arbitrary one per user: `is` matches
+     * one of them whole, a negation and `empty` keep a user who has none, and a blank contact counts as none.
+     *
+     * @param  Builder<Model>  $query
+     */
+    public function reachedBy(Builder $query, string $filter, string $operation, string $value): void
+    {
+        $contacts = Contact::query()
+            ->join('users_contacts', 'users_contacts.contact_id', '=', 'contacts.id')
+            ->whereColumn('users_contacts.user_id', 'users.id')
+            ->where('contacts.type', self::CONTACT_TYPES[$filter]);
+
+        if ($operation === 'empty' || $operation === 'not_empty') {
+            $contacts->where('contacts.value', '<>', '');
+        } else {
+            TextMatch::like($contacts, 'contacts.value', $value, in_array($operation, ['is', 'is_not'], true) ? 'whole' : 'anywhere');
+        }
+
+        $query->whereExists(
+            $contacts->select(DB::raw('1'))->toBase(),
+            not: in_array($operation, ['not_contains', 'is_not', 'empty'], true),
+        );
+    }
+
     private function flattened(): QueryBuilder
     {
         return DB::table('users')
             ->leftJoin('members', 'members.id', '=', 'users.member_id')
-            ->leftJoinSub($this->contactsOfUser(), 'reached', 'reached.user_id', '=', 'users.id')
             ->select([
                 'users.id',
                 'users.member_id',
                 'users.name',
+                'users.middle_name',
                 'users.surname',
                 'users.login',
                 'users.type',
                 'users.birthday',
                 'users.deleted_at',
             ])
-            ->selectRaw('members.name AS member_name')
-            ->selectRaw('reached.email, reached.phone, reached.jabber, reached.icq');
-    }
-
-    /**
-     * One grouping instead of the legacy four joins on `contacts`, which multiplied the rows.
-     * `citext` is cast because `string_agg` does not take it; the order by value keeps the result off the query plan.
-     */
-    private function contactsOfUser(): QueryBuilder
-    {
-        $aggregates = [];
-
-        foreach (self::CONTACT_TYPES as $column => $type) {
-            $aggregates[] = sprintf(
-                "string_agg(DISTINCT contacts.value::text, ', ' ORDER BY contacts.value::text) "
-                .'FILTER (WHERE contacts.type = %d) AS %s',
-                $type,
-                $column,
-            );
-        }
-
-        return DB::table('users_contacts')
-            ->join('contacts', 'contacts.id', '=', 'users_contacts.contact_id')
-            ->select('users_contacts.user_id')
-            ->selectRaw(implode(', ', $aggregates))
-            ->groupBy('users_contacts.user_id');
+            ->selectRaw("concat_ws(' ', nullif(users.pre_title, ''), nullif(users.name, ''), nullif(users.middle_name, ''), nullif(users.surname, ''))"
+                ." || coalesce(', ' || nullif(users.post_title, ''), '') AS full_name")
+            ->selectRaw("concat_ws(' ', nullif(users.surname, ''), nullif(users.name, ''), nullif(users.middle_name, '')) AS name_order")
+            ->selectRaw('members.name AS member_name');
     }
 }

@@ -23,6 +23,22 @@ final readonly class ApplicantsOverview
         return Member::query()->fromSub($this->flattened(), 'members');
     }
 
+    /** @return list<string> the names of the towns applicants live in */
+    public function towns(): array
+    {
+        /** @var list<string> $names */
+        $names = DB::table('towns')
+            ->whereIn('id', DB::table('address_points')
+                ->whereIn('id', DB::table('members')->where('type', Member::APPLICANT)->whereNull('deleted_at')->select('address_point_id'))
+                ->select('town_id'))
+            ->distinct()
+            ->orderBy('town')
+            ->pluck('town')
+            ->all();
+
+        return $names;
+    }
+
     private function flattened(): QueryBuilder
     {
         $query = DB::table('members')

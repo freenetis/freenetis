@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature\Ui;
+namespace Tests\Feature\Discovery;
 
-use App\Ui\ContractVersion;
+use App\Support\Version\AppContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\ContractSchema;
 use Tests\TestCase;
@@ -14,7 +14,7 @@ use Tests\TestCase;
  * together; a number that lies about the schemas would let through what
  * does not work.
  */
-class ContractVersionTest extends TestCase
+class AppContractTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -26,12 +26,12 @@ class ContractVersionTest extends TestCase
             $schema = json_decode((string) file_get_contents($path), true);
             $id = is_array($schema) && is_string($schema['$id'] ?? null) ? $schema['$id'] : '';
 
-            if (! str_contains($id, '/contract/'.ContractVersion::VERSION.'/')) {
+            if (! str_contains($id, '/contract/'.AppContract::VERSION.'/')) {
                 $stale[] = basename($path).' ('.$id.')';
             }
         }
 
-        $this->assertSame([], $stale, 'Verze kontraktu v `App\Ui\ContractVersion` neodpovídá schématům.');
+        $this->assertSame([], $stale, 'The contract version in `App\Support\Version\AppContract` is not the one the schemas carry.');
     }
 
     public function test_the_version_answer_has_the_shape_the_frontend_expects(): void

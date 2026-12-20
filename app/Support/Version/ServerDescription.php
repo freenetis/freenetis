@@ -6,7 +6,6 @@ namespace App\Support\Version;
 
 use App\Support\Locale\Locales;
 use App\Support\Modules\Modules;
-use App\Ui\ContractVersion;
 use Illuminate\Database\QueryException;
 
 /** The body of the public `/version`; the state of operation does not belong here, `/health` reports it. */
@@ -34,7 +33,7 @@ final readonly class ServerDescription
             'product' => self::PRODUCT,
             'version' => $this->version->number(),
             'build' => $this->version->build(),
-            'app_api' => ['current' => self::APP_API, 'contract' => ContractVersion::VERSION],
+            'app_api' => ['current' => self::APP_API, 'contract' => AppContract::VERSION],
             'public_api' => $this->surface(self::PUBLIC_API),
             'machine_api' => $this->surface(self::MACHINE_API),
             'modules' => $this->modules(),

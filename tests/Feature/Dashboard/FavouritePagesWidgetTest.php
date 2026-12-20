@@ -27,9 +27,8 @@ class FavouritePagesWidgetTest extends TestCase
         $this->actingAs($user)
             ->getJson('/app/v1/dashboard/widgets/favourite_pages')
             ->assertOk()
-            ->assertJsonPath('_view.name', 'dashboard_widget')
-            ->assertJsonPath('data.kind', 'list')
-            ->assertJsonPath('data.items', [
+            ->assertJsonPath('meta.kind', 'list')
+            ->assertJsonPath('data', [
                 ['label' => 'Členové', 'target' => 'members/show_all'],
                 ['label' => 'Tikety', 'target' => 'ticket_system/show_all'],
             ]);
@@ -41,7 +40,7 @@ class FavouritePagesWidgetTest extends TestCase
 
         $this->actingAs(User::factory()->createOne())
             ->getJson('/app/v1/dashboard/widgets/favourite_pages')
-            ->assertJsonPath('data.items', []);
+            ->assertJsonPath('data', []);
     }
 
     public function test_a_widget_nobody_knows_does_not_exist(): void

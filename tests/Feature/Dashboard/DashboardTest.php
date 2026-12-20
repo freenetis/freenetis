@@ -42,11 +42,10 @@ class DashboardTest extends TestCase
     {
         $this->dashboard()
             ->assertOk()
-            ->assertJsonPath('_view.name', 'dashboard')
-            ->assertJsonPath('data.widgets.0.id', WidgetRegistry::FAVOURITE_PAGES)
-            ->assertJsonPath('data.widgets.0.kind', 'list')
-            ->assertJsonPath('data.widgets.0.source', 'dashboard/widgets/favourite_pages')
-            ->assertJsonPath('data.widgets.0.hidden', false);
+            ->assertJsonPath('data.0.id', WidgetRegistry::FAVOURITE_PAGES)
+            ->assertJsonPath('data.0.kind', 'list')
+            ->assertJsonPath('data.0.source', 'dashboard/widgets/favourite_pages')
+            ->assertJsonPath('data.0.hidden', false);
     }
 
     public function test_a_widget_of_a_module_that_is_off_does_not_exist(): void
@@ -71,12 +70,12 @@ class DashboardTest extends TestCase
         $this->saveLayout([
             ['id' => 'second', 'hidden' => false],
             ['id' => WidgetRegistry::FAVOURITE_PAGES, 'hidden' => true],
-        ])->assertOk()->assertJsonPath('data.widgets.0.id', 'second');
+        ])->assertOk()->assertJsonPath('data.0.id', 'second');
 
         $this->dashboard()
-            ->assertJsonPath('data.widgets.0.id', 'second')
-            ->assertJsonPath('data.widgets.1.id', WidgetRegistry::FAVOURITE_PAGES)
-            ->assertJsonPath('data.widgets.1.hidden', true);
+            ->assertJsonPath('data.0.id', 'second')
+            ->assertJsonPath('data.1.id', WidgetRegistry::FAVOURITE_PAGES)
+            ->assertJsonPath('data.1.hidden', true);
     }
 
     public function test_a_widget_added_after_the_layout_was_saved_shows_up_at_the_end(): void
@@ -88,8 +87,8 @@ class DashboardTest extends TestCase
         $this->registry(new WidgetDefinition('new_one', 'list'));
 
         $this->dashboard()
-            ->assertJsonPath('data.widgets.1.id', 'new_one')
-            ->assertJsonPath('data.widgets.1.hidden', false);
+            ->assertJsonPath('data.1.id', 'new_one')
+            ->assertJsonPath('data.1.hidden', false);
     }
 
     public function test_a_layout_naming_a_widget_nobody_knows_is_refused(): void
@@ -114,7 +113,7 @@ class DashboardTest extends TestCase
 
         $this->actingAs(User::factory()->createOne())
             ->getJson('/app/v1/dashboard')
-            ->assertJsonPath('data.widgets.0.hidden', false);
+            ->assertJsonPath('data.0.hidden', false);
     }
 
     private function registry(WidgetDefinition ...$extra): void
@@ -128,7 +127,7 @@ class DashboardTest extends TestCase
     /** @return list<mixed> */
     private function ids(): array
     {
-        return array_column((array) $this->dashboard()->json('data.widgets'), 'id');
+        return array_column((array) $this->dashboard()->json('data'), 'id');
     }
 
     /** @return TestResponse<JsonResponse> */

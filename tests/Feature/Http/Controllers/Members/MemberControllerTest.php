@@ -249,6 +249,33 @@ class MemberControllerTest extends TestCase
         $this->read($uri)->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 2);
     }
 
+    /** The translation of the type is joined, so a term translated twice must not double the member. */
+    public function test_a_term_translated_twice_still_lists_the_member_once(): void
+    {
+        $uri = $this->listingWith(1);
+        Member::query()->update(['type' => $this->type('Regular member', 'Řádný člen')]);
+        Translation::factory()->createOne(['original_term' => 'Regular member', 'translated_term' => 'Řádný člen (jinak)', 'lang' => 'cs']);
+
+        $this->read($uri, 'lang=cs')->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 1);
+    }
+
+    public function test_a_member_with_nothing_attached_is_listed_and_a_deleted_one_is_not(): void
+    {
+        $reader = $this->userWith(...self::EVERY_FIELD);
+        $bare = Member::factory()->createOne([
+            'address_point_id' => AddressPoint::factory()->createOne(['street_id' => null, 'street_number' => null]),
+        ]);
+        $deleted = Member::factory()->createOne();
+        $deleted->delete();
+
+        $this->assertNotContains($deleted->id, $this->column($this->read('/app/v1/members', reader: $reader), 'id'));
+        $this->read('/app/v1/members', 'filter[id][eq][0]='.$bare->id, $reader)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.street', null)
+            ->assertJsonPath('data.0.street_number', null)
+            ->assertJsonPath('data.0.balance', null);
+    }
+
     public function test_it_filters_by_the_dates_of_the_membership(): void
     {
         $reader = $this->userWith(...self::EVERY_FIELD);

@@ -142,8 +142,8 @@ final class Filter
     }
 
     /**
-     * Searches by something that is not a column of the query; it is handed every operation the filter offers
-     * but `empty` and `not_empty`. A select hands over its checked values, a boolean `['1']` or `['0']`,
+     * Searches by something that is not a column of the query; it is handed every operation the filter offers,
+     * `empty` and `not_empty` with `['1']`. A select hands over its checked values, a boolean `['1']` or `['0']`,
      * any other type the one value typed.
      *
      * @param  Closure(Builder<Model>, string, list<string>): mixed  $apply  the query, the operation and the values
@@ -352,7 +352,7 @@ final class Filter
             abort(400, $refusal);
         }
 
-        if ($operation === 'empty' || $operation === 'not_empty') {
+        if ($this->via === null && ($operation === 'empty' || $operation === 'not_empty')) {
             $this->isEmpty($query, $operation === 'empty');
 
             return;

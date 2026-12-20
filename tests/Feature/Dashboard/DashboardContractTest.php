@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature\Ui;
+namespace Tests\Feature\Dashboard;
 
 use App\Models\User;
 use App\Models\UserFavouritePage;
@@ -19,8 +19,7 @@ class DashboardContractTest extends TestCase
     {
         $answer = $this->signedIn()->getJson('/app/v1/dashboard')->assertOk();
 
-        ContractSchema::assertMatches('envelope', (string) $answer->getContent());
-        ContractSchema::assertMatches('dashboard', json_encode($answer->json('data')));
+        ContractSchema::assertMatches('app/dashboard', (string) $answer->getContent());
     }
 
     public function test_every_widget_in_the_catalog_answers_with_the_kind_it_announced(): void
@@ -28,14 +27,13 @@ class DashboardContractTest extends TestCase
         $user = User::factory()->createOne();
         UserFavouritePage::factory()->createOne(['user_id' => $user->id, 'page' => 'members/show_all']);
 
-        foreach ((array) $this->actingAs($user)->getJson('/app/v1/dashboard')->json('data.widgets') as $widget) {
+        foreach ((array) $this->actingAs($user)->getJson('/app/v1/dashboard')->json('data') as $widget) {
             $this->assertIsArray($widget);
             $this->assertIsString($widget['source'] ?? null);
             $answer = $this->getJson('/app/v1/'.$widget['source'])->assertOk();
 
-            ContractSchema::assertMatches('envelope', (string) $answer->getContent());
-            $this->assertSame($widget['kind'], $answer->json('data.kind'));
-            ContractSchema::assertMatches('dashboardListWidget', json_encode($answer->json('data')));
+            $this->assertSame($widget['kind'], $answer->json('meta.kind'));
+            ContractSchema::assertMatches('app/dashboardListWidget', (string) $answer->getContent());
         }
     }
 

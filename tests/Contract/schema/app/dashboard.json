@@ -1,9 +1,9 @@
 {
-  "$id": "https://freenetis.org/contract/0.11.0/dashboard.json",
+  "$id": "https://freenetis.org/contract/app/dashboard.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "widgets": {
+    "data": {
       "type": "array",
       "items": {
         "type": "object",
@@ -27,12 +27,12 @@
           "source",
           "hidden"
         ],
-        "additionalProperties": {}
+        "additionalProperties": false
       }
     }
   },
   "required": [
-    "widgets"
+    "data"
   ],
-  "additionalProperties": {}
+  "additionalProperties": false
 }

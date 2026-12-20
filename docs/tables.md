@@ -2,8 +2,9 @@
 
 Závazný popis výpisů `/app/v1` a akcí, které backend nabízí. Backend říká,
 co výpis ukazuje, jak se filtruje a co se s řádkem smí dělat; frontend to
-jen vykreslí. Vrstva stojí od úkolu F4.10 (členská stránka); ostatní
-výpisy přijdou v F4.12, pohledy v F4.13, smazané záznamy v F4.14 — pro ně je tenhle
+jen vykreslí. Vrstva stojí od úkolu F4.10 (členská stránka); výpisy
+členů, žadatelů a uživatelů na ní stojí od F4.12, pohledy od F4.13, výpis
+a detail VLAN přejdou s F4.11, smazané záznamy v F4.14 — pro ně je tenhle
 soubor zadání.
 
 ## Jedna deklarace, dvě čtení
@@ -270,7 +271,7 @@ výše.
 - `->via(fn (Builder $query, string $operation, array $values) => …)`
   dá filtru vlastní podmínku tam, kde nestačí sloupec (přesměrování
   podle pole typů, oblast přes `EXISTS`). Dostane každou operaci, kterou
-  filtr nabízí, kromě `empty` a `not_empty`. Hodnoty `select`
+  filtr nabízí, i `empty` a `not_empty` (s hodnotou `1`). Hodnoty `select`
   a `boolean` dostane ověřené, u ostatních typů to, co čtenář napsal;
   SQL patří do dotazové třídy v `Domain`.
 - Lišta filtrů: nad tabulkou stojí za každou podmínku štítek

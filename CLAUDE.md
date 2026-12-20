@@ -337,7 +337,7 @@ Nová stránka se píše podle členské stránky, chování se bere ze staré v
 | co hledáš | kde je předloha |
 | --- | --- |
 | jak stránka vypadá v novém tvaru | `docs/api/members.md` — rozcestník po souborech členské stránky |
-| detail a jeho části | `app/Http/Controllers/Members/MemberDetailController.php`, `MemberAccountController.php`, `app/Http/Resources/MemberResource.php` |
+| detail a jeho části | `app/Http/Controllers/Members/MemberController.php` (`show`), `MemberAccountController.php`, `app/Http/Resources/MemberResource.php` |
 | výpis | `app/Http/Tables/Members/MemberTicketTable.php` a `MemberTicketController.php` |
 | práva, stav záznamu, modul | `app/Policies/MemberPolicy.php`, `app/Policies/TicketPolicy.php` |
 | testy stránky | `tests/Feature/Http/Controllers/Members/`, `tests/Feature/Authorization/MemberPolicyTest.php`, `tests/Support/ListingCases.php` |
@@ -349,18 +349,17 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 
 | co | kde | úkol |
 | --- | --- | --- |
-| obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `show_all` routy (výpis členů už má novou adresu `GET members`; stará zůstává kvůli testům staré vrstvy), `VlanController`, dashboard | F4.11, F4.12 |
+| obálka `UiView`, gridy a formuláře jako metadata | `app/Ui/`, `VlanController` (výpis, detail a formulář VLAN; s nimi odejdou `app/Ui/Grid`, callbacky a generátor `docs/contract/build.py`) | F4.11 |
+| obálka odmítnutí a session | `UiView::refused`, `SessionPayload`, `AuthFormRequest` | úkol, který převede přihlášení |
 | archivace (měkké mazání) jen u části modelů, bez práv `viewTrashed`, `restore` a bez odděleného práva na skutečné smazání; `MemberPolicy::delete` zatím drží staré pravidlo (jen dávno bývalý člen) | `app/Models/`, katalog oprávnění | F4.14 |
 | hlášky po uložení přes session (`CollectStatusMessages`) | skupina `web` | F4.11 |
-| `userOf()` v základním controlleru | `Controller.php`, volají ho už jen staré controllery | F4.12 |
-| datum jako `Y-m-d H:i:s` v pražském čase | `Model::serializeDate()`, čte ho starý grid; Resource nové vrstvy píšou okamžik přes `FormatsMoments` | F4.12 |
+| datum jako `Y-m-d H:i:s` v pražském čase | `Model::serializeDate()` a `User::serializeDate()`, čte ho starý grid VLAN; Resource nové vrstvy píšou okamžik přes `FormatsMoments` | F4.11 |
 | zákaz `create`/`update` nad modelem v controlleru | `tools/check-conventions.php` | F4.11 |
 | české komentáře a vyprávěcí docblocky | napříč `app/` | průběžně |
-| kontrakt a `ContractVersion` staré obálky | `tests/Contract/`, `App\Ui\ContractVersion` | F4.12 |
+| schémata staré obálky | `tests/Contract/schema/*.json` mimo `app/`; číslo kontraktu `App\Support\Version\AppContract` kryje obě vrstvy | s koncem obálky |
 | formulářová vrstva z `docs/forms.md` | zatím neexistuje | F4.11 |
 | schéma `formMeta` | zatím neexistuje | F4.11 |
-| jména oprávnění ve starých controllerech | výjimka v `tools/check-conventions.php` | F4.12 |
-| `MemberDetailController` vedle starého `MemberController` | po odchodu starého převezme jeho jméno | F4.12 |
+| jména oprávnění ve starém controlleru | výjimka v `tools/check-conventions.php`, jen `VlanController` | F4.11 |
 | změna hesla hlavního uživatele, který je administrátor, jiným čtenářem (stará verze: skupina ADMINS) | `MemberPolicy::editPassword` to nehlídá; chybí spolehlivý pojem role administrátora | úkol, který ten pojem zavede |
 | menu z backendu (`GET navigation`) | zatím neexistuje; menu drží frontend. `navigation/counts` už existuje (`NavigationCounts`) a počítá jen portované agendy: počet přibývá s portem své agendy | F4.15, fáze 5 |
 | ochrana souběžné úpravy (`meta.version`, `If-Match`, 409) | existuje jen výjimka `Conflict` a její překlad | F4.16 |
@@ -368,7 +367,7 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce | fáze 5 |
 | `Api\V1\`, `Machine\V1\`, `app/Services/`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
 | překlady ve tvaru `{agenda}.fields.{name}` | `lang/` má ploché klíče (`vlans.name_field`) | F4.11 |
-| controllery staré obálky ve stejném jmenném prostoru | poznají se podle návratového typu `UiView` | F4.12 |
+| controller staré obálky ve stejném jmenném prostoru | `VlanController`, pozná se podle návratového typu `UiView` | F4.11 |
 
 ## Vývojová databáze
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Tables;
 
+use App\Http\Tables\Members\MemberApplicantTable;
 use App\Http\Tables\Members\MemberContactTable;
 use App\Http\Tables\Members\MemberInterruptTable;
 use App\Http\Tables\Members\MemberIpAddressTable;
@@ -11,6 +12,7 @@ use App\Http\Tables\Members\MemberTable;
 use App\Http\Tables\Members\MemberTicketTable;
 use App\Http\Tables\Members\MemberUserTable;
 use App\Http\Tables\Schema\Table;
+use App\Http\Tables\Users\UserTable;
 use LogicException;
 use ReflectionProperty;
 
@@ -22,11 +24,13 @@ final class Tables
     /** @var list<class-string<Table<*>>> */
     public const array ALL = [
         MemberTable::class,
+        MemberApplicantTable::class,
         MemberContactTable::class,
         MemberInterruptTable::class,
         MemberIpAddressTable::class,
         MemberTicketTable::class,
         MemberUserTable::class,
+        UserTable::class,
     ];
 
     /** @return list<string> the `meta.key` of each */

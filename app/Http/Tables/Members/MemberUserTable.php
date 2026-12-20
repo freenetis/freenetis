@@ -12,7 +12,7 @@ use App\Models\Enums\UserKind;
 use App\Models\Member;
 
 /**
- * The users of a member.
+ * The users of a member, read from `UsersOverview`, under one column of their full name.
  *
  * @extends Table<Member>
  */
@@ -24,15 +24,13 @@ final class MemberUserTable extends Table
 
     protected string $resource = UserRowResource::class;
 
-    protected array $defaultSort = ['surname', 'id'];
+    protected array $defaultSort = ['full_name', 'id'];
 
     protected function columns(): array
     {
         return [
             Column::number('id')->sortable(),
-            Column::text('name')->sortable()->searchable()->hideable(),
-            Column::text('middle_name')->searchable()->hideable(),
-            Column::text('surname')->sortable()->searchable(),
+            Column::text('full_name')->sortable('name_order')->searchable(),
             Column::text('login')->sortable()->searchable()->hideable(),
             Column::badge('type')->options(UserKind::class)->sortable()->hideable(),
         ];
@@ -40,6 +38,6 @@ final class MemberUserTable extends Table
 
     protected function mobile(): Mobile
     {
-        return Mobile::card(title: 'surname', identifier: 'id')->badges('type')->lines('name', 'login');
+        return Mobile::card(title: 'full_name', identifier: 'id')->badges('type')->lines('login');
     }
 }

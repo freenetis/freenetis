@@ -32,7 +32,7 @@ class SessionController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        return UiView::make('session', (new SessionPayload(
+        return UiView::make('session', new SessionPayload(
             userId: $user->id,
             username: is_string($user->login) ? $user->login : '',
             fullName: $user->fullName(),
@@ -52,7 +52,7 @@ class SessionController extends Controller
             ipAddress: $request->ip(),
             landing: $landing->for($user),
             maxUploadSize: $uploads->bytes(),
-        ))->toUiArray());
+        )->toUiArray());
     }
 
     public function store(LoginRequest $request, AttemptLogin $attempt, LandingPage $landing): JsonResponse|UiView

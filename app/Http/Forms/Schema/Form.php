@@ -45,7 +45,7 @@ abstract class Form
 
         foreach ($this->placed() as [$group, $field]) {
             $rules[$field->name] = $this->applies($group, $field, $values)
-                ? [self::oneValue(...), ...$field->rulesFor($values)]
+                ? [$this->oneValue(...), ...$field->rulesFor($values)]
                 : ['exclude'];
         }
 
@@ -62,7 +62,7 @@ abstract class Form
     public function values(array $validated): array
     {
         $values = $this->settled($validated);
-        $creating = $this->existing() === null;
+        $creating = ! $this->existing() instanceof Model;
         $saved = [];
 
         foreach ($this->placed() as [$group, $field]) {
@@ -94,7 +94,7 @@ abstract class Form
      */
     public function version(): ?string
     {
-        if ($this->existing() === null) {
+        if (! $this->existing() instanceof Model) {
             return null;
         }
 
@@ -197,7 +197,7 @@ abstract class Form
      *
      * @param  Closure(string): PotentiallyTranslatedString  $fail
      */
-    private static function oneValue(string $attribute, mixed $value, Closure $fail): void
+    private function oneValue(string $attribute, mixed $value, Closure $fail): void
     {
         if (is_array($value) || is_object($value)) {
             $fail('validation.string')->translate();
@@ -223,8 +223,9 @@ abstract class Form
         $stored = $this->stored();
         $placed = $this->placed();
         $values = [...$stored, ...array_intersect_key($input, $stored)];
+        $counter = count($placed);
 
-        for ($round = 0; $round <= count($placed); $round++) {
+        for ($round = 0; $round <= $counter; $round++) {
             $next = [];
 
             foreach ($placed as [$group, $field]) {
@@ -252,7 +253,7 @@ abstract class Form
         $values = [];
 
         foreach ($this->placed() as [, $field]) {
-            $value = $record !== null ? $record->getAttribute($field->name) : $field->defaultValue();
+            $value = $record instanceof Model ? $record->getAttribute($field->name) : $field->defaultValue();
             $values[$field->name] = match (true) {
                 $value instanceof BackedEnum => $value->value,
                 is_object($value) => json_decode((string) json_encode($value), true),
@@ -265,7 +266,7 @@ abstract class Form
 
     private function existing(): ?Model
     {
-        return $this->model !== null && $this->model->exists ? $this->model : null;
+        return $this->model instanceof Model && $this->model->exists ? $this->model : null;
     }
 
     private function text(string $key): string

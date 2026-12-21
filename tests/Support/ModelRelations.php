@@ -62,7 +62,7 @@ final class ModelRelations
         foreach (glob(dirname(__DIR__, 2).'/app/Models/*.php') ?: [] as $path) {
             /** @var class-string<Model> $class */
             $class = 'App\\Models\\'.basename($path, '.php');
-            if (! class_exists($class) || (new ReflectionClass($class))->isAbstract()) {
+            if (! class_exists($class) || new ReflectionClass($class)->isAbstract()) {
                 continue;
             }
             $classes[] = $class;
@@ -88,7 +88,7 @@ final class ModelRelations
         $model = new $class;
         $relations = [];
 
-        foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        foreach (new ReflectionClass($class)->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             $type = $method->getReturnType();
             if ($method->getNumberOfParameters() > 0 || ! $type instanceof ReflectionNamedType) {
                 continue;

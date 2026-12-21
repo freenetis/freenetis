@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Http\History\Changes;
 use App\Http\History\Histories;
+use App\Http\History\History;
 use App\Http\History\ReadableHistories;
 use App\Http\Resources\Concerns\FormatsMoments;
 use App\Models\Activity;
@@ -57,7 +58,7 @@ final class ActivityRowResource extends JsonResource
         ));
         $history = Histories::of((string) $activity->subject_type);
 
-        if ($history !== null && $reader instanceof User) {
+        if ($history instanceof History && $reader instanceof User) {
             $changed = array_values(array_intersect_key($history->fields($reader), array_flip($changed)));
         }
 

@@ -100,7 +100,7 @@ final readonly class ValueConverter
     private function instant(ColumnPair $pair, string $value): string
     {
         if ($pair->legacy->dataType === 'timestamp') {
-            return (new DateTimeImmutable($value, $this->utc))->format('Y-m-d H:i:sP');
+            return new DateTimeImmutable($value, $this->utc)->format('Y-m-d H:i:sP');
         }
 
         return self::pragueInstant($value);

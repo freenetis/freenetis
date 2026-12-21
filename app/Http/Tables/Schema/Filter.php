@@ -258,7 +258,7 @@ final class Filter
     /** Whether the filter takes values picked from its column: a text or a number compared by itself. */
     private function picks(): bool
     {
-        return in_array($this->type, ['text', 'number'], true) && $this->via === null && ! $this->partOnly;
+        return in_array($this->type, ['text', 'number'], true) && ! $this->via instanceof Closure && ! $this->partOnly;
     }
 
     /** @return list<AllowedFilter> */
@@ -304,14 +304,14 @@ final class Filter
                 ? null
                 : "Filter {$this->name} takes 1 or 0.",
             // A filter that searches by something else takes the value as typed.
-            $this->via !== null => null,
+            $this->via instanceof Closure => null,
             $this->type === 'number' => preg_match('/^-?\d{1,30}([.,]\d{1,10})?$/', $value) === 1
                 ? null
                 : "Filter {$this->name} takes a number.",
-            $this->type === 'date' => self::day($value) === null
-                ? "Filter {$this->name} takes a date as YYYY-MM-DD."
-                : null,
-            $this->type === 'network' => self::isNetwork($value)
+            $this->type === 'date' => $this->day($value) instanceof Carbon
+                ? null
+                : "Filter {$this->name} takes a date as YYYY-MM-DD.",
+            $this->type === 'network' => $this->isNetwork($value)
                 ? null
                 : "Filter {$this->name} takes an address or a network as 10.0.0.0/24.",
             default => null,
@@ -397,13 +397,13 @@ final class Filter
             abort(400, $refusal);
         }
 
-        if ($this->via === null && ($operation === 'empty' || $operation === 'not_empty')) {
+        if (! $this->via instanceof Closure && ($operation === 'empty' || $operation === 'not_empty')) {
             $this->isEmpty($query, $operation === 'empty');
 
             return;
         }
 
-        if ($this->via !== null) {
+        if ($this->via instanceof Closure) {
             ($this->via)($query, $operation, match ($this->type) {
                 'select' => $this->values($value),
                 'boolean' => [$this->truth($value) ? '1' : '0'],
@@ -637,11 +637,11 @@ final class Filter
             );
         }
 
-        return $query->whereDate($column, $operator, (string) self::day($value)?->toDateString());
+        return $query->whereDate($column, $operator, (string) $this->day($value)?->toDateString());
     }
 
     /** A day the calendar has, so one that does not never rolls over into the next month. */
-    private static function day(string $value): ?Carbon
+    private function day(string $value): ?Carbon
     {
         try {
             $day = Carbon::createFromFormat('!Y-m-d', $value);
@@ -654,7 +654,7 @@ final class Filter
     }
 
     /** An address or a network the database can read, so a typo answers 400 and not a failed query. */
-    private static function isNetwork(string $network): bool
+    private function isNetwork(string $network): bool
     {
         $parts = explode('/', $network, 2);
         $address = $parts[0];

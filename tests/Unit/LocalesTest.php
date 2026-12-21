@@ -45,6 +45,6 @@ final class LocalesTest extends TestCase
 
     public function test_it_does_not_fall_back_to_a_default_that_is_not_allowed(): void
     {
-        $this->assertSame('cs', (new Locales(['cs', 'en'], 'de'))->default());
+        $this->assertSame('cs', new Locales(['cs', 'en'], 'de')->default());
     }
 }

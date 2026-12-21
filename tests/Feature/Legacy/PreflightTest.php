@@ -244,7 +244,7 @@ class PreflightTest extends TestCase
             }
         };
 
-        $report = (new Preflight([$exploding, new SchemaVersionCheck]))->run(app(SchemaMap::class), Resolutions::none());
+        $report = new Preflight([$exploding, new SchemaVersionCheck])->run(app(SchemaMap::class), Resolutions::none());
 
         $failed = array_values(array_filter($report->findings, static fn (Finding $f): bool => $f->code === 'check.failed'));
 

@@ -21,7 +21,7 @@ abstract class AuthFormRequest extends FormRequest
     {
         throw new HttpResponseException(
             UiView::refused(
-                (new ValidationException($validator))->getMessage(),
+                new ValidationException($validator)->getMessage(),
                 422,
             )->toResponse($this),
         );

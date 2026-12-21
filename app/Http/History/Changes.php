@@ -18,7 +18,7 @@ final class Changes
     {
         $history = Histories::of((string) $activity->subject_type);
 
-        if ($history === null) {
+        if (! $history instanceof History) {
             return [];
         }
 

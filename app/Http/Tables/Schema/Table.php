@@ -256,7 +256,7 @@ abstract class Table
     private function offersValuesOf(Filter $filter): bool
     {
         return $filter->isOfferingValues()
-            && array_find($this->declaredColumns(), static fn (Column $column): bool => $column->name === $filter->name) !== null;
+            && array_find($this->declaredColumns(), static fn (Column $column): bool => $column->name === $filter->name) instanceof Column;
     }
 
     /**

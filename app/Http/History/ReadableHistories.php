@@ -29,15 +29,15 @@ final class ReadableHistories
         $ids = [];
 
         foreach ($activities as $activity) {
-            if ($activity instanceof Activity && $activity->subject_id !== null && Histories::of((string) $activity->subject_type) !== null) {
+            if ($activity instanceof Activity && $activity->subject_id !== null && Histories::of((string) $activity->subject_type) instanceof History) {
                 $ids[(string) $activity->subject_type][] = $activity->subject_id;
             }
         }
 
         foreach ($ids as $type => $of) {
-            foreach (self::records($type, array_values(array_unique($of))) as $record) {
+            foreach ($this->records($type, array_values(array_unique($of))) as $record) {
                 if (Gate::forUser($reader)->allows('viewHistory', $record)) {
-                    $this->readable[self::key($type, $record->getKey())] = true;
+                    $this->readable[$this->key($type, $record->getKey())] = true;
                 }
             }
         }
@@ -45,10 +45,10 @@ final class ReadableHistories
 
     public function allows(Activity $activity): bool
     {
-        return isset($this->readable[self::key((string) $activity->subject_type, $activity->subject_id)]);
+        return isset($this->readable[$this->key((string) $activity->subject_type, $activity->subject_id)]);
     }
 
-    private static function key(string $type, mixed $id): string
+    private function key(string $type, mixed $id): string
     {
         return $type.':'.(is_scalar($id) ? (string) $id : '');
     }
@@ -57,7 +57,7 @@ final class ReadableHistories
      * @param  list<int|string>  $ids
      * @return iterable<Model>
      */
-    private static function records(string $type, array $ids): iterable
+    private function records(string $type, array $ids): iterable
     {
         $class = MorphMap::MODELS[$type] ?? null;
 

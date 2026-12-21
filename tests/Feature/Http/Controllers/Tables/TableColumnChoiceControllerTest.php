@@ -130,7 +130,9 @@ class TableColumnChoiceControllerTest extends TestCase
     /** @return TestResponse<JsonResponse> */
     private function listing(User $reader): TestResponse
     {
-        Member::query()->exists() || Member::factory()->createOne();
+        if (! Member::query()->exists()) {
+            Member::factory()->createOne();
+        }
 
         return $this->actingAs($reader)->getJson('/app/v1/members')->assertOk();
     }

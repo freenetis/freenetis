@@ -45,7 +45,7 @@ final class Tables
     public static function keys(): array
     {
         return array_map(static function (string $table): string {
-            $key = (new ReflectionProperty($table, 'key'))->getDefaultValue();
+            $key = new ReflectionProperty($table, 'key')->getDefaultValue();
 
             return is_string($key) ? $key : throw new LogicException($table.' declares no key.');
         }, self::ALL);

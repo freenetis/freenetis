@@ -20,7 +20,7 @@ final class StoreTableViewRequest extends FormRequest
     {
         $may = Gate::inspect('create', [TableView::class, $this->table()]);
 
-        if ($may->denied() || ! ($this->boolean('is_public') || $this->boolean('is_public_default'))) {
+        if ($may->denied() || ! $this->boolean('is_public') && ! $this->boolean('is_public_default')) {
             return $may;
         }
 

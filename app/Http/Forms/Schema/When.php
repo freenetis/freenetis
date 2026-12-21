@@ -12,17 +12,17 @@ use InvalidArgumentException;
  * the case table in `tests/Contract/when-cases.json`: values compare as text, `true` as "1" and `false` as "0",
  * a list matches when one of its items does, and a field present but holding `null` or `[]` holds "".
  */
-final class When
+final readonly class When
 {
     /**
      * @param  'equals'|'not_equals'|'in'|'not_in'|'empty'|'all'|'any'  $operator
      * @param  list<When>  $parts
      */
     private function __construct(
-        private readonly string $operator,
-        private readonly ?string $field = null,
-        private readonly mixed $expected = null,
-        private readonly array $parts = [],
+        private string $operator,
+        private ?string $field = null,
+        private mixed $expected = null,
+        private array $parts = [],
     ) {}
 
     public static function field(string $name): WhenField
@@ -95,7 +95,7 @@ final class When
         $field = (string) $this->field;
         $held = array_key_exists($field, $values) && ($values[$field] === null || $values[$field] === [])
             ? ['']
-            : self::comparable($values[$field] ?? null);
+            : $this->comparable($values[$field] ?? null);
 
         if ($this->operator === 'empty') {
             $isEmpty = array_all($held, static fn (string $value): bool => $value === '');
@@ -103,7 +103,7 @@ final class When
             return $this->expected === true ? $isEmpty : ! $isEmpty;
         }
 
-        $expected = self::comparable($this->expected);
+        $expected = $this->comparable($this->expected);
         $matches = array_any($held, static fn (string $value): bool => in_array($value, $expected, true));
 
         return in_array($this->operator, ['equals', 'in'], true) ? $matches : ! $matches;
@@ -153,7 +153,7 @@ final class When
     }
 
     /** @return list<string> */
-    private static function comparable(mixed $value): array
+    private function comparable(mixed $value): array
     {
         $items = is_array($value) && array_is_list($value) ? $value : [$value];
         $texts = [];

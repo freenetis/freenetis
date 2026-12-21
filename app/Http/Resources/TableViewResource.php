@@ -33,7 +33,7 @@ final class TableViewResource extends JsonResource
         $view = $this->resource;
         $reader = $request->user();
 
-        if (! $reader instanceof User || $this->check === null) {
+        if (! $reader instanceof User || ! $this->check instanceof ViewCheck) {
             throw new LogicException('A saved view is answered to a reader, checked against its listing.');
         }
 

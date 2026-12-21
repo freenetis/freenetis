@@ -73,13 +73,7 @@ final class Choices
             return false;
         }
 
-        foreach ($columns as $column) {
-            if (! $column instanceof TargetColumn || ! $column->nullable) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($columns, fn ($column): bool => $column instanceof TargetColumn && $column->nullable);
     }
 
     public static function describe(Decision $decision): string

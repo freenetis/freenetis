@@ -35,13 +35,7 @@ final readonly class DashboardCatalog
 
     public function allows(User $user, string $id): bool
     {
-        foreach ($this->available($user) as $widget) {
-            if ($widget->id === $id) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->available($user), fn (WidgetDefinition $widget): bool => $widget->id === $id);
     }
 
     /** @return list<WidgetDefinition> */

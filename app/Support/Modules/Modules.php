@@ -24,13 +24,7 @@ final readonly class Modules
             return false;
         }
 
-        foreach ($module->dependencies() as $dependency) {
-            if (! $this->enabled($dependency)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($module->dependencies(), fn (Module $dependency): bool => $this->enabled($dependency));
     }
 
     /** @return array<string, bool> */

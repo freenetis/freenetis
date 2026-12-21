@@ -26,7 +26,7 @@ final class TableViewController extends Controller
 {
     public function index(string $table, #[CurrentUser] User $user): AnonymousResourceCollection
     {
-        $check = self::check($table, $user);
+        $check = $this->check($table, $user);
         $views = TableView::query()->where('table', $table)->visibleTo($user)->get()
             ->sortBy([
                 static fn (TableView $one, TableView $other): int => $other->isOwnedBy($user) <=> $one->isOwnedBy($user),
@@ -38,7 +38,7 @@ final class TableViewController extends Controller
         $default = $own ?? $views->firstWhere('is_public_default', true);
 
         return new AnonymousResourceCollection(
-            $views->map(static fn (TableView $view): TableViewResource => (new TableViewResource($view))->checkedBy($check)),
+            $views->map(static fn (TableView $view): TableViewResource => new TableViewResource($view)->checkedBy($check)),
             TableViewResource::class,
         )->additional(['meta' => [
             'default_view' => $default?->id,
@@ -56,7 +56,7 @@ final class TableViewController extends Controller
             'is_public_default' => $request->boolean('is_public_default'),
         ], $request->boolean('default') ? $user->id : null);
 
-        return (new TableViewResource($view))->checkedBy(self::check($table, $user))
+        return new TableViewResource($view)->checkedBy($this->check($table, $user))
             ->additional(['meta' => ['message' => __('table_views.saved')]])
             ->response()
             ->setStatusCode(201);
@@ -66,7 +66,7 @@ final class TableViewController extends Controller
     {
         $view = $save->handle($tableView, $request->changes());
 
-        return (new TableViewResource($view))->checkedBy(self::check($table, $user))
+        return new TableViewResource($view)->checkedBy($this->check($table, $user))
             ->additional(['meta' => ['message' => __('table_views.updated')]]);
     }
 
@@ -77,7 +77,7 @@ final class TableViewController extends Controller
         return response()->json(['meta' => ['message' => __('table_views.deleted')]]);
     }
 
-    private static function check(string $table, User $user): ViewCheck
+    private function check(string $table, User $user): ViewCheck
     {
         $listing = Tables::withViewsOf($table) ?? throw new LogicException('The route takes only a listing that keeps saved views.');
 

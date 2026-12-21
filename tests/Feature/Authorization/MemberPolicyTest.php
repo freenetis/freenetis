@@ -569,7 +569,7 @@ class MemberPolicyTest extends TestCase
 
         $declared = [];
 
-        foreach ((new ReflectionClass(MemberPolicy::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        foreach (new ReflectionClass(MemberPolicy::class)->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             if (! $method->isConstructor()) {
                 $declared[] = $method->name;
             }

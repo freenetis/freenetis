@@ -61,7 +61,7 @@ final class Field
 
     public static function checkbox(string $name): self
     {
-        return (new self($name, FieldType::Checkbox))->default(false);
+        return new self($name, FieldType::Checkbox)->default(false);
     }
 
     /** @param  list<mixed>  $rules  the field's only rules: the request adds none of its own */

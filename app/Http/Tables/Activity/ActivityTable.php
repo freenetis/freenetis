@@ -71,7 +71,7 @@ final class ActivityTable extends Table
             $subjects[$alias] = Lang::has($key) ? (string) __($key) : $alias;
         }
 
-        (new Collator(App::getLocale()))->asort($subjects);
+        new Collator(App::getLocale())->asort($subjects);
 
         return $subjects;
     }

@@ -289,7 +289,7 @@ class ImportTest extends TestCase
         $this->legacyRows('probe_a', [['id' => 1, 'note' => 'a']]);
 
         $report = new Report([
-            (new Finding('value.required_null', Severity::Blocker, 'nález bez řádků', 'probe_z', 'note', 1))
+            new Finding('value.required_null', Severity::Blocker, 'nález bez řádků', 'probe_z', 'note', 1)
                 ->resolvedBy('delete-rows'),
         ]);
 

@@ -27,7 +27,7 @@ class MorphMapTest extends TestCase
         foreach (glob(app_path('Models/*.php')) ?: [] as $file) {
             $class = 'App\\Models\\'.basename($file, '.php');
 
-            if (is_subclass_of($class, Model::class) && ! (new ReflectionClass($class))->isAbstract()) {
+            if (is_subclass_of($class, Model::class) && ! new ReflectionClass($class)->isAbstract()) {
                 $expected[(new $class)->getTable()] = $class;
             }
         }

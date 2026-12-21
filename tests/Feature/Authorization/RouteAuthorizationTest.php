@@ -114,12 +114,6 @@ class RouteAuthorizationTest extends TestCase
 
     private function belongsToFramework(string $uri): bool
     {
-        foreach (self::FRAMEWORK as $foreign) {
-            if ($uri === $foreign || str_starts_with($uri, $foreign)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(self::FRAMEWORK, fn (string $foreign): bool => $uri === $foreign || str_starts_with($uri, $foreign));
     }
 }

@@ -53,7 +53,7 @@ final class ActivityConversion
         foreach (DB::connection(LegacySchema::CONNECTION)->table(self::TABLE)->lazyById(self::CHUNK) as $legacy) {
             $read++;
             $row = (array) $legacy;
-            $event = self::EVENTS[self::number($row['action'] ?? null)] ?? null;
+            $event = self::EVENTS[$this->number($row['action'] ?? null)] ?? null;
 
             if ($event === null) {
                 $changes['logs.action (unknown, left out)'] = ($changes['logs.action (unknown, left out)'] ?? 0) + 1;
@@ -94,8 +94,8 @@ final class ActivityConversion
         }
 
         $at = ValueConverter::pragueInstant(is_string($row['time'] ?? null) ? $row['time'] : 'now');
-        $subject = self::number($row['object_id'] ?? null);
-        $causer = self::number($row['user_id'] ?? null);
+        $subject = $this->number($row['object_id'] ?? null);
+        $causer = $this->number($row['user_id'] ?? null);
         $gone = $this->gone($type, $subject, $values, $changes);
         $properties = [
             ...($concealed === [] ? [] : ['concealed' => $concealed]),
@@ -150,7 +150,7 @@ final class ActivityConversion
         return isset($this->existing[$type][$id]);
     }
 
-    private static function number(mixed $value): int
+    private function number(mixed $value): int
     {
         return is_numeric($value) ? (int) $value : 0;
     }

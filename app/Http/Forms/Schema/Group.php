@@ -95,6 +95,6 @@ final class Group
             }, $this->fields),
         ];
 
-        return $this->visibleWhen === null ? $meta : [...$meta, 'visible_if' => $this->visibleWhen->toMeta()];
+        return $this->visibleWhen instanceof When ? [...$meta, 'visible_if' => $this->visibleWhen->toMeta()] : $meta;
     }
 }

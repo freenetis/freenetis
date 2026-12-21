@@ -50,13 +50,7 @@ final class AuthorizationWaiver
             return false;
         }
 
-        foreach ((new ReflectionMethod($controller, $method))->getParameters() as $parameter) {
-            if (self::authorizingRequest($parameter->getType())) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(new ReflectionMethod($controller, $method)->getParameters(), fn (\ReflectionParameter $parameter): bool => self::authorizingRequest($parameter->getType()));
     }
 
     private static function authorizingRequest(?ReflectionType $type): bool

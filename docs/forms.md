@@ -61,7 +61,7 @@ Routy se píšou po jedné (viz `CLAUDE.md`, Routy a controllery).
 | `GET vlans/create` | `create` | `->can('create', Vlan::class)` | popis, `data` = výchozí hodnoty |
 | `POST vlans` | `store` | `StoreVlanRequest` | 201, `VlanResource` |
 | `GET vlans/{vlan}/edit` | `edit` | `->can('update', 'vlan')` | popis, `data` = hodnoty záznamu |
-| `PUT vlans/{vlan}` | `update` | `UpdateVlanRequest` | 200, `VlanResource` |
+| `PUT vlans/{vlan}` | `update` | `UpdateVlanRequest`, `If-Match` | 200, `VlanResource` |
 | `DELETE vlans/{vlan}` | `destroy` | `->can('forceDelete', 'vlan')` | 200, `{meta: {message}}` |
 
 Úspěšný zápis nese přeloženou hlášku v `meta.message`; když se část
@@ -103,13 +103,57 @@ Tělo zápisu je JSON. Formulář s polem typu `file` se odesílá jako
 - `data` má klíč pro každé pole formuláře. Hodnoty mají tvar z oddílu
   „Tvar hodnot v odpovědi" v `CLAUDE.md`.
 - Každé pole patří do skupiny. Formulář bez členění má jednu skupinu.
-- `meta.version` (otisk uloženého záznamu, který frontend vrací
-  v hlavičce `If-Match`, viz `CLAUDE.md`, Souběžná úprava) popis zatím
-  nenese; přibude s úkolem F4.16.
+- `meta.version` nese jen formulář úpravy uloženého záznamu: otisk jeho
+  uložených hodnot, který frontend vrací v hlavičce `If-Match` (oddíl
+  „Souběžná úprava“).
 - `meta.submit` říká, kam se formulář odesílá: `{"method": "PUT",
   "uri": "vlans/7"}`. Frontend adresu neodvozuje.
 - Popis nenese nadpis stránky, drobečky ani text tlačítka pro odeslání;
   ty patří stránce.
+
+## Souběžná úprava
+
+Formulář úpravy uloženého záznamu se uloží jen nad tím, s čím se otevřel.
+Stará verze tohle nehlídá; je to nové chování.
+
+- **Verze** je `Form::version()`: HMAC (SHA-256 pod klíčem odvozeným
+  z klíče aplikace pro tenhle účel, prvních 32 znaků hexadecimálně) hodnot všech polí formuláře, jak je formulář
+  otevírá, zamčená a skrytá pole včetně. Počítá se z hodnot, ne
+  z `updated_at`, takže pozná i úpravu ze staré verze. Změna sloupce,
+  který formulář nemá, verzi nemění. Formulář, který žádný uložený
+  záznam neupravuje, verzi nemá (`null`); `ArchiveForm` ji vrací `null`
+  výslovně, protože žádné pole záznamu nemění.
+- **Kontrola** je v `ReadsForm`, po autorizaci a před validací:
+  401/403/404 → 428/412 → 422. Kdo upravovat nesmí, se o verzi nic
+  nedozví; zastaralý formulář nedostane chyby hodnot, které už neplatí.
+- `If-Match` chybí nebo je prázdná → **428** `{message}`.
+- `If-Match: *` uloží nad čímkoliv (RFC 9110), pro skripty a klienty,
+  kteří to chtějí vědomě.
+- Jinak se verze hledá v seznamu tagů hlavičky (`"…"`, `"…", "…"`),
+  porovnává se silně: slabý tag `W/"…"`, tag bez uvozovek nebo
+  cokoliv jiného je neshoda.
+- **Neshoda → 412**, nic se neuloží. Tělo (`StaleForm`) je odpověď
+  `edit`, jak je záznam uložený teď, a důvod:
+  `{message, data, meta: {groups, submit, version}}`. Frontend z něj
+  formulář sloučí. 412 se neplete s 409, kterou vrací souběh na
+  jedinečném indexu.
+- Okénko mezi kontrolou a zápisem (milisekundy) se nezamyká; hlídá se
+  okénko otevřeného formuláře. Zámek řádku by kontrolu posunul za
+  validaci.
+- Pole přidané do formuláře při nasazení změní verzi, takže formuláře
+  otevřené před nasazením dostanou jednou 412.
+- Změna klíče aplikace (i jeho rotace přes `APP_PREVIOUS_KEYS`) změní
+  všechny verze, takže otevřené formuláře dostanou jednou 412.
+- Kontrolu verze spouští `ReadsForm` z `getValidatorInstance()`. Metoda
+  requestu by metodu traitu přebila a `parent::` by vedl rovnou do
+  `FormRequest`, takže request, který ji potřebuje, si metodu traitu
+  přejmenuje (`use ReadsForm { getValidatorInstance as formValidator; }`)
+  a volá `$this->formValidator()`.
+  Každý formulář nad uloženým záznamem verzi má, takže každý jeho zápis
+  musí `If-Match` poslat; kdo ji nechce, přepíše `version()` na `null`
+  jako `ArchiveForm`.
+- `meta.version` je v kontraktu od 0.16.0; frontend a backend se
+  nasazují spolu.
 
 ## Rozložení
 

@@ -70,6 +70,9 @@ Proti staré verzi:
   nejde uložit, dokud se tag neopraví; předletová kontrola převodu ho
   hlásí jako `vlan.tag_out_of_range`.
 - Hláška při obsazeném tagu je `vlans.validation.tag_802_1q.unique`.
+- Úprava se uloží jen nad verzí, se kterou se formulář otevřel
+  (`If-Match`, `docs/forms.md`, Souběžná úprava); VLAN změněný mezitím,
+  i ve staré verzi, odpoví 412 s formulářem, jak je uložený teď.
 
 ## Archivace a smazání
 

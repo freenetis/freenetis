@@ -22,6 +22,12 @@ final class ArchiveForm extends Form
         return ['method' => 'DELETE', 'uri' => $this->resource().'/'.$this->key()];
     }
 
+    /** Archiving changes no field of the record, so it asks no version. */
+    public function version(): ?string
+    {
+        return null;
+    }
+
     public function describe(): array
     {
         $described = parent::describe();

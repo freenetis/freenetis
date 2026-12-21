@@ -12,7 +12,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 /** The framework's own text is never passed on, because its 404 names the model class. */
 final class RefusalRenderer
 {
-    private const array TRANSLATED = [403, 404, 409];
+    private const array TRANSLATED = [403, 404, 409, 428];
 
     public function __invoke(HttpExceptionInterface $exception, Request $request): ?JsonResponse
     {

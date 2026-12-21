@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use PDOException;
 use Tests\Support\ContractSchema;
+use Tests\Support\OpensVlanForm;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class VlanRecordTest extends TestCase
 {
+    use OpensVlanForm;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -137,7 +139,7 @@ class VlanRecordTest extends TestCase
     {
         $vlan = Vlan::factory()->createOne(['name' => 'Kamery', 'tag_802_1q' => 47, 'comment' => 'Na sloupech']);
 
-        $this->actingAs($this->userWith('vlans.vlan.edit'))->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery sever', 'tag_802_1q' => 47])
+        $this->actingAs($this->userWith('vlans.vlan.edit'))->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery sever', 'tag_802_1q' => 47], $this->opened($vlan))
             ->assertOk()->assertJsonPath('data.comment', 'Na sloupech');
 
         $this->assertSame(['Kamery sever', 'Na sloupech'], [$vlan->refresh()->name, $vlan->comment]);
@@ -221,11 +223,11 @@ class VlanRecordTest extends TestCase
         Vlan::factory()->createOne(['tag_802_1q' => 48]);
         $editor = $this->userWith('vlans.vlan.edit');
 
-        $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery venku', 'tag_802_1q' => 47, 'comment' => null])
+        $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery venku', 'tag_802_1q' => 47, 'comment' => null], $this->opened($vlan))
             ->assertOk()->assertJsonPath('data.name', 'Kamery venku')->assertJsonPath('meta.message', 'VLAN byl úspěšně uložen.');
-        $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery', 'tag_802_1q' => 48])
+        $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery', 'tag_802_1q' => 48], $this->opened($vlan))
             ->assertUnprocessable()->assertJsonValidationErrors(['tag_802_1q']);
-        $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery', 'tag_802_1q' => null])
+        $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery', 'tag_802_1q' => null], $this->opened($vlan))
             ->assertUnprocessable()->assertJsonValidationErrors(['tag_802_1q']);
 
         $this->assertSame(['Kamery venku', 47], [$vlan->refresh()->name, $vlan->tag_802_1q]);
@@ -240,7 +242,7 @@ class VlanRecordTest extends TestCase
         ContractSchema::assertMatches('app/vlanForm', $all->getJson('/app/v1/vlans/create')->getContent());
         ContractSchema::assertMatches('app/vlanForm', $all->getJson("/app/v1/vlans/{$vlan->id}/edit")->getContent());
         ContractSchema::assertMatches('app/vlanSaved', $all->postJson('/app/v1/vlans', ['name' => 'Nový', 'tag_802_1q' => 5])->assertCreated()->getContent());
-        ContractSchema::assertMatches('app/vlanSaved', $all->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Jiný', 'tag_802_1q' => 6])->assertOk()->getContent());
+        ContractSchema::assertMatches('app/vlanSaved', $all->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Jiný', 'tag_802_1q' => 6], $this->opened($vlan))->assertOk()->getContent());
         ContractSchema::assertMatches('app/formMeta', (string) json_encode($all->getJson("/app/v1/vlans/{$vlan->id}/archival/create")->assertOk()->json('meta')));
         ContractSchema::assertMatches('app/vlanArchived', $all->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => 'Nahrazen'])->assertOk()->getContent());
         ContractSchema::assertMatches('app/vlan', $all->getJson("/app/v1/vlans/{$vlan->id}")->getContent());
@@ -348,7 +350,7 @@ class VlanRecordTest extends TestCase
         $all->postJson('/app/v1/vlans', ['name' => 'Klienti', 'tag_802_1q' => 10])->assertCreated();
         $this->archived(['tag_802_1q' => 30]);
         $other = Vlan::factory()->createOne(['tag_802_1q' => 11]);
-        $all->putJson("/app/v1/vlans/{$other->id}", ['name' => 'Jiný', 'tag_802_1q' => 30])->assertOk();
+        $all->putJson("/app/v1/vlans/{$other->id}", ['name' => 'Jiný', 'tag_802_1q' => 30], $this->opened($other))->assertOk();
         $all->putJson("/app/v1/vlans/{$old->id}/restoration")->assertConflict()
             ->assertExactJson(['message' => 'VLAN nejde obnovit: tag 10 mezitím dostal jiný VLAN.']);
         $this->assertSoftDeleted($old);

@@ -88,9 +88,26 @@ abstract class Form
         return $this->stored();
     }
 
-    /** @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT'|'DELETE', uri: string}} */
+    /**
+     * The fingerprint of the stored values an edit opens with, which `update` asks back in `If-Match`; null for a form
+     * that edits no stored record. Keyed, so it tells nothing of a value the reader is not sent.
+     */
+    public function version(): ?string
+    {
+        if ($this->existing() === null) {
+            return null;
+        }
+
+        $key = hash_hmac('sha256', 'form-version', config()->string('app.key'));
+
+        return substr(hash_hmac('sha256', json_encode($this->stored(), JSON_THROW_ON_ERROR), $key), 0, 32);
+    }
+
+    /** @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT'|'DELETE', uri: string}, version?: string} */
     public function describe(): array
     {
+        $version = $this->version();
+
         return [
             'groups' => array_map(fn (Group $group): array => $group->toMeta(
                 $this->text("groups.{$group->name}"),
@@ -98,6 +115,7 @@ abstract class Form
                 fn (Field $field): array => [$this->text("fields.{$field->name}"), $this->optional("help.{$field->name}")],
             ), $this->groups()),
             'submit' => $this->submit(),
+            ...($version !== null ? ['version' => $version] : []),
         ];
     }
 

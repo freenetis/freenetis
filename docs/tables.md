@@ -487,8 +487,10 @@ pohledy nemají.
   nahradí starý. Skrytý pohled přestane být výchozím pro ostatní,
   smazaný pro všechny.
 - Jméno pohledu je jedinečné mezi pohledy téhož vlastníka a výpisu.
-  Současná úprava téhož pohledu: platí poslední uložení (ochrana přijde
-  s F4.16); kolize jmen nebo dvou veřejných výchozích odpoví 409.
+  Současná úprava téhož pohledu: platí poslední uložení (pohledy nejsou
+  formuláře formulářové vrstvy, ochrana `If-Match` z F4.16 se na ně
+  nevztahuje; kdyby byla potřeba, je to samostatný úkol); kolize jmen
+  nebo dvou veřejných výchozích odpoví 409.
 - Poslední použitý stav filtrů, hledání a řazení se neukládá (žádný
   koncept).
 - Uložené filtry staré verze (`filter_queries`) se převádí do pohledů

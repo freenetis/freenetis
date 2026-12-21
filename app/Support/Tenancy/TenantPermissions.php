@@ -12,8 +12,9 @@ use App\Models\User;
  *
  * A permission is asked where the question stands: in the tenant of the
  * record a policy decides about, else in the tenant written into, else (the
- * view "Vše") in any tenant read. The rights of the installation are those
- * granted in team 0 and hold nowhere else.
+ * view "Vše") in every tenant read, so a listing shows a column of one
+ * tenant's rights to the rows of no other. The rights of the installation are
+ * those granted in team 0 and hold nowhere else.
  */
 final class TenantPermissions
 {
@@ -33,7 +34,7 @@ final class TenantPermissions
         $current = $this->tenancy->current();
         $tenants = $current !== null ? [$current] : ($this->tenancy->visible() ?? []);
 
-        return array_any($tenants, fn (int $tenant): bool => $tenant !== self::INSTALLATION && isset($granted[$tenant][$permission]));
+        return $tenants !== [] && array_all($tenants, fn (int $tenant): bool => $tenant !== self::INSTALLATION && isset($granted[$tenant][$permission]));
     }
 
     public function inInstallation(User $user, string $permission): bool

@@ -32,11 +32,18 @@ final class TenantRenameCommand extends Command
             return self::FAILURE;
         }
 
+        $name = is_string($name) ? trim($name) : null;
+        if (($name === null || $name === '') && ! is_string($slug)) {
+            $this->error('Zadejte nový název (--name), nebo slug (--slug).');
+
+            return self::FAILURE;
+        }
+
         if (is_string($slug) && ! $this->freeSlug($slug, $tenant)) {
             return self::FAILURE;
         }
 
-        $tenant->fill(array_filter(['name' => is_string($name) ? trim($name) : null, 'slug' => $slug], static fn (mixed $value): bool => is_string($value) && $value !== ''))->save();
+        $tenant->fill(array_filter(['name' => $name, 'slug' => $slug], static fn (mixed $value): bool => is_string($value) && $value !== ''))->save();
         $this->info("Tenant je teď {$tenant->name} pod /t/{$tenant->slug}/.");
 
         return self::SUCCESS;

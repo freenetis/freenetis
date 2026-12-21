@@ -54,16 +54,21 @@ hodnoty, i při výjimce.
 
 ## Řádková pravidla PostgreSQL
 
-Pojistka pod aplikací: každá tabulka s `tenant_id` má `ENABLE` + `FORCE
-ROW LEVEL SECURITY` a pravidlo `tenant_rows`, které pustí jen tenanty
-z `freenetis.tenants` (nullable tabulky i řádky s NULL). Bez proměnné
+Pojistka pod aplikací: každá tabulka s `tenant_id` (kromě tabulek spatie
+a `user_favourite_pages`, které patří uživateli) má `ENABLE` + `FORCE ROW
+LEVEL SECURITY` a pravidlo `tenant_rows`, které pustí jen tenanty
+z `freenetis.tenants` (u nullable tabulek i řádky s NULL). Bez proměnné
 nevidí nikdo nic a zápis bez tenanta odmítne databáze.
+
+Pravidla hlídají zapomenutý filtr a ruční dotaz, ne SQL injection: proměnnou
+si role aplikace nastaví sama a smí zapisovat i do rolí a práv.
 
 - Aplikace (web, fronty) se připojuje rolí `DB_USERNAME` (vzor
   `freenetis_app`): NOSUPERUSER, NOBYPASSRLS, jen práva k datům. Založí
   ji migrace s heslem `DB_PASSWORD`, pokud se liší od vlastníka schématu.
   **Když se `DB_USERNAME` rovná vlastníkovi, pravidla neplatí** (vlastník
-  a superuživatel je obcházejí).
+  a superuživatel je obcházejí); `freenetis:init` a `freenetis:tenant:list`
+  na to upozorní (`RowRulesHold`).
 - Spojení `maintenance` (`DB_MAINTENANCE_USERNAME`, vlastník schématu)
   používají migrace, převod ze staré verze, záloha a obnova, mazání
   auditního záznamu podle doby uchování a příkazy instalace.
@@ -80,8 +85,12 @@ nevidí nikdo nic a zápis bez tenanta odmítne databáze.
   tenanta vstoupí, kdo v něm má aspoň jednu roli.**
 - `TenantPermissions` načte práva čtenáře ve všech tenantech jedním
   dotazem na požadavek. `Gate::before` odpovídá v tenantu záznamu, o němž
-  Policy rozhoduje, jinak v tenantu zápisu, jinak v kterémkoli čteném
-  tenantu. Jména práv zůstávají jen v Policy.
+  Policy rozhoduje, jinak v tenantu zápisu, jinak (pohled „Vše“) ve
+  **všech** čtených tenantech: sloupec, filtr či modul, který dovolí jen
+  jeden z nich, se ve „Vše“ neukáže. Co se ve „Vše“ jen nabízí (tlačítko
+  nového záznamu), stačí v jednom (`Tenancy::inAny`). Uložený záznam, který
+  přišel bez `tenant_id`, se posuzuje v tenantu zápisu, jinak se zamítne.
+  Jména práv zůstávají jen v Policy.
 - **Práva instalace** (tenanti, typy, role, nastavení instalace, záloha)
   se přidělují v týmu **0** a v žádném tenantu neplatí.
 - **Správce instalace** má práva v týmu 0; nemusí mít subjekt
@@ -93,8 +102,8 @@ nevidí nikdo nic a zápis bez tenanta odmítne databáze.
   zablokovaný člen se nepřihlásí.
 - **Host** má v tenantu roli, ale nemá tam subjekt.
 
-Role v tenantu přiděluje `freenetis:tenant:grant`, oprávnění roli
-`freenetis:permission:grant`.
+Role v tenantu přiděluje `freenetis:tenant:grant`, roli instalace
+`freenetis:installation:grant`, oprávnění roli `freenetis:permission:grant`.
 
 ## Adresa a pohled „Vše“
 
@@ -113,6 +122,8 @@ Role v tenantu přiděluje `freenetis:tenant:grant`, oprávnění roli
 - **Každý zápis běží v právě jednom tenantu.** Nový záznam ve „Vše“ víc
   tenantů dostane 409, dokud tenant nevybere; formulář proto v meta nese
   `choose_tenant` (tenanti, kam smí) a frontend se zeptá ve formuláři.
+  Routa, která záznam ukládá, nese stejné `can:` jako routa formuláře, aby
+  se zúžila stejně. Dva záznamy různých tenantů v jedné adrese jsou 404.
 - **Výpis ve „Vše“** víc tenantů dostane od tabulkového rámce sloupec
   a filtr „Tenant“ (`App\Http\Tables\Schema\TenantColumn`); tabulka je
   nedeklaruje. V jednom tenantu nejsou.
@@ -137,8 +148,11 @@ Až dostane druhého tenanta, **záložky bez segmentu se otevřou jako „Vše�
   SMS, API a zapomenuté heslo jsou funkce instalace (`Module::ofInstallation`).
 - Soubor leží na disku pod `{tenant}/aa/bb/{sha256}`: stejný obsah se
   slučuje jen v tenantu.
-- Záznam auditu nese tenanta, v jehož kontextu vznikl, i u globálních
-  modelů; NULL jen u akcí instalace. Vidí ho jen tento tenant.
+- Záznam auditu nese tenanta svého subjektu, jinak tenanta zápisu; NULL
+  u akcí instalace a u změny globálního záznamu (uživatel, vlastní pohled)
+  ve „Vše“. Vidí ho jen tento tenant.
+- Veřejný výchozí pohled otevírá výpis jen ve svém tenantu; ve „Vše“ se
+  žádný nepoužije a zveřejnit tam nejde.
 - Veřejný uložený pohled patří tenantu, kde byl zveřejněn (jeden výchozí
   na tenanta); vlastní pohled a oblíbená stránka patří uživateli.
 
@@ -158,6 +172,10 @@ php artisan freenetis:tenant:archive firma --restore
 
 Nový tenant začíná výchozími hodnotami nastavení a nikdo v něm nemá roli.
 Archivovaný tenant zmizí z přepínače i z „Vše“; jeho data zůstávají.
+Uživatel bez role v jiném tenantu se přihlásí, ale nic neuvidí.
+
+Streamovaná odpověď (budoucí export) běží až po `ResolveTenant`, který
+kontext vrátil: musí ho nastavit znovu (`Tenancy::within`), jinak nečte nic.
 
 ## Vývojová data
 

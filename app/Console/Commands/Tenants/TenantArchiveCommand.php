@@ -19,7 +19,8 @@ final class TenantArchiveCommand extends Command
 
     protected $help = <<<'TEXT'
     Archivovaný tenant zmizí z přepínače i z pohledu „Vše“ a jeho adresa
-    otevře „Vše“. Jeho členové se nepřihlásí.
+    otevře „Vše“. Uživatel, který nemá roli v jiném tenantu, se přihlásí,
+    ale nic neuvidí.
     TEXT;
 
     public function handle(): int
@@ -31,8 +32,20 @@ final class TenantArchiveCommand extends Command
         }
 
         if ($this->option('restore') === true) {
+            if (! $tenant->trashed()) {
+                $this->info("Tenant {$tenant->name} archivovaný není.");
+
+                return self::SUCCESS;
+            }
+
             $tenant->restore();
             $this->info("Tenant {$tenant->name} je zase aktivní.");
+
+            return self::SUCCESS;
+        }
+
+        if ($tenant->trashed()) {
+            $this->info("Tenant {$tenant->name} už archivovaný je.");
 
             return self::SUCCESS;
         }

@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Schema;
 /** What the conversion owes the tenants: every converted row in the first one, every table of their data ruled. */
 final readonly class TenantMeasurements
 {
+    /** A user's own rows that name a tenant only to lead there, read by the user wherever they are. */
+    private const array OWN_OF_A_USER = ['user_favourite_pages'];
+
     /**
      * Everything converted belongs to the first tenant.
      *
@@ -31,14 +34,17 @@ final readonly class TenantMeasurements
     {
         /** @var array<string, string> $teams */
         $teams = config('permission.table_names');
-        $excluded = implode(', ', array_map(static fn (string $table): string => DB::getPdo()->quote($table), array_values($teams)));
+        $excluded = implode(', ', array_map(
+            static fn (string $table): string => DB::getPdo()->quote($table),
+            [...array_values($teams), ...self::OWN_OF_A_USER],
+        ));
 
         [$unruled] = $this->count(<<<SQL
             SELECT COUNT(*) AS n
             FROM pg_class c
             JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = current_schema()
             JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
-            WHERE c.relkind = 'r' AND a.attnotnull AND NOT (c.relrowsecurity AND c.relforcerowsecurity)
+            WHERE c.relkind = 'r' AND NOT (c.relrowsecurity AND c.relforcerowsecurity)
                 AND c.relname NOT IN ({$excluded})
             SQL);
 

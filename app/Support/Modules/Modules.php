@@ -41,7 +41,7 @@ final class Modules
         $current = $this->tenancy->current();
         $tenants = $current !== null ? [$current] : ($this->tenancy->visible() ?? []);
 
-        return array_any($tenants, fn (int $tenant): bool => $this->tenancy->about(
+        return $tenants !== [] && array_all($tenants, fn (int $tenant): bool => $this->tenancy->about(
             $tenant,
             fn (): bool => $this->enabledIn($tenant, $module),
         ));

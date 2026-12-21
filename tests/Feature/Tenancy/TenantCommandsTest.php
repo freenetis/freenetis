@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Tenancy\TenantPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\PendingCommand;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
@@ -37,6 +38,7 @@ class TenantCommandsTest extends TestCase
         Tenant::factory()->createOne(['slug' => 'firma']);
 
         $this->fails('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => $this->tenant->slug]);
+        $this->fails('freenetis:tenant:rename', ['tenant' => 'firma', '--name' => '  ']);
         $this->succeeds('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => 'sit', '--name' => 'Síť']);
 
         $this->assertSame('Síť', Tenant::query()->where('slug', 'sit')->value('name'));
@@ -48,6 +50,10 @@ class TenantCommandsTest extends TestCase
 
         $this->succeeds('freenetis:tenant:archive', ['tenant' => 'firma']);
         $this->assertSoftDeleted($other);
+
+        $archived = Tenant::withTrashed()->whereKey($other->id)->value('deleted_at');
+        $this->succeeds('freenetis:tenant:archive', ['tenant' => 'firma']);
+        $this->assertEquals($archived, Tenant::withTrashed()->whereKey($other->id)->value('deleted_at'));
 
         $this->succeeds('freenetis:tenant:archive', ['tenant' => 'firma', '--restore' => true]);
         $this->assertNotSoftDeleted($other);
@@ -76,6 +82,17 @@ class TenantCommandsTest extends TestCase
         $this->assertSame(['networks', 'monitoring'], TenantType::query()->where('name', 'Firma')->value('modules'));
 
         $this->fails('freenetis:tenant:type', ['name' => 'Firma', '--module' => ['sms']]);
+    }
+
+    public function test_a_role_of_the_installation_is_given_in_team_0(): void
+    {
+        $user = User::factory()->createOne(['login' => 'spravce']);
+        Role::findOrCreate('Správce instalace')->givePermissionTo(Permission::findOrCreate('tenants.tenant.view'));
+
+        $this->succeeds('freenetis:installation:grant', ['login' => 'spravce', 'role' => 'Správce instalace']);
+
+        $this->assertTrue(app(TenantPermissions::class)->inInstallation($user, 'tenants.tenant.view'));
+        $this->assertSame([], app(TenantPermissions::class)->tenants($user));
     }
 
     /** @param  array<string, mixed>  $arguments */

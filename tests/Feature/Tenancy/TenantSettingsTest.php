@@ -77,7 +77,7 @@ class TenantSettingsTest extends TestCase
 
         $networks = fn (): bool => $this->modules()->enabled(Module::Networks);
 
-        $this->assertSame(['own' => true, 'other' => false, 'both' => true], [
+        $this->assertSame(['own' => true, 'other' => false, 'both' => false], [
             'own' => $networks(),
             'other' => $this->tenancy()->within($this->other, $networks),
             'both' => $this->tenancy()->among([$this->tenant->id, $this->other->id], $networks),

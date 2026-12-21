@@ -20,7 +20,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * An own view is its user's in every tenant; a public one belongs to the tenant it was published in and is seen
  * there only.
-
  *
  * @property int|null $tenant_id
  */

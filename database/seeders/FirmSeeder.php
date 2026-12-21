@@ -12,7 +12,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Vlan;
 use App\Support\Settings\Settings;
-use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -33,7 +32,7 @@ class FirmSeeder extends Seeder
     /** @var list<string> */
     private const array GUEST_SEES = ['vlans.vlan.view', 'members.view', 'members.name.view'];
 
-    public function run(GiveRole $give, Settings $settings, Tenancy $tenancy): void
+    public function run(GiveRole $give, Settings $settings): void
     {
         foreach (self::ENABLED as $name) {
             $settings->set($name, true);
@@ -43,7 +42,7 @@ class FirmSeeder extends Seeder
             Vlan::query()->firstOrCreate(['tag_802_1q' => $tag], ['name' => $name]);
         }
 
-        $here = $tenancy->writing() ?? 0;
+        $here = Tenant::query()->where('slug', TenantSeeder::FIRM)->firstOrFail()->id;
         $developer = User::query()->where('login', DevelopmentSeeder::LOGIN)->firstOrFail();
         $give->handle($developer, Role::findOrCreate('Vývoj'), $here);
 

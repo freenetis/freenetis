@@ -23,7 +23,7 @@ final class LandingPage
             ->first();
 
         if ($favourite instanceof UserFavouritePage && $favourite->page !== '') {
-            return $favourite->tenant === null ? $favourite->page : 't/'.$favourite->tenant->slug.'/'.$favourite->page;
+            return $favourite->address($user);
         }
 
         return $user->type === UserKind::Other || $user->member_id === null

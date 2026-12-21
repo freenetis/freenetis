@@ -16,6 +16,7 @@ use App\Support\Modules\Module;
 use App\Support\Settings\Settings;
 use App\Support\Tenancy\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -69,6 +70,74 @@ class AcrossTenantsTest extends TestCase
         $one = $this->actingAs($reader)->getJson('/app/v1/t/firma/vlans')->assertOk();
         $this->assertNotContains('tenant', $one->collect('meta.columns')->pluck('name')->all());
         $one->assertJsonMissingPath('data.0.tenant');
+    }
+
+    /** A view saved in "Vše" keeps what the listing offers there, the tenant filter and column included. */
+    public function test_a_view_saved_in_every_tenant_keeps_the_tenant_filter(): void
+    {
+        $reader = $this->userWith('vlans.vlan.view');
+        $this->in($this->other, fn (): User => $this->grant($reader, 'vlans.vlan.view'));
+
+        $this->actingAs($reader)->postJson('/app/v1/table-views/vlans', ['name' => 'Firemní', 'definition' => [
+            'sort' => 'name',
+            'search' => '',
+            'filters' => [['name' => 'tenant', 'conditions' => [['operation' => 'is', 'value' => (string) $this->other->id]]]],
+            'columns' => ['shown' => [], 'hidden' => ['tenant']],
+            'per_page' => 50,
+        ]])->assertCreated()
+            ->assertJsonPath('data.definition.filters.0.name', 'tenant')
+            ->assertJsonPath('data.definition.columns.hidden', ['tenant']);
+    }
+
+    /** In "Vše" a column shows only where every tenant listed lets the reader see it; a new record is offered where one does. */
+    public function test_a_column_of_one_tenant_is_not_shown_to_the_rows_of_another(): void
+    {
+        $reader = $this->userWith('members.view', 'members.comment.view', 'vlans.vlan.view', 'vlans.vlan.new');
+        $this->in($this->other, fn (): User => $this->grant($reader, 'members.view', 'vlans.vlan.view'));
+        $columns = fn (string $uri): array => $this->actingAs($reader)->getJson($uri)->assertOk()->collect('meta.columns')->pluck('name')->all();
+        $actions = fn (string $uri): array => $this->actingAs($reader)->getJson($uri)->assertOk()->collect('meta.actions')->pluck('name')->all();
+
+        $this->assertNotContains('comment', $columns('/app/v1/members'));
+        $this->assertContains('comment', $columns('/app/v1/t/'.$this->tenant->slug.'/members'));
+        $this->assertContains('create', $actions('/app/v1/vlans'));
+        $this->assertNotContains('create', $actions('/app/v1/t/firma/vlans'));
+    }
+
+    /** In "Vše" the save is narrowed as the form is: one tenant allows the new record, so it goes there. */
+    public function test_a_new_record_allowed_in_one_tenant_of_every_tenant_is_saved_there(): void
+    {
+        $writer = $this->userWith('vlans.vlan.view', 'vlans.vlan.new');
+        $this->in($this->other, fn (): User => $this->grant($writer, 'vlans.vlan.view'));
+
+        $this->actingAs($writer)->postJson('/app/v1/vlans', ['name' => 'Nová', 'tag_802_1q' => 3001])->assertCreated();
+
+        $this->assertSame($this->tenant->id, Vlan::query()->where('name', 'Nová')->value('tenant_id'));
+    }
+
+    /** A change made while reading several tenants is logged in the tenant of what changed. */
+    public function test_a_change_made_in_every_tenant_is_logged_in_the_tenant_of_its_record(): void
+    {
+        $vlan = $this->in($this->other, static fn (): Vlan => Vlan::factory()->createOne());
+        $this->actingAs($this->userWith());
+
+        app(Tenancy::class)->among([$this->tenant->id, $this->other->id], static fn (): bool => $vlan->update(['name' => 'Přejmenovaná']));
+
+        $this->assertSame($this->other->id, app(Tenancy::class)->everywhere(static fn (): mixed => Activity::query()
+            ->where('subject_type', 'vlans')->where('subject_id', $vlan->id)->where('event', 'updated')->value('tenant_id')));
+    }
+
+    /** Each tenant opens with its own public default; "Vše" with none of them, and nothing is published there. */
+    public function test_a_public_default_opens_its_own_tenant_only(): void
+    {
+        $reader = $this->userWith('members.view', 'filter_queries.edit');
+        $this->in($this->other, fn (): User => $this->grant($reader, 'members.view', 'filter_queries.edit'));
+        $ours = TableView::factory()->public()->createOne(['table' => 'members', 'is_public_default' => true]);
+        $theirs = $this->in($this->other, static fn (): TableView => TableView::factory()->public()->createOne(['table' => 'members', 'is_public_default' => true]));
+        $index = fn (string $uri): TestResponse => $this->actingAs($reader)->getJson($uri)->assertOk();
+
+        $index('/app/v1/t/firma/table-views/members')->assertJsonPath('meta.default_view', $theirs->id)->assertJsonPath('meta.actions', ['create', 'publish']);
+        $index('/app/v1/t/'.$this->tenant->slug.'/table-views/members')->assertJsonPath('meta.default_view', $ours->id);
+        $index('/app/v1/table-views/members')->assertJsonPath('meta.default_view', null)->assertJsonPath('meta.actions', ['create']);
     }
 
     public function test_the_counts_add_up_over_the_tenants_where_the_reader_may_read_them(): void
@@ -146,9 +215,11 @@ class AcrossTenantsTest extends TestCase
         $this->assertSame([$this->other->id], app(Tenancy::class)->everywhere(static fn () => TableView::query()->pluck('tenant_id')->all()));
     }
 
+    /** For a reader of several tenants; a reader of one keeps their addresses without it. */
     public function test_a_favourite_page_leads_under_the_address_of_its_tenant(): void
     {
         $user = $this->userWith();
+        $this->in($this->other, fn (): User => $this->grant($user));
         UserFavouritePage::factory()->createOne(['user_id' => $user->id, 'page' => 'vlans', 'tenant_id' => $this->other->id, 'default_page' => true]);
 
         $this->actingAs($user)->getJson('/app/v1/session')

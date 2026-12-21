@@ -187,7 +187,8 @@ Route::middleware('auth')->group(function (): void {
         ->can('create', Vlan::class);
 
     Route::post('vlans', [VlanController::class, 'store'])
-        ->name('vlans.store');
+        ->name('vlans.store')
+        ->can('create', Vlan::class);
 
     Route::get('vlans/{vlan}', [VlanController::class, 'show'])
         ->name('vlans.show')

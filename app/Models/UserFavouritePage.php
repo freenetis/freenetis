@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Tenancy\TenantPermissions;
 use Database\Factories\UserFavouritePageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,6 +35,14 @@ class UserFavouritePage extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    /** The page after the language, under its tenant's address for a reader of several tenants. */
+    public function address(User $reader): string
+    {
+        $named = $this->tenant !== null && count(app(TenantPermissions::class)->tenants($reader)) > 1;
+
+        return $named ? 't/'.$this->tenant->slug.'/'.$this->page : $this->page;
     }
 
     /** @return array<string, string> */

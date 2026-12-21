@@ -14,6 +14,7 @@ use App\Http\Tables\Schema\ViewCheck;
 use App\Http\Tables\Tables;
 use App\Models\TableView;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -24,7 +25,7 @@ use LogicException;
  */
 final class TableViewController extends Controller
 {
-    public function index(string $table, #[CurrentUser] User $user): AnonymousResourceCollection
+    public function index(string $table, #[CurrentUser] User $user, Tenancy $tenancy): AnonymousResourceCollection
     {
         $check = $this->check($table, $user);
         $views = TableView::query()->where('table', $table)->visibleTo($user)->get()
@@ -35,7 +36,8 @@ final class TableViewController extends Controller
             ->values();
 
         $own = $views->firstWhere('id', $user->tableViewDefaults()->where('table', $table)->value('table_view_id'));
-        $default = $own ?? $views->firstWhere('is_public_default', true);
+        $public = $tenancy->writing();
+        $default = $own ?? $views->first(static fn (TableView $view): bool => $view->is_public_default && $view->tenant_id === $public);
 
         return new AnonymousResourceCollection(
             $views->map(static fn (TableView $view): TableViewResource => new TableViewResource($view)->checkedBy($check)),
@@ -43,7 +45,7 @@ final class TableViewController extends Controller
         )->additional(['meta' => [
             'default_view' => $default?->id,
             'own_default' => $own?->id,
-            'actions' => $user->can('publish', TableView::class) ? ['create', 'publish'] : ['create'],
+            'actions' => $public !== null && $user->can('publish', TableView::class) ? ['create', 'publish'] : ['create'],
         ]]);
     }
 

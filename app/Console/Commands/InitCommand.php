@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Tenants\Queries\RowRulesHold;
 use Database\Seeders\DevelopmentSeeder;
 use Database\Seeders\TestDataSeeder;
 use Illuminate\Console\Command;
@@ -37,6 +38,10 @@ final class InitCommand extends Command
         $this->call('db:seed', ['--class' => TestDataSeeder::class, '--force' => true]);
 
         $this->report();
+
+        if (! app(RowRulesHold::class)->check()) {
+            $this->warn(RowRulesHold::WARNING);
+        }
 
         return self::SUCCESS;
     }

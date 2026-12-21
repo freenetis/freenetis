@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use App\Models\UserFavouritePage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -20,7 +21,7 @@ final class FavouritePageResource extends JsonResource
     {
         return [
             'label' => (string) $this->resource->title,
-            'target' => $this->resource->tenant === null ? (string) $this->resource->page : 't/'.$this->resource->tenant->slug.'/'.$this->resource->page,
+            'target' => $request->user() instanceof User ? $this->resource->address($request->user()) : (string) $this->resource->page,
         ];
     }
 }

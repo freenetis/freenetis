@@ -57,20 +57,34 @@ final class TenancyServiceProvider extends ServiceProvider
         );
 
         // A policy deciding about a record of a tenant asks its permissions, settings and modules in that tenant.
-        Gate::before(static function (User $user, string $ability, array $arguments): bool|Response|null {
-            $tenancy = app(Tenancy::class);
-            $record = $arguments[0] ?? null;
-
-            if ($record instanceof Model && self::tenanted($record) && is_int($tenant = $record->getAttribute('tenant_id'))
-                && $tenancy->subject() !== $tenant) {
-                return $tenancy->about($tenant, static fn (): Response => Gate::forUser($user)->inspect($ability, $arguments));
-            }
-
-            return app(TenantPermissions::class)->allows($user, $ability) ? true : null;
-        });
+        Gate::before($this->decideInTheTenantOfTheRecord(...));
     }
 
-    private static function tenanted(Model $record): bool
+    /**
+     * @param  array<mixed>  $arguments
+     */
+    private function decideInTheTenantOfTheRecord(User $user, string $ability, array $arguments): bool|Response|null
+    {
+        $tenancy = app(Tenancy::class);
+        $record = $arguments[0] ?? null;
+
+        if ($record instanceof Model && $this->tenanted($record)) {
+            $tenant = $record->getAttribute('tenant_id');
+            // A stored record read without its tenant is asked about where the request writes, else refused.
+            $tenant = is_int($tenant) || ! $record->exists ? $tenant : ($tenancy->writing() ?? false);
+            if ($tenant === false) {
+                return false;
+            }
+
+            if (is_int($tenant) && $tenancy->subject() !== $tenant) {
+                return $tenancy->about($tenant, static fn (): Response => Gate::forUser($user)->inspect($ability, $arguments));
+            }
+        }
+
+        return app(TenantPermissions::class)->allows($user, $ability) ? true : null;
+    }
+
+    private function tenanted(Model $record): bool
     {
         return self::$tenanted[$record::class] ??= in_array(BelongsToTenant::class, class_uses_recursive($record), true);
     }

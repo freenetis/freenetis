@@ -201,6 +201,10 @@ příkaz nebo úlohu ve frontě, přečti `docs/tenants.md`.** Co platí vždy:
 - **Každý zápis běží v právě jednom tenantu.** Routa nad záznamem běží
   v jeho tenantu sama (`NarrowTenants`); nový záznam ve „Vše“ víc tenantů
   je 409, dokud čtenář tenanta nevybere (`choose_tenant` formuláře).
+  Routa, která nový záznam ukládá, nese stejné `can:` jako jeho formulář.
+- Ve „Vše“ platí třídní právo a modul jen, když platí ve všech čtených
+  tenantech; co se jen nabízí (nový záznam), stačí v jednom
+  (`Tenancy::inAny`).
 - Výpis ve „Vše“ víc tenantů dostane sloupec a filtr „Tenant“ od
   tabulkového rámce; tabulka je nedeklaruje.
 - Hledání, počty a nástěnka běží v kontextu tenanta; ve „Vše“ přes čtené

@@ -15,8 +15,8 @@ use Spatie\Activitylog\Models\Activity as SpatieActivity;
  * A record of the audit log (`docs/activity.md`): who (`causer`) changed what (`subject`) how (`event`), with the old
  * and new values in `attribute_changes` and the archive note in `properties.note`.
  *
- * It names the tenant it was written in, none for the installation, and is seen by the tenants read only.
-
+ * It names the tenant of its subject, else the one written into, none for the installation, and is seen by the
+ * tenants read only.
  *
  * @property int|null $tenant_id
  */
@@ -37,7 +37,9 @@ class Activity extends SpatieActivity
         });
 
         static::creating(static function (Activity $activity): void {
-            $activity->tenant_id ??= app(Tenancy::class)->writing();
+            $subject = $activity->relationLoaded('subject') ? $activity->getRelation('subject') : null;
+            $tenant = $subject instanceof Model ? $subject->getAttribute('tenant_id') : null;
+            $activity->tenant_id ??= is_int($tenant) ? $tenant : app(Tenancy::class)->writing();
         });
     }
 

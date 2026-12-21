@@ -55,18 +55,20 @@ final readonly class NarrowTenants
         return $this->tenancy->among($permitted, static fn (): Response => $next($request));
     }
 
-    /** The tenant of the first record the route names. */
+    /** The tenant of the records the route names; records of two tenants are not found together. */
     private function tenantOf(Route $route): ?int
     {
+        $tenants = [];
         foreach ($route->parameters() as $parameter) {
             if ($parameter instanceof Model && isset(class_uses_recursive($parameter)[BelongsToTenant::class])) {
                 $tenant = $parameter->getAttribute('tenant_id');
-
-                return is_int($tenant) ? $tenant : null;
+                $tenants[] = is_int($tenant) ? $tenant : null;
             }
         }
 
-        return null;
+        abort_if(count(array_unique($tenants)) > 1, 404);
+
+        return $tenants[0] ?? null;
     }
 
     /**

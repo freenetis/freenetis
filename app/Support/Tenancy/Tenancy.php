@@ -73,6 +73,21 @@ final class Tenancy
     }
 
     /** The tenant of the record being decided about, if any. */
+    /**
+     * Whether a question holds in at least one tenant read, asked in each: what may be offered in the view "Vše", such
+     * as a new record whose tenant is chosen next. Outside "Vše" of several tenants it is the question itself.
+     *
+     * @param  Closure(): bool  $question
+     */
+    public function inAny(Closure $question): bool
+    {
+        if ($this->current() !== null || $this->visible === null || count($this->visible) < 2) {
+            return $question();
+        }
+
+        return array_any($this->visible, fn (int $tenant): bool => $this->about($tenant, $question));
+    }
+
     public function subject(): ?int
     {
         return $this->subjects === [] ? null : end($this->subjects);

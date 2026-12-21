@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tenancy;
 
+use App\Domain\Tenants\Queries\RowRulesHold;
 use App\Models\Cloud;
 use App\Models\Subnet;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Models\Vlan;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantMissing;
@@ -94,6 +96,21 @@ final class TenancyTest extends TestCase
         $role = DB::selectOne('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user');
 
         $this->assertEquals((object) ['rolsuper' => false, 'rolbypassrls' => false], $role);
+        $this->assertTrue(app(RowRulesHold::class)->check());
+        $this->assertFalse($this->ownerHeld());
+    }
+
+    /** The owner the migrations and the conversion connect as is not held, which is what the check warns about. */
+    private function ownerHeld(): bool
+    {
+        $default = DB::getDefaultConnection();
+        DB::setDefaultConnection('maintenance');
+
+        try {
+            return app(RowRulesHold::class)->check();
+        } finally {
+            DB::setDefaultConnection($default);
+        }
     }
 
     public function test_every_table_with_a_tenant_has_its_rule_forced(): void
@@ -180,5 +197,14 @@ final class TenancyTest extends TestCase
 
         Context::hydrate($none);
         $this->assertNull($tenancy->visible());
+    }
+
+    /** The conversion writes the legacy columns of a favourite only; it lands in the tenant converted into. */
+    public function test_a_favourite_written_without_its_tenant_belongs_to_the_tenant_written_into(): void
+    {
+        $user = User::factory()->createOne();
+        DB::table('user_favourite_pages')->insert(['user_id' => $user->id, 'page' => 'vlans/show_all', 'title' => 'VLANy', 'default_page' => false]);
+
+        $this->assertSame($this->tenant->id, DB::table('user_favourite_pages')->where('user_id', $user->id)->value('tenant_id'));
     }
 }

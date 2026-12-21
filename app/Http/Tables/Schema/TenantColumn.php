@@ -23,9 +23,10 @@ final readonly class TenantColumn
     /** @param  array<int, string>  $names  the tenants read, by id */
     private function __construct(private array $names) {}
 
-    public static function for(Model $rows): ?self
+    /** @param  Model|class-string<Model>  $rows */
+    public static function for(Model|string $rows): ?self
     {
-        $tenanted = isset(class_uses_recursive($rows)[BelongsToTenant::class]) || $rows instanceof Activity;
+        $tenanted = isset(class_uses_recursive($rows)[BelongsToTenant::class]) || is_a($rows, Activity::class, true);
         $visible = app(Tenancy::class)->visible() ?? [];
 
         if (! $tenanted || count($visible) < 2) {

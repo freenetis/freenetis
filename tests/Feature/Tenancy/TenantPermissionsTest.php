@@ -40,11 +40,16 @@ class TenantPermissionsTest extends TestCase
         $this->assertTrue($user->can('vlans.vlan.view'));
     }
 
-    public function test_in_several_tenants_it_holds_where_any_of_them_gave_it(): void
+    /** Outside a record, several tenants answer together: what one of them did not give does not hold for its rows. */
+    public function test_in_several_tenants_it_holds_where_every_one_of_them_gave_it(): void
     {
         $user = $this->userWith('vlans.vlan.view');
+        $both = fn (): bool => $this->tenancy()->among([$this->tenant->id, $this->other->id], static fn (): bool => $user->can('vlans.vlan.view'));
 
-        $this->assertTrue($this->tenancy()->among([$this->tenant->id, $this->other->id], static fn (): bool => $user->can('vlans.vlan.view')));
+        $this->assertFalse($both());
+        $this->tenancy()->within($this->other, fn (): User => $this->grant($user, 'vlans.vlan.view'));
+        $this->assertTrue($both());
+        $this->assertTrue($this->tenancy()->among([$this->tenant->id, $this->other->id], fn (): bool => $this->tenancy()->inAny(static fn (): bool => $user->can('vlans.vlan.view'))));
     }
 
     public function test_a_record_is_decided_about_in_its_own_tenant(): void
@@ -112,5 +117,20 @@ class TenantPermissionsTest extends TestCase
     private function tenancy(): Tenancy
     {
         return app(Tenancy::class);
+    }
+
+    /** A stored record read without its tenant is decided about where the request writes; in "Vše" nowhere. */
+    public function test_a_record_read_without_its_tenant_is_not_decided_about_in_any_tenant(): void
+    {
+        $user = $this->userWith('vlans.vlan.view');
+        $this->tenancy()->within($this->other, fn (): User => $this->grant($user, 'vlans.vlan.view'));
+        $vlan = Vlan::factory()->createOne();
+        $bare = $this->tenancy()->within($this->tenant, static fn (): ?Vlan => Vlan::query()->select('id', 'name')->find($vlan->id));
+        $this->assertInstanceOf(Vlan::class, $bare);
+
+        $this->assertSame(['written into' => true, 'every tenant' => false], [
+            'written into' => $user->can('view', $bare),
+            'every tenant' => $this->tenancy()->among([$this->tenant->id, $this->other->id], static fn (): bool => $user->can('view', $bare)),
+        ]);
     }
 }

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Legacy\Files;
 
+use App\Legacy\Import\FirstTenant;
 use App\Legacy\Schema\SchemaMap;
+use App\Support\Tenancy\Tenancy;
 use Closure;
 use FilesystemIterator;
 use InvalidArgumentException;
@@ -28,6 +30,8 @@ final readonly class FileSync
     public function __construct(
         private SchemaMap $map,
         private FileStore $store,
+        private Tenancy $tenancy,
+        private FirstTenant $firstTenant,
     ) {}
 
     public function records(): int
@@ -35,8 +39,22 @@ final readonly class FileSync
         return in_array('files', $this->map->legacy->tables(), true) ? $this->map->legacy->rowCount('files') : 0;
     }
 
-    /** @param  (Closure(): mixed)|null  $advance  called after each record */
+    /**
+     * The files go to the first tenant, the one the import loads the records into, made here when the transfer runs
+     * ahead of it.
+     *
+     * @param  (Closure(): mixed)|null  $advance  called after each record
+     */
     public function run(string $source, string $manifestPath, ?Closure $advance = null): SyncSummary
+    {
+        return $this->tenancy->within(
+            $this->firstTenant->ensure(),
+            fn (): SyncSummary => $this->transfer($source, $manifestPath, $advance),
+        );
+    }
+
+    /** @param  (Closure(): mixed)|null  $advance */
+    private function transfer(string $source, string $manifestPath, ?Closure $advance): SyncSummary
     {
         $root = realpath($source);
 

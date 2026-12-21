@@ -10,6 +10,7 @@ use App\Legacy\Files\FileSync;
 use App\Legacy\Preflight\Preflight;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -56,9 +57,12 @@ class FilesTest extends TestCase
         $this->file(6, '../mimo-strom.txt', 'venku');
     }
 
+    /** The command enters no tenant: the files go to the first one, which the import fills. */
     public function test_content_is_stored_under_its_hash_and_duplicates_merge(): void
     {
+        app(Tenancy::class)->resume(null);
         $this->files()->assertSuccessful();
+        app(Tenancy::class)->enter($this->tenant);
 
         $manifest = FileManifest::load(Config::string('freenetis.legacy_files_manifest'));
         $key = FileStore::key($this->tenant->id, hash('sha256', 'fotka'));

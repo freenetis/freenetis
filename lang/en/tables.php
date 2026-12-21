@@ -8,7 +8,6 @@ return [
         'show' => 'Show',
         'edit' => 'Edit',
         'archive' => 'Archive',
-        'tenant' => 'Tenant',
         'restore' => 'Restore',
         'delete' => 'Delete permanently',
     ],

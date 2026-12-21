@@ -46,6 +46,10 @@ final class TenantGrantCommand extends Command
 
         $give->handle($user, $role, $tenant->id, $this->option('revoke') === true);
 
+        if ($tenant->trashed()) {
+            $this->warn("Tenant {$tenant->name} je archivovaný: role začne platit, až ho obnovíte.");
+        }
+
         $login = is_string($user->login) ? $user->login : (string) $user->id;
         $this->info($this->option('revoke') === true
             ? "{$login} už v tenantu {$tenant->name} nemá roli {$role->name}."

@@ -8,6 +8,7 @@ use App\Http\Resources\Concerns\ListsActions;
 use App\Http\Resources\Concerns\ListsColumns;
 use App\Models\User;
 use App\Support\Database\TextMatch;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -80,6 +81,11 @@ abstract class Table
     /** A saved view held against what the listing declares to the reader. */
     public function viewCheck(): ViewCheck
     {
+        $listing = static::listing();
+        if ($listing !== null) {
+            $this->readsTenantsOf($listing);
+        }
+
         return new ViewCheck($this->declaredColumns(), $this->declaredFilters(), $this->perPageOptions, $this->translations);
     }
 
@@ -353,7 +359,8 @@ abstract class Table
         return array_values(array_filter($columns, static fn (Column $column): bool => $column->isDeclared()));
     }
 
-    private function readsTenantsOf(Model $rows): void
+    /** @param  Model|class-string<Model>  $rows */
+    private function readsTenantsOf(Model|string $rows): void
     {
         $this->tenantColumn = TenantColumn::for($rows);
         $this->declaredFilters = null;
@@ -509,7 +516,7 @@ abstract class Table
     {
         $shown = array_filter($this->actions(), fn (Action $action): bool => $action->isFor(Action::SCOPE_ROW)
             ? in_array($action->name, $offeredRowActions, true)
-            : $action->allows($this->user));
+            : app(Tenancy::class)->inAny(fn (): bool => $action->allows($this->user)));
 
         return array_values(array_map(fn (Action $action): array => $action->toMeta(
             $this->label('actions', $action->name),

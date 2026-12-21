@@ -9,6 +9,7 @@ use App\Legacy\Import\StepResult;
 use App\Legacy\Verify\Measurement;
 use App\Legacy\Verify\Verifier;
 use App\Models\Account;
+use App\Models\Tenant;
 use App\Models\Transfer;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,6 +51,33 @@ class VerifyTest extends TestCase
         foreach ($this->measure() as $measurement) {
             $this->assertTrue($measurement->matches(), "{$measurement->subject} {$measurement->code} nesedí");
         }
+    }
+
+    public function test_a_row_of_another_tenant_is_a_difference(): void
+    {
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY)');
+        $this->legacyRows('probe', [['id' => 1], ['id' => 2]]);
+        $other = Tenant::factory()->createOne();
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('tenant_id');
+        });
+        DB::table('probe')->insert([['id' => 1, 'tenant_id' => $this->tenant->id], ['id' => 2, 'tenant_id' => $other->id]]);
+
+        $tenant = $this->measurement('tenant', 'probe');
+
+        $this->assertFalse($tenant->matches());
+        $this->assertSame(-1.0, $tenant->difference());
+    }
+
+    public function test_a_table_of_tenant_data_without_its_row_rules_is_a_difference(): void
+    {
+        $this->probe([1], [1]);
+        $this->assertTrue($this->measurement('row_rules', 'tenants')->matches());
+
+        DB::statement('ALTER TABLE vlans NO FORCE ROW LEVEL SECURITY');
+
+        $this->assertSame(1.0, $this->measurement('row_rules', 'tenants')->difference());
     }
 
     public function test_a_row_that_did_not_arrive_is_a_difference(): void

@@ -141,6 +141,17 @@ final class Tenancy
         $this->apply();
     }
 
+    /**
+     * Takes up the tenants a queued job was dispatched in, none included: the queue carries them in the context.
+     *
+     * @param  list<int>|null  $tenants
+     */
+    public function resume(?array $tenants): void
+    {
+        $this->visible = $tenants;
+        $this->apply();
+    }
+
     /** Sets the variables again on a connection that was opened anew. */
     public function reapply(): void
     {

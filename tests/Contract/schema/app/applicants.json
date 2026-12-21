@@ -8,6 +8,16 @@
       "items": {
         "type": "object",
         "properties": {
+          "tenant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "number"
           },

@@ -35,7 +35,7 @@ final readonly class Verifier
     /** The step in which the import recalculated balances on the admin's decision. */
     private const string RECALCULATED = 'money.balance_drift accounts.balance (recalculate)';
 
-    public function __construct(private SchemaMap $map) {}
+    public function __construct(private SchemaMap $map, private TenantMeasurements $tenants) {}
 
     public function steps(): int
     {
@@ -66,6 +66,7 @@ final readonly class Verifier
         }
 
         array_push($measurements, ...$this->drift($protocol));
+        $measurements[] = $this->tenants->rowRules();
 
         if ($after instanceof Closure) {
             $after('zůstatky');
@@ -91,7 +92,7 @@ final readonly class Verifier
                 : new Measurement('ids', $table, null, $targetIds, self::AFTER_DELETING);
         }
 
-        return [...$measurements, ...$this->sums($table, $dropped, $note)];
+        return [...$measurements, ...$this->tenants->of($table, $targetRows), ...$this->sums($table, $dropped, $note)];
     }
 
     /**

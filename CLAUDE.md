@@ -186,6 +186,31 @@ podrobnosti v `docs/tables.md`. Jedinečnost se u měkce mazaných tabulek
 hlídá částečným indexem (`WHERE deleted_at IS NULL`) a pravidlem
 `Rule::unique(...)->withoutTrashed()`.
 
+## Tenanti
+
+Data patří **tenantu** a každý požadavek běží v kontextu tenanta
+(`App\Support\Tenancy\Tenancy`). **Než přidáš tabulku, model, routu,
+příkaz nebo úlohu ve frontě, přečti `docs/tenants.md`.** Co platí vždy:
+
+- Tabulka dat má `tenant_id` a model `BelongsToTenant`; společný číselník
+  nebo globální tabulka stojí v `rules.py`. Jedinečnost dat je
+  `(tenant_id, …)`.
+- Kontext se mění jen přes `Tenancy` (`within`, `among`, `about`,
+  `installation`, `everywhere`), nikdy ručně přes tým spatie nebo
+  `set_config`.
+- **Každý zápis běží v právě jednom tenantu.** Routa nad záznamem běží
+  v jeho tenantu sama (`NarrowTenants`); nový záznam ve „Vše“ víc tenantů
+  je 409, dokud čtenář tenanta nevybere (`choose_tenant` formuláře).
+- Výpis ve „Vše“ víc tenantů dostane sloupec a filtr „Tenant“ od
+  tabulkového rámce; tabulka je nedeklaruje.
+- Hledání, počty a nástěnka běží v kontextu tenanta; ve „Vše“ přes čtené
+  tenanty, každý podle práv čtenáře v něm.
+- Aplikace se připojuje rolí, kterou drží řádková pravidla PostgreSQL;
+  migrace, převod, záloha a příkazy instalace jdou spojením `maintenance`.
+  Test dat čte a zapisuje jako aplikace v tenantu `$this->tenant`.
+- Příkaz nebo plánovaná úloha nad daty prochází tenanty přes `within`;
+  úloha ve frontě dostane tenanty svého odeslání sama.
+
 ## Zápis
 
 - `Store{Model}Request` a `Update{Model}Request`: `authorize()` vrací

@@ -11,7 +11,9 @@ use App\Support\Tenancy\TenantPermissions;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Log\Context\Repository;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +25,8 @@ use Spatie\Permission\Models\Role;
 
 final class TenancyServiceProvider extends ServiceProvider
 {
+    private const string QUEUED_TENANTS = 'freenetis.tenants';
+
     /** @var array<class-string, bool> */
     private static array $tenanted = [];
 
@@ -34,6 +38,8 @@ final class TenancyServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->travelWithJobs();
+
         Event::listen(static function (ConnectionEstablished $event): void {
             if ($event->connectionName === Config::string('database.default')) {
                 app(Tenancy::class)->reapply();
@@ -67,5 +73,18 @@ final class TenancyServiceProvider extends ServiceProvider
     private static function tenanted(Model $record): bool
     {
         return self::$tenanted[$record::class] ??= in_array(BelongsToTenant::class, class_uses_recursive($record), true);
+    }
+
+    /** A queued job, a notification or a mail runs in the tenants it was dispatched in, or in none. */
+    private function travelWithJobs(): void
+    {
+        Context::dehydrating(static function (Repository $context): void {
+            $context->addHidden(self::QUEUED_TENANTS, app(Tenancy::class)->visible());
+        });
+
+        Context::hydrated(static function (Repository $context): void {
+            $tenants = $context->getHidden(self::QUEUED_TENANTS);
+            app(Tenancy::class)->resume(is_array($tenants) ? array_values(array_filter($tenants, is_int(...))) : null);
+        });
     }
 }

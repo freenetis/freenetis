@@ -13,6 +13,7 @@ use App\Support\Tenancy\TenantMissing;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\TestCase;
@@ -162,5 +163,22 @@ final class TenancyTest extends TestCase
     private function tenancy(): Tenancy
     {
         return app(Tenancy::class);
+    }
+
+    /** A queued job carries the context of its dispatch; the worker takes up its tenants, none included. */
+    public function test_a_queued_job_runs_in_the_tenants_it_was_dispatched_in(): void
+    {
+        $tenancy = app(Tenancy::class);
+        $other = Tenant::factory()->createOne();
+
+        $carried = $tenancy->within($other, static fn (): ?array => Context::dehydrate());
+        $none = $tenancy->installation(static fn (): ?array => Context::dehydrate());
+
+        $tenancy->resume([$this->tenant->id]);
+        Context::hydrate($carried);
+        $this->assertSame([$other->id], $tenancy->visible());
+
+        Context::hydrate($none);
+        $this->assertNull($tenancy->visible());
     }
 }

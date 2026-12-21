@@ -49,6 +49,28 @@ class AcrossTenantsTest extends TestCase
             ->assertJsonPath('data.0.name', 'Moje');
     }
 
+    /** In "Vše" a listing of tenant data says whose each row is and picks rows by it; in one tenant it does not. */
+    public function test_a_listing_of_every_tenant_names_the_tenant_of_each_row(): void
+    {
+        $this->tenant->update(['name' => 'Sdružení']);
+        $this->other->update(['name' => 'Firma']);
+        $reader = $this->userWith('vlans.vlan.view');
+        $this->in($this->other, fn (): User => $this->grant($reader, 'vlans.vlan.view'));
+        Vlan::factory()->createOne(['name' => 'Moje']);
+        $this->in($this->other, static fn (): Vlan => Vlan::factory()->createOne(['name' => 'Cizí']));
+
+        $all = $this->actingAs($reader)->getJson('/app/v1/vlans?sort=name')->assertOk();
+        $this->assertContains('tenant', $all->collect('meta.columns')->pluck('name')->all());
+        $this->assertSame(['Cizí' => 'Firma', 'Moje' => 'Sdružení'], $all->collect('data')->pluck('tenant', 'name')->all());
+
+        $this->actingAs($reader)->getJson('/app/v1/vlans?filter[tenant][is][0]='.$this->other->id)
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Cizí');
+
+        $one = $this->actingAs($reader)->getJson('/app/v1/t/firma/vlans')->assertOk();
+        $this->assertNotContains('tenant', $one->collect('meta.columns')->pluck('name')->all());
+        $one->assertJsonMissingPath('data.0.tenant');
+    }
+
     public function test_the_counts_add_up_over_the_tenants_where_the_reader_may_read_them(): void
     {
         $reader = $this->userWith('members.view');

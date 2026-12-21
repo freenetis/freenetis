@@ -8,6 +8,7 @@ return [
         'show' => 'Show',
         'edit' => 'Edit',
         'archive' => 'Archive',
+        'tenant' => 'Tenant',
         'restore' => 'Restore',
         'delete' => 'Delete permanently',
     ],
@@ -18,6 +19,7 @@ return [
     ],
     'fields' => [
         'archive' => 'Archive',
+        'tenant' => 'Tenant',
     ],
     'archive' => [
         'active' => 'Active',

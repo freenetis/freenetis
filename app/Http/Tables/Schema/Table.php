@@ -86,6 +86,9 @@ abstract class Table
     /** @var list<Filter>|null */
     private ?array $declaredFilters = null;
 
+    /** The column and filter "Tenant" of a listing of tenant data in the view "Vše" of several tenants. */
+    private ?TenantColumn $tenantColumn = null;
+
     /** @return list<Column> */
     abstract protected function columns(): array;
 
@@ -137,6 +140,7 @@ abstract class Table
      */
     public function rows(Builder|Relation $source, Request $request): LengthAwarePaginator
     {
+        $this->readsTenantsOf($source->getModel());
         $this->refuseUnknownColumns($request);
         $this->refuseUnreadablePage($request);
 
@@ -166,6 +170,7 @@ abstract class Table
      */
     public function values(Builder|Relation $source, Request $request, string $name): array
     {
+        $this->readsTenantsOf($source->getModel());
         $filter = array_find($this->declaredFilters(), fn (Filter $one): bool => $one->name === $name && $this->offersValuesOf($one));
         abort_if($filter === null, 404);
 
@@ -219,6 +224,13 @@ abstract class Table
                 $row->withActions($names);
             }
         });
+
+        $tenants = $this->tenantColumn;
+        if ($tenants instanceof TenantColumn && $collection->collection !== null) {
+            $collection->collection = $collection->collection->map(
+                static fn (mixed $row): mixed => $row instanceof JsonResource ? $tenants->row($row) : $row,
+            );
+        }
 
         return $collection->additional(['meta' => $this->meta(array_values(array_unique($offered)))]);
     }
@@ -336,7 +348,15 @@ abstract class Table
     /** @return list<Column> */
     private function declaredColumns(): array
     {
-        return array_values(array_filter($this->columns(), static fn (Column $column): bool => $column->isDeclared()));
+        $columns = $this->tenantColumn instanceof TenantColumn ? [...$this->columns(), $this->tenantColumn->column()] : $this->columns();
+
+        return array_values(array_filter($columns, static fn (Column $column): bool => $column->isDeclared()));
+    }
+
+    private function readsTenantsOf(Model $rows): void
+    {
+        $this->tenantColumn = TenantColumn::for($rows);
+        $this->declaredFilters = null;
     }
 
     /** @return list<Filter> built once: the options of a filter may cost a query */
@@ -348,6 +368,7 @@ abstract class Table
 
         $archive = $this->archive();
         $filters = $archive === null ? $this->filters() : [...$this->filters(), $this->archiveFilter($archive)];
+        $filters = $this->tenantColumn instanceof TenantColumn ? [...$filters, $this->tenantColumn->filter()] : $filters;
 
         return $this->declaredFilters = array_values(
             array_filter($filters, static fn (Filter $filter): bool => $filter->isDeclared()),

@@ -31,6 +31,14 @@ default:
     - docker-php-ext-install -j"$(nproc)" zip intl pdo_pgsql pdo_mysql > /dev/null
     - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install --no-interaction --prefer-dist --no-progress
+    # Plná sada testů se do výchozích 128 MB obrazu nevejde.
+    - echo "memory_limit=1G" > /usr/local/etc/php/conf.d/memory-limit.ini
+
+# Testy potřebují `.env` s klíčem aplikace, jako ho má vývojář; hodnoty
+# z `variables` jobu mají přednost před tím, co je v souboru.
+.prostredi: &prostredi
+  - cp .env.example .env
+  - php artisan key:generate --no-interaction
 
 formát:
   stage: verify
@@ -97,6 +105,7 @@ testy:
     DB_USERNAME: freenetis
     DB_PASSWORD: freenetis
   script:
+    - *prostredi
     - php artisan test
 
 # Tvar odpovědí proti zmrazeným schématům z frontendu. Běží zvlášť, aby se
@@ -120,4 +129,5 @@ kontrakt:
     DB_USERNAME: freenetis
     DB_PASSWORD: freenetis
   script:
+    - *prostredi
     - php artisan test tests/Feature/Ui tests/Feature/Discovery/AppContractTest.php tests/Feature/Dashboard/DashboardContractTest.php tests/Feature/Http/Forms tests/Feature/Http/Controllers/Network

@@ -17,31 +17,31 @@ Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha3
 
 | verdikt | tabulek |
 | --- | ---: |
-| **port** | 97 |
-| **převést a zahodit** | 13 |
+| **port** | 96 |
+| **převést a zahodit** | 14 |
 | **nahrazuje framework** | 1 |
 | **zahodit** | 22 |
 
-Do baseline jde **97 tabulek a 709 sloupců**.
+Do baseline jde **96 tabulek a 700 sloupců**.
 Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podoba je v `schema-baseline.json`, snímek staré databáze v `legacy-schema.json`.
 
 ## Co se narovnává
 
 | dnes | nově | sloupců |
 | --- | --- | ---: |
-| `int` | `bigint` | 257 |
+| `int` | `bigint` | 254 |
 | `tinyint` | `boolean` | 52 |
-| `datetime` | `timestamptz` | 44 |
+| `datetime` | `timestamptz` | 43 |
 | `int` | `integer` | 42 |
-| `tinyint` | `smallint` | 30 |
+| `tinyint` | `smallint` | 29 |
 | `double` | `numeric` | 17 |
 | `—` | `timestamptz` | 9 |
 | `mediumtext` | `text` | 5 |
 | `varchar` | `citext` | 4 |
-| `text` | `jsonb` | 4 |
 | `varchar` | `inet` | 4 |
 | `float` | `numeric` | 4 |
 | `smallint` | `bigint` | 3 |
+| `text` | `jsonb` | 3 |
 | `varchar` | `macaddr` | 3 |
 | `double` | `bigint` | 2 |
 | `double` | `text` | 2 |
@@ -54,8 +54,6 @@ Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podob
 | `binary` | `bytea` | 1 |
 | `linestring` | `geometry` | 1 |
 | `int` | `numeric` | 1 |
-| `—` | `bigint` | 1 |
-| `—` | `varchar` | 1 |
 
 ## Sloupce, které musí začít připouštět NULL
 
@@ -73,7 +71,6 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 | `files.path` | prázdný klíč znamená, že obsah k dispozici není — při převodu na disku chyběl; záznam o souboru se kvůli tomu nemaže |
 | `jobs.date` | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `login_logs.IP_address` | adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže. Jedna uříznutá hodnota (`2a09:bac0:114::`, 1 řádek) se trefila do `::`, takže jako adresa platná je a převede se — ukazuje ale na kratší prefix, než odkud se někdo přihlásil |
-| `logs.id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `members.leaving_date` | `0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `members_whitelists.since` | `0000-00-00` v 3958 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `monitor_hosts.last_attempt_date` | `0000-00-00` v jednom řádku se převádí na NULL, takže sloupec musí NULL připouštět |
@@ -84,7 +81,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 ## Cizí klíče
 
-Deklarovaných je dnes **169** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
+Deklarovaných je dnes **167** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
 Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 
@@ -95,7 +92,6 @@ Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, 
 
 Polymorfní vazby cizí klíč mít nemohou — v Eloquentu je to `morphTo()`:
 
-- `logs.object_id` — `table_name` + `object_id` (kapitola 11 (D4))
 - `votes.fk_id` — `type` + `fk_id`; `Vote_Model` má `WORK = 1` (`jobs`), `WORK_REPORT = 2` (`job_reports`) a `REQUEST = 3` (`requests`), v datech jsou typy 1 (12 059 řádků) a 3 (69). D4 ji nejmenuje, je to ale tentýž tvar jako `watchers` (rozhodnuto 2026-10-20)
 - `watchers.aro_id` — `aro_type` + `aro_id`, kdo sleduje (kapitola 11 (D4))
 - `watchers.fk_id` — `type` + `fk_id`, co sleduje (kapitola 11 (D4))
@@ -165,7 +161,6 @@ Zdroj: kapitola 5.8 (F1.3).
 | `address_points_files` | `address_point_id`, `file_id` | 1212 řádků, 1212 kombinací |
 | `device_active_links_map` | `device_active_link_id`, `device_id`, `type` | 16 043 řádků, 16 043 kombinací |
 | `dns_zones_map` | `dns_zone_id`, `ip_address_id` | prázdná |
-| `logs` | `id` | 132 838 řádků, 132 838 hodnot `id` — sloupec existuje, chybí jen index |
 | `tickets_files` | `ticket_id`, `file_id` | 412 řádků, 412 kombinací |
 | `tickets_users` | `ticket_id`, `user_id` | 15 023 řádků, 15 023 kombinací |
 
@@ -181,8 +176,6 @@ Co stará verze nemá a baseline přidává, a co naopak ruší.
 
 | sloupec | je, nebo není | proč | zdroj |
 | --- | --- | --- | --- |
-| `logs.time` | přidán | partitioning se nepřenáší a maže se místo něj plánovaným `DELETE` podle `time`; bez indexu je to sekvenční čtení celé tabulky | rozhodnuto 2026-10-20, snímek alpha29 |
-| `logs.id` | zrušen | `logs` dnes primární klíč nemá a `id` nese obyčejný index; v baseline je `id` primární klíč, takže by nad týmž sloupcem stály dva indexy — a to u tabulky s nejvyšším obratem zápisů | rozhodnuto 2026-10-20, snímek alpha29 |
 
 ### Sloupce, které v baseline nevznikají
 
@@ -194,10 +187,6 @@ Tabulka se portuje, sloupec ne. Není to přejmenování — obsah přechází j
 | `subnets.netmask` | obsah přechází do `network_address` jako prefix `cidr`; dva zdroje pravdy o téže masce nevznikají |
 
 ### Údržba místo partitioningu
-
-**`logs`** — bez partitioningu — index na `time` a naplánovaný `DELETE … WHERE time < now() - interval '31 days'`.
-
-Stará verze má denní oddíly přes `TO_DAYS()`, které cron přidává a po 31 dnech zahazuje. Na 132 838 řádcích ve 42 dnech je partitioning režie navíc — v MySQL byl jen proto, že `DROP PARTITION` je levnější než `DELETE` (rozhodnuto 2026-10-20, snímek alpha29).
 
 ## Měkké mazání
 

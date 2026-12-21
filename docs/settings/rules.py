@@ -76,6 +76,9 @@ DROPPED_KEYS = {
                          "ve staré `config` je to text (`1.2.0~alpha32`), "
                          "zatímco výchozí hodnota v kódu je `0`, takže by "
                          "katalog čekal číslo",
+    "action_logs_active": "auditní záznam se píše vždy, vypínat ho nejde "
+                          "(rozhodnuto 2026-12-21, F4.17); stará verze bez "
+                          "něj nepsala nic a skrývala „Logy akcí“",
 }
 
 DROPPED_SOURCE = "kapitola 8, kapitola 12, " + DECIDED
@@ -86,6 +89,10 @@ DROPPED_SOURCE = "kapitola 8, kapitola 12, " + DECIDED
 NEW_KEYS = {
     "ipv6_enabled": (BOOL, "false", "nový modul IPv6 (kapitola 5.18)",
                      "kapitola 5.18, " + DECIDED),
+    "activity_log_keep_days": (INT, "365", "kolik dní se drží auditní záznam; 0 = "
+                                           "nemazat. Poslední archivace záznamu, který "
+                                           "je dosud v archivu, zůstává vždy",
+                               "rozhodnuto 2026-12-21 (F4.17)"),
 }
 
 # Záloha a obnova (F2.0, kapitola 5.15). Příkaz bez rozvrhu a bez cíle není

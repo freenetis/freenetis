@@ -33,6 +33,7 @@ class TestDataSeeder extends Seeder
             FileSeeder::class,
             KeySeeder::class,
             UserSurfaceSeeder::class,
+            ActivitySeeder::class,
         ]);
     }
 }

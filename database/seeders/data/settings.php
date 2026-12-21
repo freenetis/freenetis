@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 return [
-    'action_logs_active' => ['type' => 'bool', 'default' => false, 'secret' => false],
+    'activity_log_keep_days' => ['type' => 'int', 'default' => 365, 'secret' => false],
     'address_point_url' => ['type' => 'string', 'default' => '', 'secret' => false],
     'address_ranges' => ['type' => 'string', 'default' => '', 'secret' => false],
     'allowed_subnets_default_count' => ['type' => 'int', 'default' => 1, 'secret' => false],

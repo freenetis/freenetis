@@ -154,7 +154,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `account_nr` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `bank_nr` | `varchar(20)` | `varchar(20)` | ano | — | — |
 | `type` | `int(11)` | `integer` | ne | — | — |
-| `settings` | `text` | `jsonb` | ano | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+| `settings` | `text` | `jsonb` | ano | — | dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu |
 | `IBAN` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `SWIFT` | `varchar(254)` | `varchar(254)` | ano | — | — |
 
@@ -326,7 +326,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `enum_type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `name` | `varchar(80)` | `varchar(80)` | ne | — | — |
-| `values` | `text` | `jsonb` | ne | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+| `values` | `text` | `jsonb` | ne | — | dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu |
 | `default` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `autobackup_type` | `smallint(6)` | `smallint` | ano | — | — |
 
@@ -709,18 +709,6 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `IP_address` | `varchar(15)` | `inet` | ano | — | adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=`; adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže. Jedna uříznutá hodnota (`2a09:bac0:114::`, 1 řádek) se trefila do `::`, takže jako adresa platná je a převede se — ukazuje ale na kratší prefix, než odkud se někdo přihlásil |
-
-## `logs`
-
-| sloupec | dnes | nově | null | řazení | proč |
-| --- | --- | --- | --- | --- | --- |
-| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
-| `table_name` | `varchar(255)` | `varchar(255)` | ne | — | — |
-| `values` | `text` | `jsonb` | ano | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
-| `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
-| `action` | `tinyint(2)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
-| `object_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 
 ## `mail_messages`
 
@@ -1136,7 +1124,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `type` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
 | `comment` | `varchar(250)` | `varchar(250)` | ano | — | — |
 | `application_password` | `varchar(50)` | `varchar(50)` | ne | — | — |
-| `settings` | `text` | `jsonb` | ne | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+| `settings` | `text` | `jsonb` | ne | — | dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: smazání kaskáduje do 20 tabulek včetně `jobs`, `job_reports`, `sms_messages` a `mail_messages`, tedy do historie práce |
 
 ## `users_contacts`
@@ -1173,8 +1161,6 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `tag_802_1q` | `int(11)` | `integer` | ano | — | — |
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: kaskáduje do `ifaces_vlans`; archivace je nechá, takže obnova vrátí VLAN na porty. Tag uvolní částečný index (F4.14) |
-| `deleted_by` | `—` | `bigint` | ano | — | archiv: kdo záznam archivoval |
-| `deleted_note` | `—` | `varchar(254)` | ano | — | archiv: proč byl záznam archivován |
 
 ## `votes`
 

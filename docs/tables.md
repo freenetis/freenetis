@@ -407,7 +407,7 @@ Které modely se archivují a co s tím souvisí, říká `docs/deleting.md`.
     (`{"key": "archived"}`, objekt `{at, by?, note}` z `DescribesArchive`);
     řádek ho nese vždy, `null` u záznamu v provozu. Frontend pozná
     archivovaný řádek jen podle tohohle klíče;
-  - načte kdo archivoval (`archiver`) pro celou stránku najednou;
+  - načte kdo archivoval (`archival.causer`) pro celou stránku najednou;
   - nabídne filtr `archive` typu `select` s volbami `active`
     a `archived` (obě = vše), výchozí je `active`, čtenáři, kterému
     Policy dovolí `viewTrashed`. Bez práva filtr deklarovaný není: ve

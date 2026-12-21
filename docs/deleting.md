@@ -23,19 +23,20 @@ způsobů schválil zadavatel v F4.14 (2026-12-20).
 ## Kdo a proč
 
 - Model s archivem používá `App\Models\Concerns\Archives` (místo holého
-  `SoftDeletes`) a má sloupce `deleted_by` (FK `users`, `ON DELETE SET
-  NULL`) a `deleted_note` (`varchar(254)`, nullable); zadání baseline je
-  vede v `rules.ARCHIVED_BY`. Převedená data je mají prázdné, stará verze
-  je nečte.
+  `SoftDeletes`), implementuje `App\Models\Contracts\Archivable` a drží
+  jen `deleted_at`. Kdo a proč je v auditním záznamu (`docs/activity.md`):
+  archivace zapíše událost `archived` s autorem a poznámkou
+  v `properties.note`.
 - Archivace jde přes dialog `ArchiveForm` (`GET {zdroj}/{id}/archival/create`,
   text je `confirm.archive` agendy) a `DELETE {zdroj}/{id}` s nepovinným
   tělem `{deleted_note}`, které ověří `ArchiveRequest`. Zapisuje doménová
-  akce `ArchiveRecord`: `SoftDeletes` by zapsal jen okamžik.
-- Obnova `deleted_by` i `deleted_note` vymaže; kdo archivoval naposled,
-  tím zmizí, dokud nebude log změn. Trvalé smazání je smaže s řádkem.
+  akce `ArchiveRecord` v transakci se zámkem řádku.
+- Obnova zapíše `restored`; poslední `archived` v logu zůstane. Úklid
+  logu nesmaže poslední `archived` záznamu, který je pořád v archivu.
 - Odpověď nese `archived: {at, by?, note}` nebo `null`
-  (`DescribesArchive`). `by` je jméno toho, kdo archivoval, a dostane ho
-  jen čtenář, kterému `UserPolicy::view` toho uživatele dovolí.
+  (`DescribesArchive`, z vazby `archival`). `by` je jméno toho, kdo
+  archivoval, a dostane ho jen čtenář, kterému `UserPolicy::view` toho
+  uživatele dovolí.
 
 Doménové „smazání“, které je ve skutečnosti změna stavu (zamítnutí
 žadatele, konec členství, vypnutí monitoringu), je vlastní akce, ne

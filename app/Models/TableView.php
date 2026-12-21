@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use Database\Factories\TableViewFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class TableView extends Model
 {
     /** @use HasFactory<TableViewFactory> */
-    use HasFactory;
+    use Audited, HasFactory;
 
     public $timestamps = true;
 

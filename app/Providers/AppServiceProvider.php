@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Activity\Actions\ForgetPerson;
+use App\Domain\Activity\ActivityRequest;
 use App\Domain\Dashboard\WidgetRegistry;
+use App\Http\History\ReadableHistories;
+use App\Models\Member;
+use App\Models\User;
+use App\Support\Database\MorphMap;
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
 use App\Support\Locale\Locales;
@@ -13,6 +19,7 @@ use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
 use App\Support\Version\ProductVersion;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -28,6 +35,8 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(SettingCatalogue::class);
         $this->app->singleton(Settings::class);
+        $this->app->scoped(ActivityRequest::class);
+        $this->app->scoped(ReadableHistories::class);
         $this->app->singleton(WidgetRegistry::class, WidgetRegistry::standard(...));
         $this->app->bind(Locales::class, fn (): Locales => new Locales(
             array_values(array_filter(Config::array('freenetis.locales'), is_string(...))),
@@ -43,6 +52,9 @@ final class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         PostgresTypes::register();
+        Relation::enforceMorphMap(MorphMap::MODELS);
+        User::forceDeleting(static fn (User $user) => app(ForgetPerson::class)->handle($user));
+        Member::forceDeleting(static fn (Member $member) => app(ForgetPerson::class)->handle($member));
 
         // A number longer than a bigint would reach the database and fail there instead of answering 404.
         Route::patterns(array_fill_keys(self::RECORD_KEYS, '[0-9]{1,18}'));

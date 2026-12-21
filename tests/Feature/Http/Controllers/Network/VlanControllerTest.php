@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Network;
 
+use App\Domain\Archive\Actions\ArchiveRecord;
 use App\Http\Tables\Network\VlanTable;
 use App\Models\Device;
 use App\Models\Iface;
@@ -147,8 +148,7 @@ class VlanControllerTest extends TestCase
     {
         $archivist = $this->userWith('members.view');
         $vlan = Vlan::factory()->createOne(['tag_802_1q' => 5]);
-        $vlan->forceFill(['deleted_by' => $archivist->id, 'deleted_note' => 'Duplicita'])->save();
-        $vlan->delete();
+        app(ArchiveRecord::class)->handle($vlan, $archivist, 'Duplicita');
         $query = 'filter[archive][is][0]=archived';
 
         $hidden = $this->read('/app/v1/vlans', $query, $this->userWith('vlans.vlan.view', 'vlans.vlan.view_archived'));
@@ -167,8 +167,7 @@ class VlanControllerTest extends TestCase
 
         foreach (range(1, 3) as $tag) {
             $vlan = Vlan::factory()->createOne(['tag_802_1q' => $tag]);
-            $vlan->forceFill(['deleted_by' => $this->userWith('members.view')->id])->save();
-            $vlan->delete();
+            app(ArchiveRecord::class)->handle($vlan, $this->userWith('members.view'), null);
         }
 
         $count = function () use ($archive): int {
@@ -182,8 +181,7 @@ class VlanControllerTest extends TestCase
         $count();
         $three = $count();
         $vlan = Vlan::factory()->createOne(['tag_802_1q' => 4]);
-        $vlan->forceFill(['deleted_by' => $this->userWith('members.view')->id])->save();
-        $vlan->delete();
+        app(ArchiveRecord::class)->handle($vlan, $this->userWith('members.view'), null);
 
         $this->assertSame($three, $count());
     }

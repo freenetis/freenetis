@@ -4,21 +4,24 @@ declare(strict_types=1);
 
 namespace App\Domain\Archive\Actions;
 
+use App\Models\Contracts\Archivable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use Spatie\Activitylog\Support\CauserResolver;
 
-/** `SoftDeletes` writes the moment only, so who and why are written beside it in the same transaction. */
-final class ArchiveRecord
+/** The record is archived under a lock, and the audit log says who archived it and why (`docs/deleting.md`). */
+final readonly class ArchiveRecord
 {
-    public function handle(Model $record, User $by, ?string $note): void
-    {
-        DB::transaction(static function () use ($record, $by, $note): void {
-            $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
-            $record->forceFill(['deleted_by' => $by->getKey(), 'deleted_note' => $note])->save();
+    public function __construct(private CauserResolver $causers) {}
 
-            if ($record->delete() !== true) {
+    public function handle(Model&Archivable $record, User $by, ?string $note): void
+    {
+        DB::transaction(function () use ($record, $by, $note): void {
+            $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($this->causers->withCauser($by, static fn (): bool => $record->archive($note)) !== true) {
                 throw new LogicException('The record was not archived.');
             }
         });

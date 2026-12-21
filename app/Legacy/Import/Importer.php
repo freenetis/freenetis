@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Legacy\Import;
 
 use App\Legacy\Acl\AclConversion;
+use App\Legacy\Activity\ActivityConversion;
 use App\Legacy\Files\ThumbnailLinks;
 use App\Legacy\Preflight\Checks\SettingsCheck;
 use App\Legacy\Preflight\Finding;
@@ -32,6 +33,7 @@ final readonly class Importer
         private DeferredFill $fills,
         private AclConversion $acl,
         private SettingsConversion $settings,
+        private ActivityConversion $activity,
         private ImportLog $log,
     ) {}
 
@@ -119,7 +121,7 @@ final readonly class Importer
 
     /**
      * Permissions come after all tables: they are assigned to users, who
-     * must all be in the target.
+     * must all be in the target. So does the audit log, which names them.
      *
      * @return list<Step>
      */
@@ -129,6 +131,7 @@ final readonly class Importer
             ...$this->recalculates($report) ? [Step::fill('accounts', 'balance')] : [],
             ...in_array(SettingsConversion::TABLE, $this->map->legacy->tables(), true) ? [Step::semantic('settings')] : [],
             ...in_array('files', $this->map->convertedTables(), true) ? [Step::semantic('thumbnails')] : [],
+            ...in_array(ActivityConversion::TABLE, $this->map->legacy->tables(), true) ? [Step::semantic('activity')] : [],
             ...$this->convertsAcl() ? [Step::semantic('acl')] : [],
         ];
     }
@@ -162,6 +165,7 @@ final readonly class Importer
             $step->key() === AclConversion::STEP => $this->acl->run(),
             $step->key() === SettingsConversion::STEP => $this->settings->run($this->settingValues($report, $resolutions)),
             $step->key() === ThumbnailLinks::STEP => ThumbnailLinks::run(),
+            $step->key() === ActivityConversion::STEP => $this->activity->run(),
             $step->key() === 'accounts.balance' && $this->recalculates($report) => BalanceRecalculation::run(),
             $step->isFill() => $this->fills->run($step->table, (string) $step->column, $fates),
             default => $this->tables->run($step->table, $fates, $plan->deferredColumns($step->table)),

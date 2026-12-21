@@ -15,7 +15,6 @@ use App\Models\Enums\EmailState;
 use App\Models\Enums\SelfCancel;
 use App\Models\Enums\SmsDirection;
 use App\Models\IpAddress;
-use App\Models\Log;
 use App\Models\LogQueue;
 use App\Models\MailMessage;
 use App\Models\Member;
@@ -110,12 +109,6 @@ class MessageSeeder extends Seeder
             'closed_by_user_id' => $users[0],
             'closed_at' => now()->subDay(),
             'comments_thread_id' => CommentsThread::factory()->createOne(['type' => 'log_queue'])->id,
-        ]);
-
-        Log::factory()->createOne([
-            'user_id' => $users[0],
-            'table_name' => 'members',
-            'object_id' => Member::ASSOCIATION,
         ]);
     }
 

@@ -39,9 +39,9 @@ class SettingsTest extends TestCase
     {
         $settings = $this->settings();
 
-        $settings->set('action_logs_active', true);
+        $settings->set('backup_enabled', true);
 
-        $this->assertTrue($settings->bool('action_logs_active'));
+        $this->assertTrue($settings->bool('backup_enabled'));
     }
 
     public function test_a_key_the_catalogue_does_not_know_is_an_error(): void
@@ -55,7 +55,7 @@ class SettingsTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        $this->settings()->string('action_logs_active');
+        $this->settings()->string('backup_enabled');
     }
 
     public function test_storing_the_wrong_type_is_an_error(): void
@@ -71,11 +71,11 @@ class SettingsTest extends TestCase
      */
     public function test_a_boolean_the_table_holds_in_another_form_is_an_error(): void
     {
-        $this->store('action_logs_active', 'yes');
+        $this->store('backup_enabled', 'yes');
 
         $this->expectException(InvalidArgumentException::class);
 
-        $this->settings()->bool('action_logs_active');
+        $this->settings()->bool('backup_enabled');
     }
 
     public function test_a_number_the_table_holds_in_another_form_is_an_error(): void

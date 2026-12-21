@@ -19,7 +19,7 @@ final class RestoreVlan
         }
 
         try {
-            DB::transaction(static fn (): bool => $vlan->forceFill(['deleted_by' => null, 'deleted_note' => null])->restore());
+            DB::transaction(static fn (): bool => $vlan->restore());
         } catch (UniqueConstraintViolationException) {
             throw $this->conflict($vlan);
         }

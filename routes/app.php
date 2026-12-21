@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Activity\ActivityController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Members\MemberIpAddressController;
 use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
 use App\Http\Controllers\Navigation\NavigationCountController;
+use App\Http\Controllers\Network\VlanActivityController;
 use App\Http\Controllers\Network\VlanArchivalController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Network\VlanDeletionController;
@@ -28,6 +30,7 @@ use App\Http\Controllers\Tables\TableViewDefaultController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
 use App\Http\Tables\Tables;
+use App\Models\Activity;
 use App\Models\Member;
 use App\Models\TableView;
 use App\Models\User;
@@ -158,6 +161,10 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.members.ip_addresses.index')
         ->can('viewIpAddresses', 'member');
 
+    Route::get('activities', [ActivityController::class, 'index'])
+        ->name('app.activities.index')
+        ->can('viewAny', Activity::class);
+
     Route::get('users', [UserController::class, 'index'])
         ->name('app.users.index')
         ->can('viewAny', User::class);
@@ -187,6 +194,11 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.vlans.devices.index')
         ->withTrashed()
         ->can('view', 'vlan');
+
+    Route::get('vlans/{vlan}/activities', [VlanActivityController::class, 'index'])
+        ->name('app.vlans.activities.index')
+        ->withTrashed()
+        ->can('viewHistory', 'vlan');
 
     Route::get('vlans/{vlan}/edit', [VlanController::class, 'edit'])
         ->name('app.vlans.edit')

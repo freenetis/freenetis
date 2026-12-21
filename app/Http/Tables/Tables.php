@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Tables;
 
+use App\Http\Tables\Activity\ActivityTable;
 use App\Http\Tables\Members\MemberApplicantTable;
 use App\Http\Tables\Members\MemberContactTable;
 use App\Http\Tables\Members\MemberInterruptTable;
@@ -11,6 +12,7 @@ use App\Http\Tables\Members\MemberIpAddressTable;
 use App\Http\Tables\Members\MemberTable;
 use App\Http\Tables\Members\MemberTicketTable;
 use App\Http\Tables\Members\MemberUserTable;
+use App\Http\Tables\Network\VlanActivityTable;
 use App\Http\Tables\Network\VlanDeviceTable;
 use App\Http\Tables\Network\VlanTable;
 use App\Http\Tables\Schema\Table;
@@ -35,6 +37,8 @@ final class Tables
         UserTable::class,
         VlanTable::class,
         VlanDeviceTable::class,
+        VlanActivityTable::class,
+        ActivityTable::class,
     ];
 
     /** @return list<string> the `meta.key` of each */

@@ -1904,7 +1904,7 @@
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu",
+     "reason": "dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu",
      "source": "kapitola 5.8, preflight 2026-10-03",
      "decided": true,
      "identity": false,
@@ -3986,7 +3986,7 @@
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu",
+     "reason": "dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu",
      "source": "kapitola 5.8, preflight 2026-10-03",
      "decided": true,
      "identity": false,
@@ -9202,150 +9202,17 @@
   },
   {
    "name": "logs",
-   "verdict": "port",
-   "reason": "doména, která se portuje bez výhrad",
-   "source": "kapitola 8 (8.1)",
+   "verdict": "převést a zahodit",
+   "reason": "záznam akcí přechází do auditního záznamu `activity_log` (spatie/laravel-activitylog); převod nese tabulku, záznam, akci, nové hodnoty bez tajných polí a autora, tabulka `logs` se ruší",
+   "source": "rozhodnuto 2026-12-21 (F4.17)",
    "rows": 132838,
    "engine": "InnoDB",
-   "primary_key": [
-    "id"
-   ],
+   "primary_key": [],
    "primary_key_added": true,
-   "foreign_keys": [
-    {
-     "name": null,
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "NO ACTION",
-     "on_update": "NO ACTION",
-     "added": true
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
-   "indexes": [
-    [
-     "object_id"
-    ],
-    [
-     "table_name"
-    ],
-    [
-     "time"
-    ],
-    [
-     "user_id"
-    ]
-   ],
-   "columns": [
-    {
-     "name": "id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": true,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "table_name",
-     "legacy_type": "varchar(255)",
-     "type": "varchar(255)",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": 255,
-     "used_length": 23
-    },
-    {
-     "name": "values",
-     "legacy_type": "text",
-     "type": "jsonb",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu",
-     "source": "kapitola 5.8, preflight 2026-10-03",
-     "decided": true,
-     "identity": false,
-     "legacy_length": 65535,
-     "used_length": 7628
-    },
-    {
-     "name": "time",
-     "legacy_type": "datetime",
-     "type": "timestamptz",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "action",
-     "legacy_type": "tinyint(2)",
-     "type": "smallint",
-     "nullable": false,
-     "null_reason": "",
-     "default": "1",
-     "collation": "",
-     "reason": "nese stav, ne pravdivostní hodnotu",
-     "source": "preflight 2026-10-03 (26 ze 102 sloupců)",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "object_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "user_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    }
-   ],
+   "indexes": [],
+   "columns": [],
    "soft_deletes": false
   },
   {
@@ -14816,7 +14683,7 @@
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu",
+     "reason": "dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu",
      "source": "kapitola 5.8, preflight 2026-10-03",
      "decided": true,
      "identity": false,
@@ -15133,18 +15000,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "vlans_deleted_by_foreign",
-     "column": "deleted_by",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [
     [
      "tag_802_1q"
@@ -15226,36 +15082,6 @@
      "collation": "",
      "reason": "měkké mazání: kaskáduje do `ifaces_vlans`; archivace je nechá, takže obnova vrátí VLAN na porty. Tag uvolní částečný index (F4.14)",
      "source": "rozhodnuto 2026-12-20",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "deleted_by",
-     "legacy_type": "—",
-     "type": "bigint",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "archiv: kdo záznam archivoval",
-     "source": "rozhodnuto 2026-12-20 (F4.14)",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "deleted_note",
-     "legacy_type": "—",
-     "type": "varchar(254)",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "archiv: proč byl záznam archivován",
-     "source": "rozhodnuto 2026-12-20 (F4.14)",
      "decided": true,
      "identity": false,
      "legacy_length": null,

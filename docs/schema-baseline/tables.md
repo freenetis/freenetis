@@ -64,7 +64,6 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `local_subnets` | 1593 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `log_queues` | 2536 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `login_logs` | 80019 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `logs` | 132838 | `id` *(doplněn)* | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `mail_messages` | 194375 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `materials` | 456 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `members` | 5017 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -101,7 +100,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `users_contacts` | 10900 | `user_id`, `contact_id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users_keys` | 35 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `variable_symbols` | 5476 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `vlans` | 827 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `vlans` | 827 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `votes` | 12128 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `watchers` | 22770 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `acl` | 52 | `id` | 0 | **převést a zahodit** | oprávnění přecházejí na spatie/laravel-permission a Policies; staré tabulky se po převodu ruší | kapitola 5.5, F2b.4 |
@@ -117,6 +116,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `files_permissions` | 0 | `id` | 0 | **převést a zahodit** | práva k souborům přecházejí na globální oprávnění `files.view/edit/delete` a odvození od záznamu, ke kterému soubor patří; obě tabulky visí na `aro_group_id`, které po převodu nikam nevede | N5, F2b.4 |
 | `filter_queries` | 66 | `id` | 0 | **převést a zahodit** | uložené dotazy nahrazuje grid_views; data se jednorázově převedou | kapitola 5.2.4, kapitola 8 (8.1) |
 | `groups_aro_map` | 9457 | `group_id`, `aro_id` | 0 | **převést a zahodit** | oprávnění přecházejí na spatie/laravel-permission a Policies; staré tabulky se po převodu ruší | kapitola 5.5, F2b.4 |
+| `logs` | 132838 | **chybí** | 0 | **převést a zahodit** | záznam akcí přechází do auditního záznamu `activity_log` (spatie/laravel-activitylog); převod nese tabulku, záznam, akci, nové hodnoty bez tajných polí a autora, tabulka `logs` se ruší | rozhodnuto 2026-12-21 (F4.17) |
 | `api_account_devices` | 67 | `id` | 0 | **zahodit** | modul mobile_app se ruší spolu se starou mobilní aplikací | kapitola 8 (8.2) |
 | `bth` | 29 | `id` | 0 | **zahodit** | `db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — jsou to lokální tabulky téhle instalace, ne oficiální schéma. `bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1) | rozhodnuto 2026-10-20 |
 | `cash` | 0 | `id` | 0 | **zahodit** | `db_upgrades` ji zakládá od `1.0.0~rc1`, ale nemá model a žádný dotaz na ni nesahá — jediný výskyt v kódu je překlad „Pokladna“, takže do ní tímhle kódem nikdy nezapsala žádná instance | rozhodnuto 2026-10-20 |

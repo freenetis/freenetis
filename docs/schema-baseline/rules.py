@@ -80,6 +80,12 @@ _tables(["filter_queries"], CONVERT,
         "uložené dotazy nahrazuje grid_views; data se jednorázově převedou",
         "kapitola 5.2.4, " + PLAN + " (8.1)")
 
+_tables(["logs"], CONVERT,
+        "záznam akcí přechází do auditního záznamu `activity_log` "
+        "(spatie/laravel-activitylog); převod nese tabulku, záznam, akci, nové "
+        "hodnoty bez tajných polí a autora, tabulka `logs` se ruší",
+        "rozhodnuto 2026-12-21 (F4.17)")
+
 _tables(["config"], CONVERT,
         "203 klíčů přechází do typované settings tabulky; klíče zrušených "
         "modulů se nepřevádějí a sms_* se zahazují", "kapitola 5.8, kapitola 12")
@@ -145,14 +151,12 @@ _columns([
 ], "macaddr", "normalizace tvaru a validace zadarmo v databázi", PG)
 
 _columns([
-    ("logs", "values"),
     ("users", "settings"),
     ("device_templates", "values"),
     ("bank_accounts", "settings"),
     ("filter_queries", "values"),
 ], "jsonb",
-    "dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků "
-    "`logs.values` je platný JSON a ostatní sloupce nemají vadu", PG + ", " + PREFLIGHT)
+    "dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu", PG + ", " + PREFLIGHT)
 
 _columns([("subnets", "network_address"),
           ("local_subnets", "network_address")], "cidr",
@@ -343,7 +347,6 @@ OPEN_STRUCTURE = []
 
 # Polymorfní vazbu cizí klíč nést nemůže; v Eloquentu je to `morphTo()`.
 POLYMORPHIC = {
-    ("logs", "object_id"): ("`table_name` + `object_id`", "kapitola 11 (D4)"),
     ("watchers", "aro_id"): ("`aro_type` + `aro_id`, kdo sleduje",
                              "kapitola 11 (D4)"),
     ("watchers", "fk_id"): ("`type` + `fk_id`, co sleduje", "kapitola 11 (D4)"),
@@ -394,8 +397,6 @@ PRIMARY_KEYS = {
     "dns_zones_map": (["dns_zone_id", "ip_address_id"], "prázdná"),
     "device_active_links_map": (["device_active_link_id", "device_id", "type"],
                                 "16 043 řádků, 16 043 kombinací"),
-    "logs": (["id"], "132 838 řádků, 132 838 hodnot `id` — sloupec existuje, "
-                     "chybí jen index"),
 }
 PRIMARY_KEYS_SOURCE = PG + ", " + DECIDED + ", " + SNAPSHOT
 
@@ -408,21 +409,10 @@ UNIQUE_INDEXES = {
 }
 
 # Obyčejné indexy, které nová verze přidává; stará je nemá.
-ADDED_INDEXES = {
-    ("logs", "time"):
-        ("partitioning se nepřenáší a maže se místo něj plánovaným `DELETE` "
-         "podle `time`; bez indexu je to sekvenční čtení celé tabulky",
-         DECIDED + ", " + SNAPSHOT),
-}
+ADDED_INDEXES = {}
 
 # Obyčejné indexy staré verze, které v baseline nevznikají.
-DROPPED_INDEXES = {
-    ("logs", "id"):
-        ("`logs` dnes primární klíč nemá a `id` nese obyčejný index; v baseline "
-         "je `id` primární klíč, takže by nad týmž sloupcem stály dva indexy — "
-         "a to u tabulky s nejvyšším obratem zápisů",
-         DECIDED + ", " + SNAPSHOT),
-}
+DROPPED_INDEXES = {}
 
 # Unikátní indexy staré verze, které nová ruší — a nechávají obyčejný.
 DROPPED_UNIQUE_INDEXES = {
@@ -450,15 +440,7 @@ NULLABLE = {
 }
 
 # Kde se mění způsob údržby, ne tvar.
-RETENTION = {
-    "logs": ("bez partitioningu — index na `time` a naplánovaný "
-             "`DELETE … WHERE time < now() - interval '31 days'`",
-             "Stará verze má denní oddíly přes `TO_DAYS()`, které cron "
-             "přidává a po 31 dnech zahazuje. Na 132 838 řádcích ve 42 dnech "
-             "je partitioning režie navíc — v MySQL byl jen proto, že "
-             "`DROP PARTITION` je levnější než `DELETE`",
-             DECIDED + ", " + SNAPSHOT),
-}
+RETENTION = {}
 
 # --- měkké mazání ---------------------------------------------------------
 #
@@ -488,8 +470,10 @@ SOFT_DELETES_SOURCE = DECIDED
 SOFT_DELETES_SOURCES = {"vlans": "rozhodnuto 2026-12-20"}
 
 # Archiv, který říká i kdo záznam archivoval (`deleted_by`, při smazání
-# uživatele NULL) a proč (`deleted_note`); obnova obojí vymaže.
-ARCHIVED_BY = {"vlans": "rozhodnuto 2026-12-20 (F4.14)"}
+# uživatele NULL) a proč (`deleted_note`). Od F4.17 (rozhodnuto 2026-12-21)
+# to nese auditní záznam (`activity_log`, událost `archived`), takže žádná
+# tabulka tyto sloupce nemá.
+ARCHIVED_BY = {}
 
 # Proč ne u ostatních — ať se to nerozhoduje znovu.
 NO_SOFT_DELETES = {

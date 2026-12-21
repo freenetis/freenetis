@@ -148,6 +148,17 @@ v hlavičce `If-Match` (bez ní 428); když se záznam mezitím změnil, odpoví
 po autorizaci a před validací. Stará verze tohle nehlídá; je to nové
 chování. Podrobně `docs/forms.md`, Souběžná úprava.
 
+## Auditní záznam
+
+Každý model agendy kromě financí zapisuje své změny (`Audited`; model
+s archivem ho má přes `Archives`) a stojí v morph mapě
+`App\Support\Database\MorphMap` pod jménem své tabulky. Zápis běží
+v transakci doménové akce; tabulka s `Audited` se nepíše hromadným
+`update()`/`delete()` query builderu, ten do logu nic nezapíše. Detail
+s historií ji deklaruje v `sections.activities` a hodnoty ukáže jen u polí
+z `App\Http\History\{Model}History`. **Než přidáš model nebo historii,
+přečti `docs/activity.md`.**
+
 ## Archivace a mazání
 
 Dvě různé věci, v kódu i v textech pro uživatele:
@@ -278,8 +289,7 @@ v `Settings`.
 
 ## Co pravidla zatím neřeší
 
-Export a PDF, hromadné akce, součty a seskupování ve výpisech, auditní
-záznam (rozhodne se před fází 5; ve hře je `spatie/laravel-activitylog`),
+Export a PDF, hromadné akce, součty a seskupování ve výpisech,
 události a pošta, plánovač, `/api/v1` a `/machine/v1`. Když na některé narazíš, navrhni řešení
 zadavateli a zapiš ho sem nebo do `docs/` **dřív, než ho napíšeš**.
 

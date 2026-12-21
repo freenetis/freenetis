@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Models\Activity;
 use App\Models\User;
 use App\Models\Vlan;
 use App\Policies\Concerns\AnswersForModules;
@@ -35,6 +36,14 @@ class VlanPolicy
         return $answer->allowed() && $vlan->trashed() && ! $user->can('vlans.vlan.view_archived')
             ? Response::denyAsNotFound()
             : $answer;
+    }
+
+    /** The history of the VLAN, read by whom may see it and the audit log; an archived one's too. */
+    public function viewHistory(User $user, Vlan $vlan): Response
+    {
+        $answer = $this->view($user, $vlan);
+
+        return $answer->allowed() ? $user->can('viewAny', Activity::class) ? Response::allow() : Response::deny() : $answer;
     }
 
     public function create(User $user): Response

@@ -23,13 +23,10 @@ use DateTimeZone;
  */
 final readonly class ValueConverter
 {
-    private DateTimeZone $prague;
-
     private DateTimeZone $utc;
 
     public function __construct()
     {
-        $this->prague = new DateTimeZone('Europe/Prague');
         $this->utc = new DateTimeZone('UTC');
     }
 
@@ -106,7 +103,13 @@ final readonly class ValueConverter
             return (new DateTimeImmutable($value, $this->utc))->format('Y-m-d H:i:sP');
         }
 
-        $local = new DateTimeImmutable($value, $this->prague);
+        return self::pragueInstant($value);
+    }
+
+    /** A naive legacy `DATETIME`, Prague time, as an instant; the ambiguous hour is its first occurrence. */
+    public static function pragueInstant(string $value): string
+    {
+        $local = new DateTimeImmutable($value, new DateTimeZone('Europe/Prague'));
         $earlier = $local->setTimestamp($local->getTimestamp() - 3600);
 
         return ($earlier->format('Y-m-d H:i:s') === $local->format('Y-m-d H:i:s') ? $earlier : $local)->format('Y-m-d H:i:sP');

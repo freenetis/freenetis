@@ -19,6 +19,7 @@ final class LeftBehindTablesCheck implements Check
     /** Tables not carried row by row but converted into something else. */
     private const array CONVERTED_ELSEWHERE = [
         'config' => 'do typovaného nastavení (F2b.8)',
+        'logs' => 'do auditního záznamu `activity_log` (F4.17)',
         'filter_queries' => 'do uložených pohledů `table_views`; mapování polí vzniká po doménách, takže ten krok je ještě před námi (5.2.4, K3)',
         'acl' => 'do rolí a oprávnění (5.5)',
         'aco' => 'do rolí a oprávnění (5.5)',

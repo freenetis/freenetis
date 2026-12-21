@@ -19,3 +19,5 @@ foreach (BackupSchedule::cases() as $schedule) {
         ->onOneServer()
         ->withoutOverlapping();
 }
+
+Schedule::command('freenetis:activity:prune')->daily()->onOneServer()->withoutOverlapping();

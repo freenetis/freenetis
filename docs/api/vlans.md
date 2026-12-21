@@ -10,6 +10,7 @@
 | `GET vlans/{vlan}/edit` | `VlanController@edit` (`VlanForm`) | `update` |
 | `PUT vlans/{vlan}` | `VlanController@update` | `update` v `UpdateVlanRequest` |
 | `DELETE vlans/{vlan}` | `VlanController@destroy` | `forceDelete` |
+| `GET vlans/{vlan}/activities` | `VlanActivityController@index` (`VlanActivityTable`) | `viewHistory` |
 
 Každá adresa stojí za modulem sítí: čtenář bez práva dostane 403, čtenář
 s právem při vypnutém modulu 404 (stará verze odmítá všechny stránky VLAN
@@ -51,6 +52,18 @@ Zařízení jsou vlastní výpis `VlanDeviceTable` (`DevicesOnVlan`):
 - Stará verze zařízení nestránkovala, tady 25, 50 a 100.
 - Řádek nikam nevede: zařízení ani IP adresy ještě nejsou portované.
 
+## Historie změn
+
+`GET vlans/{vlan}/activities` je výpis auditního záznamu VLANu
+(`docs/activity.md`), i archivovaného. Smí ho čtenář, který smí VLAN
+vidět a má `logs.view` (`VlanPolicy::viewHistory`); detail to říká
+v `sections.activities`. Stará verze historii VLANu neměla.
+
+- Sloupce kdy, kdo, událost a změny; filtry kdy a událost; stránky 10,
+  25 a 50.
+- Řádek nese `changed`: u každého změněného pole popisek, starou a novou
+  hodnotu (`VlanHistory`: název, tag, komentář), a `note` archivace.
+
 ## Formulář a zápis
 
 `VlanForm` má jednu skupinu „Základní údaje":
@@ -87,7 +100,7 @@ Stará verze VLAN maže doopravdy; nová ho archivuje (`docs/deleting.md`).
 
 Archiv vidí jen čtenář s `vlans.vlan.view_archived`; obnova i trvalé
 smazání se na něj ptají taky. VLAN si pamatuje, kdo ho archivoval a proč
-(`docs/deleting.md`, Kdo a proč).
+(`docs/deleting.md`, Kdo a proč), v auditním záznamu.
 
 - Archivace nechává řádky `ifaces_vlans`, takže obnova vrátí VLAN na
   všechny porty, i tam, kde byl výchozí. Trvalé smazání je smaže

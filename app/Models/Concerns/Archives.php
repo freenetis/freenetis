@@ -4,23 +4,38 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
-use App\Models\User;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Activity;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A model archived with who archived it and why (`deleted_by`, `deleted_note`; docs/deleting.md).
- *
- * @property int|null $deleted_by
- * @property string|null $deleted_note
+ * A model archived with the moment in `deleted_at`; who archived it and why lie in the audit log as its last
+ * `archived` record (docs/deleting.md).
  */
 trait Archives
 {
-    use SoftDeletes;
+    use Audited, SoftDeletes;
 
-    /** @return BelongsTo<User, $this> */
-    public function archiver(): BelongsTo
+    public function archive(?string $note): bool
     {
-        return $this->belongsTo(User::class, 'deleted_by')->withTrashed();
+        $this->archiveNote = $note;
+
+        try {
+            return $this->delete() === true;
+        } finally {
+            $this->archiveNote = null;
+        }
+    }
+
+    /** @return MorphOne<Activity, $this> */
+    public function archival(): MorphOne
+    {
+        return $this->morphOne(Activity::class, 'subject')->ofMany(
+            ['id' => 'max'],
+            static function (Builder $query): void {
+                $query->where('event', 'archived');
+            },
+        );
     }
 }

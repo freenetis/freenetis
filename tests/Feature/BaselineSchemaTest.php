@@ -120,7 +120,9 @@ final class BaselineSchemaTest extends TestCase
             // The layout of a user's dashboard.
             'user_dashboards',
             // The columns a user added to or hid from a listing.
-            'table_column_choices'];
+            'table_column_choices',
+            // The audit log, which replaces `logs`.
+            'activity_log'];
 
         $this->assertEqualsCanonicalizing(
             BaselineBrief::tableNames(),

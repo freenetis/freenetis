@@ -143,7 +143,7 @@ abstract class Table
         $query = QueryBuilder::for($source, $request);
 
         if ($this->archive() !== null) {
-            $query->with('archiver');
+            $query->with('archival.causer');
         }
 
         return $query

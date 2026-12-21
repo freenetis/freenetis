@@ -92,15 +92,20 @@ class NetworkSeeder extends Seeder
             $vlans[] = Vlan::query()->firstOrCreate(['tag_802_1q' => $tag], ['name' => $name]);
         }
 
-        $archivist = User::query()->where('member_id', Member::ASSOCIATION)->value('id');
+        $archivist = User::query()->where('member_id', Member::ASSOCIATION)->firstOrFail();
 
         foreach ([[30, 'Hosté', null], [10, 'Klienti – původní', 'Nahrazen VLANem Klienti.']] as [$tag, $name, $note]) {
             if (! Vlan::onlyTrashed()->where('name', $name)->exists()) {
                 $archived = new Vlan(['name' => $name, 'tag_802_1q' => $tag]);
-                $archived->deleted_note = $note;
-                $archived->deleted_by = is_int($archivist) ? $archivist : null;
-                $archived->deleted_at = now();
+                $at = now();
+                $archived->deleted_at = $at;
                 $archived->save();
+
+                // The tag is held by a VLAN in use, so the row is written archived and its archiving recorded beside it.
+                activity()->causedBy($archivist)->performedOn($archived)->event('archived')
+                    ->withChanges(['attributes' => ['deleted_at' => $at->toIso8601String()]])
+                    ->withProperties($note === null ? [] : ['note' => $note])
+                    ->log('archived');
             }
         }
 

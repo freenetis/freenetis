@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Network;
 
+use App\Models\Activity;
 use App\Models\Iface;
 use App\Models\IfacesVlan;
 use App\Models\Vlan;
@@ -46,7 +47,7 @@ class VlanRecordTest extends TestCase
         $vlan = Vlan::factory()->createOne(['name' => 'Správa', 'tag_802_1q' => 10, 'comment' => 'Jen pro správce']);
 
         $this->actingAs($this->userWith('vlans.vlan.view'))->getJson('/app/v1/vlans/'.$vlan->id)->assertOk()
-            ->assertExactJson(['data' => ['id' => $vlan->id, 'name' => 'Správa', 'tag_802_1q' => 10, 'comment' => 'Jen pro správce', 'archived' => null, 'actions' => []], 'meta' => ['actions' => []]]);
+            ->assertExactJson(['data' => ['id' => $vlan->id, 'name' => 'Správa', 'tag_802_1q' => 10, 'comment' => 'Jen pro správce', 'archived' => null, 'sections' => ['devices' => true, 'activities' => false], 'actions' => []], 'meta' => ['actions' => []]]);
 
         $answer = $this->actingAs($this->userWith(...self::ALL))->getJson('/app/v1/vlans/'.$vlan->id)
             ->assertJsonPath('data.actions', ['edit', 'archive']);
@@ -287,7 +288,7 @@ class VlanRecordTest extends TestCase
         ]);
     }
 
-    /** The archive says who archived the VLAN and why; restoring it forgets both. */
+    /** The archive says who archived the VLAN and why; restoring it leaves both in the history, not on the VLAN. */
     public function test_the_archive_keeps_who_and_why_until_the_vlan_comes_back(): void
     {
         $vlan = Vlan::factory()->createOne();
@@ -301,10 +302,11 @@ class VlanRecordTest extends TestCase
         $this->actingAs($archivist)->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => 'Nahrazen VLANem 40'])->assertOk()
             ->assertJsonPath('data.archived.by', 'Jan Novák')
             ->assertJsonPath('data.archived.note', 'Nahrazen VLANem 40');
-        $this->assertSame([$archivist->id, 'Nahrazen VLANem 40'], [$vlan->refresh()->deleted_by, $vlan->deleted_note]);
+        $archival = $vlan->archival()->sole();
+        $this->assertSame([$archivist->id, 'Nahrazen VLANem 40'], [$archival->causer_id, $archival->getProperty('note')]);
 
-        $this->actingAs($archivist)->putJson("/app/v1/vlans/{$vlan->id}/restoration")->assertOk();
-        $this->assertSame([null, null], [$vlan->refresh()->deleted_by, $vlan->deleted_note]);
+        $this->actingAs($archivist)->putJson("/app/v1/vlans/{$vlan->id}/restoration")->assertOk()->assertJsonPath('data.archived', null);
+        $this->assertSame(['archived', 'restored'], Activity::query()->forSubject($vlan)->orderBy('id')->pluck('event')->all());
     }
 
     public function test_an_archive_without_a_note_says_who_and_nothing_more(): void
@@ -319,10 +321,12 @@ class VlanRecordTest extends TestCase
             ->assertJsonPath('data.archived.note', null)
             ->assertJsonPath('data.archived.by', $archivist->fullName());
         ContractSchema::assertMatches('app/vlanArchived', (string) $answer->getContent());
-        $this->assertNull($vlan->refresh()->deleted_note);
+        $this->assertNull($vlan->archival()->sole()->getProperty('note'));
 
         $archivist->forceDelete();
-        $this->assertNull($vlan->refresh()->deleted_by, 'A user deleted for good leaves the archive without a name.');
+        $this->actingAs($this->userWith(...self::ARCHIVE, ...['users.view']))->getJson("/app/v1/vlans/{$vlan->id}")
+            ->assertJsonPath('data.archived.note', null)
+            ->assertJsonMissingPath('data.archived.by');
     }
 
     /** Who archived it is a user, so it is said only to a reader who may see that user, archived or not. */

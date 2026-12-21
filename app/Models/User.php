@@ -84,12 +84,6 @@ class User extends Authenticatable
         return $this->hasMany(JobReportMaterial::class, 'added_by_id');
     }
 
-    /** @return HasMany<Vlan, $this> */
-    public function archivedVlans(): HasMany
-    {
-        return $this->hasMany(Vlan::class, 'deleted_by')->withTrashed();
-    }
-
     /** @return HasMany<JobReport, $this> */
     public function addedJobReports(): HasMany
     {
@@ -202,12 +196,6 @@ class User extends Authenticatable
     public function loginLogs(): HasMany
     {
         return $this->hasMany(LoginLog::class);
-    }
-
-    /** @return HasMany<Log, $this> */
-    public function logs(): HasMany
-    {
-        return $this->hasMany(Log::class);
     }
 
     /** @return HasMany<Member, $this> */

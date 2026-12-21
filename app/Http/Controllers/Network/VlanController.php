@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Network;
 
 use App\Domain\Archive\Actions\ArchiveRecord;
+use App\Domain\Network\Actions\SaveVlan;
 use App\Domain\Network\Queries\VlansOverview;
 use App\Http\Controllers\Controller;
 use App\Http\Forms\Network\VlanForm;
@@ -40,9 +41,9 @@ final class VlanController extends Controller
         return FormResource::make(VlanForm::for());
     }
 
-    public function store(StoreVlanRequest $request): JsonResponse
+    public function store(StoreVlanRequest $request, SaveVlan $save): JsonResponse
     {
-        $vlan = Vlan::create($request->values());
+        $vlan = $save->handle(new Vlan, $request->values());
 
         return VlanResource::make($vlan)
             ->additional(['meta' => ['message' => __('vlans.messages.saved')]])
@@ -55,6 +56,7 @@ final class VlanController extends Controller
         $actions = VlanActions::for($user, $vlan);
 
         return VlanResource::make($vlan)
+            ->withSections()
             ->withActions($actions->names())
             ->additional(['meta' => ['actions' => $actions->meta()]]);
     }
@@ -64,9 +66,9 @@ final class VlanController extends Controller
         return FormResource::make(VlanForm::for($vlan));
     }
 
-    public function update(UpdateVlanRequest $request, Vlan $vlan): VlanResource
+    public function update(UpdateVlanRequest $request, Vlan $vlan, SaveVlan $save): VlanResource
     {
-        $vlan->update($request->values());
+        $save->handle($vlan, $request->values());
 
         return VlanResource::make($vlan)->additional(['meta' => ['message' => __('vlans.messages.saved')]]);
     }
@@ -75,6 +77,6 @@ final class VlanController extends Controller
     {
         $archive->handle($vlan, $user, $request->note());
 
-        return VlanResource::make($vlan->load('archiver'))->additional(['meta' => ['message' => __('vlans.messages.archived')]]);
+        return VlanResource::make($vlan->load('archival.causer'))->additional(['meta' => ['message' => __('vlans.messages.archived')]]);
     }
 }

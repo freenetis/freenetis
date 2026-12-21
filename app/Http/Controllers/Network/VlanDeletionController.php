@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Network;
 
+use App\Domain\Archive\Actions\DeleteRecord;
 use App\Http\Controllers\Controller;
 use App\Models\Vlan;
 use Illuminate\Http\JsonResponse;
@@ -14,9 +15,9 @@ use Illuminate\Http\JsonResponse;
  */
 final class VlanDeletionController extends Controller
 {
-    public function destroy(Vlan $vlan): JsonResponse
+    public function destroy(Vlan $vlan, DeleteRecord $delete): JsonResponse
     {
-        $vlan->forceDelete();
+        $delete->handle($vlan);
 
         return response()->json(['meta' => ['message' => __('vlans.messages.deleted')]]);
     }

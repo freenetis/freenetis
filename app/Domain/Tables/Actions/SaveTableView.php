@@ -34,7 +34,8 @@ final readonly class SaveTableView
                         ->where('table', $view->table)
                         ->where('is_public_default', true)
                         ->when($view->exists, static fn ($others) => $others->whereKeyNot($view->getKey()))
-                        ->update(['is_public_default' => false]);
+                        ->get()
+                        ->each(static fn (TableView $other): bool => $other->update(['is_public_default' => false]));
                 }
 
                 $unpublished = $view->exists && $view->isDirty('is_public') && ! $view->is_public;

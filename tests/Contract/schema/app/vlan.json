@@ -72,6 +72,22 @@
             }
           ]
         },
+        "sections": {
+          "type": "object",
+          "properties": {
+            "devices": {
+              "type": "boolean"
+            },
+            "activities": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "devices",
+            "activities"
+          ],
+          "additionalProperties": false
+        },
         "actions": {
           "type": "array",
           "items": {
@@ -85,6 +101,7 @@
         "tag_802_1q",
         "comment",
         "archived",
+        "sections",
         "actions"
       ],
       "additionalProperties": false

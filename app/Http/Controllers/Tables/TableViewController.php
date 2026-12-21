@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tables;
 
+use App\Domain\Archive\Actions\DeleteRecord;
 use App\Domain\Tables\Actions\SaveTableView;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tables\StoreTableViewRequest;
@@ -69,9 +70,9 @@ final class TableViewController extends Controller
             ->additional(['meta' => ['message' => __('table_views.updated')]]);
     }
 
-    public function destroy(string $table, TableView $tableView): JsonResponse
+    public function destroy(string $table, TableView $tableView, DeleteRecord $delete): JsonResponse
     {
-        $tableView->delete();
+        $delete->handle($tableView);
 
         return response()->json(['meta' => ['message' => __('table_views.deleted')]]);
     }

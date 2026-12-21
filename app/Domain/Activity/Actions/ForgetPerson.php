@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Activity\Actions;
+
+use App\Models\Activity;
+use App\Models\Member;
+use App\Models\TableView;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A person deleted for good leaves the audit log anonymous: their records no longer say who did them, and the
+ * values and notes of their own record are gone; what happened and when stay. A member takes its users along and a
+ * user their saved views, which the database deletes by its cascade, unseen by their events. Runs before the
+ * deletion, inside its transaction (`DeleteRecord`).
+ */
+final class ForgetPerson
+{
+    public function handle(User|Member $person): void
+    {
+        if ($person instanceof Member) {
+            $person->users()->withTrashed()->get()->each(fn (User $user) => $this->handle($user));
+        }
+
+        if ($person instanceof User) {
+            Activity::query()->causedBy($person)->update(['causer_type' => null, 'causer_id' => null]);
+            Activity::query()
+                ->where('subject_type', (new TableView)->getMorphClass())
+                ->whereIn('subject_id', TableView::query()->where('user_id', $person->getKey())->select('id'))
+                ->update(['attribute_changes' => null]);
+        }
+
+        Activity::query()->forSubject($person)->update([
+            'attribute_changes' => null,
+            'properties' => DB::raw("properties - 'note'"),
+        ]);
+    }
+}

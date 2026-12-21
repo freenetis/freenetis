@@ -19,6 +19,7 @@ use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Version\ProductVersion;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Events\ConnectionEstablished;
@@ -36,6 +37,10 @@ final class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // A command of the installation works as the owner of the schema; a worker of the queue serves the tenants.
+        if ($this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
+            Config::set('database.default', 'maintenance');
+        }
         $this->app->singleton(SettingCatalogue::class);
         $this->app->singleton(Settings::class);
         $this->app->scoped(ActivityRequest::class);
@@ -57,6 +62,11 @@ final class AppServiceProvider extends ServiceProvider
     {
         PostgresTypes::register();
         Relation::enforceMorphMap(MorphMap::MODELS);
+        Event::listen(static function (CommandStarting $event): void {
+            if (in_array($event->command, ['queue:work', 'queue:listen'], true)) {
+                Config::set('database.default', 'pgsql');
+            }
+        });
         Event::listen(static function (ConnectionEstablished $event): void {
             if ($event->connectionName === Config::string('database.default')) {
                 app(Tenancy::class)->reapply();

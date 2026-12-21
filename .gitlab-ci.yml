@@ -103,8 +103,10 @@ testy:
     DB_HOST: postgres
     DB_PORT: "5432"
     DB_DATABASE: freenetis_test
-    DB_USERNAME: freenetis
-    DB_PASSWORD: freenetis
+    DB_USERNAME: freenetis_app
+    DB_PASSWORD: freenetis_app
+    DB_MAINTENANCE_USERNAME: freenetis
+    DB_MAINTENANCE_PASSWORD: freenetis
   script:
     - *prostredi
     - php artisan test
@@ -127,8 +129,10 @@ kontrakt:
     DB_HOST: postgres
     DB_PORT: "5432"
     DB_DATABASE: freenetis_test
-    DB_USERNAME: freenetis
-    DB_PASSWORD: freenetis
+    DB_USERNAME: freenetis_app
+    DB_PASSWORD: freenetis_app
+    DB_MAINTENANCE_USERNAME: freenetis
+    DB_MAINTENANCE_PASSWORD: freenetis
   script:
     - *prostredi
     - php artisan test tests/Feature/Ui tests/Feature/Discovery/AppContractTest.php tests/Feature/Dashboard/DashboardContractTest.php tests/Feature/Http/Forms tests/Feature/Http/Controllers/Network

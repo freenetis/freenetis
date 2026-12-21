@@ -14,6 +14,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\LegacyTestDatabase;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -23,7 +24,7 @@ use Tests\TestCase;
 class ValueChecksTest extends TestCase
 {
     use LegacyTestDatabase;
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     protected function setUp(): void
     {

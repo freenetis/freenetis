@@ -14,13 +14,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\LegacyTestDatabase;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /** Checks that know the domain: balances, encoding, GPS axes and files. */
 class DomainChecksTest extends TestCase
 {
     use LegacyTestDatabase;
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     protected function setUp(): void
     {

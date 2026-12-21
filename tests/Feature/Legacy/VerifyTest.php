@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
 use RuntimeException;
 use Tests\Support\LegacyTestDatabase;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -30,7 +31,7 @@ use Tests\TestCase;
 class VerifyTest extends TestCase
 {
     use LegacyTestDatabase;
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     private const string RECALCULATED = 'money.balance_drift accounts.balance (recalculate)';
 

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 final class DatabaseExtensionsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     #[DataProvider('extensions')]
     public function test_it_installs_every_extension_the_baseline_needs(string $extension): void

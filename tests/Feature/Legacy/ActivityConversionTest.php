@@ -10,13 +10,14 @@ use App\Models\User;
 use App\Models\Vlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\LegacyTestDatabase;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /** Legacy `logs` into the audit log: the new values only, as legacy wrote them, and no secret. */
 class ActivityConversionTest extends TestCase
 {
     use LegacyTestDatabase;
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     protected function setUp(): void
     {

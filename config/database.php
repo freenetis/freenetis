@@ -132,6 +132,27 @@ return [
             'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
         ],
 
+        /*
+         * The same database under the role that owns the schema and is not held by the row rules of the tenants:
+         * migrations, the conversion, the backup and the commands of the installation. The application itself
+         * connects as `pgsql`, a role that may only read and write the data the rules let through.
+         */
+        'maintenance' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_MAINTENANCE_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_MAINTENANCE_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

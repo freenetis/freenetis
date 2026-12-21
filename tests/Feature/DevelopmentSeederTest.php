@@ -13,6 +13,7 @@ use Database\Seeders\DevelopmentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class DevelopmentSeederTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     public function test_the_development_account_can_sign_in_and_lands_on_vlans(): void
     {

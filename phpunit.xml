@@ -32,8 +32,12 @@
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_PORT" value="5433"/>
         <env name="DB_DATABASE" value="freenetis_test"/>
-        <env name="DB_USERNAME" value="freenetis"/>
-        <env name="DB_PASSWORD" value="freenetis"/>
+        <!-- The application under a role the row rules of the tenants hold;
+             migrations and the conversion under the owner. -->
+        <env name="DB_USERNAME" value="freenetis_app"/>
+        <env name="DB_PASSWORD" value="freenetis_app"/>
+        <env name="DB_MAINTENANCE_USERNAME" value="freenetis"/>
+        <env name="DB_MAINTENANCE_PASSWORD" value="freenetis"/>
         <env name="DB_URL" value=""/>
         <!-- Stará databáze pro testy převodu (F2b). Vlastní databáze
              `*_test` — kopie produkce ve `freenetis` se v testech nesmí

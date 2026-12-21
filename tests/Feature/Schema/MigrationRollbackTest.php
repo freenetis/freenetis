@@ -6,6 +6,7 @@ namespace Tests\Feature\Schema;
 
 use Illuminate\Testing\PendingCommand;
 use Tests\Support\BaselineBrief;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -20,6 +21,8 @@ use Tests\TestCase;
  */
 class MigrationRollbackTest extends TestCase
 {
+    use RunsAsMaintenance;
+
     /** What belongs to no migration: PostGIS's table and the migration log itself. */
     private const array FOREIGN = ['spatial_ref_sys', 'migrations'];
 

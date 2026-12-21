@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\Support\LegacyTestDatabase;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -27,7 +28,7 @@ use Tests\TestCase;
 class AclTest extends TestCase
 {
     use LegacyTestDatabase;
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     protected function setUp(): void
     {

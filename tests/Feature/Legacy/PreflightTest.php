@@ -20,6 +20,7 @@ use Illuminate\Testing\PendingCommand;
 use InvalidArgumentException;
 use RuntimeException;
 use Tests\Support\LegacyTestDatabase;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -32,7 +33,7 @@ use Tests\TestCase;
 class PreflightTest extends TestCase
 {
     use LegacyTestDatabase;
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     protected function setUp(): void
     {

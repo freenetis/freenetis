@@ -62,12 +62,50 @@ final class TenancyTest extends TestCase
         });
     }
 
-    public function test_the_installation_reads_every_tenant(): void
+    public function test_the_installation_adds_no_filter_but_the_rules_show_the_application_nothing(): void
+    {
+        Vlan::factory()->createOne();
+
+        $this->tenancy()->installation(function (): void {
+            $this->assertStringNotContainsString('tenant_id', Vlan::query()->toSql());
+            $this->assertSame(0, Vlan::query()->count());
+        });
+    }
+
+    public function test_the_rules_hold_a_query_past_the_models(): void
     {
         Vlan::factory()->createOne();
         $this->tenancy()->within($this->other, static fn (): Vlan => Vlan::factory()->createOne());
 
-        $this->assertSame(2, $this->tenancy()->installation(static fn (): int => Vlan::query()->count()));
+        $this->assertSame(1, DB::table('vlans')->count());
+        $this->assertSame(2, $this->tenancy()->among([$this->tenant->id, $this->other->id], static fn (): int => DB::table('vlans')->count()));
+    }
+
+    public function test_the_rules_refuse_a_row_written_for_another_tenant(): void
+    {
+        $this->expectException(QueryException::class);
+
+        DB::table('vlans')->insert(['name' => 'Cizí', 'tag_802_1q' => 7, 'tenant_id' => $this->other->id]);
+    }
+
+    public function test_the_application_cannot_step_past_the_rules(): void
+    {
+        $role = DB::selectOne('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user');
+
+        $this->assertEquals((object) ['rolsuper' => false, 'rolbypassrls' => false], $role);
+    }
+
+    public function test_every_table_with_a_tenant_has_its_rule_forced(): void
+    {
+        $unruled = DB::select(<<<'SQL'
+            SELECT c.relname FROM pg_class c
+            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+            WHERE c.relkind = 'r' AND c.relnamespace = current_schema()::regnamespace
+              AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity
+                   OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_rows'))
+            SQL);
+
+        $this->assertSame([], array_column($unruled, 'relname'));
     }
 
     public function test_a_record_never_moves_to_another_tenant(): void

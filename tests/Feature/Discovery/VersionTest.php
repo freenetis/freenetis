@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class VersionTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RunsAsMaintenance;
 
     public function test_anyone_may_ask_and_no_session_is_started_for_it(): void
     {

@@ -10,7 +10,9 @@ use App\Domain\Auth\Queries\FirstMemberAccount;
 use App\Domain\Auth\Queries\LandingPage;
 use App\Domain\Dashboard\Queries\FavouritePages;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\ResolveTenant;
 use App\Http\Requests\LoginRequest;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\UserFavouritePage;
 use App\Support\Settings\Settings;
@@ -33,6 +35,8 @@ class SessionController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        [$tenants, $chosen, $home] = $this->tenants($request, $user, $tenancy);
+
         return UiView::make('session', new SessionPayload(
             userId: $user->id,
             username: is_string($user->login) ? $user->login : '',
@@ -54,7 +58,29 @@ class SessionController extends Controller
             ipAddress: $request->ip(),
             landing: $landing->for($user),
             maxUploadSize: $uploads->bytes(),
+            tenants: $tenants,
+            tenant: $chosen,
+            homeTenant: $home,
         )->toUiArray());
+    }
+
+    /** @return array{list<array{slug: string, name: string}>, string|null, string|null} the tenants to choose from, the chosen one, the home one */
+    private function tenants(Request $request, User $user, Tenancy $tenancy): array
+    {
+        $readable = $request->attributes->get(ResolveTenant::READABLE);
+        $chosen = $request->attributes->get(ResolveTenant::CHOSEN);
+        $homeId = $tenancy->everywhere(static fn (): mixed => $user->member()->value('tenant_id'));
+
+        $tenants = [];
+        $home = null;
+        foreach (is_iterable($readable) ? $readable : [] as $tenant) {
+            if ($tenant instanceof Tenant) {
+                $tenants[] = ['slug' => $tenant->slug, 'name' => $tenant->name];
+                $home = $tenant->id === $homeId ? $tenant->slug : $home;
+            }
+        }
+
+        return [$tenants, $chosen instanceof Tenant ? $chosen->slug : null, $home];
     }
 
     public function store(LoginRequest $request, AttemptLogin $attempt, LandingPage $landing): JsonResponse|UiView

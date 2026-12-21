@@ -138,6 +138,33 @@ class AcrossTenantsTest extends TestCase
             ->assertJsonFragment(['target' => 't/firma/vlans']);
     }
 
+    public function test_the_session_names_the_tenants_to_switch_between(): void
+    {
+        $this->tenant->update(['name' => 'Sdružení']);
+        $this->other->update(['name' => 'Firma']);
+        $reader = $this->userWith();
+        $this->in($this->other, fn (): User => $this->grant($reader));
+
+        $this->actingAs($reader)->getJson('/app/v1/session')
+            ->assertOk()
+            ->assertJsonPath('data.tenants', [['slug' => 'firma', 'name' => 'Firma'], ['slug' => $this->tenant->slug, 'name' => 'Sdružení']])
+            ->assertJsonPath('data.tenant', null)
+            ->assertJsonPath('data.home_tenant', $this->tenant->slug);
+        $this->actingAs($reader)->getJson('/app/v1/t/firma/session')->assertJsonPath('data.tenant', 'firma');
+    }
+
+    public function test_a_new_record_in_the_view_of_every_tenant_asks_where_it_goes(): void
+    {
+        $writer = $this->userWith('vlans.vlan.new');
+        $this->in($this->other, fn (): User => $this->grant($writer));
+
+        $this->actingAs($writer)->getJson('/app/v1/vlans/create')->assertOk()->assertJsonMissingPath('meta.choose_tenant');
+
+        $this->in($this->other, fn (): User => $this->grant($writer, 'vlans.vlan.new'));
+        $this->actingAs($writer)->getJson('/app/v1/vlans/create')->assertOk()->assertJsonCount(2, 'meta.choose_tenant');
+        $this->actingAs($writer)->getJson('/app/v1/t/firma/vlans/create')->assertOk()->assertJsonMissingPath('meta.choose_tenant');
+    }
+
     private function counts(User $reader, int $applicants): void
     {
         $this->actingAs($reader)->getJson('/app/v1/navigation/counts')

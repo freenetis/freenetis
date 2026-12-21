@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.17.0/session.json",
+  "$id": "https://freenetis.org/contract/0.18.0/session.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -26,6 +26,16 @@
           },
           "page": {
             "type": "string"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "default_page": {
             "type": "boolean"
@@ -125,6 +135,45 @@
     },
     "landing": {
       "type": "string"
+    },
+    "tenants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "tenant": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "home_tenant": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

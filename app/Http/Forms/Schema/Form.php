@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Forms\Schema;
 
+use App\Domain\Tenants\Queries\TenantsToChoose;
 use BackedEnum;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -103,10 +104,15 @@ abstract class Form
         return substr(hash_hmac('sha256', json_encode($this->stored(), JSON_THROW_ON_ERROR), $key), 0, 32);
     }
 
-    /** @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT'|'DELETE', uri: string}, version?: string} */
+    /**
+     * `choose_tenant` lists where a new record of a tenant may go when it has nowhere yet (`TenantsToChoose`).
+     *
+     * @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT'|'DELETE', uri: string}, version?: string, choose_tenant?: list<array{slug: string, name: string}>}
+     */
     public function describe(): array
     {
         $version = $this->version();
+        $chooseTenant = app(TenantsToChoose::class)->for($this->model);
 
         return [
             'groups' => array_map(fn (Group $group): array => $group->toMeta(
@@ -116,6 +122,7 @@ abstract class Form
             ), $this->groups()),
             'submit' => $this->submit(),
             ...($version !== null ? ['version' => $version] : []),
+            ...($chooseTenant !== [] ? ['choose_tenant' => $chooseTenant] : []),
         ];
     }
 

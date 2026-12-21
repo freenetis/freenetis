@@ -24,6 +24,12 @@ final readonly class ResolveTenant
 {
     public const string HEADER = 'X-Freenetis-Tenant';
 
+    /** The request attribute with the tenants the reader may choose from. */
+    public const string READABLE = 'freenetis.readable_tenants';
+
+    /** The request attribute with the tenant the address chose, or null for "Vše". */
+    public const string CHOSEN = 'freenetis.chosen_tenant';
+
     public function __construct(private Tenancy $tenancy, private TenantPermissions $permissions) {}
 
     /** @param  Closure(Request): Response  $next */
@@ -41,9 +47,12 @@ final readonly class ResolveTenant
         $user = $request->user();
         $mine = $user instanceof User ? $this->permissions->tenants($user) : [];
         /** @var Collection<int, Tenant> $readable */
-        $readable = $mine === [] ? new Collection : Tenant::query()->whereKey($mine)->orderBy('id')->get(['id', 'slug']);
+        $readable = $mine === [] ? new Collection : Tenant::query()->whereKey($mine)->orderBy('name')->orderBy('id')->get(['id', 'slug', 'name']);
         $chosen = is_string($slug) ? $readable->firstWhere('slug', $slug) : null;
         $visible = $chosen instanceof Tenant ? [$chosen->id] : $readable->map(static fn (Tenant $tenant): int => $tenant->id)->all();
+
+        $request->attributes->set(self::READABLE, $readable);
+        $request->attributes->set(self::CHOSEN, $chosen);
 
         $response = $this->tenancy->among($visible, static fn (): Response => $next($request));
         $response->headers->set(self::HEADER, $chosen instanceof Tenant ? $chosen->slug : '');

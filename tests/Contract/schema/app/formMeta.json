@@ -228,6 +228,26 @@
     "version": {
       "type": "string",
       "pattern": "^[0-9a-f]{32}$"
+    },
+    "choose_tenant": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [

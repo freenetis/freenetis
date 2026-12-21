@@ -38,7 +38,7 @@ final class VlanController extends Controller
 
     public function create(): FormResource
     {
-        return FormResource::make(VlanForm::for());
+        return FormResource::make(VlanForm::for(new Vlan));
     }
 
     public function store(StoreVlanRequest $request, SaveVlan $save): JsonResponse

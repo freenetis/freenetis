@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Models\Concerns\BelongsToTenant;
+use App\Models\User;
+use App\Support\Tenancy\Tenancy;
+use App\Support\Tenancy\TenantPermissions;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Events\PermissionAttachedEvent;
+use Spatie\Permission\Events\PermissionDetachedEvent;
+use Spatie\Permission\Events\RoleAttachedEvent;
+use Spatie\Permission\Events\RoleDetachedEvent;
+use Spatie\Permission\Models\Role;
+
+final class TenancyServiceProvider extends ServiceProvider
+{
+    /** @var array<class-string, bool> */
+    private static array $tenanted = [];
+
+    public function register(): void
+    {
+        $this->app->scoped(Tenancy::class);
+        $this->app->scoped(TenantPermissions::class);
+    }
+
+    public function boot(): void
+    {
+        Event::listen(static function (ConnectionEstablished $event): void {
+            if ($event->connectionName === Config::string('database.default')) {
+                app(Tenancy::class)->reapply();
+            }
+        });
+
+        // A role is defined once for the installation and given in a tenant, never kept in the team it was made in.
+        Role::saving(static function (Role $role): void {
+            $role->setAttribute('tenant_id', null);
+        });
+
+        Event::listen(
+            [RoleAttachedEvent::class, RoleDetachedEvent::class, PermissionAttachedEvent::class, PermissionDetachedEvent::class],
+            static fn () => app(TenantPermissions::class)->forget(),
+        );
+
+        // A policy deciding about a record of a tenant asks every permission in that tenant.
+        Gate::before(static function (User $user, string $ability, array $arguments): bool|Response|null {
+            $permissions = app(TenantPermissions::class);
+            $record = $arguments[0] ?? null;
+
+            if ($record instanceof Model && self::tenanted($record) && is_int($tenant = $record->getAttribute('tenant_id'))
+                && $permissions->subject() !== $tenant) {
+                return $permissions->about($tenant, static fn (): Response => Gate::forUser($user)->inspect($ability, $arguments));
+            }
+
+            return $permissions->allows($user, $ability) ? true : null;
+        });
+    }
+
+    private static function tenanted(Model $record): bool
+    {
+        return self::$tenanted[$record::class] ??= in_array(BelongsToTenant::class, class_uses_recursive($record), true);
+    }
+}

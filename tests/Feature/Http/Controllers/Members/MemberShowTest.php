@@ -557,7 +557,7 @@ class MemberShowTest extends TestCase
         $many = $this->queriesOf($busy, $reader);
 
         $this->assertLessThanOrEqual($few + 2, $many, "A plain member cost {$few} queries and a busy one {$many}.");
-        $this->assertLessThanOrEqual(12, $many, "The detail asked {$many} queries.");
+        $this->assertLessThanOrEqual(13, $many, "The detail asked {$many} queries.");
     }
 
     private function queriesOf(Member $member, User $reader): int

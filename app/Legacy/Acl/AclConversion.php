@@ -7,6 +7,7 @@ namespace App\Legacy\Acl;
 use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\StepResult;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
@@ -30,6 +31,8 @@ use Illuminate\Support\Facades\DB;
  * rows in `axo`) is created and counted, not dropped: where permissions
  * guard personal data and finance, silently losing a rule is worse than
  * a conversion that needs tidying.
+ *
+ * The roles are given in the first tenant, where the data go.
  */
 final readonly class AclConversion
 {
@@ -40,7 +43,11 @@ final readonly class AclConversion
 
     private const int BATCH = 1000;
 
-    public function __construct(private LegacyRules $rules) {}
+    public function __construct(
+        private LegacyRules $rules,
+        private Tenancy $tenancy,
+        private InstallationAdmins $installationAdmins,
+    ) {}
 
     public function run(): StepResult
     {
@@ -61,7 +68,8 @@ final readonly class AclConversion
         $roles = $this->roles($groups);
         [$permissions, $added] = $this->permissions($wanted);
         [$granted, $withoutGroup] = $this->grant($wanted, $roles, $permissions);
-        [$assigned, $withoutUser] = $this->assign($roles, $assignments);
+        [$assigned, $withoutUser, $users] = $this->assign($roles, $assignments);
+        $installation = $this->installationAdmins->grant($wanted, $roles, $users, $permissions);
 
         $changes = $this->protocol([
             'acl.roles (aro_groups)' => count($roles),
@@ -69,6 +77,7 @@ final readonly class AclConversion
             'acl.granted (flattened)' => $granted,
             'acl.users (groups_aro_map)' => $assigned,
         ], [
+            'acl.installation administrators ('.InstallationAdmins::EDITS_GROUPS.')' => $installation,
             'acl.files (file_categories_permissions)' => $fileRows,
             'acl.permissions beyond the catalogue' => $added,
             'acl.archive rights (derived from delete)' => $archive,
@@ -223,11 +232,13 @@ final readonly class AclConversion
      *
      * @param  array<int, int>  $roles
      * @param  list<array{group: int, user: int}>  $assignments
-     * @return array{int, int} assigned, and dropped because the user or the group is not in the target
+     * @return array{int, int, array<int, list<int>>} assigned, dropped because the user or the group is not in the
+     *                                             target, and the users of each role
      */
     private function assign(array $roles, array $assignments): array
     {
         $type = (new User)->getMorphClass();
+        $tenant = $this->tenancy->writing() ?? throw new ImportFailure('Převod oprávnění neví, do kterého tenanta role přidělit.');
         $exists = [];
 
         foreach (User::withTrashed()->select('id')->cursor() as $user) {
@@ -235,6 +246,7 @@ final readonly class AclConversion
         }
 
         $rows = [];
+        $users = [];
         $withoutUser = 0;
 
         foreach ($assignments as $assignment) {
@@ -246,14 +258,15 @@ final readonly class AclConversion
                 continue;
             }
 
-            $rows[$roles[$group].'/'.$user] = ['role_id' => $roles[$group], 'model_type' => $type, 'model_id' => $user];
+            $rows[$roles[$group].'/'.$user] = ['tenant_id' => $tenant, 'role_id' => $roles[$group], 'model_type' => $type, 'model_id' => $user];
+            $users[$roles[$group]][$user] = $user;
         }
 
         foreach (array_chunk(array_values($rows), self::BATCH) as $chunk) {
             DB::table('model_has_roles')->insert($chunk);
         }
 
-        return [count($rows), $withoutUser];
+        return [count($rows), $withoutUser, array_map(array_values(...), $users)];
     }
 
 }

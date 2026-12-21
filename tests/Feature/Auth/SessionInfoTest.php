@@ -64,6 +64,20 @@ class SessionInfoTest extends TestCase
             ->assertJsonPath('data.member_account_id', $first->id);
     }
 
+    /** The administrator of the installation belongs to no member: they land on their own detail. */
+    public function test_a_user_of_no_member_lands_on_their_own_detail(): void
+    {
+        $user = User::factory()->createOne(['member_id' => null]);
+
+        $answer = $this->actingAs($user)->getJson('/app/v1/session')
+            ->assertOk()
+            ->assertJsonPath('data.member_id', null)
+            ->assertJsonPath('data.member_account_id', null)
+            ->assertJsonPath('data.landing', 'users/show/'.$user->id);
+
+        ContractSchema::assertMatches('session', json_encode(data_get(json_decode((string) $answer->getContent()), 'data')));
+    }
+
     public function test_it_carries_only_the_users_own_favourites(): void
     {
         $user = User::factory()->createOne();

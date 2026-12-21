@@ -437,6 +437,10 @@ NULLABLE = {
         ("prázdný klíč znamená, že obsah k dispozici není — při převodu na "
          "disku chyběl; záznam o souboru se kvůli tomu nemaže",
          "kapitola 5.15, F2b.3"),
+    ("users", "member_id"):
+        ("správce instalace nemusí patřit žádnému subjektu: uživatelé jsou "
+         "společní všem tenantům, subjekt patří jednomu (domovský tenant)",
+         "F4.18"),
 }
 
 # Kde se mění způsob údržby, ne tvar.

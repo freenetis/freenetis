@@ -17,12 +17,10 @@ use App\Support\Locale\Locales;
 use App\Support\Routing\AuthorizationWaiver;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
-use App\Support\Tenancy\Tenancy;
 use App\Support\Version\ProductVersion;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
@@ -44,7 +42,6 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SettingCatalogue::class);
         $this->app->singleton(Settings::class);
         $this->app->scoped(ActivityRequest::class);
-        $this->app->scoped(Tenancy::class);
         $this->app->scoped(ReadableHistories::class);
         $this->app->singleton(WidgetRegistry::class, WidgetRegistry::standard(...));
         $this->app->bind(Locales::class, fn (): Locales => new Locales(
@@ -65,11 +62,6 @@ final class AppServiceProvider extends ServiceProvider
         Event::listen(static function (CommandStarting $event): void {
             if (in_array($event->command, ['queue:work', 'queue:listen'], true)) {
                 Config::set('database.default', 'pgsql');
-            }
-        });
-        Event::listen(static function (ConnectionEstablished $event): void {
-            if ($event->connectionName === Config::string('database.default')) {
-                app(Tenancy::class)->reapply();
             }
         });
         User::forceDeleting(static fn (User $user) => app(ForgetPerson::class)->handle($user));

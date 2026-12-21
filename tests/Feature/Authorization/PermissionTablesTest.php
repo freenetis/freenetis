@@ -26,8 +26,10 @@ class PermissionTablesTest extends TestCase
         }
     }
 
-    public function test_it_does_not_use_the_teams_feature(): void
+    /** A role is given in a tenant: the tenant is spatie's team. */
+    public function test_the_tenant_is_the_team(): void
     {
-        $this->assertFalse((bool) config('permission.teams'));
+        $this->assertTrue((bool) config('permission.teams'));
+        $this->assertSame('tenant_id', config('permission.column_names.team_foreign_key'));
     }
 }

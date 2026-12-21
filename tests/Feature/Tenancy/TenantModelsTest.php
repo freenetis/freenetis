@@ -25,7 +25,7 @@ final class TenantModelsTest extends TestCase
         foreach (ModelRelations::classes() as $class) {
             /** @var Model $model */
             $model = new $class;
-            $hasColumn = Schema::hasColumn($model->getTable(), 'tenant_id');
+            $hasColumn = Schema::hasColumn($model->getTable(), 'tenant_id') && ! in_array($model->getTable(), $this->teams(), true);
             $filtered = isset(class_uses_recursive($class)[BelongsToTenant::class]);
 
             if ($hasColumn !== $filtered) {
@@ -38,12 +38,26 @@ final class TenantModelsTest extends TestCase
 
     public function test_every_table_with_a_tenant_takes_it_from_the_connection(): void
     {
+        /** @var list<object{table_name: string}> $rows */
         $rows = Schema::getConnection()->select(<<<'SQL'
             SELECT table_name FROM information_schema.columns
             WHERE table_schema = current_schema() AND column_name = 'tenant_id'
               AND (is_nullable = 'YES' OR column_default IS NULL OR column_default NOT LIKE '%freenetis.tenant%')
             SQL);
 
-        $this->assertSame([], array_column($rows, 'table_name'));
+        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->table_name, $rows), $this->teams())));
+    }
+
+    /**
+     * spatie's tables, where `tenant_id` is the team a role is given in, 0 for the installation.
+     *
+     * @return list<string>
+     */
+    private function teams(): array
+    {
+        /** @var array<string, string> $tables */
+        $tables = config('permission.table_names');
+
+        return array_values($tables);
     }
 }

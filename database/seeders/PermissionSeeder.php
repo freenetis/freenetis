@@ -13,7 +13,8 @@ use Spatie\Permission\PermissionRegistrar;
  * The permission catalogue.
  *
  * The list comes from the legacy app (`docs/permissions/`): the union of what
- * `axo_doc.xml` checks in code and what is granted in production. Roles and
+ * `axo_doc.xml` checks in code and what is granted in production; beside it
+ * the rights the new version decided on and those of the installation. Roles and
  * their assignments come from the legacy conversion or from an administrator.
  */
 class PermissionSeeder extends Seeder
@@ -48,9 +49,22 @@ class PermissionSeeder extends Seeder
         /** @var list<string> $decided */
         $decided = require __DIR__.'/data/permissions-decided.php';
 
-        $catalogue = array_values(array_unique([...$legacy, ...$decided]));
+        $catalogue = array_values(array_unique([...$legacy, ...$decided, ...$this->installation()]));
         sort($catalogue);
 
         return $catalogue;
+    }
+
+    /**
+     * The rights of the installation, given in team 0.
+     *
+     * @return list<string>
+     */
+    public function installation(): array
+    {
+        /** @var list<string> $installation */
+        $installation = require __DIR__.'/data/permissions-installation.php';
+
+        return $installation;
     }
 }

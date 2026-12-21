@@ -1187,7 +1187,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
-| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; správce instalace nemusí patřit žádnému subjektu: uživatelé jsou společní všem tenantům, subjekt patří jednomu (domovský tenant) |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `name` | `varchar(30)` | `varchar(30)` | ano | `cs-CZ-x-icu` | — |
 | `middle_name` | `varchar(30)` | `varchar(30)` | ano | `cs-CZ-x-icu` | — |

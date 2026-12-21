@@ -238,7 +238,7 @@ class MemberAccountControllerTest extends TestCase
 
         $this->account($member, reader: $reader)->assertOk()->assertJsonCount(6, 'data.account.comments');
 
-        $this->assertLessThanOrEqual(7, $queries, "The account asked {$queries} queries.");
+        $this->assertLessThanOrEqual(8, $queries, "The account asked {$queries} queries.");
     }
 
     public function test_the_answer_has_the_shape_the_frontend_reads(): void

@@ -50,7 +50,7 @@ class MorphMapTest extends TestCase
     {
         $user = User::factory()->createOne();
         $role = Role::findOrCreate('Správce', 'web');
-        DB::table('model_has_roles')->insert(['role_id' => $role->id, 'model_type' => 'App\Models\User', 'model_id' => $user->id]);
+        DB::table('model_has_roles')->insert(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'model_type' => 'App\Models\User', 'model_id' => $user->id]);
 
         $migration = require database_path('migrations/2026_12_21_100100_a_user_holds_roles_under_the_name_of_its_table.php');
         $this->assertInstanceOf(Migration::class, $migration);

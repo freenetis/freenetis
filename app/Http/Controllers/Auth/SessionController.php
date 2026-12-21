@@ -14,6 +14,7 @@ use App\Http\Requests\LoginRequest;
 use App\Models\User;
 use App\Models\UserFavouritePage;
 use App\Support\Settings\Settings;
+use App\Support\Tenancy\Tenancy;
 use App\Support\Uploads\UploadLimit;
 use App\Ui\Envelope\UiView;
 use App\Ui\Session\SessionPayload;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Auth;
 class SessionController extends Controller
 {
     /** The frontend builds the menu, the header and the favourites from this. */
-    public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account, LandingPage $landing, UploadLimit $uploads): UiView
+    public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account, LandingPage $landing, UploadLimit $uploads, Tenancy $tenancy): UiView
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -38,7 +39,7 @@ class SessionController extends Controller
             fullName: $user->fullName(),
             userType: $user->type->value,
             memberId: $user->member_id,
-            memberAccountId: $account->of($user->member_id),
+            memberAccountId: $tenancy->everywhere(static fn (): ?int => $account->of($user->member_id)),
             currency: $settings->string('currency'),
             mapyczToken: $settings->string('mapycz_token'),
             favourites: array_values($favourites->of($user)->map(

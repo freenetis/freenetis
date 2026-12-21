@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use App\Models\Member;
 use App\Models\User;
+use App\Support\Tenancy\TenantPermissions;
 use Database\Seeders\PermissionSeeder;
 use PHPUnit\Framework\Assert;
 use Spatie\Permission\Models\Permission;
@@ -45,6 +46,29 @@ trait UserWithPermissions
         }
 
         $user->givePermissionTo($permissions);
+
+        return $user;
+    }
+
+    /** A user of no member with these rights of the installation (team 0) and nothing in any tenant. */
+    protected function installationAdminWith(string ...$permissions): User
+    {
+        $registrar = app(PermissionRegistrar::class);
+        $team = $registrar->getPermissionsTeamId();
+        $user = User::factory()->createOne(['member_id' => null]);
+
+        foreach ($permissions as $permission) {
+            Assert::assertContains($permission, app(PermissionSeeder::class)->installation(), "`{$permission}` není právo instalace.");
+            Permission::findOrCreate($permission);
+        }
+
+        $registrar->setPermissionsTeamId(TenantPermissions::INSTALLATION);
+
+        try {
+            $user->givePermissionTo($permissions);
+        } finally {
+            $registrar->setPermissionsTeamId($team);
+        }
 
         return $user;
     }

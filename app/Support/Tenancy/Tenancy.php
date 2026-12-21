@@ -7,6 +7,7 @@ namespace App\Support\Tenancy;
 use App\Models\Tenant;
 use Closure;
 use Illuminate\Database\ConnectionResolverInterface;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * The tenants a request reads and the one it writes into.
@@ -14,14 +15,18 @@ use Illuminate\Database\ConnectionResolverInterface;
  * Unset, it is the installation: nothing is filtered and nothing of a tenant
  * is written. One tenant is read and written; several (the view "Vše") are
  * read only. The connection variables `freenetis.tenant` and
- * `freenetis.tenants` follow it, as the default of `tenant_id` reads them.
+ * `freenetis.tenants` follow it, as the default of `tenant_id` reads them,
+ * and so does the team spatie gives a role or a permission in.
  */
 final class Tenancy
 {
     /** @var list<int>|null */
     private ?array $visible = null;
 
-    public function __construct(private readonly ConnectionResolverInterface $database) {}
+    public function __construct(
+        private readonly ConnectionResolverInterface $database,
+        private readonly PermissionRegistrar $permissions,
+    ) {}
 
     /** @return list<int>|null the tenants read, null for the whole installation */
     public function visible(): ?array
@@ -74,6 +79,23 @@ final class Tenancy
         return $this->switched(null, $callback);
     }
 
+    /**
+     * Every tenant, the archived ones too: for what belongs to a user wherever it lies, such as the member a login
+     * is refused for.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function everywhere(Closure $callback): mixed
+    {
+        /** @var list<int> $tenants */
+        $tenants = Tenant::withTrashed()->orderBy('id')->pluck('id')->all();
+
+        return $this->among($tenants, $callback);
+    }
+
     /** Enters a tenant for the rest of a process that serves no requests, such as a seeder or a test. */
     public function enter(Tenant|int $tenant): void
     {
@@ -116,6 +138,7 @@ final class Tenancy
 
     private function apply(): void
     {
+        $this->permissions->setPermissionsTeamId($this->writing());
         $this->database->connection()->statement(
             "SELECT set_config('freenetis.tenant', ?, false), set_config('freenetis.tenants', ?, false)",
             [(string) ($this->writing() ?? ''), implode(',', $this->visible ?? [])],

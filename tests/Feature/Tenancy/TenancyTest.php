@@ -97,6 +97,7 @@ final class TenancyTest extends TestCase
 
     public function test_every_table_with_a_tenant_has_its_rule_forced(): void
     {
+        /** @var list<object{relname: string}> $unruled */
         $unruled = DB::select(<<<'SQL'
             SELECT c.relname FROM pg_class c
             JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
@@ -105,7 +106,10 @@ final class TenancyTest extends TestCase
                    OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_rows'))
             SQL);
 
-        $this->assertSame([], array_column($unruled, 'relname'));
+        /** @var array<string, string> $teams spatie's tables, where `tenant_id` is the team */
+        $teams = config('permission.table_names');
+
+        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->relname, $unruled), $teams)));
     }
 
     public function test_a_record_never_moves_to_another_tenant(): void

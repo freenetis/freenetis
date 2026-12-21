@@ -7,16 +7,19 @@ namespace App\Domain\Auth\Actions;
 use App\Domain\Auth\LoginAttempt;
 use App\Models\LoginLog;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Support\Facades\Hash;
 
 /**
  * The checks run in the order of the legacy login: a locked member never learns that the password
  * was right, and a one-time password does not sign in, it only entitles to a password change.
  */
-final class AttemptLogin
+final readonly class AttemptLogin
 {
     /** A hash of a password nobody knows, so there is something to verify when the user does not exist. */
     private const string ABSENT_USER = '$2y$12$o2LiPKXCEF6Ar65zdIj1.eCRzo7lAxdnLUyhCH4SD67hEVBkGAYYu';
+
+    public function __construct(private Tenancy $tenancy) {}
 
     public function handle(string $login, string $password, ?string $ipAddress): LoginAttempt
     {
@@ -34,7 +37,8 @@ final class AttemptLogin
 
         $this->upgradeHash($user, $password);
 
-        if ($user->member?->locked === true) {
+        // The member lies in the home tenant, which no context of a guest names.
+        if ($this->tenancy->everywhere(static fn () => $user->member()->first())?->locked === true) {
             return LoginAttempt::memberLocked();
         }
 

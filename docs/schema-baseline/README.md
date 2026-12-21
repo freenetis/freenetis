@@ -79,6 +79,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 | `tickets_files.file_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `tickets_users.ticket_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `tickets_users.user_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `users.member_id` | správce instalace nemusí patřit žádnému subjektu: uživatelé jsou společní všem tenantům, subjekt patří jednomu (domovský tenant) |
 
 ## Cizí klíče
 

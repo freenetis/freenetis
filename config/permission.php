@@ -112,7 +112,7 @@ return [
          * foreign key is other than `team_id`.
          */
 
-        'team_foreign_key' => 'team_id',
+        'team_foreign_key' => 'tenant_id',
     ],
 
     /*
@@ -120,7 +120,8 @@ return [
      * Set this to false if you want to implement custom logic for checking permissions.
      */
 
-    'register_permission_check_method' => true,
+    // App\Support\Tenancy\TenantPermissions answers a permission in the tenant of the record or of the context.
+    'register_permission_check_method' => false,
 
     /*
      * When set to true, Laravel\Octane\Events\OperationTerminated event listener will be registered
@@ -138,7 +139,7 @@ return [
      *
      * To enable, set to true, and then create listeners to watch these events.
      */
-    'events_enabled' => false,
+    'events_enabled' => true,
 
     /*
      * Teams Feature.
@@ -150,7 +151,8 @@ return [
      * (view the latest version of this package's migration file)
      */
 
-    'teams' => false,
+    // A role is given in a tenant; the rights of the installation in team 0.
+    'teams' => true,
 
     /*
      * The class to use to resolve the permissions team id

@@ -10,6 +10,7 @@ use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\Step;
 use App\Legacy\Preflight\Report;
 use App\Models\User;
+use App\Support\Tenancy\TenantPermissions;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -186,6 +187,41 @@ class AclTest extends TestCase
 
         $this->assertTrue($user->fresh()?->hasRole('admins'));
         $this->assertSame(1, $result->changes['acl.users (groups_aro_map)'] ?? null);
+    }
+
+    public function test_the_roles_are_given_in_the_tenant_the_data_go_to(): void
+    {
+        $this->legacyAcl();
+        $user = User::factory()->createOne();
+        $this->legacyRows('groups_aro_map', [['group_id' => 3, 'aro_id' => $user->id]]);
+
+        app(AclConversion::class)->run();
+
+        $this->assertSame([$this->tenant->id], DB::table('model_has_roles')->pluck('tenant_id')->all());
+        $this->assertSame([null, null, null], DB::table('roles')->pluck('tenant_id')->all());
+    }
+
+    /** A role is defined for every tenant at once, so whoever edited the groups keeps editing the roles as the installation. */
+    public function test_whoever_may_edit_the_groups_gets_the_rights_of_the_installation(): void
+    {
+        $this->legacyAcl();
+        $this->legacyRows('acl', [['id' => 13, 'note' => null]]);
+        $this->legacyRows('aro_groups_map', [['acl_id' => 13, 'group_id' => 2]]);
+        $this->legacyRows('axo_map', [['acl_id' => 13, 'section_value' => 'Aro_groups_Controller', 'value' => 'aro_group']]);
+        $this->legacyRows('aco', [['id' => 3, 'value' => 'edit_all', 'name' => 'Upravit vše']]);
+        $this->legacyRows('aco_map', [['acl_id' => 13, 'value' => 'edit_all']]);
+        $admin = User::factory()->createOne();
+        $member = User::factory()->createOne();
+        $this->legacyRows('groups_aro_map', [['group_id' => 3, 'aro_id' => $admin->id], ['group_id' => 1, 'aro_id' => $member->id]]);
+
+        $result = app(AclConversion::class)->run();
+
+        $permissions = app(TenantPermissions::class);
+        $this->assertTrue($permissions->inInstallation($admin, 'roles.role.edit'));
+        $this->assertTrue($permissions->inInstallation($admin, 'tenants.tenant.new'));
+        $this->assertFalse($permissions->inInstallation($member, 'roles.role.edit'));
+        $this->assertSame([$this->tenant->id], $permissions->tenants($admin));
+        $this->assertSame(1, $result->changes['acl.installation administrators (aro_groups.aro_group.edit)'] ?? null);
     }
 
     /** A user the conversion's decisions dropped has nothing to get a role on. */

@@ -6,8 +6,10 @@ namespace Tests\Feature\Auth;
 
 use App\Models\LoginLog;
 use App\Models\Member;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\UserFavouritePage;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Config;
@@ -122,6 +124,19 @@ class LoginTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('_view.name', 'statesbox')
             ->assertJsonPath('data.message', __('auth.locked'));
+
+        $this->assertFalse(auth()->check());
+    }
+
+    /** The member lies in the home tenant, which a guest's request reads nothing of. */
+    public function test_it_refuses_a_locked_member_whose_tenant_the_request_does_not_read(): void
+    {
+        $home = Tenant::factory()->createOne();
+        $member = app(Tenancy::class)->within($home, static fn (): Member => Member::factory()->createOne(['locked' => true]));
+        $this->userWithPassword('tajne-heslo', memberId: $member->id);
+        $home->delete();
+
+        $this->login()->assertStatus(422)->assertJsonPath('data.message', __('auth.locked'));
 
         $this->assertFalse(auth()->check());
     }

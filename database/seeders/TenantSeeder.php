@@ -9,21 +9,34 @@ use App\Models\TenantType;
 use App\Support\Modules\Module;
 use Illuminate\Database\Seeder;
 
-/** The tenant the data of the development machine belongs to. */
+/** The two tenants of the development machine: the association, and a firm that runs only its own network. */
 class TenantSeeder extends Seeder
 {
     public const string SLUG = 'sdruzeni';
 
+    public const string FIRM = 'vnitrni-sit';
+
+    /** What a firm's network does without: money and the life of members. */
+    private const array NOT_OF_A_FIRM = [
+        Module::Approval,
+        Module::ConnectionRequest,
+        Module::Finance,
+        Module::MembershipInterrupt,
+        Module::Redirection,
+    ];
+
     public function run(): void
     {
-        $type = TenantType::query()->firstOrCreate(['name' => 'Poskytovatel připojení'], ['modules' => array_map(
+        $provider = TenantType::query()->firstOrCreate(['name' => 'Poskytovatel připojení'], ['modules' => array_map(
             static fn (Module $module): string => $module->value,
             Module::ofTenants(),
         )]);
+        $firm = TenantType::query()->firstOrCreate(['name' => 'Vnitřní síť'], ['modules' => array_values(array_map(
+            static fn (Module $module): string => $module->value,
+            array_filter(Module::ofTenants(), static fn (Module $module): bool => ! in_array($module, self::NOT_OF_A_FIRM, true)),
+        ))]);
 
-        Tenant::query()->firstOrCreate(
-            ['slug' => self::SLUG],
-            ['name' => 'Sdružení', 'tenant_type_id' => $type->id],
-        );
+        Tenant::query()->firstOrCreate(['slug' => self::SLUG], ['name' => 'Sdružení', 'tenant_type_id' => $provider->id]);
+        Tenant::query()->firstOrCreate(['slug' => self::FIRM], ['name' => 'Vnitřní síť', 'tenant_type_id' => $firm->id]);
     }
 }

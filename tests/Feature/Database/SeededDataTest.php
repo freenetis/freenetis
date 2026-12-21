@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Database;
 
+use App\Models\Member;
+use App\Models\User;
+use App\Support\Tenancy\Tenancy;
+use Database\Seeders\DevelopmentSeeder;
+use Database\Seeders\FirmSeeder;
+use Database\Seeders\InstallationSeeder;
+use Database\Seeders\TenantSeeder;
 use Database\Seeders\TestDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +50,7 @@ class SeededDataTest extends TestCase
 
     public function test_every_table_of_the_application_gets_data(): void
     {
-        $this->seed(TestDataSeeder::class);
+        $this->seedAsArtisan();
 
         $empty = [];
 
@@ -57,6 +64,43 @@ class SeededDataTest extends TestCase
             ['Tabulky, které po naplnění databáze zůstaly prázdné:'],
             $empty,
         )));
+    }
+
+    /** Two tenants: the development account works in both, a guest in the one that is not her home, the administrator in none. */
+    public function test_the_development_machine_has_two_tenants_a_guest_and_an_administrator(): void
+    {
+        $this->seedAsArtisan();
+
+        $roles = DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->join('users', 'users.id', '=', 'model_has_roles.model_id')
+            ->leftJoin('tenants', 'tenants.id', '=', 'model_has_roles.tenant_id')
+            ->whereIn('users.login', [DevelopmentSeeder::LOGIN, FirmSeeder::GUEST, InstallationSeeder::LOGIN])
+            ->orderBy('users.login')->orderBy('model_has_roles.tenant_id')
+            ->get(['users.login', 'tenants.slug'])
+            ->map(static fn (object $row): string => sprintf('%s@%s', is_string($row->login ?? null) ? $row->login : '', is_string($row->slug ?? null) ? $row->slug : 'instalace'))
+            ->all();
+
+        $this->assertSame([
+            'host@'.TenantSeeder::SLUG,
+            'spravce@instalace',
+            'vyvoj@'.TenantSeeder::SLUG,
+            'vyvoj@'.TenantSeeder::FIRM,
+        ], $roles);
+        $this->assertNull(User::query()->where('login', InstallationSeeder::LOGIN)->value('member_id'));
+        $guest = User::query()->where('login', FirmSeeder::GUEST)->firstOrFail();
+        $this->assertSame(
+            TenantSeeder::FIRM,
+            app(Tenancy::class)->everywhere(static fn (): mixed => Member::query()->find($guest->member_id)?->tenant?->slug),
+        );
+    }
+
+    /** `db:seed` enters no tenant: each seeder of tenant data runs in the tenant TestDataSeeder enters. */
+    private function seedAsArtisan(): void
+    {
+        app(Tenancy::class)->resume(null);
+        $this->seed(TestDataSeeder::class);
+        app(Tenancy::class)->enter($this->tenant);
     }
 
     /** @return list<string> */

@@ -23,14 +23,13 @@ class TestDataSeeder extends Seeder
         $this->call([
             PermissionSeeder::class,
             SettingSeeder::class,
-            ModuleSeeder::class,
-            CatalogueSeeder::class,
             TenantSeeder::class,
         ]);
 
-        $tenant = Tenant::query()->where('slug', TenantSeeder::SLUG)->firstOrFail();
-
-        app(Tenancy::class)->within($tenant, fn () => $this->call([
+        $tenancy = app(Tenancy::class);
+        $tenancy->within($this->tenant(TenantSeeder::SLUG), fn () => $this->call([
+            ModuleSeeder::class,
+            CatalogueSeeder::class,
             MemberSeeder::class,
             DevelopmentSeeder::class,
             FinanceSeeder::class,
@@ -43,5 +42,12 @@ class TestDataSeeder extends Seeder
             UserSurfaceSeeder::class,
             ActivitySeeder::class,
         ]));
+        $tenancy->within($this->tenant(TenantSeeder::FIRM), fn () => $this->call(FirmSeeder::class));
+        $tenancy->installation(fn () => $this->call(InstallationSeeder::class));
+    }
+
+    private function tenant(string $slug): Tenant
+    {
+        return Tenant::query()->where('slug', $slug)->firstOrFail();
     }
 }

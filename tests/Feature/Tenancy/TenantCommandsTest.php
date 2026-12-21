@@ -9,6 +9,7 @@ use App\Models\TenantType;
 use App\Models\User;
 use App\Support\Tenancy\TenantPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\PendingCommand;
 use Spatie\Permission\Models\Role;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
@@ -20,23 +21,23 @@ class TenantCommandsTest extends TestCase
 
     public function test_a_tenant_is_created_with_a_free_slug_and_a_type(): void
     {
-        $this->artisan('freenetis:tenant:create', ['slug' => 'firma', 'name' => 'Vnitřní síť'])->assertSuccessful();
+        $this->succeeds('freenetis:tenant:create', ['slug' => 'firma', 'name' => 'Vnitřní síť']);
 
         $created = Tenant::query()->where('slug', 'firma')->firstOrFail();
         $this->assertSame('Vnitřní síť', $created->name);
         $this->assertSame(TenantType::query()->orderBy('id')->value('id'), $created->tenant_type_id);
 
-        $this->artisan('freenetis:tenant:create', ['slug' => 'firma', 'name' => 'Druhá'])->assertFailed();
-        $this->artisan('freenetis:tenant:create', ['slug' => 'Firma s.r.o.', 'name' => 'Třetí'])->assertFailed();
-        $this->artisan('freenetis:tenant:create', ['slug' => 'dalsi', 'name' => 'Další', '--type' => 'Neexistuje'])->assertFailed();
+        $this->fails('freenetis:tenant:create', ['slug' => 'firma', 'name' => 'Druhá']);
+        $this->fails('freenetis:tenant:create', ['slug' => 'Firma s.r.o.', 'name' => 'Třetí']);
+        $this->fails('freenetis:tenant:create', ['slug' => 'dalsi', 'name' => 'Další', '--type' => 'Neexistuje']);
     }
 
     public function test_a_tenant_is_renamed_and_its_slug_stays_its_own(): void
     {
         Tenant::factory()->createOne(['slug' => 'firma']);
 
-        $this->artisan('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => $this->tenant->slug])->assertFailed();
-        $this->artisan('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => 'sit', '--name' => 'Síť'])->assertSuccessful();
+        $this->fails('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => $this->tenant->slug]);
+        $this->succeeds('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => 'sit', '--name' => 'Síť']);
 
         $this->assertSame('Síť', Tenant::query()->where('slug', 'sit')->value('name'));
     }
@@ -45,12 +46,12 @@ class TenantCommandsTest extends TestCase
     {
         $other = Tenant::factory()->createOne(['slug' => 'firma']);
 
-        $this->artisan('freenetis:tenant:archive', ['tenant' => 'firma'])->assertSuccessful();
+        $this->succeeds('freenetis:tenant:archive', ['tenant' => 'firma']);
         $this->assertSoftDeleted($other);
 
-        $this->artisan('freenetis:tenant:archive', ['tenant' => 'firma', '--restore' => true])->assertSuccessful();
+        $this->succeeds('freenetis:tenant:archive', ['tenant' => 'firma', '--restore' => true]);
         $this->assertNotSoftDeleted($other);
-        $this->artisan('freenetis:tenant:archive', ['tenant' => 'neni'])->assertFailed();
+        $this->fails('freenetis:tenant:archive', ['tenant' => 'neni']);
     }
 
     public function test_a_role_is_given_in_one_tenant(): void
@@ -59,21 +60,42 @@ class TenantCommandsTest extends TestCase
         $user = User::factory()->createOne(['login' => 'novak']);
         Role::findOrCreate('Technik');
 
-        $this->artisan('freenetis:tenant:grant', ['tenant' => 'firma', 'login' => 'novak', 'role' => 'Technik'])->assertSuccessful();
+        $this->succeeds('freenetis:tenant:grant', ['tenant' => 'firma', 'login' => 'novak', 'role' => 'Technik']);
         $this->assertSame([$other->id], app(TenantPermissions::class)->tenants($user));
 
-        $this->artisan('freenetis:tenant:grant', ['tenant' => 'firma', 'login' => 'novak', 'role' => 'Technik', '--revoke' => true])->assertSuccessful();
+        $this->succeeds('freenetis:tenant:grant', ['tenant' => 'firma', 'login' => 'novak', 'role' => 'Technik', '--revoke' => true]);
         app(TenantPermissions::class)->forget();
         $this->assertSame([], app(TenantPermissions::class)->tenants($user));
 
-        $this->artisan('freenetis:tenant:grant', ['tenant' => 'firma', 'login' => 'novak', 'role' => 'Neexistuje'])->assertFailed();
+        $this->fails('freenetis:tenant:grant', ['tenant' => 'firma', 'login' => 'novak', 'role' => 'Neexistuje']);
     }
 
     public function test_a_type_offers_the_modules_of_a_tenant_only(): void
     {
-        $this->artisan('freenetis:tenant:type', ['name' => 'Firma', '--module' => ['networks', 'monitoring']])->assertSuccessful();
+        $this->succeeds('freenetis:tenant:type', ['name' => 'Firma', '--module' => ['networks', 'monitoring']]);
         $this->assertSame(['networks', 'monitoring'], TenantType::query()->where('name', 'Firma')->value('modules'));
 
-        $this->artisan('freenetis:tenant:type', ['name' => 'Firma', '--module' => ['sms']])->assertFailed();
+        $this->fails('freenetis:tenant:type', ['name' => 'Firma', '--module' => ['sms']]);
+    }
+
+    /** @param  array<string, mixed>  $arguments */
+    private function succeeds(string $command, array $arguments): void
+    {
+        $this->pending($command, $arguments)->assertSuccessful()->run();
+    }
+
+    /** @param  array<string, mixed>  $arguments */
+    private function fails(string $command, array $arguments): void
+    {
+        $this->pending($command, $arguments)->assertFailed()->run();
+    }
+
+    /** @param  array<string, mixed>  $arguments */
+    private function pending(string $command, array $arguments): PendingCommand
+    {
+        $pending = $this->artisan($command, $arguments);
+        $this->assertInstanceOf(PendingCommand::class, $pending);
+
+        return $pending;
     }
 }

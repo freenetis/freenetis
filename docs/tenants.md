@@ -159,6 +159,17 @@ php artisan freenetis:tenant:archive firma --restore
 Nový tenant začíná výchozími hodnotami nastavení a nikdo v něm nemá roli.
 Archivovaný tenant zmizí z přepínače i z „Vše“; jeho data zůstávají.
 
+## Vývojová data
+
+`php artisan db:seed` založí dva tenanty (`TenantSeeder`): sdružení
+`sdruzeni` typu „Poskytovatel připojení“ a firmu `vnitrni-sit` typu
+„Vnitřní síť“ bez financí a života členů. Data sdružení plní jeho seedery
+v jeho tenantu, firmu `FirmSeeder`. Účet `vyvoj` má roli „Vývoj“ v obou,
+`host` je zaměstnankyně firmy s rolí „Host“ jen ve sdružení a `spravce`
+je správce instalace bez subjektu (`InstallationSeeder`); hesla stojí
+v seederech. Test, který tenanty potřebuje, je zakládá sám (`$this->tenant`
+z `TestCase`, další `Tenant::factory()`).
+
 ## Převod a nová instalace
 
 Převod ze staré verze běží spojením údržby a nahraje vše do prvního

@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Tenants;
 
+use App\Domain\Tenants\Actions\GiveRole;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Support\Tenancy\TenantPermissions;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
 use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
 
 final class TenantGrantCommand extends Command
 {
@@ -29,7 +28,7 @@ final class TenantGrantCommand extends Command
     Uživatel, který v tenantu nemá žádnou roli, tenanta nevidí.
     TEXT;
 
-    public function handle(PermissionRegistrar $registrar): int
+    public function handle(GiveRole $give): int
     {
         $tenant = $this->tenant();
         $user = User::query()->where('login', $this->argument('login'))->first();
@@ -45,16 +44,7 @@ final class TenantGrantCommand extends Command
             return self::FAILURE;
         }
 
-        $previous = $registrar->getPermissionsTeamId();
-        $registrar->setPermissionsTeamId($tenant->id);
-
-        try {
-            $this->option('revoke') === true ? $user->removeRole($role) : $user->assignRole($role);
-        } finally {
-            $registrar->setPermissionsTeamId($previous);
-            $user->unsetRelation('roles');
-            app(TenantPermissions::class)->forget();
-        }
+        $give->handle($user, $role, $tenant->id, $this->option('revoke') === true);
 
         $login = is_string($user->login) ? $user->login : (string) $user->id;
         $this->info($this->option('revoke') === true

@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\TableView;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -27,9 +28,10 @@ class TableViewFactory extends Factory
         ];
     }
 
+    /** Published in the tenant written into. */
     public function public(): static
     {
-        return $this->state(['is_public' => true]);
+        return $this->state(fn (): array => ['is_public' => true, 'tenant_id' => app(Tenancy::class)->writing()]);
     }
 
     /** @return array<string, mixed> members by whether they registered */

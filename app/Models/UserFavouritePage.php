@@ -21,6 +21,7 @@ class UserFavouritePage extends Model
         'title',
         'page',
         'default_page',
+        'tenant_id',
     ];
 
     /** @return BelongsTo<User, $this> */
@@ -29,11 +30,18 @@ class UserFavouritePage extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Tenant, $this> the tenant under whose address the page lies, none for "Vše" */
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'user_id' => 'integer',
+            'tenant_id' => 'integer',
             'default_page' => 'boolean',
         ];
     }

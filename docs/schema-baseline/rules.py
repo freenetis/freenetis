@@ -524,6 +524,13 @@ GLOBAL_TABLES = {
                             "vlastní sloupec (F4.18)",
 }
 
+# Globální tabulky, jejichž řádek tenanta jmenovat může, ale nemusí.
+OPTIONAL_TENANT = {
+    "user_favourite_pages": "tenant, pod jehož adresou stránka leží; bez "
+                            "tenanta je to stránka pohledu „Vše“. Cesta se "
+                            "ukládá bez tenanta, změna slugu ji nerozbije",
+}
+
 # Jedinečnost, která zůstává přes celou instalaci: přihlašovací jména.
 GLOBAL_UNIQUE_INDEXES = {
     ("api_accounts", "username"): "strojový účet se přihlašuje jménem bez tenanta",

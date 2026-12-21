@@ -4,22 +4,28 @@ declare(strict_types=1);
 
 namespace App\Legacy\Files;
 
+use App\Support\Tenancy\Tenancy;
+use App\Support\Tenancy\TenantMissing;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * The new file store: the private disk `files`, names by the SHA-256 of
- * the content, `3f/a9/3fa9c1e5…`. The name doubles as a checksum, equal
- * content gets an equal key (duplicates merge by themselves) and a second
- * run yields the same names, so an interrupted transfer can be finished.
+ * The new file store: the private disk `files`, names by the tenant and
+ * the SHA-256 of the content, `1/3f/a9/3fa9c1e5…`. The name doubles as a
+ * checksum, equal content of one tenant gets an equal key (duplicates merge
+ * by themselves, never across tenants, so tidying one tenant's content never
+ * removes another's) and a second run yields the same names, so an
+ * interrupted transfer can be finished.
  */
-final class FileStore
+final readonly class FileStore
 {
     private const int CHUNK = 1 << 20;
 
-    public static function key(string $sha256): string
+    public function __construct(private Tenancy $tenancy) {}
+
+    public static function key(int $tenant, string $sha256): string
     {
-        return substr($sha256, 0, 2).'/'.substr($sha256, 2, 2).'/'.$sha256;
+        return $tenant.'/'.substr($sha256, 0, 2).'/'.substr($sha256, 2, 2).'/'.$sha256;
     }
 
     public function has(string $key): bool
@@ -40,7 +46,7 @@ final class FileStore
 
         try {
             [$sha1, $sha256, $size] = $this->copy($source, $temporary);
-            $key = self::key($sha256);
+            $key = self::key($this->tenancy->writing() ?? throw TenantMissing::forWrite('file'), $sha256);
 
             if (! $this->has($key)) {
                 $this->verified($temporary, $sha256);

@@ -16281,6 +16281,16 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
+     "name": "user_favourite_pages_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "user_favourite_pages_ibfk_1",
      "column": "user_id",
      "references": {
@@ -16368,6 +16378,21 @@
      "collation": "",
      "reason": "drží jen 0 a 1",
      "source": "kapitola 5.8, preflight 2026-10-03 (69 ze 102 sloupců)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": true,
+     "null_reason": "tenant, pod jehož adresou stránka leží; bez tenanta je to stránka pohledu „Vše“. Cesta se ukládá bez tenanta, změna slugu ji nerozbije",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, pod jehož adresou stránka leží; bez tenanta je to stránka pohledu „Vše“. Cesta se ukládá bez tenanta, změna slugu ji nerozbije",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,

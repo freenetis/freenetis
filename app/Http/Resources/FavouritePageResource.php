@@ -20,7 +20,7 @@ final class FavouritePageResource extends JsonResource
     {
         return [
             'label' => (string) $this->resource->title,
-            'target' => (string) $this->resource->page,
+            'target' => $this->resource->tenant === null ? (string) $this->resource->page : 't/'.$this->resource->tenant->slug.'/'.$this->resource->page,
         ];
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Database\TextMatch;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * composed as `User::fullName()` composes it, legacy `User_Model::get_full_name` without its spare space at a missing part; `name_order` sorts it by the
  * surname first.
  */
-final class UsersOverview
+final readonly class UsersOverview
 {
     /** @var array<string, int> filter => the contact type it searches */
     public const array CONTACT_TYPES = [
@@ -28,7 +29,13 @@ final class UsersOverview
         'icq' => Contact::ICQ,
     ];
 
-    /** @return Builder<User> */
+    public function __construct(private Tenancy $tenancy) {}
+
+    /**
+     * A user is everybody's, so a tenant reads those whose member is its own and its guests, who have a role in it.
+     *
+     * @return Builder<User>
+     */
     public function query(): Builder
     {
         return User::query()->fromSub($this->flattened(), 'users');
@@ -67,7 +74,17 @@ final class UsersOverview
 
     private function flattened(): QueryBuilder
     {
+        $tenants = $this->tenancy->visible();
+
         return DB::table('users')
+            ->when($tenants !== null, static fn (QueryBuilder $users): QueryBuilder => $users->where(
+                static fn (QueryBuilder $either): QueryBuilder => $either
+                    ->whereIn('members.tenant_id', $tenants ?? [])
+                    ->orWhereExists(static fn (QueryBuilder $roles): QueryBuilder => $roles->selectRaw('1')->from('model_has_roles')
+                        ->whereColumn('model_has_roles.model_id', 'users.id')
+                        ->where('model_has_roles.model_type', (new User)->getMorphClass())
+                        ->whereIn('model_has_roles.tenant_id', $tenants ?? [])),
+            ))
             ->leftJoin('members', 'members.id', '=', 'users.member_id')
             ->select([
                 'users.id',

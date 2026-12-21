@@ -25,7 +25,7 @@ final class TenantModelsTest extends TestCase
         foreach (ModelRelations::classes() as $class) {
             /** @var Model $model */
             $model = new $class;
-            $hasColumn = Schema::hasColumn($model->getTable(), 'tenant_id') && ! in_array($model->getTable(), $this->teams(), true);
+            $hasColumn = Schema::hasColumn($model->getTable(), 'tenant_id') && ! in_array($model->getTable(), $this->optional(), true);
             $filtered = isset(class_uses_recursive($class)[BelongsToTenant::class]);
 
             if ($hasColumn !== $filtered) {
@@ -45,22 +45,21 @@ final class TenantModelsTest extends TestCase
               AND (is_nullable = 'YES' OR column_default IS NULL OR column_default NOT LIKE '%freenetis.tenant%')
             SQL);
 
-        // A setting of no tenant is the installation's.
-        $optional = [...$this->teams(), 'settings'];
-
-        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->table_name, $rows), $optional)));
+        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->table_name, $rows), $this->optional())));
     }
 
     /**
-     * spatie's tables, where `tenant_id` is the team a role is given in, 0 for the installation.
+     * Where a row may name no tenant: spatie's tables, where `tenant_id` is the team a role is given in (0 for the
+     * installation); a setting and a record of the audit log of the installation; a user's own saved view and a
+     * favourite page of "Vše".
      *
      * @return list<string>
      */
-    private function teams(): array
+    private function optional(): array
     {
         /** @var array<string, string> $tables */
         $tables = config('permission.table_names');
 
-        return array_values($tables);
+        return [...array_values($tables), 'settings', 'activity_log', 'table_views', 'user_favourite_pages'];
     }
 }

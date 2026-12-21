@@ -7,6 +7,7 @@ namespace App\Policies;
 use App\Http\Tables\Tables;
 use App\Models\TableView;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -53,8 +54,13 @@ class TableViewPolicy
             return $read;
         }
 
+        // A public view of a tenant not read is not there; one read is changed by the rights in its tenant.
         if ($view->is_public) {
-            return $user->can($public) ? Response::allow() : Response::deny();
+            if (! $view->isVisibleTo($user) || $view->tenant_id === null) {
+                return Response::denyAsNotFound();
+            }
+
+            return app(Tenancy::class)->about($view->tenant_id, static fn (): bool => $user->can($public)) ? Response::allow() : Response::deny();
         }
 
         // Another reader's own view is not there for this one.

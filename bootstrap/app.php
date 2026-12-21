@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\RefusalRenderer;
-use App\Http\Middleware\EnterRecordTenant;
+use App\Http\Middleware\NarrowTenants;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetLocale;
 use App\Support\Tenancy\TenantMissing;
@@ -24,12 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::group([], __DIR__.'/../routes/discovery.php');
 
-            Route::middleware(['web', ResolveTenant::class, EnterRecordTenant::class])
+            Route::middleware(['web', ResolveTenant::class, NarrowTenants::class])
                 ->prefix('app/v1/t/{tenant}')
                 ->name('app.t.')
                 ->group(__DIR__.'/../routes/app.php');
 
-            Route::middleware(['web', ResolveTenant::class, EnterRecordTenant::class])
+            Route::middleware(['web', ResolveTenant::class, NarrowTenants::class])
                 ->prefix('app/v1')
                 ->name('app.')
                 ->group(__DIR__.'/../routes/app.php');
@@ -38,7 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SetLocale::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenant::class);
-        $middleware->appendToPriorityList(after: SubstituteBindings::class, append: EnterRecordTenant::class);
+        $middleware->appendToPriorityList(after: SubstituteBindings::class, append: NarrowTenants::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // The frontend behind `/app/*` reads JSON even from an error, a 419 and a 422 included.

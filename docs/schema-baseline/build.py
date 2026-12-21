@@ -207,6 +207,7 @@ def build():
     add_unique_indexes(model)
     keep_indexes(model)
     add_tenants(model)
+    add_optional_tenants(model)
     return model, open_columns
 
 
@@ -248,6 +249,36 @@ def add_tenants(model):
             else ["tenant_id"] + index
             for index in table["unique"]
         )
+
+
+def add_optional_tenants(model):
+    """Globální tabulka, jejíž řádek může jmenovat tenanta."""
+    for table in model["tables"]:
+        if table["name"] not in rules.OPTIONAL_TENANT:
+            continue
+        table["columns"].append({
+            "name": "tenant_id",
+            "legacy_type": "—",
+            "type": "bigint",
+            "nullable": True,
+            "null_reason": rules.OPTIONAL_TENANT[table["name"]],
+            "default": None,
+            "collation": "",
+            "reason": rules.OPTIONAL_TENANT[table["name"]],
+            "source": rules.TENANTS_SOURCE,
+            "decided": True,
+            "identity": False,
+            "legacy_length": None,
+            "used_length": None,
+        })
+        table["foreign_keys"].append({
+            "name": "%s_tenant_id_foreign" % table["name"],
+            "column": "tenant_id",
+            "references": {"table": "tenants", "column": "id"},
+            "on_delete": "RESTRICT",
+            "on_update": "RESTRICT",
+        })
+        table["foreign_keys"].sort(key=lambda fk: fk["column"])
 
 
 def add_archivers(model):

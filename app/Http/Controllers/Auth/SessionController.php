@@ -47,6 +47,7 @@ class SessionController extends Controller
                     'id' => $page->id,
                     'title' => $page->title,
                     'page' => $page->page,
+                    'tenant' => $page->tenant?->slug,
                     'default_page' => $page->default_page === true,
                 ],
             )->all()),

@@ -108,8 +108,10 @@ final class TenancyTest extends TestCase
 
         /** @var array<string, string> $teams spatie's tables, where `tenant_id` is the team */
         $teams = config('permission.table_names');
+        // A user's favourite pages are their own in every tenant.
+        $free = [...array_values($teams), 'user_favourite_pages'];
 
-        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->relname, $unruled), $teams)));
+        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->relname, $unruled), $free)));
     }
 
     public function test_a_record_never_moves_to_another_tenant(): void

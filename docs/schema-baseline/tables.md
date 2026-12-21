@@ -95,7 +95,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `towns` | 257 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `transfers` | 573384 | `id` | 6 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `translations` | 56 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `user_favourite_pages` | 76 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `user_favourite_pages` | 76 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users` | 5162 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users_contacts` | 10900 | `user_id`, `contact_id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users_keys` | 35 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |

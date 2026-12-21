@@ -7,11 +7,14 @@ namespace App\Domain\Tables\Actions;
 use App\Exceptions\Conflict;
 use App\Models\TableView;
 use App\Models\TableViewDefault;
+use App\Support\Tenancy\Tenancy;
+use App\Support\Tenancy\TenantMissing;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A listing opens with one public view at most, and a view nobody else may see is nobody else's default.
+ * A listing opens with one public view at most in each tenant, and a view nobody else may see is nobody else's
+ * default. A public view is published in the tenant written into.
  */
 final readonly class SaveTableView
 {
@@ -25,13 +28,12 @@ final readonly class SaveTableView
             return DB::transaction(static function () use ($view, $attributes, $defaultFor): TableView {
                 $view->fill($attributes);
 
-                if (! $view->is_public) {
-                    $view->is_public_default = false;
-                }
+                self::publishedIn($view);
 
                 if ($view->is_public_default && $view->isDirty('is_public_default')) {
                     TableView::query()
                         ->where('table', $view->table)
+                        ->where('tenant_id', $view->tenant_id)
                         ->where('is_public_default', true)
                         ->when($view->exists, static fn ($others) => $others->whereKeyNot($view->getKey()))
                         ->get()
@@ -55,6 +57,17 @@ final readonly class SaveTableView
         } catch (UniqueConstraintViolationException $clash) {
             // Somebody saved a view of the same name or made another one the default meanwhile.
             throw new Conflict((string) __(str_contains($clash->getMessage(), 'table_views_one_name') ? 'table_views.name_taken' : 'table_views.conflict'));
+        }
+    }
+
+    /** A view made public belongs to the tenant written into; an own one to none, and it is nobody's default. */
+    private static function publishedIn(TableView $view): void
+    {
+        if (! $view->is_public) {
+            $view->is_public_default = false;
+            $view->tenant_id = null;
+        } elseif ($view->tenant_id === null) {
+            $view->tenant_id = app(Tenancy::class)->writing() ?? throw TenantMissing::forWrite(TableView::class);
         }
     }
 

@@ -16,7 +16,7 @@ use App\Ui\Envelope\UiPayload;
  */
 final readonly class SessionPayload implements UiPayload
 {
-    /** @param  list<array{id: int, title: string, page: string, default_page: bool}>  $favourites */
+    /** @param  list<array{id: int, title: string, page: string, tenant: string|null, default_page: bool}>  $favourites */
     public function __construct(
         private int $userId,
         private string $username,

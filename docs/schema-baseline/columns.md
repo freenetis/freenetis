@@ -1182,6 +1182,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `title` | `varchar(50)` | `varchar(255)` | ne | — | dnes `varchar(50)`, do kterých stará verze krátí `substr()`, tedy po bajtech — řez uprostřed české litery udělá neplatné UTF-8 a odpověď nejde zakódovat (ověřeno na 49 znacích a `č`) |
 | `page` | `varchar(255)` | `text` | ne | — | adresa oblíbené stránky nese i query: grid s jedním filtrem se přes 255 znaků dostane běžně (DHCP výpůjčky mají 311), MySQL ji s prázdným `sql_mode` uloží useknutou uprostřed query a Postgres nemá důvod ji omezovat vůbec |
 | `default_page` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ano | — | tenant, pod jehož adresou stránka leží; bez tenanta je to stránka pohledu „Vše“. Cesta se ukládá bez tenanta, změna slugu ji nerozbije; tenant, pod jehož adresou stránka leží; bez tenanta je to stránka pohledu „Vše“. Cesta se ukládá bez tenanta, změna slugu ji nerozbije |
 
 ## `users`
 

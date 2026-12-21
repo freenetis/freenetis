@@ -61,7 +61,7 @@ class FilesTest extends TestCase
         $this->files()->assertSuccessful();
 
         $manifest = FileManifest::load(Config::string('freenetis.legacy_files_manifest'));
-        $key = FileStore::key(hash('sha256', 'fotka'));
+        $key = FileStore::key($this->tenant->id, hash('sha256', 'fotka'));
 
         $this->assertSame([$key, $key], [$manifest->entry(1)?->key, $manifest->entry(2)?->key]);
         $this->assertSame('fotka', Storage::disk('files')->get($key));
@@ -110,9 +110,9 @@ class FilesTest extends TestCase
 
         $rows = array_combine([1, 2, 3, 4, 5, 6], $rows);
 
-        $photo = FileStore::key(hash('sha256', 'fotka'));
+        $photo = FileStore::key($this->tenant->id, hash('sha256', 'fotka'));
         $this->assertSame([$photo, $photo, null], [$rows[1][0], $rows[2][0], $rows[5][0]]);
-        $this->assertSame([FileStore::key(hash('sha256', 'jiný obsah')), strlen('jiný obsah'), sha1('jiný obsah')], $rows[4]);
+        $this->assertSame([FileStore::key($this->tenant->id, hash('sha256', 'jiný obsah')), strlen('jiný obsah'), sha1('jiný obsah')], $rows[4]);
     }
 
     /**
@@ -146,7 +146,7 @@ class FilesTest extends TestCase
         $this->files(['--verify' => true])->assertSuccessful();
 
         // Same length, different content: the size does not show it, the name does.
-        Storage::disk('files')->put(FileStore::key(hash('sha256', 'snímek')), 'jiné!!');
+        Storage::disk('files')->put(FileStore::key($this->tenant->id, hash('sha256', 'snímek')), 'jiné!!');
 
         $this->files(['--verify' => true])
             ->expectsOutputToContain('nesouhlasí se jménem u záznamů: 3')
@@ -162,7 +162,7 @@ class FilesTest extends TestCase
     {
         $this->files()->assertSuccessful();
 
-        Storage::disk('files')->delete(FileStore::key(hash('sha256', 'snímek')));
+        Storage::disk('files')->delete(FileStore::key($this->tenant->id, hash('sha256', 'snímek')));
 
         $this->files(['--verify' => true])
             ->expectsOutputToContain('Pod klíčem nic neleží u záznamů: 3')

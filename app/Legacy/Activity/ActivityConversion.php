@@ -9,6 +9,7 @@ use App\Legacy\Import\StepResult;
 use App\Legacy\Import\ValueConverter;
 use App\Legacy\Schema\LegacySchema;
 use App\Support\Database\MorphMap;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Support\Facades\DB;
 use JsonException;
 
@@ -186,7 +187,8 @@ final class ActivityConversion
     private function write(array $batch): int
     {
         if ($batch !== []) {
-            DB::table('activity_log')->insert($batch);
+            $tenant = app(Tenancy::class)->writing();
+            DB::table('activity_log')->insert(array_map(static fn (array $row): array => [...$row, 'tenant_id' => $tenant], $batch));
         }
 
         return count($batch);

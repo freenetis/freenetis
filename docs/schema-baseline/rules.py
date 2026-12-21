@@ -491,6 +491,42 @@ NO_SOFT_DELETES = {
 # k souboru se nemají recyklovat a číslo člena je historický údaj.
 SOFT_DELETE_UNIQUE_STAYS_FULL = True
 
+# --- tenanti ----------------------------------------------------------------
+#
+# Tenant je hranice dat (zápis R1, R10). Každá tabulka, která se portuje,
+# nese `tenant_id`, kromě společných číselníků (R6) a globálních tabulek
+# uživatelů. Sloupec má výchozí hodnotu z proměnné spojení
+# `freenetis.tenant`, takže řádek bez tenanta v kontextu nevznikne (F4.18).
+
+TENANTS_SOURCE = "rozhodnuto 2026-12-21 (F4.18)"
+
+SHARED_TABLES = {
+    "countries": "státy jsou všem stejné",
+    "towns": "obce z RÚIAN (R6)",
+    "streets": "ulice z RÚIAN (R6)",
+    "address_points": "adresní body z RÚIAN (R6)",
+    "device_templates": "šablony zařízení (R6)",
+    "translations": "překlady (R6)",
+    "enum_types": "typy členů, zařízení, kontaktů a tiketů zůstávají společné "
+                  "(F4.18, otázka 9)",
+    "enum_type_names": "názvy společných typů",
+    "account_attributes": "účtová osnova s pevnými čísly účtů",
+}
+
+GLOBAL_TABLES = {
+    "users": "uživatel je globální identita (R4)",
+    "login_logs": "přihlášení patří uživateli, ne tenantu",
+    "user_favourite_pages": "oblíbené stránky uživatele; tenant stránky nese "
+                            "vlastní sloupec (F4.18)",
+}
+
+# Jedinečnost, která zůstává přes celou instalaci: přihlašovací jména.
+GLOBAL_UNIQUE_INDEXES = {
+    ("api_accounts", "username"): "strojový účet se přihlašuje jménem bez tenanta",
+    ("users", "login"): "uživatel se přihlašuje loginem bez tenanta",
+}
+
+
 # --- nálezy, které nejsou rozhodnutí o schématu ---------------------------
 
 NOTES = [

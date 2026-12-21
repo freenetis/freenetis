@@ -17,11 +17,14 @@ use App\Support\Locale\Locales;
 use App\Support\Routing\AuthorizationWaiver;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
+use App\Support\Tenancy\Tenancy;
 use App\Support\Version\ProductVersion;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +39,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SettingCatalogue::class);
         $this->app->singleton(Settings::class);
         $this->app->scoped(ActivityRequest::class);
+        $this->app->scoped(Tenancy::class);
         $this->app->scoped(ReadableHistories::class);
         $this->app->singleton(WidgetRegistry::class, WidgetRegistry::standard(...));
         $this->app->bind(Locales::class, fn (): Locales => new Locales(
@@ -53,6 +57,11 @@ final class AppServiceProvider extends ServiceProvider
     {
         PostgresTypes::register();
         Relation::enforceMorphMap(MorphMap::MODELS);
+        Event::listen(static function (ConnectionEstablished $event): void {
+            if ($event->connectionName === Config::string('database.default')) {
+                app(Tenancy::class)->reapply();
+            }
+        });
         User::forceDeleting(static fn (User $user) => app(ForgetPerson::class)->handle($user));
         Member::forceDeleting(static fn (Member $member) => app(ForgetPerson::class)->handle($member));
 

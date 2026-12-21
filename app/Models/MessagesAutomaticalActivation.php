@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\ActivityRule;
 use Database\Factories\MessagesAutomaticalActivationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MessagesAutomaticalActivation extends Model
 {
     /** @use HasFactory<MessagesAutomaticalActivationFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'messages_automatical_activations';
 

@@ -29,7 +29,7 @@ final readonly class ApplicantsOverview
         /** @var list<string> $names */
         $names = DB::table('towns')
             ->whereIn('id', DB::table('address_points')
-                ->whereIn('id', DB::table('members')->where('type', Member::APPLICANT)->whereNull('deleted_at')->select('address_point_id'))
+                ->whereIn('id', Member::query()->where('type', Member::APPLICANT)->select('address_point_id'))
                 ->select('town_id'))
             ->distinct()
             ->orderBy('town')
@@ -56,7 +56,7 @@ final readonly class ApplicantsOverview
         return array_map(static fn (string $column): string => 'members.'.$column, [
             'id', 'name', 'registration', 'type', 'comment',
             'applicant_registration_datetime', 'applicant_connected_from',
-            'entrance_date', 'leaving_date', 'deleted_at',
+            'entrance_date', 'leaving_date', 'deleted_at', 'tenant_id',
         ]);
     }
 }

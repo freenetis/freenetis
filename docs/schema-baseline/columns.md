@@ -33,6 +33,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `balance` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `accounts_bank_accounts`
 
@@ -40,6 +41,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `bank_account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `address_points`
 
@@ -61,6 +63,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `address_point_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `contact_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `address_points_files`
 
@@ -68,6 +71,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `address_point_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `allowed_subnets`
 
@@ -78,6 +82,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `subnet_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `last_update` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `allowed_subnets_counts`
 
@@ -86,6 +91,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `count` | `int(11)` | `integer` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `api_account_logs`
 
@@ -97,6 +103,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `description` | `text` | `text` | ano | — | — |
 | `responsible_user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `api_accounts`
 
@@ -110,6 +117,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `readonly` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `allowed_paths` | `text` | `text` | ne | — | — |
 | `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `approval_template_items`
 
@@ -119,6 +127,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `approval_template_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `approval_type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `priority` | `int(11)` | `integer` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `approval_templates`
 
@@ -128,6 +137,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `name` | `varchar(100)` | `varchar(100)` | ne | — | — |
 | `comment` | `mediumtext` | `text` | ne | — | — |
 | `state` | `int(11)` | `integer` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `approval_types`
 
@@ -143,6 +153,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `default_vote` | `tinyint(1)` | `smallint` | ano | — | tabulka je prázdná, rozsah hodnot se nedá změřit |
 | `min_suggest_amount` | `int(11)` | `integer` | ne | — | — |
 | `one_vote` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `bank_accounts`
 
@@ -157,6 +168,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `settings` | `text` | `jsonb` | ano | — | dotazovatelné a indexovatelné; preflight ověřil, že sloupce nemají vadu |
 | `IBAN` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `SWIFT` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `bank_accounts_automatical_downloads`
 
@@ -168,6 +180,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `attribute` | `varchar(255)` | `varchar(255)` | ano | — | — |
 | `email_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `sms_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `bank_statements`
 
@@ -182,6 +195,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `to` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `opening_balance` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `closing_balance` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `bank_transfers`
 
@@ -198,6 +212,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `constant_symbol` | `bigint(20)` | `bigint` | ano | — | — |
 | `specific_symbol` | `bigint(20)` | `bigint` | ano | — | — |
 | `comment` | `varchar(250)` | `varchar(250)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `clouds`
 
@@ -205,6 +220,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `name` | `varchar(50)` | `varchar(50)` | ne | `cs-CZ-x-icu` | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `clouds_subnets`
 
@@ -212,6 +228,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `cloud_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `subnet_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `clouds_users`
 
@@ -219,6 +236,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `cloud_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `comments`
 
@@ -229,6 +247,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `text` | `text` | `text` | ne | — | — |
 | `datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `comments_threads`
 
@@ -236,6 +255,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `type` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `connection_requests`
 
@@ -256,6 +276,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `device_template_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `comment` | `text` | `text` | ano | — | — |
 | `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `contacts`
 
@@ -265,6 +286,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `type` | `int(11)` | `integer` | ne | — | — |
 | `value` | `varchar(255)` | `citext` | ano | — | porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou) |
 | `verify` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `contacts_countries`
 
@@ -272,6 +294,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `contact_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `country_id` | `smallint(6)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `countries`
 
@@ -294,6 +317,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `show_in_user_grid` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `show_in_grid` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `as_form` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `device_active_links_map`
 
@@ -302,6 +326,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `device_active_link_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `type` | `smallint(6)` | `smallint` | ne | — | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `device_admins`
 
@@ -310,6 +335,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `device_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `device_engineers`
 
@@ -318,6 +344,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `device_templates`
 
@@ -352,6 +379,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `autobackup_type` | `smallint(6)` | `smallint` | ano | — | — |
 | `autobackup_state` | `smallint(6)` | `smallint` | ano | — | — |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: 27 smazání za 42 dní; kaskáduje do `ifaces`, `device_admins`, `device_engineers`, `dhcp_leases` a `monitor_hosts` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `dhcp_leases`
 
@@ -365,6 +393,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `start` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `end` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `count` | `int(11)` | `integer` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `dns_records`
 
@@ -377,6 +406,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `type` | `varchar(10)` | `varchar(10)` | ne | — | — |
 | `value` | `text` | `text` | ne | — | — |
 | `param` | `varchar(30)` | `varchar(30)` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `dns_zones`
 
@@ -395,6 +425,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `nx` | `varchar(30)` | `varchar(30)` | ne | — | — |
 | `ip_address_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `access_time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `dns_zones_map`
 
@@ -402,6 +433,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `dns_zone_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `ip_address_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `email_queues`
 
@@ -421,6 +453,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `access_time` | `timestamp` | `timestamptz` | ne | — | — |
 | `create_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `hash` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `enum_type_names`
 
@@ -450,6 +483,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `name` | `varchar(100)` | `varchar(100)` | ano | — | — |
 | `special_type_id` | `int(11)` | `smallint` | ano | — | nese výčet ze `Fee_Model`, ne identifikátor řádku |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `file_categories`
 
@@ -462,6 +496,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `created` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `creator_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `edited` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `files`
 
@@ -481,6 +516,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `file_category_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `email_queue_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: řádek nese cestu k souboru na disku, takže smazání bez stopy znamená osiřelý soubor, nebo ztracený obsah |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `ifaces`
 
@@ -500,6 +536,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `port_mode` | `int(11)` | `integer` | ano | — | — |
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: 53 smazání za 42 dní; kaskáduje do `ifaces_vlans`, `ifaces_relationships` a `ip_addresses` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `ifaces_relationships`
 
@@ -508,6 +545,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `parent_iface_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `iface_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `ifaces_vlans`
 
@@ -518,6 +556,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `vlan_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `tagged` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
 | `port_vlan` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `invoice_items`
 
@@ -533,6 +572,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `service` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `price` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `vat` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `invoices`
 
@@ -564,6 +604,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `order_nr` | `double` | `bigint` | ano | — | číslo faktury a objednávky se řadí číselně a generuje posloupností; `double` u nich nad 2^53 ztrácí přesnost |
 | `currency` | `varchar(3)` | `varchar(3)` | ne | — | — |
 | `note` | `varchar(240)` | `varchar(240)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `ip_addresses`
 
@@ -580,6 +621,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `service` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `dns` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `job_report_materials`
 
@@ -598,6 +640,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `part_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
 | `unit_price` | `float` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `job_reports`
 
@@ -616,6 +659,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `price_per_km` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `concept` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `payment_type` | `tinyint(4)` | `smallint` | ne | — | kredit (0), hotovost (1), jinak (2) (`Job_report_Model::PAYMENT_OTHER`); ve snímku je jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `jobs`
 
@@ -637,6 +681,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `state` | `tinyint(1)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
 | `transfer_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `key_borrowings`
 
@@ -648,6 +693,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `note` | `text` | `text` | ne | — | — |
 | `borrow_datetime` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `return_datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `keys`
 
@@ -661,6 +707,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `note` | `text` | `text` | ano | — | — |
 | `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `datetime` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `links`
 
@@ -679,6 +726,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `wireless_polarization` | `int(11)` | `integer` | ano | — | — |
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `gps` | `linestring` | `geometry(LineString, 4326)` | ano | — | trasa spoje |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `local_subnets`
 
@@ -686,6 +734,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `network_address` | `varchar(15)` | `cidr` | ano | — | `cidr` nese síť i prefix v jednom sloupci, takže dotaz „která adresa patří do subnetu“ je operátor `>>=`; prefix převod spočítá z masky deterministicky a masku si UI dopočítá přes `masklen()` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `log_queues`
 
@@ -700,6 +749,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `description` | `text` | `text` | ne | — | — |
 | `exception_backtrace` | `text` | `text` | ano | — | — |
 | `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `login_logs`
 
@@ -723,6 +773,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `readed` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `from_deleted` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `to_deleted` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `materials`
 
@@ -736,6 +787,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `part_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
 | `default_unit_price` | `float` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `is_default` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `members`
 
@@ -768,6 +820,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `notification_by_email` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `notification_by_sms` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: smazání kaskáduje do 14 tabulek včetně `users` a `invoices` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `members_domiciles`
 
@@ -776,6 +829,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `address_point_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `members_fees`
 
@@ -788,6 +842,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `deactivation_date` | `date` | `date` | ano | — | — |
 | `priority` | `int(11)` | `integer` | ne | — | — |
 | `comment` | `text` | `text` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `members_whitelists`
 
@@ -800,6 +855,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `until` | `date` | `date` | ne | — | — |
 | `comment` | `text` | `text` | ano | — | — |
 | `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `membership_interrupts`
 
@@ -810,6 +866,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `members_fee_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
 | `end_after_interrupt_end` | `smallint(6)` | `smallint` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `membership_transfers`
 
@@ -818,6 +875,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `from_member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `to_member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `messages`
 
@@ -831,6 +889,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `type` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
 | `self_cancel` | `tinyint(4)` | `smallint` | ano | — | vypnuto (0), člen (1), adresa (2) (`Message_Model::SELF_CANCEL_IP`); ve snímku je jen 0 a 1 |
 | `ignore_whitelist` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `messages_automatical_activations`
 
@@ -844,6 +903,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `email_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `sms_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `send_activation_to_email` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `messages_ip_addresses`
 
@@ -854,6 +914,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `comment` | `text` | `text` | ano | — | — |
 | `datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `monitor_hosts`
 
@@ -866,6 +927,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `state_changed_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `last_attempt_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb; `0000-00-00` v jednom řádku se převádí na NULL, takže sloupec musí NULL připouštět |
 | `last_notification_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `private_users_contacts`
 
@@ -875,6 +937,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `user_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `contact_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `description` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `requests`
 
@@ -889,6 +952,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `date` | `date` | `date` | ne | — | — |
 | `state` | `tinyint(1)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
 | `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `sequences`
 
@@ -901,6 +965,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `num_length` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
 | `active` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `type` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `sms_messages`
 
@@ -918,6 +983,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `type` | `tinyint(4)` | `smallint` | ne | — | přijatá (0), nebo odeslaná (1) zpráva (`Sms_message_Model`); směr, ne příznak |
 | `state` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
 | `message` | `varchar(100)` | `varchar(100)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `speed_classes`
 
@@ -929,6 +995,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `d_rate` | `bigint(11)` | `bigint` | ne | — | — |
 | `u_ceil` | `bigint(11)` | `bigint` | ne | — | — |
 | `u_rate` | `bigint(11)` | `bigint` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `speed_groups`
 
@@ -939,6 +1006,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `name` | `varchar(255)` | `varchar(255)` | ne | — | — |
 | `d_ceil` | `bigint(11)` | `bigint` | ne | — | — |
 | `u_ceil` | `bigint(11)` | `bigint` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `streets`
 
@@ -965,6 +1033,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `dhcp_expired` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `dns` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: 60 smazání za 42 dní; kaskáduje do pěti tabulek |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `subnets_owners`
 
@@ -974,6 +1043,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `subnet_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `redirect` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `tickets`
 
@@ -1001,6 +1071,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `auto_close_date` | `date` | `date` | ano | — | — |
 | `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: kaskáduje do `tickets_comments`, `tickets_changes`, `tickets_files` a `tickets_users` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `tickets_changes`
 
@@ -1010,6 +1081,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `tickets_changes_details`
 
@@ -1020,6 +1092,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `attribute` | `varchar(50)` | `varchar(50)` | ne | — | — |
 | `old_value` | `text` | `text` | ne | — | — |
 | `new_value` | `text` | `text` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `tickets_comments`
 
@@ -1030,6 +1103,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `comment` | `text` | `text` | ne | — | — |
 | `create_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `tickets_files`
 
@@ -1037,6 +1111,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `tickets_reminders`
 
@@ -1052,6 +1127,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `self_created` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
 | `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `update_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `tickets_users`
 
@@ -1059,6 +1135,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `towns`
 
@@ -1085,6 +1162,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `creation_datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `text` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `amount` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `translations`
 
@@ -1135,6 +1213,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `contact_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `mail_redirection` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `users_keys`
 
@@ -1143,6 +1222,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `key` | `text` | `text` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `variable_symbols`
 
@@ -1151,6 +1231,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `variable_symbol` | `varchar(10)` | `text` | ne | — | 15 symbolů má úvodní nulu a tři nejsou číselné, takže číselný typ data ztrácí |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `vlans`
 
@@ -1161,6 +1242,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `tag_802_1q` | `int(11)` | `integer` | ano | — | — |
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: kaskáduje do `ifaces_vlans`; archivace je nechá, takže obnova vrátí VLAN na porty. Tag uvolní částečný index (F4.14) |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `votes`
 
@@ -1175,6 +1257,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `vote` | `tinyint(1)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
 | `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `comment` | `mediumtext` | `text` | ne | — | — |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 
 ## `watchers`
 
@@ -1185,4 +1268,5 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `aro_type` | `int(11)` | `integer` | ne | — | — |
 | `type` | `int(11)` | `integer` | ne | — | — |
 | `fk_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tenant_id` | `—` | `bigint` | ne | — | tenant, kterému řádek patří |
 

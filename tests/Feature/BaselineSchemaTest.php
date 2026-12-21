@@ -122,7 +122,9 @@ final class BaselineSchemaTest extends TestCase
             // The columns a user added to or hid from a listing.
             'table_column_choices',
             // The audit log, which replaces `logs`.
-            'activity_log'];
+            'activity_log',
+            // The tenants and their types.
+            'tenants', 'tenant_types'];
 
         $this->assertEqualsCanonicalizing(
             BaselineBrief::tableNames(),

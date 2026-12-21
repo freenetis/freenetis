@@ -7,6 +7,8 @@ namespace App\Http\Forms\Network;
 use App\Http\Forms\Schema\Field;
 use App\Http\Forms\Schema\Form;
 use App\Http\Forms\Schema\Group;
+use App\Models\Vlan;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Validation\Rule;
 
 /**
@@ -24,6 +26,12 @@ final class VlanForm extends Form
         return is_int($key) ? ['method' => 'PUT', 'uri' => 'vlans/'.$key] : ['method' => 'POST', 'uri' => 'vlans'];
     }
 
+    /** The tag is unique among the VLANs of the tenant the VLAN is in, or is written into. */
+    private function tenant(): ?int
+    {
+        return $this->model instanceof Vlan && $this->model->exists ? $this->model->tenant_id : app(Tenancy::class)->writing();
+    }
+
     protected function schema(): array
     {
         return [
@@ -33,7 +41,8 @@ final class VlanForm extends Form
                     'required',
                     'integer',
                     'between:1,4094',
-                    Rule::unique('vlans', 'tag_802_1q')->ignore($this->model?->getKey())->withoutTrashed(),
+                    Rule::unique('vlans', 'tag_802_1q')->ignore($this->model?->getKey())->withoutTrashed()
+                        ->where('tenant_id', $this->tenant()),
                 ]),
                 Field::textarea('comment')->rules(['nullable', 'string', 'max:254']),
             ),

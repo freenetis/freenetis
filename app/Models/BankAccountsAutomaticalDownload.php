@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\ActivityRule;
 use Database\Factories\BankAccountsAutomaticalDownloadFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BankAccountsAutomaticalDownload extends Model
 {
     /** @use HasFactory<BankAccountsAutomaticalDownloadFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'bank_accounts_automatical_downloads';
 

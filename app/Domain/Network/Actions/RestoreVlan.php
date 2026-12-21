@@ -30,7 +30,7 @@ final class RestoreVlan
     private function taken(Vlan $vlan): bool
     {
         return $vlan->tag_802_1q !== null
-            && Vlan::query()->where('tag_802_1q', $vlan->tag_802_1q)->exists();
+            && Vlan::query()->where('tenant_id', $vlan->tenant_id)->where('tag_802_1q', $vlan->tag_802_1q)->exists();
     }
 
     private function conflict(Vlan $vlan): Conflict

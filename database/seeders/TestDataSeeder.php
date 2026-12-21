@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\Tenant;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Seeder;
 
 /**
@@ -23,6 +25,12 @@ class TestDataSeeder extends Seeder
             SettingSeeder::class,
             ModuleSeeder::class,
             CatalogueSeeder::class,
+            TenantSeeder::class,
+        ]);
+
+        $tenant = Tenant::query()->where('slug', TenantSeeder::SLUG)->firstOrFail();
+
+        app(Tenancy::class)->within($tenant, fn () => $this->call([
             MemberSeeder::class,
             DevelopmentSeeder::class,
             FinanceSeeder::class,
@@ -34,6 +42,6 @@ class TestDataSeeder extends Seeder
             KeySeeder::class,
             UserSurfaceSeeder::class,
             ActivitySeeder::class,
-        ]);
+        ]));
     }
 }

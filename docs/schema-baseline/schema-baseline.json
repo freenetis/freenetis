@@ -226,6 +226,16 @@
      },
      "on_delete": "SET NULL",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "accounts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -348,6 +358,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -384,6 +409,16 @@
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "accounts_bank_accounts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -418,6 +453,21 @@
      "collation": "",
      "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
      "source": "kapitola 5.8",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -689,6 +739,16 @@
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "address_points_contacts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -742,6 +802,21 @@
      "identity": false,
      "legacy_length": 255,
      "used_length": 32
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -777,6 +852,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "address_points_files_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -819,6 +904,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -853,6 +953,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "allowed_subnets_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -940,6 +1050,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -964,6 +1089,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "allowed_subnets_counts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -1014,6 +1149,21 @@
      "collation": "",
      "reason": "",
      "source": "snímek alpha29",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -1069,6 +1219,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "api_account_logs_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -1177,6 +1337,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -1193,6 +1368,16 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": "api_accounts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": null,
      "column": "user_id",
@@ -1331,6 +1516,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -1365,6 +1565,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "approval_template_items_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -1437,6 +1647,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -1452,7 +1677,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "approval_templates_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -1515,6 +1751,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -1530,7 +1781,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "approval_types_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -1683,6 +1945,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -1796,6 +2073,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "bank_accounts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -1940,6 +2227,21 @@
      "identity": false,
      "legacy_length": 254,
      "used_length": 0
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -1964,6 +2266,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "bank_accounts_automatical_downloads_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -2063,6 +2375,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2084,6 +2411,16 @@
      "column": "bank_account_id",
      "references": {
       "table": "bank_accounts",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "bank_statements_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
       "column": "id"
      },
      "on_delete": "RESTRICT",
@@ -2244,6 +2581,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2288,6 +2640,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "bank_transfers_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -2485,6 +2847,21 @@
      "identity": false,
      "legacy_length": 250,
      "used_length": 93
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2534,7 +2911,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "clouds_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -2567,6 +2955,21 @@
      "identity": false,
      "legacy_length": 50,
      "used_length": 29
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2602,6 +3005,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "clouds_subnets_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -2641,6 +3054,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2666,6 +3094,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "clouds_users_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -2715,6 +3153,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2739,6 +3192,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "comments_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -2836,6 +3299,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2851,7 +3329,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "comments_threads_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -2884,6 +3373,21 @@
      "identity": false,
      "legacy_length": 255,
      "used_length": 18
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -2995,6 +3499,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "connection_requests_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -3250,6 +3764,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -3265,7 +3794,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "contacts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [
     [
@@ -3335,6 +3875,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -3371,6 +3926,16 @@
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "contacts_countries_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -3405,6 +3970,21 @@
      "collation": "",
      "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
      "source": "kapitola 5.8",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -3517,7 +4097,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "device_active_links_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -3625,6 +4216,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -3663,6 +4269,16 @@
      "on_delete": "NO ACTION",
      "on_update": "NO ACTION",
      "added": true
+    },
+    {
+     "name": "device_active_links_map_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -3717,6 +4333,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -3741,6 +4372,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "device_admins_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -3808,6 +4449,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -3832,6 +4488,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "device_engineers_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -3895,6 +4561,21 @@
      "collation": "",
      "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
      "source": "kapitola 5.8",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -4043,6 +4724,16 @@
      "column": "address_point_id",
      "references": {
       "table": "address_points",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "devices_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
       "column": "id"
      },
      "on_delete": "RESTRICT",
@@ -4338,6 +5029,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": true
@@ -4362,6 +5068,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "dhcp_leases_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -4506,6 +5222,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -4530,6 +5261,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "dns_records_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -4644,6 +5385,21 @@
      "identity": false,
      "legacy_length": 30,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -4665,6 +5421,16 @@
      "column": "ip_address_id",
      "references": {
       "table": "ip_addresses",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "dns_zones_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
       "column": "id"
      },
      "on_delete": "RESTRICT",
@@ -4875,6 +5641,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -4907,6 +5688,16 @@
      "column": "ip_address_id",
      "references": {
       "table": "ip_addresses",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "dns_zones_map_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
       "column": "id"
      },
      "on_delete": "RESTRICT",
@@ -4952,6 +5743,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -4977,6 +5783,16 @@
      },
      "on_delete": "SET NULL",
      "on_update": "SET NULL"
+    },
+    {
+     "name": "email_queues_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -5202,6 +6018,21 @@
      "identity": false,
      "legacy_length": 50,
      "used_length": 40
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -5360,6 +6191,16 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
+     "name": "fees_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "fees_ibfk_1",
      "column": "type_id",
      "references": {
@@ -5496,6 +6337,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -5530,6 +6386,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "file_categories_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -5647,6 +6513,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -5715,6 +6596,16 @@
      "column": "file_id",
      "references": {
       "table": "files",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "files_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
       "column": "id"
      },
      "on_delete": "RESTRICT",
@@ -5949,6 +6840,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": true
@@ -6035,6 +6941,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "ifaces_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -6263,6 +7179,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": true
@@ -6297,6 +7228,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "ifaces_relationships_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -6354,6 +7295,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -6378,6 +7334,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "ifaces_vlans_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -6475,6 +7441,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -6499,6 +7480,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "invoice_items_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -6658,6 +7649,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -6709,6 +7715,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "invoices_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -7111,6 +8127,21 @@
      "identity": false,
      "legacy_length": 240,
      "used_length": 0
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -7176,10 +8207,21 @@
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "ip_addresses_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [
     [
+     "tenant_id",
      "ip_address"
     ]
    ],
@@ -7380,6 +8422,21 @@
      "identity": true,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -7467,6 +8524,16 @@
      },
      "on_delete": "RESTRICT",
      "on_update": "CASCADE"
+    },
+    {
+     "name": "job_report_materials_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -7679,6 +8746,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -7710,6 +8792,16 @@
      "column": "approval_template_id",
      "references": {
       "table": "approval_templates",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "job_reports_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
       "column": "id"
      },
      "on_delete": "RESTRICT",
@@ -7959,6 +9051,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -8023,6 +9130,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "jobs_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -8323,6 +9440,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -8347,6 +9479,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "key_borrowings_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -8459,6 +9601,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -8497,6 +9654,16 @@
      "added": true
     },
     {
+     "name": "keys_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "keys_user",
      "column": "user_id",
      "references": {
@@ -8509,6 +9676,7 @@
    ],
    "unique": [
     [
+     "tenant_id",
      "name"
     ]
    ],
@@ -8646,6 +9814,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -8661,7 +9844,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "links_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [
     [
@@ -8863,6 +10057,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -8878,9 +10087,21 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "local_subnets_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [
     [
+     "tenant_id",
      "network_address"
     ]
    ],
@@ -8919,6 +10140,21 @@
      "identity": false,
      "legacy_length": 15,
      "used_length": 13
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -8953,6 +10189,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "log_queues_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -9100,6 +10346,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -9235,6 +10496,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "mail_messages_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -9392,6 +10663,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -9407,7 +10693,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "materials_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -9530,6 +10827,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -9567,6 +10879,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "members_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "members_ibfk_1",
      "column": "user_id",
      "references": {
@@ -9579,6 +10901,7 @@
    ],
    "unique": [
     [
+     "tenant_id",
      "sequence_number"
     ]
    ],
@@ -9998,6 +11321,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": true
@@ -10032,6 +11370,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "members_domiciles_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -10090,6 +11438,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -10124,6 +11487,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "members_fees_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -10245,6 +11618,21 @@
      "identity": false,
      "legacy_length": 65535,
      "used_length": 221
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -10323,6 +11711,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "members_whitelists_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -10456,6 +11854,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -10490,6 +11903,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "membership_interrupts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -10577,6 +12000,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -10601,6 +12039,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "membership_transfers_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -10668,6 +12116,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -10683,7 +12146,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "messages_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -10806,6 +12280,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -10830,6 +12319,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "messages_automatical_activations_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -10959,6 +12458,21 @@
      "identity": false,
      "legacy_length": 255,
      "used_length": 14
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -10994,6 +12508,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "messages_ip_addresses_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -11091,6 +12615,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -11115,6 +12654,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "monitor_hosts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -11231,6 +12780,21 @@
      "collation": "",
      "reason": "aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb",
      "source": "kapitola 5.8",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -11449,6 +13013,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "private_users_contacts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "private_users_contacts_ibfk_1",
      "column": "user_id",
      "references": {
@@ -11529,6 +13103,21 @@
      "identity": false,
      "legacy_length": 255,
      "used_length": 36
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -11565,6 +13154,16 @@
      "on_delete": "SET NULL",
      "on_update": "RESTRICT",
      "retargeted": true
+    },
+    {
+     "name": "requests_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     },
     {
      "name": "requests_ibfk_1",
@@ -11724,6 +13323,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -11739,7 +13353,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "sequences_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -11847,6 +13472,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -11888,6 +13528,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "sms_messages_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -12096,6 +13746,21 @@
      "identity": false,
      "legacy_length": 100,
      "used_length": 60
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -12111,7 +13776,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "speed_classes_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [],
    "columns": [
@@ -12204,6 +13880,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -12228,6 +13919,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "speed_groups_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -12308,6 +14009,21 @@
      "collation": "",
      "reason": "",
      "source": "snímek alpha29",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -12452,6 +14168,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "subnets_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -12653,6 +14379,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": true
@@ -12687,6 +14428,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "subnets_owners_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -12762,6 +14513,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -12806,6 +14572,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "tickets_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -13164,6 +14940,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": true
@@ -13180,6 +14971,16 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": "tickets_changes_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": "tickets_changes_ibfk_1",
      "column": "ticket_id",
@@ -13270,6 +15071,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -13286,6 +15102,16 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": "tickets_changes_details_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": "tickets_changes_details_ibfk_1",
      "column": "tickets_change_id",
@@ -13378,6 +15204,21 @@
      "identity": false,
      "legacy_length": 65535,
      "used_length": 65533
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -13394,6 +15235,16 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": "tickets_comments_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": "tickets_comments_ibfk_1",
      "column": "ticket_id",
@@ -13499,6 +15350,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -13524,6 +15390,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "tickets_files_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -13576,6 +15452,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -13592,6 +15483,16 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": "tickets_reminders_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": "tickets_reminders_ibfk_1",
      "column": "ticket_id",
@@ -13772,6 +15673,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -13789,6 +15705,16 @@
    ],
    "primary_key_added": true,
    "foreign_keys": [
+    {
+     "name": "tickets_users_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": "tickets_users_ibfk_1",
      "column": "ticket_id",
@@ -13845,6 +15771,21 @@
      "collation": "",
      "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
      "source": "kapitola 5.8",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -14005,6 +15946,16 @@
      "on_delete": "NO ACTION",
      "on_update": "NO ACTION",
      "added": true
+    },
+    {
+     "name": "transfers_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     },
     {
      "name": "transfers_ibfk_4",
@@ -14197,6 +16148,21 @@
      "collation": "",
      "reason": "peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu",
      "source": "kapitola 5.8, preflight 2026-10-03 (N2)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -14732,6 +16698,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "users_contacts_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "users_contacts_ibfk_1",
      "column": "user_id",
      "references": {
@@ -14808,6 +16784,21 @@
      "identity": false,
      "legacy_length": 255,
      "used_length": 162
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -14824,6 +16815,16 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": "users_keys_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": "users_keys_ibfk_1",
      "column": "user_id",
@@ -14886,6 +16887,21 @@
      "identity": false,
      "legacy_length": 65535,
      "used_length": 733
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -14928,10 +16944,21 @@
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "variable_symbols_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [
     [
+     "tenant_id",
      "variable_symbol"
     ]
    ],
@@ -14985,6 +17012,21 @@
      "identity": false,
      "legacy_length": 10,
      "used_length": 10
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -15000,9 +17042,21 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "vlans_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [
     [
+     "tenant_id",
      "tag_802_1q"
     ]
    ],
@@ -15086,6 +17140,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": true
@@ -15102,6 +17171,16 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": "votes_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
     {
      "name": "votes_ibfk_1",
      "column": "user_id",
@@ -15260,6 +17339,21 @@
      "identity": false,
      "legacy_length": 16777215,
      "used_length": 1070
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -15275,7 +17369,18 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": "watchers_tenant_id_foreign",
+     "column": "tenant_id",
+     "references": {
+      "table": "tenants",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    }
+   ],
    "unique": [],
    "indexes": [
     [
@@ -15355,6 +17460,21 @@
      "collation": "",
      "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
      "source": "kapitola 5.8",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "tenant_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "tenant, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-21 (F4.18)",
      "decided": true,
      "identity": false,
      "legacy_length": null,

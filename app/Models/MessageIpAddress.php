@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  */
 class MessageIpAddress extends Pivot
 {
+    use BelongsToTenant;
+
     protected $table = 'messages_ip_addresses';
 
     public $incrementing = false;

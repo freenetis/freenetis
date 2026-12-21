@@ -49,6 +49,9 @@ use Tests\TestCase;
  * and the relations by reflection, so a relation can be neither forgotten
  * nor made up.
  *
+ * The tenant of a row is a boundary, not a relation: `tenant_id` is filled by
+ * the database and the tenant lists none of its records.
+ *
  * `messages_ip_addresses.user_id` has no relation on purpose: the table is a
  * pivot of a message and an address, and the user who wrote the row goes
  * through `withPivot`.
@@ -179,7 +182,7 @@ final class BaselineRelationsTest extends TestCase
         foreach ($relations as $index => $relation) {
             $carried = array_filter($relation->getPivotColumns(), is_string(...));
             sort($carried);
-            $rest = array_values(array_diff($columns, $pairs[$index]));
+            $rest = array_values(array_diff($columns, $pairs[$index], ['tenant_id']));
             sort($rest);
 
             $this->assertSame($rest, $carried);
@@ -454,7 +457,7 @@ final class BaselineRelationsTest extends TestCase
     {
         $keys = [];
         foreach (ModelRelations::foreignKeys() as $key) {
-            if (ModelRelations::forTable($key['target']) === null) {
+            if ($key['target'] === 'tenants' || ModelRelations::forTable($key['target']) === null) {
                 continue;
             }
             if (ModelRelations::forTable($key['table']) === null

@@ -206,7 +206,48 @@ def build():
     add_archivers(model)
     add_unique_indexes(model)
     keep_indexes(model)
+    add_tenants(model)
     return model, open_columns
+
+
+def is_tenanted(table):
+    return (bool(table["columns"]) and table["name"] not in rules.SHARED_TABLES
+            and table["name"] not in rules.GLOBAL_TABLES)
+
+
+def add_tenants(model):
+    """Tabulka dat tenanta dostane `tenant_id`; jedinečnost platí v tenantu."""
+    for table in model["tables"]:
+        if not is_tenanted(table):
+            continue
+        table["columns"].append({
+            "name": "tenant_id",
+            "legacy_type": "—",
+            "type": "bigint",
+            "nullable": False,
+            "null_reason": "",
+            "default": None,
+            "collation": "",
+            "reason": "tenant, kterému řádek patří",
+            "source": rules.TENANTS_SOURCE,
+            "decided": True,
+            "identity": False,
+            "legacy_length": None,
+            "used_length": None,
+        })
+        table["foreign_keys"].append({
+            "name": "%s_tenant_id_foreign" % table["name"],
+            "column": "tenant_id",
+            "references": {"table": "tenants", "column": "id"},
+            "on_delete": "RESTRICT",
+            "on_update": "RESTRICT",
+        })
+        table["foreign_keys"].sort(key=lambda fk: fk["column"])
+        table["unique"] = sorted(
+            index if (table["name"], index[0]) in rules.GLOBAL_UNIQUE_INDEXES and len(index) == 1
+            else ["tenant_id"] + index
+            for index in table["unique"]
+        )
 
 
 def add_archivers(model):
@@ -305,7 +346,7 @@ def add_unique_indexes(model):
 
 def dangling_foreign_keys(model):
     """Deklarované klíče, jejichž cílová tabulka v novém schématu nevzniká."""
-    baseline = {t["name"] for t in model["tables"] if t["columns"]}
+    baseline = {t["name"] for t in model["tables"] if t["columns"]} | {"tenants"}
     fate = {t["name"]: t["verdict"] for t in model["tables"]}
     out = []
     for table in sorted(model["tables"], key=lambda t: t["name"]):

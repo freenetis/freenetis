@@ -13,6 +13,7 @@ use App\Legacy\Preflight\Report;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
 use App\Legacy\Settings\SettingsConversion;
+use App\Support\Tenancy\Tenancy;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use PDOException;
@@ -35,6 +36,8 @@ final readonly class Importer
         private SettingsConversion $settings,
         private ActivityConversion $activity,
         private ImportLog $log,
+        private FirstTenant $firstTenant,
+        private Tenancy $tenancy,
     ) {}
 
     public function plan(): ImportPlan
@@ -62,13 +65,15 @@ final readonly class Importer
         $this->checkFates($report, $resolutions);
         $this->prepare($plan, $resolutions);
 
-        foreach ([...$plan->steps, ...$this->closing($report)] as $step) {
-            $result = $this->log->done($step) ? null : $this->transaction($step, $plan, $report, $resolutions);
+        $this->tenancy->within($this->firstTenant->ensure(), function () use ($plan, $report, $resolutions, $after): void {
+            foreach ([...$plan->steps, ...$this->closing($report)] as $step) {
+                $result = $this->log->done($step) ? null : $this->transaction($step, $plan, $report, $resolutions);
 
-            if ($after instanceof Closure) {
-                $after($step, $result);
+                if ($after instanceof Closure) {
+                    $after($step, $result);
+                }
             }
-        }
+        });
 
         $results = $this->log->results();
         $this->log->finish();

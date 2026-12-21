@@ -78,6 +78,8 @@ use App\Models\SubnetsOwner;
 use App\Models\TableColumnChoice;
 use App\Models\TableView;
 use App\Models\TableViewDefault;
+use App\Models\Tenant;
+use App\Models\TenantType;
 use App\Models\Ticket;
 use App\Models\TicketsChange;
 use App\Models\TicketsChangesDetail;
@@ -177,6 +179,8 @@ final class MorphMap
         'table_column_choices' => TableColumnChoice::class,
         'table_view_defaults' => TableViewDefault::class,
         'table_views' => TableView::class,
+        'tenant_types' => TenantType::class,
+        'tenants' => Tenant::class,
         'tickets' => Ticket::class,
         'tickets_changes' => TicketsChange::class,
         'tickets_changes_details' => TicketsChangesDetail::class,

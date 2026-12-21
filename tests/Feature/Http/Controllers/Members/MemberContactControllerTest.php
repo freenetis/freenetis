@@ -218,7 +218,7 @@ class MemberContactControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 9;
+        return 10;
     }
 
     /** A type of its own for each row, so a translation read row by row would show in the number of queries. */

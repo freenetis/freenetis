@@ -378,7 +378,7 @@ class MemberTicketControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 7;
+        return 8;
     }
 
     /** A type of its own for each row, so a translation read row by row would show in the number of queries. */

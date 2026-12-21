@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\Archives;
+use App\Models\Concerns\BelongsToTenant;
 use App\Models\Contracts\Archivable;
 use Database\Factories\VlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Vlan extends Model implements Archivable
 {
     /** @use HasFactory<VlanFactory> */
-    use Archives, HasFactory;
+    use Archives, BelongsToTenant, HasFactory;
 
     protected $table = 'vlans';
 

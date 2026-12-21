@@ -84,7 +84,7 @@ final readonly class MembersOverview
             'comment', 'organization_identifier', 'vat_organization_identifier',
             'applicant_connected_from', 'applicant_registration_datetime',
             'notification_by_redirection', 'notification_by_email',
-            'notification_by_sms', 'deleted_at',
+            'notification_by_sms', 'deleted_at', 'tenant_id',
         ]);
 
         // The `balance_field` callback tells by `member_id` that the row is a member before it offers a comment on the balance.
@@ -254,7 +254,7 @@ final readonly class MembersOverview
         /** @var list<string> $names */
         $names = DB::table('towns')
             ->whereIn('id', DB::table('address_points')
-                ->whereIn('id', DB::table('members')->select('address_point_id'))
+                ->whereIn('id', Member::withTrashed()->select('address_point_id'))
                 ->select('town_id'))
             ->distinct()
             ->orderBy('town')

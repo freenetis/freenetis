@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\JobReportPayment;
 use App\Models\Enums\JobReportState;
 use Database\Factories\JobReportFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class JobReport extends Model
 {
     /** @use HasFactory<JobReportFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'job_reports';
 

@@ -22,7 +22,7 @@ Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha3
 | **nahrazuje framework** | 1 |
 | **zahodit** | 22 |
 
-Do baseline jde **96 tabulek a 700 sloupců**.
+Do baseline jde **96 tabulek a 784 sloupců**.
 Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podoba je v `schema-baseline.json`, snímek staré databáze v `legacy-schema.json`.
 
 ## Co se narovnává
@@ -30,6 +30,7 @@ Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podob
 | dnes | nově | sloupců |
 | --- | --- | ---: |
 | `int` | `bigint` | 254 |
+| `—` | `bigint` | 84 |
 | `tinyint` | `boolean` | 52 |
 | `datetime` | `timestamptz` | 43 |
 | `int` | `integer` | 42 |
@@ -81,7 +82,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 ## Cizí klíče
 
-Deklarovaných je dnes **167** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
+Deklarovaných je dnes **251** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
 Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 

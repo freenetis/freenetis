@@ -184,7 +184,7 @@ class TableViewControllerTest extends TestCase
         TableView::factory()->for($reader)->createOne(['name' => 'Moje']);
 
         $this->expectException(Conflict::class);
-        $this->expectExceptionMessage('You already have a view of this name for this listing.');
+        $this->expectExceptionMessage(__('table_views.name_taken'));
 
         new SaveTableView()->handle(new TableView(['table' => 'members', 'user_id' => $reader->id]), [
             'name' => 'Moje',

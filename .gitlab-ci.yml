@@ -39,6 +39,7 @@ default:
 .prostredi: &prostredi
   - cp .env.example .env
   - php artisan key:generate --no-interaction
+  - grep -q '^APP_KEY=base64:' .env
 
 formát:
   stage: verify

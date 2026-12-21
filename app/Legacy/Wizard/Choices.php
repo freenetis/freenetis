@@ -73,7 +73,7 @@ final class Choices
             return false;
         }
 
-        return array_all($columns, fn ($column): bool => $column instanceof TargetColumn && $column->nullable);
+        return array_all($columns, static fn (?TargetColumn $column): bool => $column instanceof TargetColumn && $column->nullable);
     }
 
     public static function describe(Decision $decision): string

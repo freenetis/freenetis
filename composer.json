@@ -10,6 +10,7 @@
     "license": "GPL-3.0-or-later",
     "require": {
         "php": "^8.4",
+        "ext-intl": "*",
         "laravel/framework": "^13.32",
         "laravel/tinker": "^3.0",
         "spatie/laravel-activitylog": "^5.1",

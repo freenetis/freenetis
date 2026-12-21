@@ -8,6 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
 use ReflectionMethod;
 use ReflectionNamedType;
+use ReflectionParameter;
 use ReflectionType;
 
 /**
@@ -50,7 +51,7 @@ final class AuthorizationWaiver
             return false;
         }
 
-        return array_any(new ReflectionMethod($controller, $method)->getParameters(), fn (\ReflectionParameter $parameter): bool => self::authorizingRequest($parameter->getType()));
+        return array_any(new ReflectionMethod($controller, $method)->getParameters(), static fn (ReflectionParameter $parameter): bool => self::authorizingRequest($parameter->getType()));
     }
 
     private static function authorizingRequest(?ReflectionType $type): bool

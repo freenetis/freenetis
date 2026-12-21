@@ -69,6 +69,7 @@ final class AppServiceProvider extends ServiceProvider
 
         // A number longer than a bigint would reach the database and fail there instead of answering 404.
         Route::patterns(array_fill_keys(self::RECORD_KEYS, '[0-9]{1,18}'));
+        Route::pattern('tenant', '[a-z0-9][a-z0-9-]{0,49}');
         AuthorizationWaiver::register();
 
         // The frontend's server keeps the session and CSRF cookies as its own `httpOnly` ones and sends them back; the

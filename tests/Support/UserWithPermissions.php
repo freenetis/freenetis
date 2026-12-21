@@ -10,10 +10,12 @@ use App\Support\Tenancy\TenantPermissions;
 use Database\Seeders\PermissionSeeder;
 use PHPUnit\Framework\Assert;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * A user with exactly these permissions and no others.
+ * A user with exactly these permissions and no others, in the tenant the test
+ * runs in: a role without permissions makes them a reader of that tenant.
  *
  * A name outside the catalogue is refused: spatie answers "may not" for an
  * unknown permission, so a typo in a policy looks like working
@@ -21,6 +23,9 @@ use Spatie\Permission\PermissionRegistrar;
  */
 trait UserWithPermissions
 {
+    /** The role that lets a user into the tenant and grants nothing. */
+    protected const string READER = 'Čtenář';
+
     protected function userWith(string ...$permissions): User
     {
         return $this->grant(
@@ -46,6 +51,7 @@ trait UserWithPermissions
         }
 
         $user->givePermissionTo($permissions);
+        $user->assignRole(Role::findOrCreate(self::READER));
 
         return $user;
     }

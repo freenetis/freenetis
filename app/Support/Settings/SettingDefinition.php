@@ -11,5 +11,7 @@ final readonly class SettingDefinition
         public SettingType $type,
         public bool|int|string $default,
         public bool $secret,
+        /** The same for every tenant; otherwise each tenant has its own. */
+        public bool $installation = false,
     ) {}
 }

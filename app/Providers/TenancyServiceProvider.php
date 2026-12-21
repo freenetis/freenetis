@@ -50,17 +50,17 @@ final class TenancyServiceProvider extends ServiceProvider
             static fn () => app(TenantPermissions::class)->forget(),
         );
 
-        // A policy deciding about a record of a tenant asks every permission in that tenant.
+        // A policy deciding about a record of a tenant asks its permissions, settings and modules in that tenant.
         Gate::before(static function (User $user, string $ability, array $arguments): bool|Response|null {
-            $permissions = app(TenantPermissions::class);
+            $tenancy = app(Tenancy::class);
             $record = $arguments[0] ?? null;
 
             if ($record instanceof Model && self::tenanted($record) && is_int($tenant = $record->getAttribute('tenant_id'))
-                && $permissions->subject() !== $tenant) {
-                return $permissions->about($tenant, static fn (): Response => Gate::forUser($user)->inspect($ability, $arguments));
+                && $tenancy->subject() !== $tenant) {
+                return $tenancy->about($tenant, static fn (): Response => Gate::forUser($user)->inspect($ability, $arguments));
             }
 
-            return $permissions->allows($user, $ability) ? true : null;
+            return app(TenantPermissions::class)->allows($user, $ability) ? true : null;
         });
     }
 

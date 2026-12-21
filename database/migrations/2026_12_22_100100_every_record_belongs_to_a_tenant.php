@@ -94,7 +94,9 @@ return new class extends Migration
 
         $type = DB::table('tenant_types')->insertGetId([
             'name' => 'Poskytovatel připojení',
-            'modules' => '[]',
+            'modules' => json_encode(['allowed_subnets', 'approval', 'connection_request', 'finance', 'ipv6', 'keys',
+                'membership_interrupt', 'monitoring', 'networks', 'notification', 'qos', 'redirection', 'snmp',
+                'ticket_system', 'works']),
         ]);
         $title = DB::table('settings')->where('name', 'title')->value('value');
 

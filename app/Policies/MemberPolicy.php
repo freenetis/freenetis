@@ -151,7 +151,7 @@ class MemberPolicy
 
     public function viewAnyRedirection(User $user): bool
     {
-        return $this->viewAny($user) && $this->settings->bool('redirection_enabled');
+        return $this->viewAny($user) && $this->modules->enabled(Module::Redirection);
     }
 
     public function viewAnySequenceNumber(User $user): bool
@@ -161,12 +161,12 @@ class MemberPolicy
 
     public function viewAnyMembershipInterrupt(User $user): bool
     {
-        return $this->viewAny($user) && $this->settings->bool('membership_interrupt_enabled');
+        return $this->viewAny($user) && $this->modules->enabled(Module::MembershipInterrupt);
     }
 
     public function viewAnyCloud(User $user): bool
     {
-        return $this->viewAny($user) && $this->settings->bool('networks_enabled');
+        return $this->viewAny($user) && $this->modules->enabled(Module::Networks);
     }
 
     public function viewOrganizationIdentifier(User $user): bool

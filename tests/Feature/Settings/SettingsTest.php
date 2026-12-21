@@ -129,6 +129,7 @@ class SettingsTest extends TestCase
     /** A value put into the table directly, as the conversion may leave it. */
     private function store(string $key, string $value): void
     {
-        DB::table('settings')->insert(['name' => $key, 'value' => $value, 'updated_at' => now()]);
+        $tenant = app(SettingCatalogue::class)->get($key)->installation ? null : $this->tenant->id;
+        DB::table('settings')->insert(['tenant_id' => $tenant, 'name' => $key, 'value' => $value, 'updated_at' => now()]);
     }
 }

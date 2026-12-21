@@ -21,6 +21,9 @@ final class SettingCatalogue
 
         /** @var array<string, array{type: string, default: bool|int|string, secret: bool}> $raw */
         $raw = require database_path('seeders/data/settings.php');
+        /** @var list<string> $installation */
+        $installation = require database_path('seeders/data/settings-installation.php');
+        $installation = array_flip($installation);
 
         $definitions = [];
         foreach ($raw as $key => $entry) {
@@ -29,6 +32,7 @@ final class SettingCatalogue
                 type: SettingType::from($entry['type']),
                 default: $entry['default'],
                 secret: $entry['secret'],
+                installation: isset($installation[$key]),
             );
         }
 

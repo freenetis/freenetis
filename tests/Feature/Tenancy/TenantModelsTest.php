@@ -45,7 +45,10 @@ final class TenantModelsTest extends TestCase
               AND (is_nullable = 'YES' OR column_default IS NULL OR column_default NOT LIKE '%freenetis.tenant%')
             SQL);
 
-        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->table_name, $rows), $this->teams())));
+        // A setting of no tenant is the installation's.
+        $optional = [...$this->teams(), 'settings'];
+
+        $this->assertSame([], array_values(array_diff(array_map(static fn (object $row): string => (string) $row->table_name, $rows), $optional)));
     }
 
     /**

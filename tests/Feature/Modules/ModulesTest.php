@@ -106,7 +106,7 @@ class ModulesTest extends TestCase
 
     private function modules(): Modules
     {
-        return new Modules(app(Settings::class));
+        return app(Modules::class);
     }
 
     private function enable(Module ...$modules): void

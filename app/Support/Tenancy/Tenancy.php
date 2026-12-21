@@ -23,6 +23,9 @@ final class Tenancy
     /** @var list<int>|null */
     private ?array $visible = null;
 
+    /** @var list<int> the tenants of the records being decided about, innermost last */
+    private array $subjects = [];
+
     public function __construct(
         private readonly ConnectionResolverInterface $database,
         private readonly PermissionRegistrar $permissions,
@@ -38,6 +41,41 @@ final class Tenancy
     public function writing(): ?int
     {
         return $this->visible !== null && count($this->visible) === 1 ? $this->visible[0] : null;
+    }
+
+    /**
+     * The tenant a question is about: that of the record a policy decides about, else the one written into.
+     * In the view "Vše" of several tenants, outside a record, none.
+     */
+    public function current(): ?int
+    {
+        return $this->subjects === [] ? $this->writing() : end($this->subjects);
+    }
+
+    /**
+     * Asks in the tenant of a record while a policy decides about it: its permissions, settings and modules. The
+     * tenants read stay, so a listing of "Vše" decides about each row without a query.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function about(int $tenant, Closure $callback): mixed
+    {
+        $this->subjects[] = $tenant;
+
+        try {
+            return $callback();
+        } finally {
+            array_pop($this->subjects);
+        }
+    }
+
+    /** The tenant of the record being decided about, if any. */
+    public function subject(): ?int
+    {
+        return $this->subjects === [] ? null : end($this->subjects);
     }
 
     public function isInstallation(): bool

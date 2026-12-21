@@ -14,6 +14,11 @@ final class TenantMissing extends LogicException
         return new self(sprintf('A %s is written only within one tenant.', $model));
     }
 
+    public static function forSetting(string $key): self
+    {
+        return new self(sprintf('The setting %s of a tenant is written only within one tenant.', $key));
+    }
+
     public static function forMove(string $model): self
     {
         return new self(sprintf('A %s stays in the tenant it was written in.', $model));

@@ -4,19 +4,29 @@ declare(strict_types=1);
 
 namespace App\Support\Settings;
 
+use App\Support\Tenancy\Tenancy;
+use App\Support\Tenancy\TenantMissing;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
 
-/** Over the `settings` table, not `config()`: the administrator changes these keys at runtime. An unknown key throws. */
+/**
+ * Over the `settings` table, not `config()`: the administrator changes these keys at runtime. An unknown key throws.
+ *
+ * A key of the installation is one for all; any other is the tenant's own, read in the tenant the question is
+ * about. In the view "Vše" of several tenants, outside a record, a key of a tenant reads as its default.
+ */
 final class Settings
 {
-    /** @var array<string, bool|int|string>|null */
-    private ?array $values = null;
+    /** The cache's key for the settings of the installation. */
+    private const int INSTALLATION = 0;
 
-    public function __construct(private readonly SettingCatalogue $catalogue) {}
+    /** @var array<int, array<string, bool|int|string>> tenant, or 0 for the installation => values */
+    private array $values = [];
+
+    public function __construct(private readonly SettingCatalogue $catalogue, private readonly Tenancy $tenancy) {}
 
     public function bool(string $key): bool
     {
@@ -36,6 +46,7 @@ final class Settings
     public function set(string $key, bool|int|string $value): void
     {
         $definition = $this->catalogue->get($key);
+        $tenant = $definition->installation ? null : ($this->tenancy->current() ?? throw TenantMissing::forSetting($key));
         $stored = $definition->type->toStorage($value);
 
         if ($definition->secret) {
@@ -43,8 +54,8 @@ final class Settings
         }
 
         DB::table('settings')->upsert(
-            [['name' => $key, 'value' => $stored, 'updated_at' => now()]],
-            ['name'],
+            [['tenant_id' => $tenant, 'name' => $key, 'value' => $stored, 'updated_at' => now()]],
+            ['tenant_id', 'name'],
             ['value', 'updated_at'],
         );
 
@@ -53,7 +64,7 @@ final class Settings
 
     public function forget(): void
     {
-        $this->values = null;
+        $this->values = [];
     }
 
     private function valueOf(string $key, SettingType $expected): bool|int|string
@@ -66,41 +77,58 @@ final class Settings
             );
         }
 
-        return $this->load()[$key] ?? $definition->default;
+        if ($definition->installation) {
+            return $this->load(null)[$key] ?? $definition->default;
+        }
+
+        $tenant = $this->tenancy->current();
+
+        return $tenant === null ? $definition->default : ($this->load($tenant)[$key] ?? $definition->default);
     }
 
     /** @return array<string, bool|int|string> */
-    private function load(): array
+    private function load(?int $tenant): array
     {
-        if ($this->values !== null) {
-            return $this->values;
+        $scope = $tenant ?? self::INSTALLATION;
+        if (isset($this->values[$scope])) {
+            return $this->values[$scope];
         }
 
+        $rows = $tenant === null
+            ? DB::table('settings')->whereNull('tenant_id')->pluck('value', 'name')
+            : DB::table('settings')->where('tenant_id', $tenant)->pluck('value', 'name');
+
         $values = [];
-        foreach (DB::table('settings')->pluck('value', 'name') as $name => $value) {
+        foreach ($rows as $name => $value) {
             $key = (string) $name;
             if (! $this->catalogue->has($key) || ! is_string($value)) {
                 continue;
             }
 
             $definition = $this->catalogue->get($key);
-            $stored = $value;
-
-            if ($definition->secret) {
-                try {
-                    $stored = Crypt::decryptString($stored);
-                } catch (DecryptException $failed) {
-                    throw new RuntimeException("Nastavení `{$key}` nejde rozšifrovat; `APP_KEY` je jiný, než když se ukládalo.", $failed->getCode(), previous: $failed);
-                }
+            if ($definition->installation !== ($tenant === null)) {
+                continue;
             }
+            $values[$key] = $this->decoded($definition, $value);
+        }
 
+        return $this->values[$scope] = $values;
+    }
+
+    private function decoded(SettingDefinition $definition, string $stored): bool|int|string
+    {
+        if ($definition->secret) {
             try {
-                $values[$key] = $definition->type->fromStorage($stored);
-            } catch (InvalidArgumentException $wrongType) {
-                throw new InvalidArgumentException("Nastavení `{$key}`: ".$wrongType->getMessage(), $wrongType->getCode(), previous: $wrongType);
+                $stored = Crypt::decryptString($stored);
+            } catch (DecryptException $failed) {
+                throw new RuntimeException("Nastavení `{$definition->key}` nejde rozšifrovat; `APP_KEY` je jiný, než když se ukládalo.", $failed->getCode(), previous: $failed);
             }
         }
 
-        return $this->values = $values;
+        try {
+            return $definition->type->fromStorage($stored);
+        } catch (InvalidArgumentException $wrongType) {
+            throw new InvalidArgumentException("Nastavení `{$definition->key}`: ".$wrongType->getMessage(), $wrongType->getCode(), previous: $wrongType);
+        }
     }
 }

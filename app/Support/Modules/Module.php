@@ -31,6 +31,21 @@ enum Module: string
     case TicketSystem = 'ticket_system';
     case Works = 'works';
 
+    /**
+     * A feature of the installation, switched in its settings: the gateways of e-mail and SMS, the API and the
+     * forgotten password. Every other module is offered by the type of a tenant and switched by the tenant.
+     */
+    public function ofInstallation(): bool
+    {
+        return in_array($this, [self::Api, self::Email, self::ForgottenPassword, self::Sms], true);
+    }
+
+    /** @return list<self> what the type of a tenant may offer */
+    public static function ofTenants(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $module): bool => ! $module->ofInstallation()));
+    }
+
     /** The settings key that switches the module on. */
     public function setting(): string
     {

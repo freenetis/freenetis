@@ -14,6 +14,7 @@ use App\Support\Database\MorphMap;
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
 use App\Support\Locale\Locales;
+use App\Support\Modules\Modules;
 use App\Support\Routing\AuthorizationWaiver;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
@@ -40,7 +41,8 @@ final class AppServiceProvider extends ServiceProvider
             Config::set('database.default', 'maintenance');
         }
         $this->app->singleton(SettingCatalogue::class);
-        $this->app->singleton(Settings::class);
+        $this->app->scoped(Settings::class);
+        $this->app->scoped(Modules::class);
         $this->app->scoped(ActivityRequest::class);
         $this->app->scoped(ReadableHistories::class);
         $this->app->singleton(WidgetRegistry::class, WidgetRegistry::standard(...));

@@ -6,7 +6,6 @@ namespace App\Support\Tenancy;
 
 use App\Domain\Auth\Queries\GrantsInTenants;
 use App\Models\User;
-use Closure;
 
 /**
  * A reader's permissions in every tenant, read once per request.
@@ -23,9 +22,6 @@ final class TenantPermissions
     /** @var array<int, array<int, array<string, true>>> user => tenant => permission names */
     private array $granted = [];
 
-    /** @var list<int> the tenants of the records being decided about, innermost last */
-    private array $subjects = [];
-
     public function __construct(
         private readonly Tenancy $tenancy,
         private readonly GrantsInTenants $grants,
@@ -34,7 +30,8 @@ final class TenantPermissions
     public function allows(User $user, string $permission): bool
     {
         $granted = $this->of($user);
-        $tenants = $this->subjects !== [] ? [end($this->subjects)] : ($this->tenancy->visible() ?? []);
+        $current = $this->tenancy->current();
+        $tenants = $current !== null ? [$current] : ($this->tenancy->visible() ?? []);
 
         return array_any($tenants, fn (int $tenant): bool => $tenant !== self::INSTALLATION && isset($granted[$tenant][$permission]));
     }
@@ -51,31 +48,6 @@ final class TenantPermissions
             array_keys($this->of($user)),
             static fn (int $tenant): bool => $tenant !== self::INSTALLATION,
         ));
-    }
-
-    /** The tenant of the record being decided about, if any. */
-    public function subject(): ?int
-    {
-        return $this->subjects === [] ? null : end($this->subjects);
-    }
-
-    /**
-     * Asks every permission in the tenant of a record while a policy decides about it.
-     *
-     * @template T
-     *
-     * @param  Closure(): T  $callback
-     * @return T
-     */
-    public function about(int $tenant, Closure $callback): mixed
-    {
-        $this->subjects[] = $tenant;
-
-        try {
-            return $callback();
-        } finally {
-            array_pop($this->subjects);
-        }
     }
 
     /** A role or a permission was given or taken. */

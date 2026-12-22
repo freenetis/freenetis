@@ -19,18 +19,18 @@ samotný vzor může být o pár řádků dál v tomtéž řetězci.
 <!-- tabulka: php tools/count-mysql-sql.php --write -->
 | vzor staré verze | v Postgresu | celkem | zůstává | dotaz od řádku |
 | --- | --- | --- | --- | --- |
-| `IF(a, b, c)` | CASE WHEN a THEN b ELSE c END | 270 | **264** | `application/models/street.php:114` |
-| `IFNULL()` | COALESCE() | 290 | **176** | `application/models/approval_template.php:98` |
-| `zpětný apostrof` | dvojité uvozovky | 306 | **164** | `application/models/filter_query.php:77` |
+| `IF(a, b, c)` | CASE WHEN a THEN b ELSE c END | 270 | **264** | `application/models/account.php:336` |
+| `IFNULL()` | COALESCE() | 290 | **176** | `application/controllers/ifaces.php:1006` |
+| `zpětný apostrof` | dvojité uvozovky | 306 | **164** | `application/models/address_point.php:163` |
 | `INET_ATON()/INET_NTOA()` | typ `inet` sám, nebo `masklen()`, `network()`, `broadcast()` | 130 | **111** | `application/libraries/Filter_form.php:228` |
-| `CURDATE()` | CURRENT_DATE | 87 | **83** | `application/models/users_contacts.php:59` |
-| `GROUP_CONCAT()` | string_agg(x::text, ',' ORDER BY …) | 74 | **69** | `application/models/connection_request.php:193` |
-| `LIMIT a, b` | LIMIT b OFFSET a | 68 | **65** | `application/models/approval_template.php:56` |
+| `CURDATE()` | CURRENT_DATE | 87 | **83** | `application/models/device_admin.php:202` |
+| `GROUP_CONCAT()` | string_agg(x::text, ',' ORDER BY …) | 74 | **69** | `application/models/account.php:727` |
+| `LIMIT a, b` | LIMIT b OFFSET a | 68 | **65** | `application/models/account.php:127` |
 | `COLLATE utf8_*` | typ `citext` nebo `ILIKE`; kolace `cs-CZ-x-icu` řadí, ale na velikost písmen se dívá | 29 | **29** | `application/libraries/Filter_form.php:167` |
-| `SUBSTRING_INDEX()` | `split_part()` jen pro n = 1, jinak `(array_agg(x ORDER BY y))[1]` | 12 | **12** | `application/models/key.php:169` |
-| `DATEDIFF()` | rozdíl dat (`a::date - b::date`) | 6 | **6** | `application/models/member.php:1003` |
-| `INTERVAL n UNIT` | INTERVAL 'n unit', u vázané hodnoty `? * INTERVAL '1 minute'` | 9 | **5** | `application/models/monitor_host.php:327` |
-| `proměnná @x :=` | rekurzivní CTE (`WITH RECURSIVE`) | 5 | **5** | `application/models/file_category.php:576` |
+| `SUBSTRING_INDEX()` | `split_part()` jen pro n = 1, jinak `(array_agg(x ORDER BY y))[1]` | 12 | **12** | `application/models/device.php:1952` |
+| `DATEDIFF()` | rozdíl dat (`a::date - b::date`) | 6 | **6** | `application/models/ip_address.php:502` |
+| `INTERVAL n UNIT` | INTERVAL 'n unit', u vázané hodnoty `? * INTERVAL '1 minute'` | 9 | **5** | `application/models/log.php:104` |
+| `proměnná @x :=` | rekurzivní CTE (`WITH RECURSIVE`) | 5 | **5** | `application/models/email_queue.php:295` |
 | `DATE_ADD()/DATE_SUB()` | ± INTERVAL '…', u vázané hodnoty `? * INTERVAL '1 day'` | 7 | **4** | `application/models/log.php:104` |
 | `UNIX_TIMESTAMP()` | EXTRACT(EPOCH FROM …) | 5 | **3** | `application/models/email_queue.php:478` |
 | `FIND_IN_SET()` | x = ANY(string_to_array(s, ',')) | 2 | **2** | `application/models/email_queue.php:295` |
@@ -43,7 +43,7 @@ samotný vzor může být o pár řádků dál v tomtéž řetězci.
 | `STR_TO_DATE()` | to_date() | 2 | **0** | — |
 | `LAST_INSERT_ID()` | RETURNING id | 1 | **0** | — |
 
-Měřeno nad 649 soubory `application/` (bez `vendors/`), 2 se nepodařilo přečíst (`application/libraries/vtwsclib/third-party/Zend/Json/Decoder.php`, `application/views/keys/show_keybox.php`).
+Měřeno nad 650 soubory `application/` (bez `vendors/`), 1 se nepodařilo přečíst (`application/libraries/vtwsclib/third-party/Zend/Json/Decoder.php`).
 <!-- /tabulka -->
 
 `IF(a, b, c)` je nejdražší položka celého portu dotazů a plán ji nejmenoval.

@@ -109,6 +109,10 @@ testy:
     DB_MAINTENANCE_PASSWORD: freenetis
   script:
     - *prostredi
+    # The image's own database holds extensions that keep `postgis` from being dropped when migrations roll back.
+    - export PGHOST="$DB_HOST" PGPORT="$DB_PORT" PGUSER="$DB_MAINTENANCE_USERNAME" PGPASSWORD="$DB_MAINTENANCE_PASSWORD"
+    - dropdb --maintenance-db=postgres "$DB_DATABASE"
+    - createdb --maintenance-db=postgres "$DB_DATABASE"
     - php artisan test
 
 # Tvar odpovědí proti zmrazeným schématům z frontendu. Běží zvlášť, aby se

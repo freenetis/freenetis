@@ -62,6 +62,12 @@ const TABLE_BEGIN = '<!-- tabulka: php tools/count-mysql-sql.php --write -->';
 
 const TABLE_END = '<!-- /tabulka -->';
 
+/** The legacy code opens PHP with `<?` too, which PHP reads only where `short_open_tag` is on. */
+function withLongTags(string $code): string
+{
+    return (string) preg_replace('/<\?(?!php|=|xml)/i', '<?php ', $code);
+}
+
 $rules = require __DIR__.'/mysql-sql-rules.php';
 $parser = (new ParserFactory)->createForNewestSupportedVersion();
 $finder = new NodeFinder;
@@ -71,9 +77,10 @@ $counts = array_fill_keys(array_keys($rules), ['total' => 0, 'stays' => 0, 'exam
 $unparsed = [];
 $files = 0;
 
-/** @var SplFileInfo $file */
-foreach (new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($legacy)), '/\.php$/') as $file) {
-    $path = $file->getPathname();
+$paths = array_keys(iterator_to_array(new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($legacy)), '/\.php$/')));
+sort($paths, SORT_STRING);
+
+foreach ($paths as $path) {
     if (str_contains($path, '/vendors/')) {
         continue;
     }
@@ -83,7 +90,7 @@ foreach (new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryI
     $relative = 'application/'.substr($path, strlen($legacy) + 1);
 
     try {
-        $ast = $parser->parse((string) file_get_contents($path)) ?? [];
+        $ast = $parser->parse(withLongTags((string) file_get_contents($path))) ?? [];
     } catch (Throwable) {
         $unparsed[] = $relative;
 

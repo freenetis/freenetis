@@ -64,8 +64,12 @@ class EscapedTextTest extends TestCase
 
     public function test_only_the_subject_of_a_sent_email_was_escaped(): void
     {
-        $this->assertSame('A & B', EscapedText::decoded('email_queues', ['subject' => 'A &amp; B', 'message_id' => null])['subject']);
-        $this->assertSame('A &amp; B', EscapedText::decoded('email_queues', ['subject' => 'A &amp; B', 'message_id' => '<1@x>'])['subject']);
+        $subject = static fn (int|string|null $state): mixed => EscapedText::decoded('email_queues', ['subject' => 'A &amp; B', 'message_id' => '<1@x>', 'state' => $state])['subject'];
+
+        $this->assertSame('A & B', $subject('1'));
+        $this->assertSame('A & B', $subject(1), 'A reply is sent through a form and has an id too.');
+        $this->assertSame('A &amp; B', $subject('4'));
+        $this->assertSame('A &amp; B', $subject(null), 'Without the state nobody knows which it is.');
     }
 
     /** The legacy tables as the snapshot describes them, their text columns only. */

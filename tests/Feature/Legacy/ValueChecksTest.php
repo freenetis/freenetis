@@ -128,6 +128,18 @@ class ValueChecksTest extends TestCase
         $this->assertSame([4], $this->escaped('value.escaped_html_repeatedly')[0]->sample);
     }
 
+    public function test_the_subject_of_a_received_email_is_not_taken_for_an_escaped_one(): void
+    {
+        $this->legacyTable('CREATE TABLE email_queues (id int NOT NULL PRIMARY KEY, subject varchar(255), message_id text, state int NOT NULL)');
+        $this->legacyRows('email_queues', [
+            ['id' => 1, 'subject' => 'A &amp; B', 'message_id' => null, 'state' => 1],
+            ['id' => 2, 'subject' => 'A &amp; B', 'message_id' => '<reply@x>', 'state' => 1],
+            ['id' => 3, 'subject' => 'A &amp; B', 'message_id' => '<received@x>', 'state' => 4],
+        ]);
+
+        $this->assertSame([1, 2], $this->escaped('value.escaped_html_repeatedly')[0]->sample);
+    }
+
     /** MySQL refuses a binary collation on a number, which would fail the whole check. */
     public function test_a_number_that_becomes_text_is_not_searched_for_entities(): void
     {

@@ -26,4 +26,6 @@ Všechno ostatní je prostý text. Verdikt každého sloupce drží
 - `CommentPanel` dostane `format="text"`; bez něj čeká HTML.
 - HTML se vkládá přes `sanitizeHtml`. Kde místo unese jen text (buňka
   výpisu), pošle ho Resource přes `App\Support\Html\PlainText`.
+- Hledání nad HTML sloupcem prochází i značky a entity: `ping < 5` nenajde
+  uložené `ping &lt; 5`. Vyřeší to port agendy tiketů.
 - Formulář ukládá, co uživatel napsal, a neescapuje.

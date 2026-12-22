@@ -15,8 +15,11 @@ enum HtmlLayers
 
     public function decode(string $text): string
     {
-        $plain = htmlspecialchars_decode($text, ENT_QUOTES | ENT_HTML401);
+        do {
+            $escaped = $text;
+            $text = htmlspecialchars_decode($escaped, ENT_QUOTES | ENT_HTML401);
+        } while ($this === self::Many && $text !== $escaped);
 
-        return $this === self::One || $plain === $text ? $plain : $this->decode($plain);
+        return $text;
     }
 }

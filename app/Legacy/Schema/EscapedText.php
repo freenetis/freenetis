@@ -71,6 +71,9 @@ final class EscapedText
     /** The HTML of an added comment, which is no column of `tickets`. */
     private const string ADDED_COMMENT = 'added_comment';
 
+    /** The state of a received e-mail, whose subject is stored as it came; a sent reply has a `message_id` too. */
+    private const int RECEIVED = 4;
+
     /**
      * The rows of a column to decode, as SQL of the legacy database, and how; nothing for a column left as it is.
      *
@@ -89,7 +92,7 @@ final class EscapedText
 
         $layers = self::layers($table, $column);
 
-        return $layers instanceof HtmlLayers ? [[$layers, self::isSentSubject($table, $column) ? '`message_id` IS NULL' : 'TRUE']] : [];
+        return $layers instanceof HtmlLayers ? [[$layers, self::isEmailSubject($table, $column) ? '`state` <> '.self::RECEIVED : 'TRUE']] : [];
     }
 
     /**
@@ -124,7 +127,7 @@ final class EscapedText
             return is_string($attribute) && $attribute !== self::ADDED_COMMENT ? self::layers('tickets', $attribute) : null;
         }
 
-        if (self::isSentSubject($table, $column) && ($values['message_id'] ?? null) !== null) {
+        if (self::isEmailSubject($table, $column) && (! is_numeric($values['state'] ?? null) || (int) $values['state'] === self::RECEIVED)) {
             return null;
         }
 
@@ -142,8 +145,7 @@ final class EscapedText
         return in_array($column, self::ONCE[$table] ?? [], true) ? HtmlLayers::One : HtmlLayers::Many;
     }
 
-    /** A received e-mail has a `message_id` and its subject is stored as it came. */
-    private static function isSentSubject(string $table, string $column): bool
+    private static function isEmailSubject(string $table, string $column): bool
     {
         return $table === 'email_queues' && $column === 'subject';
     }

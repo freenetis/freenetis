@@ -26,6 +26,8 @@ class PlainTextTest extends TestCase
             'a line break' => ['první<br>druhý<br />třetí', "první\ndruhý\ntřetí"],
             'paragraphs' => ['<p>první</p><p>druhý</p>', "první\ndruhý"],
             'a paragraph after a text' => ['první<p>druhý</p><b>třetí</b><div>čtvrtý</div>', "první\ndruhý\ntřetí\nčtvrtý"],
+            'a block after a space' => ['první <b>x</b> <div>druhý</div>', "první x\ndruhý"],
+            'an empty line' => ["první<br><br>druhý<p>třetí</p>\n\n<p>čtvrtý</p>", "první\n\ndruhý\ntřetí\n\nčtvrtý"],
             'a table' => ['<table><tr><td>rychlost</td><td>5 Mb</td></tr><tr><td>ping</td><td>9 ms</td></tr></table>', "rychlost 5 Mb\nping 9 ms"],
             'an entity' => ['rychlost &lt; 5 &amp; &quot;ping&quot;&nbsp;roste', 'rychlost < 5 & "ping" roste'],
             'a written tag' => ['napište &lt;b&gt;', 'napište <b>'],

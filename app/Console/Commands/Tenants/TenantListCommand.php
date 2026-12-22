@@ -17,10 +17,12 @@ final class TenantListCommand extends Command
     public function handle(RowRulesHold $rules): int
     {
         $this->table(
-            ['slug', 'název', 'typ', 'archivován'],
+            ['slug', 'název', 'zkratka', 'barva', 'typ', 'archivován'],
             Tenant::withTrashed()->with('type')->orderBy('id')->get()->map(static fn (Tenant $tenant): array => [
                 $tenant->slug,
                 $tenant->name,
+                $tenant->short,
+                $tenant->color->value,
                 $tenant->type?->name,
                 $tenant->deleted_at?->toDateTimeString() ?? '',
             ])->all(),

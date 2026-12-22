@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tenancy;
 
+use App\Domain\Tenants\Queries\TenantMark;
 use App\Models\Tenant;
 use App\Models\TenantType;
 use App\Models\User;
@@ -28,6 +29,9 @@ class TenantCommandsTest extends TestCase
         $this->assertSame('Vnitřní síť', $created->name);
         $this->assertSame(TenantType::query()->orderBy('id')->value('id'), $created->tenant_type_id);
 
+        $this->assertSame('VS', $created->short);
+        $this->assertNotSame($this->tenant->color, $created->color);
+
         $this->fails('freenetis:tenant:create', ['slug' => 'firma', 'name' => 'Druhá']);
         $this->fails('freenetis:tenant:create', ['slug' => 'Firma s.r.o.', 'name' => 'Třetí']);
         $this->fails('freenetis:tenant:create', ['slug' => 'dalsi', 'name' => 'Další', '--type' => 'Neexistuje']);
@@ -37,11 +41,52 @@ class TenantCommandsTest extends TestCase
     {
         Tenant::factory()->createOne(['slug' => 'firma']);
 
-        $this->fails('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => $this->tenant->slug]);
-        $this->fails('freenetis:tenant:rename', ['tenant' => 'firma', '--name' => '  ']);
-        $this->succeeds('freenetis:tenant:rename', ['tenant' => 'firma', '--slug' => 'sit', '--name' => 'Síť']);
+        $this->fails('freenetis:tenant:edit', ['tenant' => 'firma', '--slug' => $this->tenant->slug]);
+        $this->fails('freenetis:tenant:edit', ['tenant' => 'firma', '--name' => '  ']);
+        $this->succeeds('freenetis:tenant:edit', ['tenant' => 'firma', '--slug' => 'sit', '--name' => 'Síť']);
 
         $this->assertSame('Síť', Tenant::query()->where('slug', 'sit')->value('name'));
+    }
+
+    /** The initials tell a tenant whatever its colour, so no two have the same, an archived one included. */
+    public function test_the_initials_and_the_colour_of_a_tenant_are_given_and_changed(): void
+    {
+        $archived = Tenant::factory()->createOne(['short' => 'VS']);
+        $archived->delete();
+
+        $this->fails('freenetis:tenant:create', ['slug' => 'sit', 'name' => 'Vnitřní síť']);
+        $this->fails('freenetis:tenant:create', ['slug' => 'sit', 'name' => 'Vnitřní síť', '--short' => 'vs1']);
+        $this->fails('freenetis:tenant:create', ['slug' => 'sit', 'name' => 'Vnitřní síť', '--short' => 'ŠK', '--color' => 'red']);
+        $this->succeeds('freenetis:tenant:create', ['slug' => 'sit', 'name' => 'Vnitřní síť', '--short' => 'ŠK', '--color' => 'lime']);
+        $this->fails('freenetis:tenant:edit', ['tenant' => 'sit', '--short' => 'VS']);
+        $this->succeeds('freenetis:tenant:edit', ['tenant' => 'sit', '--short' => 'S2', '--color' => 'slate', '--name' => 'Síť']);
+
+        $this->assertSame(
+            ['slug' => 'sit', 'name' => 'Síť', 'color' => 'slate', 'short' => 'S2'],
+            Tenant::query()->where('slug', 'sit')->firstOrFail()->shown(),
+        );
+    }
+
+    public function test_initials_come_from_the_words_of_a_name(): void
+    {
+        $initials = static fn (string $name): string => (new TenantMark)->initials($name);
+
+        $this->assertSame(['VS', 'SD', 'ČSŠ', 'AX', 'XX'], array_map($initials, ['Vnitřní síť', 'Sdružení', 'Česká střední škola Brno', 'a', '—']));
+    }
+
+    /** Initials stay one tenant's own, archived ones too; a colour comes back once every other is used as often. */
+    public function test_tenants_of_one_name_get_initials_and_colours_apart(): void
+    {
+        $create = static fn (int $at): Tenant => Tenant::factory()->createOne(['slug' => "sit-{$at}", 'name' => 'Vnitřní síť']);
+        $this->tenant->update(['color' => 'slate', 'short' => 'MY']);
+        $tenants = array_map($create, range(1, 7));
+        $tenants[1]->delete();
+        $last = $create(8);
+
+        $this->assertSame(['VS', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7'], [...array_column($tenants, 'short'), $last->short]);
+        $this->assertCount(6, array_unique(array_map(static fn (Tenant $one): string => $one->color->value, array_slice($tenants, 0, 6))));
+        $this->assertSame($tenants[0]->color, $tenants[6]->color);
+        $this->assertSame($tenants[1]->color, $last->color);
     }
 
     public function test_an_archived_tenant_comes_back_with_its_data(): void

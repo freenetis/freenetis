@@ -105,6 +105,19 @@ si role aplikace nastaví sama a smí zapisovat i do rolí a práv.
 Role v tenantu přiděluje `freenetis:tenant:grant`, roli instalace
 `freenetis:installation:grant`, oprávnění roli `freenetis:permission:grant`.
 
+## Jak se tenant jmenuje a vypadá
+
+**Uživatel slovo „tenant“ nikdy nevidí: v textech pro něj je to
+organizace** (`lang/`, překlady frontendu) a pohled „Vše“ jsou „Všechny
+organizace“. „Tenant“ a „Vše“ zůstávají v kódu, příkazech a dokumentaci.
+
+Tenant má barvu (`App\Domain\Tenants\TenantColor`, sedm barev mimo tóny
+úspěchu, varování, chyby a informace) a zkratku ze dvou až tří velkých
+písmen nebo číslic, jedinečnou v instalaci i mezi archivovanými. Barva se
+může opakovat, proto s ní vždy stojí zkratka nebo název. Bez zadání dostane
+nový tenant nejméně použitou barvu a iniciály názvu (`TenantMark`); při
+přejmenování se nemění.
+
 ## Adresa a pohled „Vše“
 
 | kde | s tenantem | „Vše“ |
@@ -125,12 +138,19 @@ Role v tenantu přiděluje `freenetis:tenant:grant`, roli instalace
   Routa, která záznam ukládá, nese stejné `can:` jako routa formuláře, aby
   se zúžila stejně. Dva záznamy různých tenantů v jedné adrese jsou 404.
 - **Výpis ve „Vše“** víc tenantů dostane od tabulkového rámce sloupec
-  a filtr „Tenant“ (`App\Http\Tables\Schema\TenantColumn`); tabulka je
-  nedeklaruje. V jednom tenantu nejsou.
+  a filtr „Organizace“ (`App\Http\Tables\Schema\TenantColumn`); tabulka
+  je nedeklaruje. Sloupec stojí první, nejde skrýt, má typ `organization`
+  a řádek nese slug; filtr se ptá slugem. V jednom tenantu nejsou.
+- **Odpověď o jednom záznamu** nese ve „Vše“ víc tenantů hlavičku
+  `X-Freenetis-Record-Tenant` se slugem jeho tenanta (`NarrowTenants`).
+  Frontend z ní ukáže odznak na detailu i ve formuláři; v jednom tenantu
+  hlavička není. Má-li čtenář právo jen v jednom z více tenantů, nese ji
+  i formulář nového záznamu a výpis si sloupec „Organizace“ nechá
+  (`Tenancy::narrow`).
 - Počty v menu a nástěnka sčítají tenanty, každý podle práv čtenáře v něm.
 - **Hledání** běží v kontextu tenanta; ve „Vše“ přes čtené tenanty, každý
   podle práv v něm.
-- Session nese `tenants` (slug a název), `tenant` (zvolený adresou)
+- Session nese `tenants` (slug, název, barva, zkratka), `tenant` (zvolený adresou)
   a `home_tenant`. Frontend drží tenanta v adrese dokumentu, nikdy
   v cookie: dvě záložky mohou ukazovat dva tenanty.
 
@@ -165,7 +185,8 @@ php artisan freenetis:tenant:list
 php artisan freenetis:tenant:type "Vnitřní síť" --module=networks --module=monitoring
 php artisan freenetis:tenant:create vnitrni-sit "Vnitřní síť" --type="Vnitřní síť"
 php artisan freenetis:tenant:grant vnitrni-sit novak "Technik"
-php artisan freenetis:tenant:rename vnitrni-sit --name="Firemní síť" --slug=firma
+php artisan freenetis:tenant:edit vnitrni-sit --name="Firemní síť" --slug=firma
+php artisan freenetis:tenant:edit firma --color=lime --short=FS
 php artisan freenetis:tenant:archive firma
 php artisan freenetis:tenant:archive firma --restore
 ```
@@ -194,5 +215,5 @@ Převod ze staré verze běží spojením údržby a nahraje vše do prvního
 tenanta (`App\Legacy\Import\FirstTenant`): typ „Poskytovatel připojení“
 nabízí všechny moduly tenanta, zapínají je převedené přepínače staré
 instalace; název je `title` staré instalace, slug `sdruzeni` (jiný dá
-`freenetis:tenant:rename`). Role přidělí v prvním tenantu; kdo směl
+`freenetis:tenant:edit`). Role přidělí v prvním tenantu; kdo směl
 upravovat skupiny ACL, dostane i práva instalace v týmu 0.

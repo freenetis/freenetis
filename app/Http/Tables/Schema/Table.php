@@ -92,7 +92,7 @@ abstract class Table
     /** @var list<Filter>|null */
     private ?array $declaredFilters = null;
 
-    /** The column and filter "Tenant" of a listing of tenant data in the view "Vše" of several tenants. */
+    /** The first column and the filter "Organizace" of a listing of tenant data in the view "Vše" of several tenants. */
     private ?TenantColumn $tenantColumn = null;
 
     /** @return list<Column> */
@@ -354,7 +354,7 @@ abstract class Table
     /** @return list<Column> */
     private function declaredColumns(): array
     {
-        $columns = $this->tenantColumn instanceof TenantColumn ? [...$this->columns(), $this->tenantColumn->column()] : $this->columns();
+        $columns = $this->tenantColumn instanceof TenantColumn ? [$this->tenantColumn->column(), ...$this->columns()] : $this->columns();
 
         return array_values(array_filter($columns, static fn (Column $column): bool => $column->isDeclared()));
     }

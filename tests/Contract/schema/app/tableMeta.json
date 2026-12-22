@@ -114,7 +114,8 @@
               "datetime",
               "boolean",
               "badge",
-              "link"
+              "link",
+              "organization"
             ]
           },
           "sortable": {

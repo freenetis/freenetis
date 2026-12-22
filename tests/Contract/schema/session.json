@@ -146,11 +146,30 @@
           },
           "name": {
             "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "indigo",
+              "teal",
+              "fuchsia",
+              "cyan",
+              "violet",
+              "lime",
+              "slate"
+            ]
+          },
+          "short": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 3
           }
         },
         "required": [
           "slug",
-          "name"
+          "name",
+          "color",
+          "short"
         ],
         "additionalProperties": {}
       }

@@ -64,7 +64,7 @@ class SessionController extends Controller
         )->toUiArray());
     }
 
-    /** @return array{list<array{slug: string, name: string}>, string|null, string|null} the tenants to choose from, the chosen one, the home one */
+    /** @return array{list<array{slug: string, name: string, color: string, short: string}>, string|null, string|null} the tenants to choose from, the chosen one, the home one */
     private function tenants(Request $request, User $user, Tenancy $tenancy): array
     {
         $readable = $request->attributes->get(ResolveTenant::READABLE);
@@ -75,7 +75,7 @@ class SessionController extends Controller
         $home = null;
         foreach (is_iterable($readable) ? $readable : [] as $tenant) {
             if ($tenant instanceof Tenant) {
-                $tenants[] = ['slug' => $tenant->slug, 'name' => $tenant->name];
+                $tenants[] = $tenant->shown();
                 $home = $tenant->id === $homeId ? $tenant->slug : $home;
             }
         }

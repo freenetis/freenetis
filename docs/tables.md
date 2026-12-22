@@ -143,6 +143,7 @@ Sloupec, filtr ani akce, které nejsou v deklaraci, v adrese nejdou použít
 | `boolean` | `boolean` | ano/ne |
 | `badge` | `badge` | štítek; popisek a `tone` z `options` |
 | `link` | `link` | odkaz na záznam zdroje `link.resource` s id z `link.key` |
+| `organization` | `organization` | iniciály organizace podle slugu; přidává ho rámec, tabulka ho nedeklaruje (`docs/tenants.md`) |
 
 - Popisek sloupce i filtru se bere z `{agenda}.fields.{name}` — týž klíč
   jako pole formuláře. Popisky možností štítku dává výčet (`label()`,
@@ -152,7 +153,8 @@ Sloupec, filtr ani akce, které nejsou v deklaraci, v adrese nejdou použít
   tabulka sloupec deklaruje jako `text`.
 - `->sortable()` a `->searchable()` smí mít jen sloupec, který databáze
   umí řadit a prohledat. Sloupec počítaný nebo přeložený se řadí podle
-  jiného sloupce zápisem `->sortable(by: 'type')`.
+  jiného sloupce zápisem `->sortable(by: 'type')`; pořadí, které jeden
+  sloupec nevyjádří, dostane dotaz zápisem `->sortableVia(...)`.
 - `->hideable()` posílá `hideable: true`: uživatel smí sloupec skrýt.
   Sloupec bez něj je vidět vždy a frontend ho mezi sloupci k výběru
   nenabídne; tak zůstávají třeba ID a jméno člena. Výchozí je

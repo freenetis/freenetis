@@ -18,7 +18,7 @@ return [
     ],
     'fields' => [
         'archive' => 'Archive',
-        'tenant' => 'Tenant',
+        'tenant' => 'Organization',
     ],
     'archive' => [
         'active' => 'Active',

@@ -18,8 +18,8 @@ final class TenantArchiveCommand extends Command
     protected $description = 'Archivuje tenanta, nebo ho obnoví. Data tenanta zůstávají.';
 
     protected $help = <<<'TEXT'
-    Archivovaný tenant zmizí z přepínače i z pohledu „Vše“ a jeho adresa
-    otevře „Vše“. Uživatel, který nemá roli v jiném tenantu, se přihlásí,
+    Archivovaný tenant zmizí z přepínače i z pohledu na všechny organizace; jeho
+    adresa pak otevře všechny organizace. Uživatel, který nemá roli v jiném tenantu, se přihlásí,
     ale nic neuvidí.
     TEXT;
 

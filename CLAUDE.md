@@ -205,7 +205,9 @@ příkaz nebo úlohu ve frontě, přečti `docs/tenants.md`.** Co platí vždy:
 - Ve „Vše“ platí třídní právo a modul jen, když platí ve všech čtených
   tenantech; co se jen nabízí (nový záznam), stačí v jednom
   (`Tenancy::inAny`).
-- Výpis ve „Vše“ víc tenantů dostane sloupec a filtr „Tenant“ od
+- V textech pro uživatele je tenant vždy **organizace** a „Vše“ jsou
+  „Všechny organizace“; „tenant“ zůstává v kódu, příkazech a dokumentaci.
+- Výpis ve „Vše“ víc tenantů dostane sloupec a filtr „Organizace“ od
   tabulkového rámce; tabulka je nedeklaruje.
 - Hledání, počty a nástěnka běží v kontextu tenanta; ve „Vše“ přes čtené
   tenanty, každý podle práv čtenáře v něm.

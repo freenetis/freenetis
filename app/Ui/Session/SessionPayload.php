@@ -18,7 +18,7 @@ final readonly class SessionPayload implements UiPayload
 {
     /**
      * @param  list<array{id: int, title: string, page: string, tenant: string|null, default_page: bool}>  $favourites
-     * @param  list<array{slug: string, name: string}>  $tenants  the tenants the reader may choose from
+     * @param  list<array{slug: string, name: string, color: string, short: string}>  $tenants  the tenants the reader may choose from
      * @param  string|null  $tenant  the one the address chose, null for "Vše"
      * @param  string|null  $homeTenant  the tenant of the reader's member, when they may choose it
      */

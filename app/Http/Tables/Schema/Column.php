@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Tables\Schema;
 
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Spatie\QueryBuilder\AllowedSort;
 
 final class Column
@@ -11,6 +14,9 @@ final class Column
     private bool $sortable = false;
 
     private ?string $sortBy = null;
+
+    /** @var (Closure(Builder<Model>, 'asc'|'desc'): mixed)|null */
+    private ?Closure $sortVia = null;
 
     private bool $searchable = false;
 
@@ -73,11 +79,26 @@ final class Column
         return new self($name, 'link');
     }
 
+    /** The tenant of a row by its slug, drawn from the tenants of the session (`TenantColumn`). */
+    public static function organization(string $name): self
+    {
+        return new self($name, 'organization');
+    }
+
     /** @param  string|null  $by  the database column to sort by when the cell shows a computed or translated value */
     public function sortable(?string $by = null): self
     {
         $this->sortable = true;
         $this->sortBy = $by;
+
+        return $this;
+    }
+
+    /** @param  Closure(Builder<Model>, 'asc'|'desc'): mixed  $via  orders the query, given the direction (`asc`, `desc`) */
+    public function sortableVia(Closure $via): self
+    {
+        $this->sortable = true;
+        $this->sortVia = $via;
 
         return $this;
     }
@@ -148,6 +169,14 @@ final class Column
 
     public function sort(bool $descending = false): ?AllowedSort
     {
+        $via = $this->sortVia;
+        if ($via instanceof Closure) {
+            return AllowedSort::callback(
+                ($descending ? '-' : '').$this->name,
+                static fn (Builder $query, bool $down): mixed => $via($query, $down ? 'desc' : 'asc'),
+            );
+        }
+
         return $this->sortable
             ? AllowedSort::field(($descending ? '-' : '').$this->name, $this->sortBy ?? $this->name)
             : null;

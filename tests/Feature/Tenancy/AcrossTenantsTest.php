@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Tenancy;
 
 use App\Domain\Activity\Actions\ForgetPerson;
+use App\Http\Middleware\NarrowTenants;
 use App\Models\Activity;
 use App\Models\Member;
 use App\Models\TableView;
@@ -47,7 +48,9 @@ class AcrossTenantsTest extends TestCase
         $this->actingAs($reader)->getJson('/app/v1/vlans')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.name', 'Moje');
+            ->assertJsonPath('data.0.name', 'Moje')
+            ->assertJsonPath('meta.columns.0.name', 'tenant')
+            ->assertJsonPath('data.0.tenant', $this->tenant->slug);
     }
 
     /** In "Vše" a listing of tenant data says whose each row is and picks rows by it; in one tenant it does not. */
@@ -55,24 +58,28 @@ class AcrossTenantsTest extends TestCase
     {
         $this->tenant->update(['name' => 'Sdružení']);
         $this->other->update(['name' => 'Firma']);
+        $ours = $this->tenant->slug;
         $reader = $this->userWith('vlans.vlan.view');
         $this->in($this->other, fn (): User => $this->grant($reader, 'vlans.vlan.view'));
         Vlan::factory()->createOne(['name' => 'Moje']);
         $this->in($this->other, static fn (): Vlan => Vlan::factory()->createOne(['name' => 'Cizí']));
 
         $all = $this->actingAs($reader)->getJson('/app/v1/vlans?sort=name')->assertOk();
-        $this->assertContains('tenant', $all->collect('meta.columns')->pluck('name')->all());
-        $this->assertSame(['Cizí' => 'Firma', 'Moje' => 'Sdružení'], $all->collect('data')->pluck('tenant', 'name')->all());
+        $all->assertJsonPath('meta.columns.0.name', 'tenant')->assertJsonPath('meta.columns.0.type', 'organization')->assertJsonPath('meta.columns.0.hideable', false);
+        $this->assertSame(['Cizí' => 'firma', 'Moje' => $ours], $all->collect('data')->pluck('tenant', 'name')->all());
 
-        $this->actingAs($reader)->getJson('/app/v1/vlans?filter[tenant][is][0]='.$this->other->id)
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Cizí');
+        $names = fn (string $query): array => $this->actingAs($reader)->getJson('/app/v1/vlans?'.$query)->assertOk()->collect('data')->pluck('name')->all();
+        $this->assertSame(['Cizí'], $names('filter[tenant][is][0]=firma'));
+        $this->assertSame(['Moje'], $names('filter[tenant][is_not][0]=firma'));
+        $this->assertSame(['Cizí', 'Moje'], $names('sort=tenant'));
+        $this->assertSame(['Moje', 'Cizí'], $names('sort=-tenant'));
 
         $one = $this->actingAs($reader)->getJson('/app/v1/t/firma/vlans')->assertOk();
         $this->assertNotContains('tenant', $one->collect('meta.columns')->pluck('name')->all());
         $one->assertJsonMissingPath('data.0.tenant');
     }
 
-    /** A view saved in "Vše" keeps what the listing offers there, the tenant filter and column included. */
+    /** A view saved in "Vše" keeps what the listing offers there, the tenant filter included. */
     public function test_a_view_saved_in_every_tenant_keeps_the_tenant_filter(): void
     {
         $reader = $this->userWith('vlans.vlan.view');
@@ -81,12 +88,11 @@ class AcrossTenantsTest extends TestCase
         $this->actingAs($reader)->postJson('/app/v1/table-views/vlans', ['name' => 'Firemní', 'definition' => [
             'sort' => 'name',
             'search' => '',
-            'filters' => [['name' => 'tenant', 'conditions' => [['operation' => 'is', 'value' => (string) $this->other->id]]]],
-            'columns' => ['shown' => [], 'hidden' => ['tenant']],
+            'filters' => [['name' => 'tenant', 'conditions' => [['operation' => 'is', 'value' => 'firma']]]],
+            'columns' => ['shown' => [], 'hidden' => []],
             'per_page' => 50,
         ]])->assertCreated()
-            ->assertJsonPath('data.definition.filters.0.name', 'tenant')
-            ->assertJsonPath('data.definition.columns.hidden', ['tenant']);
+            ->assertJsonPath('data.definition.filters.0.name', 'tenant');
     }
 
     /** In "Vše" a column shows only where every tenant listed lets the reader see it; a new record is offered where one does. */
@@ -109,6 +115,9 @@ class AcrossTenantsTest extends TestCase
         $writer = $this->userWith('vlans.vlan.view', 'vlans.vlan.new');
         $this->in($this->other, fn (): User => $this->grant($writer, 'vlans.vlan.view'));
 
+        $this->actingAs($writer)->getJson('/app/v1/vlans/create')->assertOk()
+            ->assertJsonMissingPath('meta.choose_tenant')
+            ->assertHeader(NarrowTenants::RECORD, $this->tenant->slug);
         $this->actingAs($writer)->postJson('/app/v1/vlans', ['name' => 'Nová', 'tag_802_1q' => 3001])->assertCreated();
 
         $this->assertSame($this->tenant->id, Vlan::query()->where('name', 'Nová')->value('tenant_id'));
@@ -240,10 +249,27 @@ class AcrossTenantsTest extends TestCase
 
         $this->actingAs($reader)->getJson('/app/v1/session')
             ->assertOk()
-            ->assertJsonPath('data.tenants', [['slug' => 'firma', 'name' => 'Firma'], ['slug' => $this->tenant->slug, 'name' => 'Sdružení']])
+            ->assertJsonPath('data.tenants', [$this->other->shown(), $this->tenant->shown()])
             ->assertJsonPath('data.tenant', null)
             ->assertJsonPath('data.home_tenant', $this->tenant->slug);
         $this->actingAs($reader)->getJson('/app/v1/t/firma/session')->assertJsonPath('data.tenant', 'firma');
+    }
+
+    /** Only in "Vše" of several tenants: in one tenant the reader knows whose the record is. */
+    public function test_the_answer_about_a_record_says_whose_it_is_among_several_tenants(): void
+    {
+        $reader = $this->userWith('vlans.vlan.view', 'vlans.vlan.edit');
+        $this->in($this->other, fn (): User => $this->grant($reader, 'vlans.vlan.view', 'vlans.vlan.edit'));
+        $one = $this->userWith('vlans.vlan.view');
+        $theirs = $this->in($this->other, static fn (): Vlan => Vlan::factory()->createOne());
+        $ours = Vlan::factory()->createOne();
+        $get = fn (string $uri, User $as): TestResponse => $this->actingAs($as)->getJson('/app/v1/'.$uri)->assertOk();
+
+        $get("vlans/{$theirs->id}", $reader)->assertHeader(NarrowTenants::RECORD, 'firma');
+        $get("vlans/{$theirs->id}/edit", $reader)->assertHeader(NarrowTenants::RECORD, 'firma');
+        $get("t/firma/vlans/{$theirs->id}", $reader)->assertHeaderMissing(NarrowTenants::RECORD);
+        $get('vlans', $reader)->assertHeaderMissing(NarrowTenants::RECORD);
+        $get("vlans/{$ours->id}", $one)->assertHeaderMissing(NarrowTenants::RECORD);
     }
 
     public function test_a_new_record_in_the_view_of_every_tenant_asks_where_it_goes(): void

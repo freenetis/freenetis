@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\Tenancy;
 use Closure;
@@ -25,6 +26,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class NarrowTenants
 {
+    /** The one tenant the answer is of - the record's, or the only one with the right - said only in "Vše" of several tenants. */
+    public const string RECORD = 'X-Freenetis-Record-Tenant';
+
     public function __construct(private Tenancy $tenancy) {}
 
     /** @param  Closure(Request): Response  $next */
@@ -37,7 +41,10 @@ final readonly class NarrowTenants
 
         $tenant = $this->tenantOf($route);
         if ($tenant !== null) {
-            return $this->tenancy->within($tenant, static fn (): Response => $next($request));
+            $among = count($this->tenancy->visible() ?? []) > 1;
+            $response = $this->tenancy->within($tenant, static fn (): Response => $next($request));
+
+            return $among ? $this->saying($tenant, $response) : $response;
         }
 
         $visible = $this->tenancy->visible() ?? [];
@@ -52,7 +59,16 @@ final readonly class NarrowTenants
             static fn (): bool => array_all($abilities, static fn (array $ability): bool => Gate::forUser($user)->allows(...$ability)),
         )));
 
-        return $this->tenancy->among($permitted, static fn (): Response => $next($request));
+        $response = $this->tenancy->narrow($permitted, static fn (): Response => $next($request));
+
+        return count($permitted) === 1 ? $this->saying($permitted[0], $response) : $response;
+    }
+
+    private function saying(int $tenant, Response $response): Response
+    {
+        $response->headers->set(self::RECORD, Tenant::query()->whereKey($tenant)->first(['id', 'slug'])?->slug);
+
+        return $response;
     }
 
     /** The tenant of the records the route names; records of two tenants are not found together. */

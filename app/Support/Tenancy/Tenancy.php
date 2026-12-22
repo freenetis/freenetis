@@ -23,6 +23,9 @@ final class Tenancy
     /** @var list<int>|null */
     private ?array $visible = null;
 
+    /** Whether the tenants read are those of several the reader has the right in. */
+    private bool $narrowed = false;
+
     /** @var list<int> the tenants of the records being decided about, innermost last */
     private array $subjects = [];
 
@@ -35,6 +38,12 @@ final class Tenancy
     public function visible(): ?array
     {
         return $this->visible;
+    }
+
+    /** Whether the reader asks several tenants and is answered of those where they may: one of them may be left. */
+    public function isNarrowed(): bool
+    {
+        return $this->narrowed;
     }
 
     /** The tenant written into: the only one read. */
@@ -72,7 +81,6 @@ final class Tenancy
         }
     }
 
-    /** The tenant of the record being decided about, if any. */
     /**
      * Whether a question holds in at least one tenant read, asked in each: what may be offered in the view "Vše", such
      * as a new record whose tenant is chosen next. Outside "Vše" of several tenants it is the question itself.
@@ -88,6 +96,7 @@ final class Tenancy
         return array_any($this->visible, fn (int $tenant): bool => $this->about($tenant, $question));
     }
 
+    /** The tenant of the record being decided about, if any. */
     public function subject(): ?int
     {
         return $this->subjects === [] ? null : end($this->subjects);
@@ -119,6 +128,20 @@ final class Tenancy
     public function among(array $tenants, Closure $callback): mixed
     {
         return $this->switched(array_values(array_unique($tenants)), $callback);
+    }
+
+    /**
+     * Of the several tenants read, only those where the reader has the right a route asks for.
+     *
+     * @template T
+     *
+     * @param  array<int>  $tenants
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function narrow(array $tenants, Closure $callback): mixed
+    {
+        return $this->switched(array_values(array_unique($tenants)), $callback, true);
     }
 
     /**
@@ -182,20 +205,23 @@ final class Tenancy
      * @param  Closure(): T  $callback
      * @return T
      */
-    private function switched(?array $visible, Closure $callback): mixed
+    private function switched(?array $visible, Closure $callback, bool $narrowed = false): mixed
     {
         $previous = $this->visible;
-        if ($visible === $previous) {
+        $before = $this->narrowed;
+        if ($visible === $previous && $narrowed === $before) {
             return $callback();
         }
 
         $this->visible = $visible;
+        $this->narrowed = $narrowed;
         $this->apply();
 
         try {
             return $callback();
         } finally {
             $this->visible = $previous;
+            $this->narrowed = $before;
             $this->apply();
         }
     }

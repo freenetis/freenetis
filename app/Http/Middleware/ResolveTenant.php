@@ -47,7 +47,7 @@ final readonly class ResolveTenant
         $user = $request->user();
         $mine = $user instanceof User ? $this->permissions->tenants($user) : [];
         /** @var Collection<int, Tenant> $readable */
-        $readable = $mine === [] ? new Collection : Tenant::query()->whereKey($mine)->orderBy('name')->orderBy('id')->get(['id', 'slug', 'name']);
+        $readable = $mine === [] ? new Collection : Tenant::query()->whereKey($mine)->orderBy('name')->orderBy('id')->get(['id', 'slug', 'name', 'color', 'short']);
         $chosen = is_string($slug) ? $readable->firstWhere('slug', $slug) : null;
         $visible = $chosen instanceof Tenant ? [$chosen->id] : $readable->map(static fn (Tenant $tenant): int => $tenant->id)->all();
 

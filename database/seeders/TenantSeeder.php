@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\Tenants\TenantColor;
 use App\Models\Tenant;
 use App\Models\TenantType;
 use App\Support\Modules\Module;
@@ -36,7 +37,7 @@ class TenantSeeder extends Seeder
             array_filter(Module::ofTenants(), static fn (Module $module): bool => ! in_array($module, self::NOT_OF_A_FIRM, true)),
         ))]);
 
-        Tenant::query()->firstOrCreate(['slug' => self::SLUG], ['name' => 'Sdružení', 'tenant_type_id' => $provider->id]);
-        Tenant::query()->firstOrCreate(['slug' => self::FIRM], ['name' => 'Vnitřní síť', 'tenant_type_id' => $firm->id]);
+        Tenant::query()->firstOrCreate(['slug' => self::SLUG], ['name' => 'Sdružení', 'color' => TenantColor::Indigo, 'short' => 'SD', 'tenant_type_id' => $provider->id]);
+        Tenant::query()->firstOrCreate(['slug' => self::FIRM], ['name' => 'Vnitřní síť', 'color' => TenantColor::Teal, 'short' => 'VS', 'tenant_type_id' => $firm->id]);
     }
 }

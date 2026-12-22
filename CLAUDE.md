@@ -347,6 +347,9 @@ Hlídá to Pint, Larastan na `max`, Rector a `tools/check-conventions.php`;
 - Bez `Co-Authored-By` a bez jiných stop po nástroji.
 - Commituje se průběžně: jedna doména, jedna vrstva, jeden opravený nález.
 - Větev `develop-backend-laravel`. **Push dělá zadavatel.**
+- Těsně před pushem, o který zadavatel požádá, projde `composer
+  security-audit`: nová zranitelnost shodí CI, i když se závislosti
+  neměnily.
 - Hotový úkol přečte nezávislý agent s čistým kontextem (zadání, změněné
   soubory, tahle pravidla; bez závěrů autora), nejvýš ve dvou kolech.
   Skutečné nálezy se opraví samostatným commitem pod stejným ID; teprve

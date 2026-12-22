@@ -103,9 +103,9 @@ PINNED_KEYS = {
     "former_member_auto_device_remove_delay": (INT, "0", "za kolik měsíců po odchodu se bývalému členovi "
                                                          "smažou zařízení; 0 = hned",
                                                "`libraries/Settings.php:142`"),
-    "registration_document": (STRING, "''", "cesta k PDF, na které se tiskne přihláška; soubor sám se "
-                                            "převádí zvlášť",
-                              "`controllers/settings.php:1140`"),
+    "registration_document": (STRING, "''", "cesta k PDF, které se přikládá za stránky exportované "
+                                            "přihlášky; soubor sám se převádí zvlášť",
+                              "`controllers/members.php:4267`"),
     "office_enabled": (STRING, "''", "přepínač modulu, který přechází do klíčů; zůstává do portu klíčů, "
                                      "i když ho produkce nemá nastavený",
                        "`controllers/settings.php:88`"),

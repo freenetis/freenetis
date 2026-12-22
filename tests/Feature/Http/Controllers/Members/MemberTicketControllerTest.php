@@ -88,6 +88,16 @@ class MemberTicketControllerTest extends TestCase
         );
     }
 
+    public function test_the_description_is_text_not_the_html_it_is_stored_as(): void
+    {
+        $member = Member::factory()->createOne();
+        $this->ticketOf($member, ['comment' => '<b>Nejde</b> internet<br/>ping &lt; 5']);
+
+        $answer = $this->read('/app/v1/members/'.$member->id.'/tickets');
+
+        $this->assertSame(["Nejde internet\nping < 5"], $this->column($answer, 'comment'));
+    }
+
     public function test_two_tickets_of_one_moment_come_newest_id_first(): void
     {
         $member = Member::factory()->createOne();

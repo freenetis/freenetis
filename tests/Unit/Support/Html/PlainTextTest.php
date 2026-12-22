@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Support\Html;
+
+use App\Support\Html\PlainText;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class PlainTextTest extends TestCase
+{
+    #[DataProvider('texts')]
+    public function test_it_reads_as_the_html_looks(?string $html, ?string $expected): void
+    {
+        $this->assertSame($expected, PlainText::of($html));
+    }
+
+    /** @return array<string, array{?string, ?string}> */
+    public static function texts(): array
+    {
+        return [
+            'nothing' => [null, null],
+            'plain text' => ["Nejde internet\nod rána", "Nejde internet\nod rána"],
+            'a tag' => ['<b>Nejde</b> internet', 'Nejde internet'],
+            'a line break' => ['první<br>druhý<br />třetí', "první\ndruhý\ntřetí"],
+            'paragraphs' => ['<p>první</p><p>druhý</p>', "první\ndruhý"],
+            'an entity' => ['rychlost &lt; 5 &amp; &quot;ping&quot;&nbsp;roste', 'rychlost < 5 & "ping" roste'],
+            'a written tag' => ['napište &lt;b&gt;', 'napište <b>'],
+            'a sign that opens no tag' => ['rychlost <5 Mb, ping > 100', 'rychlost <5 Mb, ping > 100'],
+            'a style of an e-mail' => ['<style>p { color: red }</style><p>Dobrý den</p>', 'Dobrý den'],
+            'Czech letters' => ['<i>Příliš žluťoučký</i>', 'Příliš žluťoučký'],
+        ];
+    }
+}

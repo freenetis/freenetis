@@ -7,6 +7,7 @@ namespace App\Http\Resources;
 use App\Http\Resources\Concerns\FormatsMoments;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Ticket;
+use App\Support\Html\PlainText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\App;
@@ -35,7 +36,7 @@ final class TicketResource extends JsonResource
                 fn (): ?string => $this->ticketType?->translatedIn(App::getLocale()),
             ),
             'title' => $this->title,
-            'comment' => $this->comment,
+            'comment' => PlainText::of($this->comment),
             'priority' => $this->priority,
             'create_date' => $this->moment($this->create_date),
             'actions' => $this->actions(),

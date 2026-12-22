@@ -9,6 +9,7 @@ use App\Legacy\Preflight\Checks\BalanceCheck;
 use App\Legacy\Preflight\Checks\DaylightSavingCheck;
 use App\Legacy\Preflight\Checks\DuplicateCheck;
 use App\Legacy\Preflight\Checks\EncodingCheck;
+use App\Legacy\Preflight\Checks\EscapedTextCheck;
 use App\Legacy\Preflight\Checks\FilesCheck;
 use App\Legacy\Preflight\Checks\FileSyncCheck;
 use App\Legacy\Preflight\Checks\GpsCheck;
@@ -31,7 +32,11 @@ use Illuminate\Support\ServiceProvider;
 /** Leaves together with `app/Legacy/` once the cutover window closes. */
 final class LegacyServiceProvider extends ServiceProvider
 {
-    /** The order is the order in the report: what decides about everything comes first. */
+    /**
+     * The order is the order in the report: what decides about everything comes
+     * first. Fates are applied in it too, so escaped text is decoded before a
+     * decision may put the admin's own value in its place.
+     */
     private const array CHECKS = [
         SchemaVersionCheck::class,
         TargetSchemaCheck::class,
@@ -41,6 +46,7 @@ final class LegacyServiceProvider extends ServiceProvider
         RequiredNullCheck::class,
         OrphanCheck::class,
         DuplicateCheck::class,
+        EscapedTextCheck::class,
         NulByteCheck::class,
         NumberCheck::class,
         LengthCheck::class,

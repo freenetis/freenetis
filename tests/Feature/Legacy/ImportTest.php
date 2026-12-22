@@ -13,6 +13,7 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Resolutions;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
@@ -246,6 +247,40 @@ class ImportTest extends TestCase
         $this->assertSame('nul  bajt', DB::table('probe')->value('note'));
     }
 
+    public function test_text_escaped_for_html_becomes_plain_and_is_decoded_once(): void
+    {
+        $this->plainTextTables();
+        $this->legacyRows('comments', [
+            ['id' => 1, 'text' => '&lt;b&gt; &amp;amp; &quot;x&quot; &#039;y&#039;'],
+            ['id' => 2, 'text' => 'a & b'],
+        ]);
+        $this->legacyRows('messages_ip_addresses', [
+            ['message_id' => 1, 'ip_address_id' => 7, 'comment' => 'dluh &gt; 300'],
+            ['message_id' => 1, 'ip_address_id' => 8, 'comment' => null],
+        ]);
+
+        $this->import()->assertSuccessful();
+
+        $this->assertSame([1 => '<b> &amp; "x" \'y\'', 2 => 'a & b'], DB::table('comments')->orderBy('id')->pluck('text', 'id')->all());
+        $this->assertSame([7 => 'dluh > 300', 8 => null], DB::table('messages_ip_addresses')->orderBy('ip_address_id')->pluck('comment', 'ip_address_id')->all());
+
+        $protocol = (string) file_get_contents(Config::string('freenetis.legacy_protocol'));
+        $this->assertStringContainsString('"value.escaped_html comments.text (unescape)": 1', $protocol);
+        $this->assertStringContainsString('"value.escaped_html messages_ip_addresses.comment (unescape)": 1', $protocol);
+    }
+
+    public function test_a_value_the_administrator_supplied_is_not_decoded(): void
+    {
+        $this->plainTextTables();
+        $this->legacyRows('comments', [['id' => 1, 'text' => "&lt;b&gt; \0"]]);
+
+        $this->import([[
+            'code' => 'value.nul_byte', 'table' => 'comments', 'column' => 'text', 'action' => 'set-value', 'value' => 'píše se &lt;',
+        ]])->assertSuccessful();
+
+        $this->assertSame('píše se &lt;', DB::table('comments')->value('text'));
+    }
+
     /**
      * Resuming is allowed only under the same decisions: the loaded tables
      * carry the earlier ones, and the decisions file exists so that the trial
@@ -329,6 +364,25 @@ class ImportTest extends TestCase
         $this->assertInstanceOf(PendingCommand::class, $pending);
 
         return $pending;
+    }
+
+    /** The two tables the conversion decodes, without the references the test does not need. */
+    private function plainTextTables(): void
+    {
+        Schema::drop('comments');
+        Schema::create('comments', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->text('text');
+        });
+        Schema::drop('messages_ip_addresses');
+        Schema::create('messages_ip_addresses', static function (Blueprint $table): void {
+            $table->bigInteger('message_id');
+            $table->bigInteger('ip_address_id');
+            $table->text('comment')->nullable();
+            $table->primary(['message_id', 'ip_address_id']);
+        });
+        $this->legacyTable('CREATE TABLE comments (id int NOT NULL PRIMARY KEY, text text NOT NULL)');
+        $this->legacyTable('CREATE TABLE messages_ip_addresses (message_id int NOT NULL, ip_address_id int NOT NULL, comment text NULL, PRIMARY KEY (message_id, ip_address_id))');
     }
 
     private function parentChildAndGrandchild(): void

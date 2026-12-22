@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Legacy;
 
+use App\Legacy\Import\Fate;
+use App\Legacy\Preflight\Checks\Sample;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Preflight;
+use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
 use Closure;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\LegacyTestDatabase;
 use Tests\Support\RunsAsMaintenance;
@@ -74,6 +78,59 @@ class ValueChecksTest extends TestCase
         $this->probe(static fn (Blueprint $t) => $t->text('note')->nullable(), 'note text', [['id' => 1, 'note' => 'v pořádku'], ['id' => 2, 'note' => "nul \0 bajt"]]);
 
         $this->assertFinding('value.nul_byte', Severity::Blocker, 1, [2]);
+    }
+
+    public function test_a_comment_escaped_for_html_is_found_in_every_form_the_conversion_decodes(): void
+    {
+        $this->commentsOf(['&lt;', '&gt;', '&quot;', '&amp;', '&#039;', '&#39;', '&#60;', '&#x27;', '&#X3E;', 'a &amp;lt; b']);
+
+        $finding = $this->escaped()[0];
+
+        $this->assertSame(Severity::Info, $finding->severity);
+        $this->assertSame(10, $finding->count);
+        $this->assertSame([1, 2, 3, 4, 5], $finding->sample);
+    }
+
+    public function test_text_the_conversion_would_not_change_is_not_counted_as_escaped(): void
+    {
+        $this->commentsOf(['a & b', '&nbsp;', '&LT;', '&apos;', '&lt', '&#65;', '&#390;', '<b> "x"', '']);
+
+        $this->assertSame([], $this->escaped());
+    }
+
+    public function test_an_entity_in_a_column_that_may_hold_html_is_left_alone(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->text('note')->nullable(), 'note text', [['id' => 1, 'note' => '&lt;b&gt;']]);
+
+        $this->assertNoFinding('value.escaped_html');
+    }
+
+    /** The condition of the finding and the decoding are two implementations of one rule. */
+    public function test_the_finding_and_the_decoding_agree_on_what_an_entity_is(): void
+    {
+        $texts = [];
+
+        foreach (['amp', 'AMP', 'lt', 'gt', 'quot', 'apos', 'nbsp', '#', '#x', '#x3g', '# 39', '#+39', '#-39'] as $name) {
+            $texts[] = "&{$name};";
+        }
+
+        foreach (range(0, 130) as $code) {
+            $texts[] = "&#{$code};";
+            $texts[] = "&#00{$code};";
+            $texts[] = sprintf('&#x%x;', $code);
+            $texts[] = sprintf('&#X0%X;', $code);
+            $texts[] = "&#{$code}";
+        }
+
+        $this->commentsOf($texts);
+
+        $changed = array_filter($texts, static fn (string $text): bool => Fate::unescaped($text) !== $text);
+
+        $this->assertSame(count($changed), $this->escaped()[0]->count);
+        $this->assertSame(
+            array_map(static fn (int $index): int => $index + 1, array_keys($changed)),
+            $this->escapedIds(),
+        );
     }
 
     public function test_money_with_more_than_cents_is_rounded_and_logged(): void
@@ -288,6 +345,34 @@ class ValueChecksTest extends TestCase
         });
         $this->legacyTable("CREATE TABLE probe (id int NOT NULL PRIMARY KEY, {$legacyColumns})");
         $this->legacyRows('probe', $rows);
+    }
+
+    /** @param  list<string>  $texts */
+    private function commentsOf(array $texts): void
+    {
+        $this->legacyTable('CREATE TABLE comments (id int NOT NULL PRIMARY KEY, text text NOT NULL)');
+        $this->legacyRows('comments', array_map(
+            static fn (int $index, string $text): array => ['id' => $index + 1, 'text' => $text],
+            array_keys($texts),
+            $texts,
+        ));
+    }
+
+    /** @return list<Finding> */
+    private function escaped(): array
+    {
+        $report = app(Preflight::class)->run(app(SchemaMap::class), Resolutions::none());
+
+        return array_values(array_filter($report->findings, static fn (Finding $f): bool => $f->code === 'value.escaped_html'));
+    }
+
+    /** @return list<int|string> */
+    private function escapedIds(): array
+    {
+        $rows = $this->escaped()[0]->rows;
+        $this->assertInstanceOf(Rows::class, $rows);
+
+        return Sample::column(DB::connection('legacy')->select("SELECT id AS v FROM comments WHERE {$rows->where} ORDER BY id", $rows->bindings));
     }
 
     /** @return list<Finding> */

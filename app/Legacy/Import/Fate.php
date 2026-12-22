@@ -22,6 +22,9 @@ final readonly class Fate
     /** The row is unchanged, only counted in the protocol. */
     public const string KEEP = 'keep';
 
+    /** Text escaped for HTML becomes plain. */
+    public const string UNESCAPE = 'unescape';
+
     private const array DETERMINISTIC = [
         'value.zero_date' => self::SET_NULL,
         'value.empty_as_null' => self::SET_NULL,
@@ -32,6 +35,7 @@ final readonly class Fate
         'gps.empty' => self::SET_NULL,
         'gps.zero_point' => self::SET_NULL,
         'gps.not_wgs84' => self::SET_NULL,
+        'value.escaped_html' => self::UNESCAPE,
         'value.rounded' => self::KEEP,
         'time.ambiguous' => self::KEEP,
         'gps.shape' => self::KEEP,
@@ -81,6 +85,12 @@ final readonly class Fate
     public function deletes(): bool
     {
         return $this->action === self::DELETE || $this->action === 'keep-lowest-id';
+    }
+
+    /** Decoded once: `&amp;lt;` is somebody's written `&lt;`. */
+    public static function unescaped(string $text): string
+    {
+        return htmlspecialchars_decode($text, ENT_QUOTES | ENT_HTML401);
     }
 
     /** @return list<string> */

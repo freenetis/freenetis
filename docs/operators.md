@@ -53,6 +53,8 @@ F4.19.
 ## Co vidí uživatel
 
 - **Jedna osoba je ve výpisu členů jeden řádek**, i s několika vztahy.
+  Stav účtu je ten u provozovatele, jehož řádek je; `balances` nese stavy
+  u všech a dluh u jiného provozovatele má v buňce značku.
   Řádek bere údaje z hlavního vztahu: aktivní před žadatelem, žadatel před
   bývalým.
 - Výpis žadatelů má řádek na žádost, klíč je `affiliation_id`.

@@ -141,6 +141,32 @@
               }
             ]
           },
+          "balances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "operator": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "balance": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "operator",
+                "balance"
+              ],
+              "additionalProperties": false
+            }
+          },
           "account_comment": {
             "anyOf": [
               {

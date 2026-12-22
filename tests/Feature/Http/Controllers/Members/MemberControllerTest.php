@@ -531,7 +531,7 @@ class MemberControllerTest extends TestCase
     {
         $answer = $this->read($this->listingWith(2));
         $this->assertNotContains('operator', $this->names($answer->json('meta.columns')));
-        $answer->assertJsonMissingPath('data.0.operator');
+        $answer->assertJsonMissingPath('data.0.operator')->assertJsonMissingPath('data.0.balances');
         $this->read('/app/v1/members', 'filter[operator][is][0]=1')->assertStatus(400);
 
         $firm = $this->firm();
@@ -558,8 +558,26 @@ class MemberControllerTest extends TestCase
             ->assertJsonPath('data.0.balance', '-390.00');
 
         $association = (string) $this->association()->name;
-        $answer->assertJsonPath('data.0.operator', 'Vlára Net s.r.o., '.$association);
+        $answer->assertJsonPath('data.0.operator', 'Vlára Net s.r.o., '.$association)
+            ->assertJsonPath('data.0.balances', [
+                ['operator' => 'Vlára Net s.r.o.', 'balance' => '-390.00'],
+                ['operator' => $association, 'balance' => '15.00'],
+            ]);
         ContractSchema::assertMatches('app/members', $answer->getContent());
+    }
+
+    public function test_the_balances_name_the_older_account_of_each_operator_and_only_to_who_may_see_them(): void
+    {
+        $member = $this->member(['type' => null]);
+        $this->creditAccountOf($member, '10');
+        $this->creditAccountOf($member, '20');
+        $this->affiliate($member, ['type' => null], $this->firm());
+
+        $this->read('/app/v1/members', 'filter[id][eq][0]='.$member->id)
+            ->assertJsonPath('data.0.balances', [['operator' => $this->association()->name, 'balance' => '10.00']]);
+
+        $this->disable(Module::Finance);
+        $this->read('/app/v1/members', 'filter[id][eq][0]='.$member->id)->assertJsonMissingPath('data.0.balances');
     }
 
     /** A filter is asked of every affiliation, and the row is the one that answered it. */

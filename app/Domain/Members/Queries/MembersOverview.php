@@ -64,6 +64,7 @@ final readonly class MembersOverview
             ->leftJoin('affiliations', 'affiliations.member_id', '=', 'members.id')
             ->select($this->ownColumns())
             ->selectSub($this->operatorsOfMember(), 'operator')
+            ->selectSub($this->balancesOfMember(), 'balances')
             ->selectRaw('COALESCE(affiliations.registration, FALSE) AS registration');
 
         $this->joinType($query, $locale);
@@ -114,6 +115,25 @@ final readonly class MembersOverview
             ->join('members as subjects', 'subjects.id', '=', 'operators.member_id')
             ->whereColumn('every.member_id', 'members.id')
             ->selectRaw("string_agg(subjects.name, ', ' ORDER BY every.id <> affiliations.id, operators.id)");
+    }
+
+    /** What the member has with everyone they have a credit account with, in the order of the names above. */
+    private function balancesOfMember(): QueryBuilder
+    {
+        return DB::table('affiliations as every')
+            ->join('operators', 'operators.id', '=', 'every.operator_id')
+            ->join('members as subjects', 'subjects.id', '=', 'operators.member_id')
+            ->join('accounts as credit', 'credit.affiliation_id', '=', 'every.id')
+            ->whereColumn('every.member_id', 'members.id')
+            ->whereRaw(
+                'credit.id = (SELECT MIN(older.id) FROM accounts AS older'
+                .' WHERE older.affiliation_id = every.id AND older.account_attribute_id = ?)',
+                [AccountAttribute::CREDIT],
+            )
+            ->selectRaw(
+                "jsonb_agg(jsonb_build_object('operator', subjects.name, 'balance', credit.balance)"
+                .' ORDER BY every.id <> affiliations.id, operators.id)'
+            );
     }
 
     /** @return list<string> */

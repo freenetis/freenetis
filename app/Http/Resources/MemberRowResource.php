@@ -39,6 +39,7 @@ final class MemberRowResource extends JsonResource
             'sequence_name' => $this->when($this->declares('sequence_name'), fn (): ?string => $this->text('sequence_name')),
             'sequence_number' => $this->when($this->declares('sequence_number'), fn () => $this->sequence_number),
             'balance' => $this->when($this->declares('balance'), fn (): ?string => $this->money('balance')),
+            'balances' => $this->when($this->declares('balance') && $this->declares('operator'), fn (): array => $this->balances()),
             'account_comment' => $this->when($this->declares('balance'), fn (): ?string => $this->text('a_comment')),
             'redirect' => $this->when($this->declares('redirect'), fn (): ?string => $this->text('redirect')),
             'redirect_text' => $this->when($this->declares('redirect'), fn (): ?string => $this->text('redirect_text')),
@@ -58,6 +59,18 @@ final class MemberRowResource extends JsonResource
             'variable_symbol' => $this->when($this->declares('variable_symbol'), fn (): ?string => $this->text('variable_symbol')),
             'actions' => $this->actions(),
         ];
+    }
+
+    /** @return list<array{operator: string|null, balance: string}> the account the row shows first */
+    private function balances(): array
+    {
+        /** @var list<array{operator: string|null, balance: int|float}> $balances */
+        $balances = json_decode($this->text('balances') ?? '[]', true);
+
+        return array_map(static fn (array $one): array => [
+            'operator' => $one['operator'],
+            'balance' => number_format((float) $one['balance'], 2, '.', ''),
+        ], $balances);
     }
 
     private function whitelistState(): int

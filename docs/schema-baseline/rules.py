@@ -21,18 +21,27 @@ DECIDED = "rozhodnuto 2026-10-20"
 PG = "kapitola 5.8"
 PREFLIGHT = "preflight 2026-10-03"
 SNAPSHOT = "snímek alpha29"
-LOCK = "1.2.0~alpha32"
-LOCK_SOURCE = "rozhodnuto 2026-11-14"
+LOCK = "1.2.0~alpha35"
+LOCK_SOURCE = "rozhodnuto 2026-12-22"
 LOCK_NOTE = (
-    "Převod přijímá `%s`. Mezi tím a snímkem stojí tři verze staré řady a "
-    "ani jedna se baseline nedotkla: `alpha30` rozšířila "
-    "`login_logs.IP_address` z `varchar(15)` na `varchar(45)` — uříznuté "
-    "adresy v datech tím ale nezmizely, pozná je `AddressCheck` z hodnoty — "
-    "`alpha31` změnila jen data ve `messages` a `alpha32` rozšířila "
-    "`email_queues.body` na `MEDIUMTEXT`, kde cíl stropem netrpí. Stará řada "
-    "žije dál, takže zámek se bude posouvat: každý `db_upgrades` nad ním se "
-    "nejdřív přečte a rozhodne, co se schématem dělá, a teprve pak se zvedne "
-    "(%s)." % (LOCK, LOCK_SOURCE)
+    "Převod přijímá `%s` a vydanou `1.2.0`, která všechny alphy slila do "
+    "jednoho upgradu a sama se prohlašuje za rovnou `alpha35`. Mezi tím "
+    "a snímkem stojí šest verzí staré řady a ani jedna se baseline nedotkla: "
+    "`alpha30` rozšířila `login_logs.IP_address` z `varchar(15)` na "
+    "`varchar(45)` — uříznuté adresy v datech tím ale nezmizely, pozná je "
+    "`AddressCheck` z hodnoty — `alpha31` změnila jen data ve `messages`, "
+    "`alpha32` rozšířila `email_queues.body` na `MEDIUMTEXT`, kde cíl stropem "
+    "netrpí, `alpha33` přesměrovala `requests.comments_thread_id` na "
+    "`comments_threads`, kam cíl už míří, `alpha34` escapovala texty "
+    "v `comments` a `messages_ip_addresses` a `alpha35` smazala "
+    "`api_account_devices`, která se nepřevádí. Escapovaný text vrací "
+    "převod na prostý (`EscapedTextCheck`): `comments.text` "
+    "a `messages_ip_addresses.comment` nesou v cíli prostý text, takže kdo "
+    "ho vkládá do HTML, escapuje ho při výpisu. Číslo platí pro hlavní řadu "
+    "staré verze: větve `enterprise` a `slavicin` mají vlastní, jiné "
+    "`alpha33` až `alpha35`. Stará řada žije dál, takže zámek se bude "
+    "posouvat: každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co "
+    "se schématem dělá, a teprve pak se zvedne (%s)." % (LOCK, LOCK_SOURCE)
 )
 
 # --- tabulky ---------------------------------------------------------------
@@ -376,7 +385,7 @@ NOT_A_REFERENCE = {
 RETARGETED = {
     ("requests", "comments_thread_id"): (
         "comments_threads",
-        "stará verze míří na `comments` "
+        "stará verze do `alpha32` míří na `comments` "
         "(`db_upgrades/upgrade_1.1.0.php:430`), ale sloupec nese vlákno "
         "a aplikace ho tak používá (`controllers/requests.php:909` čte "
         "komentáře vlákna, `:921` odkazuje na `comments/add/<id>`); "

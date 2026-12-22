@@ -1,6 +1,6 @@
 {
  "schema_version": "1.2.0~alpha29",
- "schema_lock": "1.2.0~alpha32",
+ "schema_lock": "1.2.0~alpha35",
  "tables": [
   {
    "name": "account_attributes",

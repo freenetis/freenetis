@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Support\LegacyTestDatabase;
 use Tests\Support\RunsAsMaintenance;
@@ -44,12 +45,43 @@ class PreflightTest extends TestCase
         $this->scratchResolutions();
     }
 
-    public function test_an_old_version_of_the_schema_blocks_the_conversion(): void
+    #[TestWith(['1.2.0~alpha35'])]
+    #[TestWith(['1.2.0'])]
+    public function test_the_locked_version_and_its_release_are_converted(string $version): void
     {
-        $this->legacyRows('config', []);
-        DB::connection('legacy')->table('config')->update(['value' => '1.2.0~alpha28']);
+        $this->legacyVersion($version);
 
-        $this->assertSame(Severity::Blocker, $this->only('schema.version')->severity);
+        $this->assertNotContains('schema.version', array_map(static fn (Finding $f): string => $f->code, $this->preflight()->findings));
+    }
+
+    #[TestWith(['1.1.15'])]
+    #[TestWith(['1.2.0~alpha9'])]
+    #[TestWith(['1.2.0~alpha32'])]
+    #[TestWith(['1.2.0~alpha34'])]
+    public function test_an_older_version_blocks_and_says_how_to_upgrade_it(string $version): void
+    {
+        $this->legacyVersion($version);
+
+        $finding = $this->only('schema.version');
+
+        $this->assertSame(Severity::Blocker, $finding->severity);
+        $this->assertStringContainsString("ve verzi {$version}, převod umí jen 1.2.0~alpha35 a 1.2.0.", $finding->message);
+        $this->assertStringContainsString('tag 1.2.0_alpha35', $finding->message);
+    }
+
+    #[TestWith(['1.2.0~alpha36'])]
+    #[TestWith(['1.2.1'])]
+    #[TestWith(['nesmysl'])]
+    #[TestWith([null])]
+    public function test_a_newer_or_unknown_version_blocks_without_advice_to_upgrade(?string $version): void
+    {
+        $this->legacyVersion($version);
+
+        $finding = $this->only('schema.version');
+
+        $this->assertSame(Severity::Blocker, $finding->severity);
+        $this->assertStringContainsString('ve verzi '.($version ?? 'neznámé'), $finding->message);
+        $this->assertStringNotContainsString('Dotáhni', $finding->message);
     }
 
     public function test_a_zero_date_becomes_null_where_the_target_allows_it(): void
@@ -288,6 +320,12 @@ class PreflightTest extends TestCase
         $this->legacyTable('CREATE TABLE only_in_the_old_version (id int NOT NULL PRIMARY KEY)');
 
         $this->command()->assertFailed();
+    }
+
+    private function legacyVersion(?string $version): void
+    {
+        $config = DB::connection('legacy')->table('config');
+        $version === null ? $config->delete() : $config->update(['value' => $version]);
     }
 
     /** @param  array<string, mixed>  $arguments */

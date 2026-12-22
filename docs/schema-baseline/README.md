@@ -11,7 +11,7 @@ Co má baseline migrace (F2.2) postavit, sloupec po sloupci. Není to návrh: ty
 
 Baseline je **zdroj pravdy pro převod**: cílové schéma vzniká jen z migrací, převod do něj data jen nahrává (5.8). Tabulky a sloupce se nepřejmenovávají; výjimkou je členství, které z člena přešlo na jeho vztah k provozovateli (F4.19, `SplitMembers`).
 
-Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha32`. Mezi tím a snímkem stojí tři verze staré řady a ani jedna se baseline nedotkla: `alpha30` rozšířila `login_logs.IP_address` z `varchar(15)` na `varchar(45)` — uříznuté adresy v datech tím ale nezmizely, pozná je `AddressCheck` z hodnoty — `alpha31` změnila jen data ve `messages` a `alpha32` rozšířila `email_queues.body` na `MEDIUMTEXT`, kde cíl stropem netrpí. Stará řada žije dál, takže zámek se bude posouvat: každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá, a teprve pak se zvedne (rozhodnuto 2026-11-14).
+Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha35` a vydanou `1.2.0`, která všechny alphy slila do jednoho upgradu a sama se prohlašuje za rovnou `alpha35`. Mezi tím a snímkem stojí šest verzí staré řady a ani jedna se baseline nedotkla: `alpha30` rozšířila `login_logs.IP_address` z `varchar(15)` na `varchar(45)` — uříznuté adresy v datech tím ale nezmizely, pozná je `AddressCheck` z hodnoty — `alpha31` změnila jen data ve `messages`, `alpha32` rozšířila `email_queues.body` na `MEDIUMTEXT`, kde cíl stropem netrpí, `alpha33` přesměrovala `requests.comments_thread_id` na `comments_threads`, kam cíl už míří, `alpha34` escapovala texty v `comments` a `messages_ip_addresses` a `alpha35` smazala `api_account_devices`, která se nepřevádí. Escapovaný text vrací převod na prostý (`EscapedTextCheck`): `comments.text` a `messages_ip_addresses.comment` nesou v cíli prostý text, takže kdo ho vkládá do HTML, escapuje ho při výpisu. Číslo platí pro hlavní řadu staré verze: větve `enterprise` a `slavicin` mají vlastní, jiné `alpha33` až `alpha35`. Stará řada žije dál, takže zámek se bude posouvat: každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá, a teprve pak se zvedne (rozhodnuto 2026-12-22).
 
 ## Souhrn
 
@@ -115,7 +115,7 @@ Jméno sloupce nese jednu tabulku, deklarovaný klíč ukazuje na druhou. Baseli
 
 | sloupec | míří v baseline na | proč |
 | --- | --- | --- |
-| `requests.comments_thread_id` | `comments_threads` | stará verze míří na `comments` (`db_upgrades/upgrade_1.1.0.php:430`), ale sloupec nese vlákno a aplikace ho tak používá (`controllers/requests.php:909` čte komentáře vlákna, `:921` odkazuje na `comments/add/<id>`); na kopii produkce má hodnotu 14 z 59 žádostí a všech 14 existuje i v `comments_threads`. Ponechaný klíč by při `ON DELETE SET NULL` odpojil vlákno žádosti ve chvíli, kdy zmizí komentář s týmž číslem |
+| `requests.comments_thread_id` | `comments_threads` | stará verze do `alpha32` míří na `comments` (`db_upgrades/upgrade_1.1.0.php:430`), ale sloupec nese vlákno a aplikace ho tak používá (`controllers/requests.php:909` čte komentáře vlákna, `:921` odkazuje na `comments/add/<id>`); na kopii produkce má hodnotu 14 z 59 žádostí a všech 14 existuje i v `comments_threads`. Ponechaný klíč by při `ON DELETE SET NULL` odpojil vlákno žádosti ve chvíli, kdy zmizí komentář s týmž číslem |
 
 ## Sloupce, kde data narážejí na deklarovanou délku
 

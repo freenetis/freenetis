@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Archives;
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Contracts\Archivable;
 use App\Models\Enums\UserKind;
 use Database\Factories\MemberFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -16,12 +18,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Member extends Model
+class Member extends Model implements Archivable
 {
     /** @use HasFactory<MemberFactory> */
-    use BelongsToTenant, HasFactory, SoftDeletes;
+    use Archives, BelongsToTenant, HasFactory;
 
     protected $table = 'members';
 
@@ -145,6 +146,15 @@ class Member extends Model
             'id',
             'address_point_id',
         );
+    }
+
+    /** Both addresses with all the page and the form read of them, the coordinates included; an archived one is still the member's. */
+    public function loadAddresses(): static
+    {
+        return $this->load([
+            'addressPoint' => fn ($query) => $query->withTrashed()->withCoordinates()->with(['street', 'town', 'country']),
+            'domicile' => fn ($query) => $query->withTrashed()->withCoordinates()->with(['street', 'town', 'country']),
+        ]);
     }
 
     /**

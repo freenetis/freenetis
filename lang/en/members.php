@@ -30,6 +30,23 @@ return [
         'login' => 'Username',
         'added_by_login' => 'Added by (username)',
         'former_past_limit' => 'Former member past the limit',
+        'user_id' => 'Added by',
+        'locked' => 'Lock access to the system',
+        'founded_on' => 'Founded on',
+        'domicile_use' => 'The domicile differs from the address of the connecting place',
+    ],
+    'groups' => [
+        'basic' => 'Basic data',
+        'address' => 'Address of the connecting place',
+        'domicile' => 'Domicile',
+        'comment' => 'Comment',
+    ],
+    'help' => [
+        'locked' => 'The users of the member cannot sign in.',
+    ],
+    'swap_addresses' => 'Swap the addresses',
+    'messages' => [
+        'saved' => 'The member has been saved.',
     ],
     'whitelist_states' => [
         'none' => 'None',

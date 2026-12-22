@@ -64,6 +64,62 @@
               "visible_if": {
                 "$ref": "#/$defs/__schema0"
               },
+              "lookup": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "fills": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "visible_if": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "uri",
+                  "label",
+                  "fills"
+                ],
+                "additionalProperties": false
+              },
+              "swap": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "fields": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "visible_if": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "label",
+                  "fields"
+                ],
+                "additionalProperties": false
+              },
               "fields": {
                 "type": "array",
                 "items": {
@@ -79,7 +135,9 @@
                         "number",
                         "textarea",
                         "select",
-                        "checkbox"
+                        "checkbox",
+                        "date",
+                        "coordinates"
                       ]
                     },
                     "label": {
@@ -154,6 +212,76 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "options_from": {
+                      "type": "string"
+                    },
+                    "options_with": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "create_via": {
+                      "type": "string"
+                    },
+                    "selected": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": [
+                              "string",
+                              "number"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "tone": {
+                            "type": "string",
+                            "enum": [
+                              "success",
+                              "warning",
+                              "danger",
+                              "info"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "derive_from": {
+                      "type": "object",
+                      "properties": {
+                        "uri": {
+                          "type": "string"
+                        },
+                        "params": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "required": [
+                        "uri",
+                        "params"
+                      ],
+                      "additionalProperties": false
                     },
                     "readonly": {
                       "type": "boolean",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Concerns\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Database\Factories\OperatorFactory;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Operator extends Model
 {
     /** @use HasFactory<OperatorFactory> */
-    use BelongsToTenant, HasFactory;
+    use Audited, BelongsToTenant, HasFactory;
 
     protected $table = 'operators';
 

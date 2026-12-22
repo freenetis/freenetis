@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use Database\Factories\TownFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Town extends Model
 {
     /** @use HasFactory<TownFactory> */
-    use HasFactory;
+    use Audited, HasFactory;
 
     protected $table = 'towns';
 

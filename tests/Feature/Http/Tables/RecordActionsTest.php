@@ -47,7 +47,7 @@ class RecordActionsTest extends TestCase
 
     public function test_it_names_and_describes_the_actions_the_policy_allows_in_the_declared_order(): void
     {
-        $actions = MemberProbeActions::for($this->userWith('members.view', 'members.edit', 'members.comment.view'), $this->member());
+        $actions = MemberProbeActions::for($this->userWith('members.view', 'members.edit', 'members.name.edit', 'members.comment.view'), $this->member());
 
         $this->assertSame(['edit', 'end_membership', 'archive'], $actions->names());
         $this->assertSame([
@@ -72,7 +72,7 @@ class RecordActionsTest extends TestCase
     /** The Policy decides over the record, so its state takes an action away and leaves the others. */
     public function test_the_state_of_the_record_takes_an_action_away(): void
     {
-        $editor = $this->userWith('members.view', 'members.edit');
+        $editor = $this->userWith('members.view', 'members.edit', 'members.name.edit');
 
         $this->assertSame(
             ['edit', 'end_membership'],

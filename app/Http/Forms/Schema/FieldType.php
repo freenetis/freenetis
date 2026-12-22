@@ -12,6 +12,8 @@ enum FieldType: string
     case Textarea = 'textarea';
     case Select = 'select';
     case Checkbox = 'checkbox';
+    case Date = 'date';
+    case Coordinates = 'coordinates';
 
     public function isTextual(): bool
     {

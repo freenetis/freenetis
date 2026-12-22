@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\MembersDomicileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MembersDomicile extends Model
 {
     /** @use HasFactory<MembersDomicileFactory> */
-    use BelongsToTenant, HasFactory;
+    use Audited, BelongsToTenant, HasFactory;
 
     protected $table = 'members_domiciles';
 

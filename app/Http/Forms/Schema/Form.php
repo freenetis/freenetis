@@ -21,6 +21,9 @@ abstract class Form
     /** The language file of the labels, help, group headings and messages. */
     protected string $translations;
 
+    /** @var list<Group>|null */
+    private ?array $groups = null;
+
     final public function __construct(protected readonly ?Model $model = null) {}
 
     /** A new record is a model that does not exist yet, so the form knows what it creates. */
@@ -51,6 +54,25 @@ abstract class Form
         }
 
         return $rules;
+    }
+
+    /**
+     * The input as the rules read it.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public function tidied(array $input): array
+    {
+        $tidied = [];
+
+        foreach ($this->placed() as [, $field]) {
+            if (array_key_exists($field->name, $input)) {
+                $tidied[$field->name] = $field->tidied($input[$field->name]);
+            }
+        }
+
+        return $tidied;
     }
 
     /**
@@ -118,7 +140,7 @@ abstract class Form
             'groups' => array_map(fn (Group $group): array => $group->toMeta(
                 $this->text("groups.{$group->name}"),
                 $this->optional("groups.{$group->name}_description"),
-                fn (Field $field): array => [$this->text("fields.{$field->name}"), $this->optional("help.{$field->name}")],
+                $this->textsOf(...),
             ), $this->groups()),
             'submit' => $this->submit(),
             ...($version !== null ? ['version' => $version] : []),
@@ -157,7 +179,7 @@ abstract class Form
         $labels = [];
 
         foreach ($this->placed() as [, $field]) {
-            $labels[$field->name] = $this->text("fields.{$field->name}");
+            $labels[$field->name] = $this->textsOf($field)[0];
         }
 
         return $labels;
@@ -171,6 +193,10 @@ abstract class Form
      */
     private function groups(): array
     {
+        if ($this->groups !== null) {
+            return $this->groups;
+        }
+
         $groups = $this->schema();
         $placed = [];
 
@@ -180,9 +206,9 @@ abstract class Form
             }
         }
 
-        SchemaCheck::of($placed);
+        SchemaCheck::of($placed, $groups);
 
-        return $groups;
+        return $this->groups = $groups;
     }
 
     /** @return list<array{Group, Field}> */
@@ -260,7 +286,7 @@ abstract class Form
         $values = [];
 
         foreach ($this->placed() as [, $field]) {
-            $value = $record instanceof Model ? $record->getAttribute($field->name) : $field->defaultValue();
+            $value = $record instanceof Model ? $field->storedBy($record) : $field->defaultValue();
             $values[$field->name] = match (true) {
                 $value instanceof BackedEnum => $value->value,
                 is_object($value) => json_decode((string) json_encode($value), true),
@@ -274,6 +300,14 @@ abstract class Form
     private function existing(): ?Model
     {
         return $this->model instanceof Model && $this->model->exists ? $this->model : null;
+    }
+
+    /** @return array{string, string|null} the label and the help */
+    private function textsOf(Field $field): array
+    {
+        [$label, $help] = $field->textKeys($this->translations);
+
+        return [(string) __($label), Lang::has($help) ? (string) __($help) : null];
     }
 
     private function text(string $key): string

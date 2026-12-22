@@ -22,6 +22,7 @@ trait ReadsForm
     {
         if ($this->validator === null) {
             $this->ensureCurrent();
+            $this->merge($this->form()->tidied($this->all()));
         }
 
         return parent::getValidatorInstance();

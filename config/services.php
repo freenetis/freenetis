@@ -37,4 +37,12 @@ return [
         ],
     ],
 
+    'ruian' => [
+        'url' => env('RUIAN_URL', 'https://ags.cuzk.cz/arcgis/rest/services/RUIAN/Vyhledavaci_sluzba_nad_daty_RUIAN/MapServer/exts/GeocodeSOE/findAddressCandidates'),
+    ],
+
+    'nominatim' => [
+        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search'),
+    ],
+
 ];

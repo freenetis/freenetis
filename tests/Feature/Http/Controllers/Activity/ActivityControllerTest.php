@@ -48,7 +48,7 @@ class ActivityControllerTest extends TestCase
         $old = Activity::query()->create(['description' => 'updated', 'event' => 'updated', 'subject_type' => 'members', 'subject_id' => 1, 'causer_type' => 'users', 'causer_id' => $user->id]);
         $old->forceFill(['created_at' => now()->subDays(31)])->save();
 
-        $answer = $this->actingAs($this->userWith('logs.view'))->getJson('/app/v1/activities')->assertOk();
+        $answer = $this->actingAs($this->userWith('logs.view'))->getJson('/app/v1/activities?filter[causer_name][is][0]=Nov%C3%A1k')->assertOk();
 
         ContractSchema::assertMatches('app/activities', (string) $answer->getContent());
         $this->assertSame(['archived', 'updated'], array_column((array) $answer->json('data'), 'event'));
@@ -59,7 +59,7 @@ class ActivityControllerTest extends TestCase
             ->assertJsonPath('data.0.fields', null);
         $answer->assertJsonPath('data.1.changed', [])->assertJsonPath('data.0.note', null);
 
-        $all = $this->actingAs($this->userWith('logs.view'))->getJson('/app/v1/activities?filter[created_at][gte][0]=2000-01-01')->assertOk();
+        $all = $this->actingAs($this->userWith('logs.view'))->getJson('/app/v1/activities?filter[causer_name][is][0]=Nov%C3%A1k&filter[created_at][gte][0]=2000-01-01')->assertOk();
         $this->assertCount(3, (array) $all->json('data'));
     }
 
@@ -99,7 +99,7 @@ class ActivityControllerTest extends TestCase
         app(CauserResolver::class)->withCauser($user, static fn (): bool => $live->update(['name' => 'Živá']) && $archived->update(['name' => 'Stará']) && $gone->update(['name' => 'Pryč']));
         app(ArchiveRecord::class)->handle($archived, $user, 'Nahrazena');
         app(CauserResolver::class)->withCauser($user, static fn (): ?bool => $gone->forceDelete());
-        $named = fn (User $reader): array => collect((array) $this->actingAs($reader)->getJson('/app/v1/activities?sort=id')->assertOk()->json('data'))
+        $named = fn (User $reader): array => collect((array) $this->actingAs($reader)->getJson('/app/v1/activities?sort=id&filter[subject_type][is][0]=vlans')->assertOk()->json('data'))
             ->mapWithKeys(static fn (mixed $row): array => [json_encode(data_get($row, 'subject_id')).':'.(is_string($event = data_get($row, 'event')) ? $event : '') => [data_get($row, 'changed.0.new'), data_get($row, 'note')]])
             ->all();
 

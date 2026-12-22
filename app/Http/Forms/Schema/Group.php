@@ -19,6 +19,12 @@ final class Group
 
     private ?When $visibleWhen = null;
 
+    /** @var array{uri: string, label: string, fills: array<string, string>, visible_if?: array<string, mixed>}|null */
+    private ?array $lookup = null;
+
+    /** @var array{label: string, fields: array<string, string>, visible_if?: array<string, mixed>}|null */
+    private ?array $swap = null;
+
     private function __construct(public readonly string $name) {}
 
     public static function make(string $name): self
@@ -59,6 +65,44 @@ final class Group
         return $this;
     }
 
+    /**
+     * A search above the fields that fills several of them at once: `GET {uri}?search=` answers what was found, each
+     * with the values it brings.
+     *
+     * @param  array<string, string>  $fills  key of a found value => the field it goes to
+     */
+    public function lookup(string $uri, string $label, array $fills, ?When $when = null): self
+    {
+        $this->lookup = ['uri' => $uri, 'label' => $label, 'fills' => $fills, ...$when instanceof When ? ['visible_if' => $when->toMeta()] : []];
+
+        return $this;
+    }
+
+    /**
+     * A button that exchanges the values of pairs of fields.
+     *
+     * @param  array<string, string>  $fields
+     */
+    public function swap(string $label, array $fields, ?When $when = null): self
+    {
+        $this->swap = ['label' => $label, 'fields' => $fields, ...$when instanceof When ? ['visible_if' => $when->toMeta()] : []];
+
+        return $this;
+    }
+
+    /**
+     * The fields the lookup and the swap write to.
+     *
+     * @return list<string>
+     */
+    public function written(): array
+    {
+        return array_values([
+            ...$this->lookup['fills'] ?? [],
+            ...$this->swap === null ? [] : [...array_keys($this->swap['fields']), ...array_values($this->swap['fields'])],
+        ]);
+    }
+
     /** @return list<Field> */
     public function fieldList(): array
     {
@@ -95,6 +139,10 @@ final class Group
             }, $this->fields),
         ];
 
-        return $this->visibleWhen instanceof When ? [...$meta, 'visible_if' => $this->visibleWhen->toMeta()] : $meta;
+        return [...$meta, ...array_filter([
+            'visible_if' => $this->visibleWhen?->toMeta(),
+            'lookup' => $this->lookup,
+            'swap' => $this->swap,
+        ], static fn (?array $value): bool => $value !== null)];
     }
 }

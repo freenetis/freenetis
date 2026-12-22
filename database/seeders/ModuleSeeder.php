@@ -11,13 +11,15 @@ use Illuminate\Database\Seeder;
  * Switches on the modules whose seeded data would otherwise stay hidden.
  *
  * Tickets, membership interrupts and redirection are off by default, so
- * their pages would answer that the installation does not run them.
+ * their pages would answer that the installation does not run them; the
+ * search in the Czech register of addresses is off as well.
  */
 class ModuleSeeder extends Seeder
 {
     /** @var list<string> */
     private const array ENABLED = [
         'approval_enabled',
+        'cuzk_whisper_enabled',
         'email_enabled',
         'finance_enabled',
         'membership_interrupt_enabled',

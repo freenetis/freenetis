@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Addresses\HouseNumber;
+use App\Models\Concerns\Archives;
+use App\Models\Contracts\Archivable;
 use Database\Factories\AddressPointFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,13 +14,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
-class AddressPoint extends Model
+class AddressPoint extends Model implements Archivable
 {
     /** @use HasFactory<AddressPointFactory> */
-    use HasFactory, SoftDeletes;
+    use Archives, HasFactory;
 
     protected $table = 'address_points';
 
@@ -92,6 +94,13 @@ class AddressPoint extends Model
         return $this->belongsToMany(File::class, 'address_points_files');
     }
 
+    /** The numbers are compared as tidied: the old version stored `č.p. 12` beside `12`. */
+    public function isAt(int $country, int $town, ?int $street, ?string $number): bool
+    {
+        return $this->country_id === $country && $this->town_id === $town && $this->street_id === $street
+            && HouseNumber::tidy((string) $this->street_number) === HouseNumber::tidy((string) $number);
+    }
+
     /**
      * Reads the point's coordinates as two numbers beside the row.
      *
@@ -109,8 +118,8 @@ class AddressPoint extends Model
     {
         return $query->addSelect([
             'address_points.*',
-            DB::raw('ST_Y(gps::geometry) AS latitude'),
-            DB::raw('ST_X(gps::geometry) AS longitude'),
+            DB::raw('ST_Y(address_points.gps::geometry) AS latitude'),
+            DB::raw('ST_X(address_points.gps::geometry) AS longitude'),
         ]);
     }
 

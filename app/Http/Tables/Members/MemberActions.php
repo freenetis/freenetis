@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Tables\Members;
 
+use App\Http\Tables\Schema\Action;
 use App\Http\Tables\Schema\RecordActions;
 use App\Models\Member;
 
@@ -18,6 +19,8 @@ final class MemberActions extends RecordActions
 
     protected function actions(): array
     {
-        return [];
+        return [
+            Action::edit('members')->scope(Action::SCOPE_RECORD)->target('page')->can('update'),
+        ];
     }
 }

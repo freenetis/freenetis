@@ -217,7 +217,7 @@ class ActionTest extends TestCase
         $member = $this->member();
         $action = Action::make('edit_member')->form('members/{member_id}/edit')->can('update', $member);
 
-        $this->assertTrue($action->allows($this->userWith('members.edit'), $this->ticket()));
+        $this->assertTrue($action->allows($this->userWith('members.edit', 'members.name.edit'), $this->ticket()));
         $this->assertFalse($action->allows($this->userWith('ticket_system.ticket.edit'), $this->ticket()));
     }
 
@@ -225,7 +225,7 @@ class ActionTest extends TestCase
     public function test_an_action_on_a_relation_asks_the_related_record_the_row_loaded(): void
     {
         $action = Action::make('edit_member')->form('members/{member_id}/edit')->can('update')->on('member');
-        $editor = $this->userWith('members.edit');
+        $editor = $this->userWith('members.edit', 'members.name.edit');
         $ticket = $this->ticket(['member_id' => $this->member()->id]);
         $ofFormer = $this->ticket(['member_id' => $this->member(['type' => Affiliation::FORMER])->id]);
 
@@ -238,7 +238,7 @@ class ActionTest extends TestCase
     public function test_an_action_on_a_relation_that_is_not_loaded_is_refused_without_a_query(): void
     {
         $action = Action::make('edit_member')->form('members/{member_id}/edit')->can('update')->on('member');
-        $editor = $this->userWith('members.edit');
+        $editor = $this->userWith('members.edit', 'members.name.edit');
         $ticket = $this->ticket(['member_id' => $this->member()->id]);
         $nobodys = $this->ticket(['member_id' => null])->load('member');
         $editor->can('update', $this->member());

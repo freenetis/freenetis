@@ -46,15 +46,36 @@ class MemberPolicyTest extends TestCase
 
     public function test_a_user_with_rights_to_all_records_may_edit_a_stranger(): void
     {
-        $this->assertTrue($this->userWith('members.edit')->can('update', $this->member()));
+        $this->assertTrue($this->userWith('members.edit', 'members.name.edit')->can('update', $this->member()));
     }
 
     public function test_a_user_with_rights_to_own_records_may_edit_their_own_and_no_other(): void
     {
-        $user = $this->readerOf($own = $this->member(), 'members.edit.own');
+        $user = $this->readerOf($own = $this->member(), 'members.edit.own', 'members.name.edit.own');
 
         $this->assertTrue($user->can('update', $own));
         $this->assertFalse($user->can('update', $this->member()));
+    }
+
+    /** The right to edit the member alone leaves a form with no field. */
+    public function test_a_member_is_edited_only_by_who_may_edit_some_field_of_theirs(): void
+    {
+        $this->assertFalse($this->userWith('members.edit')->can('update', $this->member()));
+        $this->assertFalse($this->userWith('members.name.edit')->can('update', $this->member()));
+        $this->assertTrue($this->userWith('members.edit', 'members.user_id.edit')->can('update', $this->member()));
+    }
+
+    /** An operator was founded where a member entered, and is not locked out. */
+    public function test_an_operator_has_the_date_it_was_founded_and_no_lock(): void
+    {
+        $user = $this->userWith('members.edit', 'members.entrance_date.edit', 'members.locked.edit', 'members.user_id.edit');
+
+        $this->assertTrue($user->can('editFoundedOn', $this->association()));
+        $this->assertFalse($user->can('editLocked', $this->association()));
+        $this->assertFalse($user->can('editFoundedOn', $this->member()));
+        $this->assertTrue($user->can('editLocked', $this->member()));
+        $this->assertTrue($user->can('editAddedBy', $this->member()));
+        $this->assertFalse($user->can('editAddedBy', $this->member(['type' => Affiliation::FORMER])));
     }
 
     public function test_a_user_without_the_permission_may_not_edit_even_their_own(): void
@@ -109,7 +130,7 @@ class MemberPolicyTest extends TestCase
         $this->affiliate($member, ['type' => $type, 'leaving_date' => $left], Operator::factory()->createOne());
 
         $this->assertSame($allowed, $this->userWith('members.delete')->can('delete', $member));
-        $this->assertSame($type !== Affiliation::FORMER, $this->userWith('members.edit')->can('update', $member));
+        $this->assertSame($type !== Affiliation::FORMER, $this->userWith('members.edit', 'members.name.edit')->can('update', $member));
     }
 
     /** @return array<string, array{int|null, string|null, bool}> */
@@ -147,7 +168,7 @@ class MemberPolicyTest extends TestCase
 
         $this->assertFalse($firm->refresh()->isFormer());
         $this->assertNotContains($firm->id, Member::query()->formerPastLimit(5)->pluck('id'));
-        $this->assertTrue($this->userWith('members.edit')->can('update', $firm));
+        $this->assertTrue($this->userWith('members.edit', 'members.name.edit')->can('update', $firm));
     }
 
     /** @param  list<string>  $permissions */
@@ -171,6 +192,8 @@ class MemberPolicyTest extends TestCase
             'viewOrganizationIdentifier' => ['viewOrganizationIdentifier', ['members.organization_id.view']],
             'viewVatOrganizationIdentifier' => ['viewVatOrganizationIdentifier', ['members.vat_organization_identifier.view']],
             'createTransfers' => ['createTransfers', ['accounts.transfers.new']],
+            'editAnyAddress' => ['editAnyAddress', ['members.edit.own', 'members.address.edit.own']],
+            'editAnyAddedBy' => ['editAnyAddedBy', ['members.edit', 'members.user_id.edit']],
         ];
     }
 
@@ -204,7 +227,13 @@ class MemberPolicyTest extends TestCase
     {
         return [
             'view' => ['view', 'members.view'],
-            'update' => ['update', 'members.edit'],
+            'update' => ['update', 'members.edit', 'regular', ['members.name.edit', 'members.name.edit.own']],
+            'editName' => ['editName', 'members.name.edit', 'regular', ['members.edit']],
+            'editAddress' => ['editAddress', 'members.address.edit', 'regular', ['members.edit']],
+            'editOrganizationIdentifier' => ['editOrganizationIdentifier', 'members.organization_id.edit', 'regular', ['members.edit']],
+            'editVatOrganizationIdentifier' => ['editVatOrganizationIdentifier', 'members.vat_organization_identifier.edit', 'regular', ['members.edit']],
+            'editLocked' => ['editLocked', 'members.locked.edit', 'regular', ['members.edit']],
+            'editComment' => ['editComment', 'members.comment.edit', 'regular', ['members.edit']],
             'viewComment' => ['viewComment', 'members.comment.view'],
             'viewFoundedOn' => ['viewFoundedOn', 'members.entrance_date.view'],
             'viewApplicationPassword' => ['viewApplicationPassword', 'users.application_password.view'],
@@ -283,7 +312,7 @@ class MemberPolicyTest extends TestCase
     {
         $rules = [
             // A former member is not edited.
-            ['update', 'members.edit', ['regular' => true, 'applicant' => true, 'former' => false]],
+            ['update', ['members.edit', 'members.name.edit'], ['regular' => true, 'applicant' => true, 'former' => false]],
             ['editMainUser', 'users.edit', ['regular' => true, 'former' => false]],
             ['editPassword', 'users.password.edit', ['regular' => true, 'former' => false]],
             ['editApplicationPassword', 'users.application_password.edit', ['regular' => true, 'former' => false]],
@@ -306,7 +335,7 @@ class MemberPolicyTest extends TestCase
 
         foreach ($rules as [$ability, $permission, $states]) {
             foreach ($states as $state => $allowed) {
-                $cases["{$ability}: {$state}"] = [$ability, [$permission], $state, $allowed];
+                $cases["{$ability}: {$state}"] = [$ability, (array) $permission, $state, $allowed];
             }
         }
 
@@ -503,6 +532,8 @@ class MemberPolicyTest extends TestCase
         $covered = array_unique([
             'viewFavouritePages',
             'delete',
+            'editFoundedOn',
+            'editAddedBy',
             ...array_column(self::rightsWithoutAMember(), 0),
             ...array_column(self::pairs(), 0),
             ...array_column(self::rightsAskedWithoutTheMember(), 0),

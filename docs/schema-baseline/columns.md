@@ -1008,7 +1008,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `town_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `street` | `varchar(30)` | `varchar(30)` | ne | `cs-CZ-x-icu` | — |
+| `street` | `varchar(30)` | `varchar(50)` | ne | `cs-CZ-x-icu` | obec bez ulic dává ulici své jméno a RÚIAN zná i delší než 30 znaků, například Nová Ves u Nového Města na Moravě |
 | `gps` | `polygon` | `geometry(Polygon, 4326)` | ano | — | hranice ulice a obce |
 
 ## `subnets`

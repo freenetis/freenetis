@@ -30,6 +30,23 @@ return [
         'login' => 'Přihl. jméno',
         'added_by_login' => 'Přidal (přihl. jméno)',
         'former_past_limit' => 'Bývalý člen déle, než je lhůta',
+        'user_id' => 'Přidal',
+        'locked' => 'Zamknout přístup do systému',
+        'founded_on' => 'Datum založení',
+        'domicile_use' => 'Bydliště je jiné než adresa přípojného místa',
+    ],
+    'groups' => [
+        'basic' => 'Základní údaje',
+        'address' => 'Adresa přípojného místa',
+        'domicile' => 'Bydliště',
+        'comment' => 'Komentář',
+    ],
+    'help' => [
+        'locked' => 'Uživatelé člena se nepřihlásí.',
+    ],
+    'swap_addresses' => 'Prohodit adresy',
+    'messages' => [
+        'saved' => 'Člen byl úspěšně uložen.',
     ],
     'whitelist_states' => [
         'none' => 'Není',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Models\Member;
 use App\Models\User;
 
 /** `own` means a user of the reader's member, not the reader alone. */
@@ -12,6 +13,12 @@ class UserPolicy
     public function viewAny(User $user): bool
     {
         return $user->can('users.view');
+    }
+
+    /** The users to choose from, also to who says by whom a member was added. */
+    public function viewOptions(User $user): bool
+    {
+        return $this->viewAny($user) || $user->can('editAnyAddedBy', Member::class);
     }
 
     public function view(User $user, User $subject): bool

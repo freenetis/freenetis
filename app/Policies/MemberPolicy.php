@@ -52,10 +52,78 @@ class MemberPolicy
         return $user->can('members.delete');
     }
 
-    /** A former member is not edited; the old version drops the link. */
+    /** A former member is not edited; the old version drops the link. Nor is one the reader has no field to edit of. */
     public function update(User $user, Member $member): bool
     {
-        return ! $member->isFormer() && $this->mayEdit($user, $member);
+        return $this->isEdited($user, $member) && (
+            $this->editName($user, $member)
+            || $this->editOrganizationIdentifier($user, $member)
+            || $this->editVatOrganizationIdentifier($user, $member)
+            || $this->editFoundedOn($user, $member)
+            || $this->editAddedBy($user, $member)
+            || $this->editLocked($user, $member)
+            || $this->editAddress($user, $member)
+            || $this->editComment($user, $member)
+        );
+    }
+
+    public function editName(User $user, Member $member): bool
+    {
+        return $this->isEdited($user, $member) && $this->allows($user, 'members.name.edit', 'members.name.edit.own', $member);
+    }
+
+    public function editAddress(User $user, Member $member): bool
+    {
+        return $this->isEdited($user, $member) && $this->allows($user, 'members.address.edit', 'members.address.edit.own', $member);
+    }
+
+    /** Whether the reader edits the address of some member, be it only their own. */
+    public function editAnyAddress(User $user): bool
+    {
+        return ($user->can('members.edit') || $user->can('members.edit.own'))
+            && ($user->can('members.address.edit') || $user->can('members.address.edit.own'));
+    }
+
+    public function editOrganizationIdentifier(User $user, Member $member): bool
+    {
+        return $this->isEdited($user, $member)
+            && $this->allows($user, 'members.organization_id.edit', 'members.organization_id.edit.own', $member);
+    }
+
+    public function editVatOrganizationIdentifier(User $user, Member $member): bool
+    {
+        return $this->isEdited($user, $member)
+            && $this->allows($user, 'members.vat_organization_identifier.edit', 'members.vat_organization_identifier.edit.own', $member);
+    }
+
+    /** The old version keeps the association from being locked out. */
+    public function editLocked(User $user, Member $member): bool
+    {
+        return ! $member->isOperator() && $this->isEdited($user, $member)
+            && $this->allows($user, 'members.locked.edit', 'members.locked.edit.own', $member);
+    }
+
+    /** The catalogue has no `own` right to it. */
+    public function editAddedBy(User $user, Member $member): bool
+    {
+        return $this->isEdited($user, $member) && $user->can('members.user_id.edit');
+    }
+
+    public function editAnyAddedBy(User $user): bool
+    {
+        return ($user->can('members.edit') || $user->can('members.edit.own')) && $user->can('members.user_id.edit');
+    }
+
+    public function editComment(User $user, Member $member): bool
+    {
+        return $this->isEdited($user, $member) && $this->allows($user, 'members.comment.edit', 'members.comment.edit.own', $member);
+    }
+
+    /** The association's entrance date in the old version, so behind the same right. */
+    public function editFoundedOn(User $user, Member $member): bool
+    {
+        return $member->isOperator() && $this->isEdited($user, $member)
+            && $this->allows($user, 'members.entrance_date.edit', 'members.entrance_date.edit.own', $member);
     }
 
     /**
@@ -351,9 +419,9 @@ class MemberPolicy
         return self::TOO_MANY_TO_REDIRECT;
     }
 
-    private function mayEdit(User $user, Member $member): bool
+    private function isEdited(User $user, Member $member): bool
     {
-        return $this->allows($user, 'members.edit', 'members.edit.own', $member);
+        return ! $member->isFormer() && $this->allows($user, 'members.edit', 'members.edit.own', $member);
     }
 
     /** The organization itself: what it owes to its own members is not offered on it. */

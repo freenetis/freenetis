@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Database\TextMatch;
 use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,8 @@ final readonly class UsersOverview
         'icq' => Contact::ICQ,
     ];
 
+    private const int OFFERED = 50;
+
     public function __construct(private Tenancy $tenancy) {}
 
     /**
@@ -45,6 +48,21 @@ final readonly class UsersOverview
     public function ofMember(Member $member): Builder
     {
         return $this->query()->where('users.member_id', $member->id);
+    }
+
+    /** @return Collection<int, User> */
+    public function toChoose(string $search): Collection
+    {
+        $users = $this->query()->whereNull('users.deleted_at');
+
+        foreach (preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+            $users->where(static function (Builder $any) use ($word): void {
+                TextMatch::like($any, 'users.name_order', $word);
+                TextMatch::like($any, 'users.login', $word, boolean: 'or');
+            });
+        }
+
+        return $users->orderBy('name_order')->orderBy('id')->limit(self::OFFERED)->get();
     }
 
     /**

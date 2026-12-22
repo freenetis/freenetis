@@ -72,6 +72,14 @@ class User extends Authenticatable
         'application_password',
     ];
 
+    /** How the user is called where one is chosen from many: `Novák Jan (novak)`. */
+    public function choiceLabel(): string
+    {
+        $login = $this->getAttribute('login');
+
+        return trim("{$this->surname} {$this->name}").(is_string($login) && $login !== '' ? " ({$login})" : '');
+    }
+
     /** @return HasMany<ConnectionRequest, $this> */
     public function addedConnectionRequests(): HasMany
     {

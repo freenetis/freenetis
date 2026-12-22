@@ -222,6 +222,9 @@ _columns([("user_favourite_pages", "page")], "text",
          "důvod ji omezovat vůbec",
          "kapitola 5.17, issue freenetis/freenetis-frontend#13")
 
+_columns([("streets", "street")], "varchar(50)",
+         "obec bez ulic dává ulici své jméno a RÚIAN zná i delší než 30 znaků, "
+         "například Nová Ves u Nového Města na Moravě", "F4.4")
 _columns([("user_favourite_pages", "title")], "varchar(255)",
          "dnes `varchar(50)`, do kterých stará verze krátí `substr()`, tedy po "
          "bajtech — řez uprostřed české litery udělá neplatné UTF-8 a odpověď "

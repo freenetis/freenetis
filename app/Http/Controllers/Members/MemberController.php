@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Members;
 
+use App\Domain\Members\Actions\UpdateMember;
 use App\Domain\Members\Queries\MembersOverview;
-use App\Domain\Operators\Queries\OperatorsRead;
 use App\Http\Controllers\Controller;
+use App\Http\Forms\Addresses\AddressFields;
+use App\Http\Forms\Members\MemberForm;
+use App\Http\Requests\Members\UpdateMemberRequest;
+use App\Http\Resources\FormResource;
+use App\Http\Resources\MemberPage;
 use App\Http\Resources\MemberResource;
-use App\Http\Tables\Members\MemberActions;
 use App\Http\Tables\Members\MemberTable;
 use App\Models\Member;
 use App\Models\User;
-use App\Support\Settings\Settings;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -33,28 +36,21 @@ final class MemberController extends Controller
         return $table->answer($table->rows($members->query(App::getLocale()), $request));
     }
 
-    public function show(Member $member, #[CurrentUser] User $user, Settings $settings, OperatorsRead $operators): MemberResource
+    public function show(Member $member, MemberPage $page, #[CurrentUser] User $user): MemberResource
     {
-        $member->load([
-            'operator',
-            'mainUser',
-            'user',
-            'addressPoint' => fn ($query) => $query->withCoordinates()->with(['street', 'town', 'country']),
-            'domicile' => fn ($query) => $query->withCoordinates()->with(['street', 'town', 'country']),
-            'affiliations' => fn ($query) => $query->with([
-                'memberType.translations',
-                'runningInterrupts',
-                'incomingMembershipTransfers.fromAffiliation.member:id,name',
-                'outgoingMembershipTransfers.toAffiliation.member:id,name',
-            ]),
-        ]);
+        return $page->of($member, $user);
+    }
 
-        $actions = MemberActions::for($user, $member);
+    public function edit(Member $member): FormResource
+    {
+        return FormResource::make(MemberForm::for($member->loadAddresses()));
+    }
 
-        return MemberResource::make($member)
-            ->numbered($settings->bool('member_sequence_numbers_enabled'))
-            ->among($operators->severalInATenant($member->tenant_id) ? $operators->all() : [])
-            ->withActions($actions->names())
-            ->additional(['meta' => ['actions' => $actions->meta()]]);
+    public function update(UpdateMemberRequest $request, Member $member, UpdateMember $update, MemberPage $page, #[CurrentUser] User $user): MemberResource
+    {
+        $values = $request->values();
+        $update->handle($member, $values, AddressFields::read($values), AddressFields::read($values, MemberForm::DOMICILE));
+
+        return $page->of($member->refresh(), $user, ['message' => __('members.messages.saved')]);
     }
 }

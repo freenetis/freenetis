@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Activity\ActivityController;
+use App\Http\Controllers\Addresses\AddressCoordinateController;
+use App\Http\Controllers\Addresses\AddressLookupController;
+use App\Http\Controllers\Addresses\StreetController;
+use App\Http\Controllers\Addresses\StreetOptionController;
+use App\Http\Controllers\Addresses\TownController;
+use App\Http\Controllers\Addresses\TownOptionController;
 use App\Http\Controllers\Affiliations\AffiliationAccountController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
@@ -28,11 +34,15 @@ use App\Http\Controllers\Tables\TableColumnChoiceController;
 use App\Http\Controllers\Tables\TableViewController;
 use App\Http\Controllers\Tables\TableViewDefaultController;
 use App\Http\Controllers\Users\UserController;
+use App\Http\Controllers\Users\UserOptionController;
 use App\Http\Middleware\ThrottleLoginAttempts;
 use App\Http\Tables\Tables;
 use App\Models\Activity;
+use App\Models\AddressPoint;
 use App\Models\Member;
+use App\Models\Street;
 use App\Models\TableView;
+use App\Models\Town;
 use App\Models\User;
 use App\Models\Vlan;
 use Illuminate\Support\Facades\Route;
@@ -123,6 +133,43 @@ Route::middleware('auth')->group(function (): void {
         ->name('dashboard.widget')
         ->withoutAuthorization('a widget outside the reader\'s catalogue answers 404; the catalogue decides by modules and permissions');
 
+    /** What an address is filled from; the lookups that ask services of others are limited. */
+    Route::get('address-lookup', [AddressLookupController::class, 'index'])
+        ->name('address-lookup.index')
+        ->middleware('throttle:60,1,address-lookup')
+        ->can('viewOptions', AddressPoint::class);
+
+    Route::get('address-coordinates', [AddressCoordinateController::class, 'show'])
+        ->name('address-coordinates.show')
+        ->middleware('throttle:60,1,address-coordinates')
+        ->can('viewOptions', AddressPoint::class);
+
+    Route::get('towns/create', [TownController::class, 'create'])
+        ->name('towns.create')
+        ->can('create', Town::class);
+
+    Route::post('towns', [TownController::class, 'store'])
+        ->name('towns.store');
+
+    Route::get('towns/options', [TownOptionController::class, 'index'])
+        ->name('towns.options.index')
+        ->can('viewOptions', Town::class);
+
+    Route::get('streets/create', [StreetController::class, 'create'])
+        ->name('streets.create')
+        ->can('create', Street::class);
+
+    Route::post('streets', [StreetController::class, 'store'])
+        ->name('streets.store');
+
+    Route::get('streets/options', [StreetOptionController::class, 'index'])
+        ->name('streets.options.index')
+        ->can('viewOptions', Street::class);
+
+    Route::get('users/options', [UserOptionController::class, 'index'])
+        ->name('users.options.index')
+        ->can('viewOptions', User::class);
+
     Route::get('members/applicants', [MemberApplicantController::class, 'index'])
         ->name('members.applicants')
         ->can('viewAny', Member::class);
@@ -140,6 +187,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('members/{member}', [MemberController::class, 'show'])
         ->name('members.show')
         ->can('view', 'member');
+
+    Route::get('members/{member}/edit', [MemberController::class, 'edit'])
+        ->name('members.edit')
+        ->can('view', 'member')
+        ->can('update', 'member');
+
+    Route::put('members/{member}', [MemberController::class, 'update'])
+        ->name('members.update');
 
     /** The money of a member lies on what they are to one operator. */
     Route::get('affiliations/{affiliation}/account', [AffiliationAccountController::class, 'show'])

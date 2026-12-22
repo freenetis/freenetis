@@ -182,15 +182,20 @@ Chybějící popisek pole nebo nadpis skupiny shodí test formuláře.
 
 | `Field::…` | `type` | hodnota |
 | --- | --- | --- |
-| `text` | `text` | řetězec |
+| `text` (volitelně `->withoutSpaces()`) | `text` | řetězec |
 | `number` (volitelně `->stepper()`) | `number` | číslo |
 | `textarea` | `textarea` | řetězec |
 | `select` | `select` | hodnota |
 | `checkbox` | `checkbox` | `true` / `false` |
+| `date` | `date` | den `2026-03-01` |
+| `coordinates` | `coordinates` | zeměpisná šířka a délka jedním řetězcem `49.0880, 17.8735` |
 
-Tyhle typy stojí. Ostatní z tabulky níž, `->multiple()`, `searchVia`,
-`creatable` a `Repeater` přibudou s prvním formulářem, který je
-potřebuje (podle plánu F4.4 až F4.6):
+`withoutSpaces()` je pro hodnoty, které lidé píší po skupinách (PSČ
+`763 21`): backend mezery odebere dřív, než hodnotu ověří a uloží.
+
+Tyhle typy stojí. Ostatní z tabulky níž, `->multiple()` a `Repeater`
+přibudou s prvním formulářem, který je potřebuje (podle plánu F4.4 až
+F4.6):
 
 | `Field::…` | `type` | hodnota |
 | --- | --- | --- |
@@ -201,7 +206,7 @@ potřebuje (podle plánu F4.4 až F4.6):
 | `select` s `->multiple()` | `select` | seznam hodnot |
 | `radio` | `radio` | hodnota |
 | `toggle` | `toggle` | `true` / `false` |
-| `date`, `datetime`, `time` | stejnojmenný | ISO 8601 |
+| `datetime`, `time` | stejnojmenný | ISO 8601 |
 | `file` (volitelně `->multiple()`) | `file` | soubor |
 | `hidden` | `hidden` | cokoliv |
 
@@ -222,9 +227,35 @@ tabulce.
 | `->searchVia('towns')` | `options_from: "towns"`; frontend hledá přes `GET /app/v1/towns/options?search=…` |
 | `->creatable('towns')` | `create_via: "towns"`; frontend nabídne založení nového záznamu formulářem z `towns/create` |
 
-Hledané pole u úpravy záznamu posílá i už vybrané možnosti
-(`selected: [{value, label}]`), aby je frontend uměl vypsat bez dalšího
-dotazu.
+`creatable` doplňuje `searchVia`: frontend dá vedle výběru tlačítko, které
+otevře v okně formulář `GET {zdroj}/create` se stejnými parametry, jaké má
+hledání (`options_with`), a nový záznam hned vybere. `POST {zdroj}` proto
+vedle zprávy odpoví i `meta.option: {value, label}` (`CreatedOption`).
+Formulář deklaruje `creatable` jen čtenáři, který smí `create`. Kde stará
+verze měla u výběru `add_button`, tam patří `creatable` také.
+
+Hledané pole posílá vždy i to, co už drží (`selected: [{value, label}]`,
+u prázdného pole `[]`), aby to frontend uměl vypsat bez dalšího dotazu.
+
+Hledání závislé na jiném poli se píše parametrem:
+
+```php
+Field::select('street_id')->searchVia('streets', with: ['town' => 'town_id'], selected: [$street->id => $street->street])
+```
+
+- V popisu je `options_with: {"town": "town_id"}` (parametr => pole);
+  bez parametrů klíč chybí. Frontend pošle
+  `GET streets/options?town=3&search=…`.
+- Dokud pole parametru nic nedrží, frontend nehledá a řekne, které pole
+  vyplnit dřív.
+- Když čtenář pole parametru změní, frontend závislé pole vyprázdní.
+  Backend hodnotu ověřuje proti témuž poli (ulice musí ležet ve zvolené
+  obci).
+- Hledá se v organizaci záznamu, i když je čtenář v pohledu „Všechny
+  organizace“: frontend použije organizaci, kterou přinesla odpověď
+  s formulářem. Totéž platí pro `lookup` a `derive_from` níž.
+- Hodnotou možnosti může být i podepsaný text místo id: záznam, který
+  teprve vznikne uložením (obec z registru adres, `PlaceOffer`).
 
 Hledání možností má vlastní lehkou adresu `GET {zdroj}/options?search=…`,
 která vrací jen `[{value, label}]`; popisek skládá backend
@@ -248,6 +279,43 @@ která vrací jen `[{value, label}]`; popisek skládá backend
   číst jen vlastní záznamy zdroje, dostane v možnostech jen ty.
 - Test formuláře ověří pro každé pole se `searchVia`, že čtenář, který
   smí formulář odeslat, smí číst i jeho možnosti.
+
+## Hodnoty, které vyplní něco jiného
+
+| zápis | klíč v popisu | co dělá |
+| --- | --- | --- |
+| `Field::…->deriveFrom('address-coordinates', ['town' => 'town_id', …])` | `derive_from: {uri, params}` | hodnotu pole řekne backend podle jiných polí |
+| `Group::…->lookup($uri, $label, $fills, $when)` | `lookup: {uri, label, fills, visible_if?}` | hledání nad skupinou, které vyplní víc polí najednou |
+| `Group::…->swap($label, $pairs, $when)` | `swap: {label, fields, visible_if?}` | tlačítko, které prohodí hodnoty dvojic polí |
+
+- **`derive_from`**: `GET {uri}?{parametr}={hodnota}` odpoví
+  `{value, notice}` (`app/derivedValue`). Frontend se ptá, když čtenář
+  některé z polí `params` změní, chvíli po posledním úhozu, a na tlačítko
+  u pole. Po změně parametru stará hodnota hned zmizí a nová ji nahradí;
+  když se nic nenašlo, zůstane pole prázdné a frontend ukáže `notice`. Na
+  tlačítko se hodnota změní, jen když se nová našla. Bez vyplněných všech
+  parametrů se neptá. Co čtenář mezitím napíše do pole sám, má přednost.
+  Uložení na běžící dotaz počká (nejvýš 10 s, pole jsou zatím zamčená); když hodnota nepřijde, jednou
+  se zastaví a řekne to, další uložení projde bez ní.
+- **`lookup`**: `GET {uri}?search=…` od tří znaků odpoví
+  `{data: [{label, source, source_label, values}], meta: {notice}}`
+  (`app/fieldLookup`). `values` je klíč => `{value, label?}`; `fills`
+  říká, do kterého pole klíč patří. Frontend
+  hledání kreslí nad prvním polem, které vyplňuje, nabídku dělí podle zdroje
+  a `notice` (nedostupná služba) ukáže pod hledáním. Vyplněné hodnoty
+  odvozování nespustí, jen kdyby nalezená odvozená hodnota chyběla.
+- **`swap`**: prohodí hodnoty i popisky vybraných možností; znovu se
+  odvodí jen hodnota, na kterou se frontend ještě ptal.
+- Po odmítnuté souběžné úpravě (412) se hodnota odvodí znovu, když spojením
+  obou úprav vznikly parametry, které neměl ani čtenář, ani uložený záznam.
+- Pole, která tyhle deklarace a `searchVia` jmenují, musí formulář mít;
+  jinak spadne už popis (`SchemaCheck`).
+- Endpoint, který se ptá cizí služby, má omezený počet dotazů
+  (`throttle`) a při výpadku odpoví 200 s `notice`, ne chybou.
+
+Pole, které není sloupcem záznamu, řekne svou uloženou hodnotu samo:
+`->stored($value)`. Čte ji `data`, verze formuláře i podmínky. Pole
+sdílené víc agendami bere texty odjinud: `->texts('addresses.town_id')`.
 
 ## Pravidla, která vidí frontend
 
@@ -387,12 +455,10 @@ nad prvním formulářem, který je potřebuje:
 | --- | --- | --- |
 | `rebuild_on_change` | změna pole přestaví formulář na serveru | `devices/add` |
 | `submit_on_change`, `navigate_on_change` | změna pole odešle formulář nebo přejde jinam | filtry, přepínače |
-| `fill_from`, `derive_value` | tlačítko nebo změna doplní hodnotu z backendu | `devices/add` |
-| `swap_with`, `connection_picker`, `summary`, `subsection` | zvláštní rozložení polí zařízení | `devices/add` |
+| `connection_picker`, `summary`, `subsection` | zvláštní rozložení polí zařízení | `devices/add` |
 | `show_button`, `filter_button` | tlačítko vedle pole | výběry |
 | `character_counter` | počítadlo znaků SMS | `sms` |
 | `selection_effect`, `reset_on_change`, `default_if`, `label_by`, `check_requires` | změna pole mění jiné pole nebo jeho popisek | různé |
-| `search_options` s `params` | hledání závislé na jiném poli (ulice podle obce) | adresy |
 | skupiny možností (optgroup), prázdná první možnost | členění a „nevybráno" ve výběru | výběry |
 | `autocomplete`, `auto_select` u textu | našeptávání do textového pole | různé |
 | `additional_info`, `confirm` u odeslání, `follow_redirect` | text u pole, potvrzení před uložením, průvodce v okně | různé |

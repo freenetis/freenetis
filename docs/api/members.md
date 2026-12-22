@@ -14,7 +14,7 @@ neshodí ostatní.
 | `GET members` | `MemberController@index` (`MemberTable`) | `viewAny` |
 | `GET members/applicants` | `MemberApplicantController@index` (`MemberApplicantTable`) | `viewAny` |
 | `GET members/{member}` | `MemberController@show` | `view` |
-| `GET members/{member}/account` | `MemberAccountController@show` | `viewAccount` — modul Finance; sdružení účet nemá |
+| `GET affiliations/{affiliation}/account` | `AffiliationAccountController@show` | `AffiliationPolicy::viewAccount` — modul Finance |
 | `GET members/{member}/users` | `MemberUserController@index` | `view` |
 | `GET members/{member}/contacts` | `MemberContactController@index` | `view` |
 | `GET members/{member}/tickets` | `MemberTicketController@index` | `viewTickets` — právo na tikety a modul |
@@ -25,7 +25,7 @@ neshodí ostatní.
 nevede (vypnutý modul) nebo která pro tohoto člena neexistuje, dostane 404.
 To pravidlo platí pro části stránky, tedy pro adresy. Brány odkazů
 a tlačítek (`viewTransfers`, `usePaymentCalculator`, `createAccountComment`
-a další) odpovídají u člena, pro kterého cíl neexistuje — sdružení, člen
+a další) odpovídají u člena, pro kterého cíl neexistuje — provozovatel, člen
 bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
 
 ## Výpis všech členů (`GET members`)
@@ -72,14 +72,17 @@ je popisují — přibudou se svými cíli.
 
 ## Základ stránky
 
-`MemberResource`: totožnost, členství, osoby (`main_user`, `added_by`)
-a adresy.
+`MemberResource`: totožnost, osoby (`main_user`, `added_by`), adresy
+a `affiliations` — vztahy k provozovatelům (`AffiliationResource`), hlavní
+první. Pravidla vztahů a kdy odpověď nese `operator`, říká
+`docs/operators.md`. Provozovatel sám má `is_operator` a vztahy prázdné.
 
 - Pole za vlastním právem (`entrance_date`, `leaving_date`, `comment`,
   `organization_identifier`, `vat_organization_identifier`, převody
   členství, aplikační heslo a komentář uživatele) v odpovědi **chybí**,
   když ho čtenář nemá.
-- `sections` říká, které další části stránka pro čtenáře má. Každý klíč
+- `sections` říká, které další části stránka pro čtenáře má; účet má
+  `sections` svého vztahu. Každý klíč
   odpovídá týmž voláním Policy, které hlídá adresu té části, takže se
   nemohou rozejít.
 - `actions` a `meta.actions` nesou akce (`MemberActions`). **Zatím žádnou:**
@@ -89,9 +92,9 @@ a adresy.
 
 ## Finance
 
-`MemberAccountResource`: vstupní příspěvek, splátka dluhu a kreditní účet
+`AffiliationAccountResource`: vstupní příspěvek, splátka dluhu a kreditní účet
 (zůstatek, zaplaceno na vstupní příspěvek, variabilní symboly, poznámky).
-Člen bez účtu má `account: null`.
+Vztah bez účtu má `account: null`.
 
 ## Výpisy
 

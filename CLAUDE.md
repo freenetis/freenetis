@@ -217,6 +217,14 @@ příkaz nebo úlohu ve frontě, přečti `docs/tenants.md`.** Co platí vždy:
 - Příkaz nebo plánovaná úloha nad daty prochází tenanty přes `within`;
   úloha ve frontě dostane tenanty svého odeslání sama.
 
+## Provozovatelé
+
+Účty vede **provozovatel** (`operators`), členství a zákaznictví nese
+**vztah** subjektu k němu (`affiliations`), ne `members`. **Než sáhneš na
+finance, poplatky, členství nebo číselné řady, přečti `docs/operators.md`.**
+Tabulka, která patří k účtům, má `operator_id` a `BelongsToOperator`; co je
+o členství, visí na `affiliation_id`; co je o osobě a síti, na `member_id`.
+
 ## Zápis
 
 - `Store{Model}Request` a `Update{Model}Request`: `authorize()` vrací
@@ -386,7 +394,7 @@ Nová stránka se píše podle členské stránky, chování se bere ze staré v
 | co hledáš | kde je předloha |
 | --- | --- |
 | jak stránka vypadá v novém tvaru | `docs/api/members.md` — rozcestník po souborech členské stránky |
-| detail a jeho části | `app/Http/Controllers/Members/MemberController.php` (`show`), `MemberAccountController.php`, `app/Http/Resources/MemberResource.php` |
+| detail a jeho části | `app/Http/Controllers/Members/MemberController.php` (`show`), `app/Http/Controllers/Affiliations/AffiliationAccountController.php`, `app/Http/Resources/MemberResource.php` |
 | výpis | `app/Http/Tables/Members/MemberTicketTable.php` a `MemberTicketController.php` |
 | formulář a zápis | `app/Http/Forms/Network/VlanForm.php`, `app/Http/Controllers/Network/VlanController.php` (`create` až `destroy`), `StoreVlanRequest` a `UpdateVlanRequest`, testy `tests/Feature/Http/Controllers/Network/VlanRecordTest.php` |
 | práva, stav záznamu, modul | `app/Policies/MemberPolicy.php`, `app/Policies/TicketPolicy.php` |

@@ -1,0 +1,96 @@
+# Provozovatelé a vztahy subjektů k nim
+
+**Provozovatel** (`operators`) je subjekt, který vede účty: sdružení, firma
+fakturující připojení. **Vztah** (`affiliations`) říká, čím je jiný subjekt
+tomu provozovateli: členem, nebo zákazníkem. Tenant může mít provozovatelů
+několik; tenant bez financí a života členů nemá žádného. Zavedl je úkol
+F4.19.
+
+## Co kde leží
+
+| tabulka | co drží |
+| --- | --- |
+| `members` | osoba nebo firma: jméno, IČ a DIČ, adresa, zámek, komentář. Visí na ní lidé (`users`) a jejich zařízení, tikety, povolené podsítě, bílá listina |
+| `operators` | `member_id` (jedinečný) a `founded_on`; jméno a adresa jsou subjektu |
+| `affiliations` | jeden řádek na dvojici subjekt + provozovatel: `kind` (`member`, `customer`), `type` z `enum_types`, přihláška, vstup a vystoupení, vstupní příspěvek, řada a pořadové číslo |
+| `operator_default_fees` | poplatek toho, kdo nemá vlastní; ve staré verzi poplatky člena 1 |
+
+- **Provozovateli patří** (`operator_id`, model s `BelongsToOperator`):
+  účty, variabilní symboly, poplatky, převody, faktury, převody členství,
+  číselné řady kromě řady klíčů a bankovní účty provozovatele. Bankovní
+  účet subjektu má `operator_id` NULL.
+- **Na vztahu visí** poplatky subjektu (`members_fees`), přerušení
+  a převody členství a **kreditní účet** (`accounts.affiliation_id`).
+  Variabilní symbol zůstává na účtu.
+- **Složené cizí klíče** (`…_same_operator`, `accounts_affiliation_id_same_member`)
+  nepustí odkaz mezi záznamy dvou provozovatelů ani účet na vztah jiného
+  subjektu. Hlídá je `OperatorKeysTest`. Variabilní symbol a pořadové číslo
+  jsou jedinečné u provozovatele.
+- Stav vztahu (`AffiliationState`) se odvozuje z `type`: žadatel (1),
+  bývalý (15), jinak aktivní. Další sloupec se stavem není.
+
+## Pravidla
+
+- **Návrat po odchodu otevře tentýž vztah**: druhý pro tutéž dvojici
+  databáze nedovolí. Co se dělo dřív, drží auditní záznam a převody.
+- **Provozovatel nemá vztah sám k sobě.** Zůstává subjektem: jeho lidé,
+  zařízení a tikety fungují jako u každého jiného.
+- **Bývalý subjekt** (`Member::isFormer()`) je ten, kdo vztah měl a žádný
+  už není jiný než bývalý. Zámek přihlášení, odebrání zařízení
+  a přesměrování přijdou až tehdy, ne s koncem jednoho z několika vztahů.
+- O penězích a členství rozhoduje `AffiliationPolicy`, o osobě
+  `MemberPolicy`.
+- `BelongsToOperator` vezme při založení provozovatele ze záznamu, na který
+  nový odkazuje (`operatorFrom()`: účet, poplatek, vztah). Záznam bez
+  takového odkazu ho musí říct sám.
+
+## Co vidí uživatel
+
+- **Jedna osoba je ve výpisu členů jeden řádek**, i s několika vztahy.
+  Řádek bere údaje z hlavního vztahu: aktivní před žadatelem, žadatel před
+  bývalým.
+- Výpis žadatelů má řádek na žádost, klíč je `affiliation_id`.
+- **Jeden provozovatel v tenantu: nic se nemění.** Odpověď klíč `operator`
+  nenese a členství stojí mezi základními údaji. Se dvěma přibude ve
+  výpisech sloupec a filtr „Provozovatel“ (`TellsOperators`) a na detailu
+  karta za každý vztah s vlastním účtem
+  (`GET affiliations/{affiliation}/account`).
+
+## Příkazy
+
+```bash
+php artisan freenetis:operator:list
+php artisan freenetis:operator:create 1234 --founded=2018-05-14
+```
+
+`create` udělá z existujícího subjektu provozovatele a založí mu účty
+a systémové poplatky (`CreateOperator`); číselné řady ani bankovní účet
+nezakládá. Vztah, který subjekt k jinému provozovateli má, mu zůstane.
+
+## Převod ze staré verze
+
+`App\Legacy\Schema\SplitMembers` je jediné místo, které říká, jak se stará
+tabulka `members` dělí: člen 1 je provozovatel, každý další dostane vztah
+**se stejným id, jako má člen**. Poplatky člena 1 jsou výchozí poplatky
+provozovatele. Bez člena 1 převod nezačne (`operator.missing`).
+`freenetis:legacy:verify` měří počty, id i částky obou polovin.
+
+## Zákazníci UnArtel
+
+Lidé typů 103 a 105 jsou zákazníci, kterým fakturuje firma.
+
+1. **První spuštění 2.0.0** převádí jen členskou verzi: mají vztah ke
+   sdružení se svým typem a celou historií.
+2. **Převod enterprise (fáze 10)** je spáruje se zákazníky firmy: dostanou
+   aktivní vztah `customer` k firmě s fakturací a vztah ke sdružení zůstane
+   kvůli platbám, jen přestane být aktivní. Označí ho typ; zda nový, nebo
+   přejmenovaný UnArtel, rozhodne fáze 10. `AffiliationState::ofType()`
+   pak ten typ musí číst jako neaktivní.
+
+## Nerozhodnuto
+
+**Ke kterému vztahu patří IP adresa.** Tarif, blokování a přesměrování dnes
+vychází z člena, kterému patří zařízení. Kdo má vztah ke dvěma
+provozovatelům a u jednoho dluží, nemá dnes odpověď na to, kterou adresu
+blokovat. Čeká na rozbor případů a současného nastavení; dokud nepadne,
+vazba adresy ani zařízení na vztah se nezavádí.

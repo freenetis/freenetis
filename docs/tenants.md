@@ -2,8 +2,8 @@
 
 Jedna instalace FreenetIS drží data několika **tenantů** (sdružení, firma
 s vnitřní sítí, …). Tenant má vlastní síť, subjekty, finance, nastavení
-a moduly; role se přidělují v tenantu. Zavedl je úkol F4.18; provozovatelé
-a vztahy mezi tenanty jsou F4.19.
+a moduly; role se přidělují v tenantu. Zavedl je úkol F4.18. Kdo v tenantu vede
+účty a kdo je jeho členem, říká `docs/operators.md`.
 
 ## Tabulky
 
@@ -22,9 +22,9 @@ a vztahy mezi tenanty jsou F4.19.
   (`SHARED_TABLES`, `GLOBAL_TABLES`, `OPTIONAL_TENANT`); nová tabulka do
   jedné z množin patří, jinak dostane `tenant_id`. Hlídá to
   `TenantModelsTest` a `BaselineSchemaTest`.
-- Jedinečná hodnota dat (IP adresa, tag VLAN, podsíť, klíč, číslo člena,
-  variabilní symbol) je jedinečná **v tenantu**: index `(tenant_id, …)`
-  a `Rule::unique(...)` v kontextu tenanta. Globálně jedinečné zůstávají
+- Jedinečná hodnota dat (IP adresa, tag VLAN, podsíť, klíč) je jedinečná
+  **v tenantu**: index `(tenant_id, …)` a `Rule::unique(...)` v kontextu
+  tenanta; pořadové číslo a variabilní symbol u provozovatele. Globálně jedinečné zůstávají
   `users.login` a `api_accounts.username`.
 - Id záznamů jsou globální: `/vlans/5` je jednoznačné bez tenanta.
 
@@ -203,7 +203,8 @@ kontext vrátil: musí ho nastavit znovu (`Tenancy::within`), jinak nečte nic.
 `php artisan db:seed` založí dva tenanty (`TenantSeeder`): sdružení
 `sdruzeni` typu „Poskytovatel připojení“ a firmu `vnitrni-sit` typu
 „Vnitřní síť“ bez financí a života členů. Data sdružení plní jeho seedery
-v jeho tenantu, firmu `FirmSeeder`. Účet `vyvoj` má roli „Vývoj“ v obou,
+v jeho tenantu (`CustomerSeeder` v něm založí druhého provozovatele se
+zákazníky), firmu `FirmSeeder`. Účet `vyvoj` má roli „Vývoj“ v obou,
 `host` je zaměstnankyně firmy s rolí „Host“ jen ve sdružení a `spravce`
 je správce instalace bez subjektu (`InstallationSeeder`); hesla stojí
 v seederech. Test, který tenanty potřebuje, je zakládá sám (`$this->tenant`

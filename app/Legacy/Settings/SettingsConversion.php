@@ -6,6 +6,7 @@ namespace App\Legacy\Settings;
 
 use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\StepResult;
+use App\Legacy\Schema\EscapedText;
 use App\Legacy\Schema\LegacySchema;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\SettingDefinition;
@@ -44,6 +45,9 @@ use InvalidArgumentException;
  * A key outside the catalogue is not converted: it belongs to a dropped
  * module or to operational state the new version keeps differently
  * (`docs/settings/rules.py`). The protocol counts them.
+ *
+ * Five of the settings forms escaped what they stored; their texts are
+ * decoded first (`EscapedText`).
  *
  * Values are written by the typed setter, not inserted: secrets lie
  * encrypted in `settings`, and a single plain-text value would make
@@ -84,16 +88,33 @@ final readonly class SettingsConversion
             : $definition->type->fromStorage($value);
     }
 
+    /**
+     * @param  array<string, ?string>  $values  key => value as `config` holds it
+     * @return array<string, ?string>
+     */
+    public static function decoded(array $values): array
+    {
+        $decoded = [];
+
+        foreach ($values as $name => $value) {
+            $decoded[$name] = $value === null ? null : EscapedText::setting($name, $value);
+        }
+
+        return $decoded;
+    }
+
     /** @param  array<string, string>  $decided  values supplied by the admin's decision */
     public function run(array $decided = []): StepResult
     {
         $started = microtime(true);
         $this->refuseIfSettingsExist();
 
-        $values = $this->legacy();
+        $stored = $this->legacy();
+        $values = self::decoded($stored);
         [$written, $changes] = $this->write($values, $decided);
+        $unescaped = count(array_diff_assoc($values, $stored));
 
-        return new StepResult(self::STEP, count($values), $written, $changes, microtime(true) - $started);
+        return new StepResult(self::STEP, count($values), $written, $unescaped === 0 ? $changes : [...$changes, 'settings.escaped for HTML (unescape-all)' => $unescaped], microtime(true) - $started);
     }
 
     /**

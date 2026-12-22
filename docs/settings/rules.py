@@ -87,6 +87,11 @@ DROPPED_KEYS = {
                                  "`alpha35` klíč maže",
     "notification_server_url": "stará mobilní aplikace skončila; "
                                "`alpha35` klíč maže",
+    "default_applicant_speed_class": "stará verze ho nabízí i čte jen se "
+                                     "zapnutou samoregistrací, která se "
+                                     "nepřevádí (rozhodnuto 2026-12-22, F4.22); "
+                                     "`subnets.applicant_speed_class_id` "
+                                     "zůstává",
 }
 
 DROPPED_SOURCE = "kapitola 8, kapitola 12, " + DECIDED

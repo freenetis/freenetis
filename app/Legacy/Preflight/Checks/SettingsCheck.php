@@ -102,6 +102,6 @@ final readonly class SettingsCheck implements Check
             }
         }
 
-        return $values;
+        return SettingsConversion::decoded($values);
     }
 }

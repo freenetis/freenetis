@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Legacy;
 
+use App\Legacy\Import\FirstTenant;
 use App\Legacy\Import\Importer;
 use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\Step;
@@ -13,6 +14,7 @@ use App\Legacy\Preflight\Severity;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
 use App\Legacy\Settings\SettingsConversion;
+use App\Models\Tenant;
 use App\Support\Settings\Settings;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,6 +54,31 @@ class SettingsConversionTest extends TestCase
         $settings = app(Settings::class);
         $this->assertSame(3, $settings->int('allowed_subnets_default_count'));
         $this->assertSame('10.0.0.0/8', $settings->string('address_ranges'));
+    }
+
+    public function test_a_text_of_a_form_that_escapes_arrives_plain_and_another_as_it_is(): void
+    {
+        $this->config([
+            'title' => 'Sdružení A &amp;amp; B',
+            'ruian_url' => 'https://ruian.example/?a=1&amp;amp;b=2',
+            'address_ranges' => '10.0.0.0/8 &amp; 192.168.0.0/16',
+        ]);
+
+        $result = app(SettingsConversion::class)->run();
+
+        $settings = app(Settings::class);
+        $this->assertSame('Sdružení A & B', $settings->string('title'));
+        $this->assertSame('https://ruian.example/?a=1&b=2', $settings->string('ruian_url'));
+        $this->assertSame('10.0.0.0/8 &amp; 192.168.0.0/16', $settings->string('address_ranges'));
+        $this->assertSame(2, $result->changes['settings.escaped for HTML (unescape-all)'] ?? null);
+    }
+
+    public function test_the_first_tenant_is_named_as_the_installation_reads(): void
+    {
+        $this->config(['title' => 'Sdružení A &amp; B']);
+        Tenant::query()->where('slug', FirstTenant::SLUG)->update(['slug' => 'jiny']);
+
+        $this->assertSame('Sdružení A & B', app(FirstTenant::class)->ensure()->name);
     }
 
     /**

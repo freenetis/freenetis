@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Legacy\Import;
 
+use App\Legacy\Schema\EscapedText;
 use App\Legacy\Schema\LegacySchema;
 use App\Models\Tenant;
 use App\Models\TenantType;
@@ -42,6 +43,6 @@ final readonly class FirstTenant
 
         $title = $legacy->table('config')->where('name', 'title')->value('value');
 
-        return is_string($title) && trim($title) !== '' ? trim($title) : 'Sdružení';
+        return is_string($title) && trim($title) !== '' ? trim(EscapedText::setting('title', $title)) : 'Sdružení';
     }
 }

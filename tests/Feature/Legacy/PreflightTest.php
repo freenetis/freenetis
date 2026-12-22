@@ -180,6 +180,27 @@ class PreflightTest extends TestCase
         $this->assertSame([1], $duplicate->sample, 'Ukázka nese id, ne hodnotu — login je osobní údaj.');
     }
 
+    public function test_a_value_unique_in_its_tenant_is_a_duplicate_in_the_legacy_table(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->string('address');
+            $table->unsignedBigInteger('tenant_id');
+            $table->unique(['tenant_id', 'address']);
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, address varchar(50) NOT NULL)');
+        $this->legacyRows('probe', [
+            ['id' => 1, 'address' => '10.0.0.1'],
+            ['id' => 2, 'address' => '10.0.0.1'],
+            ['id' => 3, 'address' => '10.0.0.2'],
+        ]);
+
+        $duplicate = $this->only('unique.duplicate');
+
+        $this->assertSame('address', $duplicate->column);
+        $this->assertSame(2, $duplicate->count);
+    }
+
     public function test_a_table_the_target_has_no_place_for_is_listed_not_skipped_quietly(): void
     {
         $this->legacyTable('CREATE TABLE iptv (id int NOT NULL)');

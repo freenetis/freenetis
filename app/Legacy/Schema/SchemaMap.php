@@ -23,6 +23,9 @@ final readonly class SchemaMap
      */
     public const array FRAMEWORK = ['sessions'];
 
+    /** Columns that hold one value in every converted row, so they tell no two rows apart. */
+    public const array CONSTANT = ['tenant_id'];
+
     /** @return list<string> tables that are converted */
     public function convertedTables(): array
     {

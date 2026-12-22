@@ -27,7 +27,8 @@ final class DuplicateCheck implements Check
         foreach ($map->convertedTables() as $table) {
             $legacyKeys = $map->legacy->uniqueKeys($table);
 
-            foreach ($map->target->uniqueKeys($table) as $key) {
+            foreach ($map->target->uniqueKeys($table) as $columns) {
+                $key = array_values(array_diff($columns, SchemaMap::CONSTANT));
                 $expressions = $this->expressions($map, $table, $key);
 
                 if ($expressions !== [] && ! in_array($key, $legacyKeys, true)) {

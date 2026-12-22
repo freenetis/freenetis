@@ -7,6 +7,7 @@ namespace App\Legacy\Activity;
 use App\Domain\Activity\ConcealedAttributes;
 use App\Legacy\Import\StepResult;
 use App\Legacy\Import\ValueConverter;
+use App\Legacy\Schema\EscapedText;
 use App\Legacy\Schema\LegacySchema;
 use App\Support\Database\MorphMap;
 use App\Support\Tenancy\Tenancy;
@@ -20,6 +21,8 @@ use JsonException;
  * a deletion none at all. `table_name` is the morph alias already (`MorphMap`), the tables of dropped modules
  * included. Secrets are said to have changed, never with their value: legacy wrote the password hash of an added
  * user.
+ *
+ * A value escaped for HTML is decoded as its column is (`EscapedText`), or a record and its history would differ.
  *
  * Legacy deleted for good, and the import continues each sequence after the highest id it brought over: a record
  * or a user that is gone would lend its id to the next one added. A record that is gone keeps its id in
@@ -83,7 +86,7 @@ final class ActivityConversion
     private function record(array $row, string $event, array &$changes): array
     {
         $type = $this->type($row);
-        $values = $this->values($row['values'] ?? null);
+        $values = $this->plain($row, $this->values($row['values'] ?? null), $changes);
         $concealed = array_values(array_intersect($this->concealedOf($type), array_keys($values)));
 
         foreach ($concealed as $attribute) {
@@ -117,6 +120,31 @@ final class ActivityConversion
             'created_at' => $at,
             'updated_at' => $at,
         ];
+    }
+
+    /**
+     * A table of a dropped module has no verdict on its columns, so its values stay as they are.
+     *
+     * @param  array<mixed>  $row
+     * @param  array<string, mixed>  $values
+     * @param  array<string, int>  $changes
+     * @return array<string, mixed>
+     */
+    private function plain(array $row, array $values, array &$changes): array
+    {
+        $table = is_string($row['table_name'] ?? null) ? $row['table_name'] : '';
+
+        if (! isset(MorphMap::MODELS[$table])) {
+            return $values;
+        }
+
+        $plain = EscapedText::decoded($table, $values);
+
+        if ($plain !== $values) {
+            $changes['logs.values (unescaped from HTML)'] = ($changes['logs.values (unescaped from HTML)'] ?? 0) + 1;
+        }
+
+        return $plain;
     }
 
     /**

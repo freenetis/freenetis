@@ -59,6 +59,11 @@ model `App\Models\Activity`). Nahradil starou tabulku `logs` (F4.17).
 `attributes` bez tajných polí. Stará verze ukládala jen nové hodnoty,
 proto převedené změny nemají `old`.
 
+Hodnota, kterou stará verze uložila escapovanou pro HTML, se dekóduje
+stejně jako sloupec, do kterého se psala (`EscapedText`), jinak by se
+záznam a jeho historie lišily. Tabulky zrušených modulů verdikt nemají
+a jejich hodnoty zůstávají, jak jsou.
+
 Stará verze mazala doopravdy a import pokračuje v řadě id za nejvyšším
 převedeným, takže id zmizelého záznamu by dostal příští nový. Záznam
 logu, jehož předmět v převedených datech není, proto nemá `subject_id`

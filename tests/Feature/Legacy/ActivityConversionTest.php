@@ -89,4 +89,24 @@ class ActivityConversionTest extends TestCase
         $this->assertSame(2, $result->changes['logs.object_id (record gone, kept aside)']);
         $this->assertSame(0, Activity::query()->forSubject(Vlan::factory()->createOne(['id' => 57]))->count());
     }
+
+    public function test_a_value_is_decoded_as_the_column_it_was_written_to(): void
+    {
+        User::factory()->createOne(['id' => 3]);
+        $this->legacyRows('logs', array_map(static fn (string $table, string $values): array => [
+            'table_name' => $table, 'values' => $values, 'time' => '2026-07-01 10:00:00', 'action' => 1, 'object_id' => 7, 'user_id' => 3,
+        ], ['mail_messages', 'tickets', 'phone_invoices'], [
+            '{"subject":"Re: A &amp;amp; B","body":"<p>A &amp; B</p>","readed":0}',
+            '{"title":"&amp;lt;","comment":"a &lt; b"}',
+            '{"note":"a &lt; b"}',
+        ]));
+
+        $result = app(ActivityConversion::class)->run();
+
+        [$mail, $ticket, $dropped] = Activity::query()->orderBy('id')->get()->map(static fn (Activity $record): mixed => $record->attribute_changes?->get('attributes'))->all();
+        $this->assertEquals(['subject' => 'Re: A & B', 'body' => '<p>A &amp; B</p>', 'readed' => 0], $mail);
+        $this->assertEquals(['title' => '&lt;', 'comment' => 'a &lt; b'], $ticket);
+        $this->assertSame(['note' => 'a &lt; b'], $dropped, 'Nobody read the columns of a dropped module.');
+        $this->assertSame(2, $result->changes['logs.values (unescaped from HTML)']);
+    }
 }

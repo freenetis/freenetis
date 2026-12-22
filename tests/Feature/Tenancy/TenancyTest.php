@@ -50,7 +50,7 @@ final class TenancyTest extends TestCase
     public function test_roles_are_given_in_the_tenant_when_the_cache_opens_the_connection(): void
     {
         $connected = false;
-        Cache::extend('connecting', static function () use (&$connected): Repository {
+        Cache::extend('connecting', function () use (&$connected): Repository {
             if (! $connected) {
                 $connected = true;
                 event(new ConnectionEstablished(DB::connection()));

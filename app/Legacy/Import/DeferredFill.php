@@ -28,7 +28,7 @@ final readonly class DeferredFill
     {
         $started = microtime(true);
         $pair = $this->pair($table, $column);
-        $fates = array_values(array_filter($fates, static fn (Fate $fate): bool => in_array($column, $fate->columns(), true)));
+        $fates = array_values(array_filter($fates, static fn (Fate $fate): bool => in_array($pair->name(), $fate->columns(), true)));
 
         DB::statement('DROP TABLE IF EXISTS legacy_fill');
         DB::statement('CREATE TEMPORARY TABLE legacy_fill (id bigint PRIMARY KEY, value text) ON COMMIT DROP');
@@ -36,11 +36,11 @@ final readonly class DeferredFill
         $read = 0;
         $changes = [];
 
-        foreach ($this->reader->rows($table, ['id', $column], array_map(static fn (Fate $fate): Rows => $fate->rows, $fates)) as $row) {
+        foreach ($this->reader->rows($table, ['id', $pair->name()], array_map(static fn (Fate $fate): Rows => $fate->rows, $fates)) as $row) {
             $read++;
             $hit = RowFates::hit($fates, $row);
             RowFates::count($hit, $changes);
-            $value = $this->converter->convert($pair, RowFates::apply($hit, $row, [$column => $pair])[$column] ?? null, $row);
+            $value = $this->converter->convert($pair, RowFates::apply($hit, $row, [$pair->name() => $pair])[$pair->name()] ?? null, $row);
 
             if ($value !== null) {
                 $writer->write([(string) $this->converter->convert($this->pair($table, 'id'), $row['id'], $row), $value]);
@@ -55,12 +55,7 @@ final readonly class DeferredFill
 
     private function pair(string $table, string $column): ColumnPair
     {
-        foreach ($this->map->columns($table) as $pair) {
-            if ($pair->name() === $column) {
-                return $pair;
-            }
-        }
-
-        throw new ImportFailure("{$table}.{$column}: sloupec k doplnění v cíli není.");
+        return $this->map->pair($table, $column)
+            ?? throw new ImportFailure("{$table}.{$column}: sloupec k doplnění v cíli není.");
     }
 }

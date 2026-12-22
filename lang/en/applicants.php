@@ -6,6 +6,7 @@ return [
     'fields' => [
         'id' => 'ID',
         'name' => 'Name',
+        'operator' => 'Operator',
         'street' => 'Street',
         'street_number' => 'Street number',
         'town' => 'Town',

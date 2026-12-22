@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Members;
 use App\Http\Controllers\Controller;
 use App\Http\Tables\Members\MemberInterruptTable;
 use App\Models\Member;
+use App\Models\Operator;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
@@ -21,6 +22,15 @@ final class MemberInterruptController extends Controller
     {
         $table = MemberInterruptTable::for($user, $member);
 
-        return $table->answer($table->rows($member->membershipInterrupts()->with('membersFee'), $request));
+        $interrupts = $member->membershipInterrupts()
+            ->select('membership_interrupts.*')
+            ->with('membersFee')
+            // The relation goes through the affiliations, so the operator is one step away in the same query.
+            ->addSelect(['operator' => Operator::query()
+                ->join('members as subjects', 'subjects.id', '=', 'operators.member_id')
+                ->whereColumn('operators.id', 'affiliations.operator_id')
+                ->select('subjects.name')]);
+
+        return $table->answer($table->rows($interrupts, $request));
     }
 }

@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Enums\TransferKind;
 use App\Models\Transfer;
+use Database\Factories\Support\AnyOperator;
 use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -24,6 +25,7 @@ class TransferFactory extends Factory
         $when = Czech::faker()->dateTimeBetween('-1 year');
 
         return [
+            'operator_id' => static fn (array $given): ?int => isset($given['origin_id']) || isset($given['destination_id']) ? null : AnyOperator::id(),
             'type' => $type,
             'datetime' => $when,
             'creation_datetime' => $when,

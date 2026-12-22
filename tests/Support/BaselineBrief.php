@@ -179,6 +179,7 @@ final class BaselineBrief
             WHERE n.nspname = current_schema()
               AND c.relname = ?
               AND k.contype = 'f'
+              AND cardinality(k.conkey) = 1
         SQL, [$table]), 'name')));
     }
 
@@ -195,6 +196,7 @@ final class BaselineBrief
             WHERE n.nspname = current_schema()
               AND c.relname = ?
               AND k.contype = 'f'
+              AND cardinality(k.conkey) = 1
         SQL, [$table]);
 
         $targets = [];

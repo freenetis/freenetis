@@ -49,7 +49,6 @@ class FirmSeeder extends Seeder
         $guest = User::query()->where('login', self::GUEST)->first() ?? User::factory()->createOne([
             'member_id' => Member::factory()->state(array_filter([
                 'name' => 'Jana Hostová',
-                'type' => 2,
                 'address_point_id' => AddressPoint::query()->value('id'),
             ])),
             'login' => self::GUEST,

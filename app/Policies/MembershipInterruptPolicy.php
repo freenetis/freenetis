@@ -11,7 +11,7 @@ use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
 use Illuminate\Auth\Access\Response;
 
-/** Adding an interrupt is asked of the member ({@see MemberPolicy::newMembershipInterrupt()}). */
+/** Adding an interrupt is asked of the affiliation ({@see AffiliationPolicy::newMembershipInterrupt()}). */
 class MembershipInterruptPolicy
 {
     use AnswersForModules;
@@ -21,7 +21,7 @@ class MembershipInterruptPolicy
     public function update(User $user, MembershipInterrupt $interrupt): Response
     {
         $allowed = $user->can('members.membership_interrupts.edit')
-            || ($user->can('members.membership_interrupts.edit.own') && $interrupt->member_id === $user->member_id);
+            || ($user->can('members.membership_interrupts.edit.own') && $interrupt->affiliation?->member_id === $user->member_id);
 
         return $this->behind(Module::MembershipInterrupt, $allowed);
     }

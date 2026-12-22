@@ -82,7 +82,7 @@ final class ActivityConversion
      */
     private function record(array $row, string $event, array &$changes): array
     {
-        $type = is_string($row['table_name'] ?? null) ? $row['table_name'] : '';
+        $type = $this->type($row);
         $values = $this->values($row['values'] ?? null);
         $concealed = array_values(array_intersect($this->concealedOf($type), array_keys($values)));
 
@@ -97,6 +97,7 @@ final class ActivityConversion
         $at = ValueConverter::pragueInstant(is_string($row['time'] ?? null) ? $row['time'] : 'now');
         $subject = $this->number($row['object_id'] ?? null);
         $causer = $this->number($row['user_id'] ?? null);
+
         $gone = $this->gone($type, $subject, $values, $changes);
         $properties = [
             ...($concealed === [] ? [] : ['concealed' => $concealed]),
@@ -116,6 +117,20 @@ final class ActivityConversion
             'created_at' => $at,
             'updated_at' => $at,
         ];
+    }
+
+    /**
+     * A fee of the association itself went to the table of its default fees under the id it had.
+     *
+     * @param  array<mixed>  $row
+     */
+    private function type(array $row): string
+    {
+        $type = is_string($row['table_name'] ?? null) ? $row['table_name'] : '';
+
+        return $type === 'members_fees' && $this->exists('operator_default_fees', $this->number($row['object_id'] ?? null))
+            ? 'operator_default_fees'
+            : $type;
     }
 
     /**

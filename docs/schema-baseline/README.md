@@ -9,7 +9,7 @@ python3 docs/schema-baseline/build.py        # zadání z pravidel
 
 Co má baseline migrace (F2.2) postavit, sloupec po sloupci. Není to návrh: typy plynou z kapitoly 5.8 plánu, z preflightu nad kopií produkce (2026-10-03) a z naměřených dat ve snímku. Každý řádek proto nese **zdroj**; co ho nemá, je dole mezi otevřenými otázkami, ne v tabulce.
 
-Baseline je **zdroj pravdy pro převod**: cílové schéma vzniká jen z migrací, převod do něj data jen nahrává (5.8). Přejmenování tabulek a sloupců se nedělá.
+Baseline je **zdroj pravdy pro převod**: cílové schéma vzniká jen z migrací, převod do něj data jen nahrává (5.8). Tabulky a sloupce se nepřejmenovávají; výjimkou je členství, které z člena přešlo na jeho vztah k provozovateli (F4.19, `SplitMembers`).
 
 Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha32`. Mezi tím a snímkem stojí tři verze staré řady a ani jedna se baseline nedotkla: `alpha30` rozšířila `login_logs.IP_address` z `varchar(15)` na `varchar(45)` — uříznuté adresy v datech tím ale nezmizely, pozná je `AddressCheck` z hodnoty — `alpha31` změnila jen data ve `messages` a `alpha32` rozšířila `email_queues.body` na `MEDIUMTEXT`, kde cíl stropem netrpí. Stará řada žije dál, takže zámek se bude posouvat: každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá, a teprve pak se zvedne (rozhodnuto 2026-11-14).
 
@@ -22,20 +22,20 @@ Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha3
 | **nahrazuje framework** | 1 |
 | **zahodit** | 22 |
 
-Do baseline jde **96 tabulek a 785 sloupců**.
+Do baseline jde **96 tabulek a 781 sloupců**.
 Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podoba je v `schema-baseline.json`, snímek staré databáze v `legacy-schema.json`.
 
 ## Co se narovnává
 
 | dnes | nově | sloupců |
 | --- | --- | ---: |
-| `int` | `bigint` | 254 |
-| `—` | `bigint` | 85 |
-| `tinyint` | `boolean` | 52 |
-| `datetime` | `timestamptz` | 43 |
+| `int` | `bigint` | 249 |
+| `—` | `bigint` | 99 |
+| `tinyint` | `boolean` | 51 |
+| `datetime` | `timestamptz` | 42 |
 | `int` | `integer` | 42 |
-| `tinyint` | `smallint` | 29 |
-| `double` | `numeric` | 17 |
+| `tinyint` | `smallint` | 28 |
+| `double` | `numeric` | 14 |
 | `—` | `timestamptz` | 9 |
 | `mediumtext` | `text` | 5 |
 | `varchar` | `citext` | 4 |
@@ -62,8 +62,10 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 | sloupec | proč |
 | --- | --- |
+| `accounts.affiliation_id` | kreditní účet patří vztahu; ostatní účty žádný nemají |
 | `address_points_files.address_point_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `address_points_files.file_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `bank_accounts.operator_id` | prázdný u protiúčtů, které provozovateli nepatří |
 | `device_active_links_map.device_active_link_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `device_active_links_map.device_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `device_active_links_map.type` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
@@ -72,9 +74,9 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 | `files.path` | prázdný klíč znamená, že obsah k dispozici není — při převodu na disku chyběl; záznam o souboru se kvůli tomu nemaže |
 | `jobs.date` | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `login_logs.IP_address` | adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže. Jedna uříznutá hodnota (`2a09:bac0:114::`, 1 řádek) se trefila do `::`, takže jako adresa platná je a převede se — ukazuje ale na kratší prefix, než odkud se někdo přihlásil |
-| `members.leaving_date` | `0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `members_whitelists.since` | `0000-00-00` v 3958 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `monitor_hosts.last_attempt_date` | `0000-00-00` v jednom řádku se převádí na NULL, takže sloupec musí NULL připouštět |
+| `sequences.operator_id` | prázdný u řady klíčů, která patří celé organizaci |
 | `tickets_files.ticket_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `tickets_files.file_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `tickets_users.ticket_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
@@ -84,7 +86,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 ## Cizí klíče
 
-Deklarovaných je dnes **252** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
+Deklarovaných je dnes **261** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
 Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 

@@ -18,16 +18,16 @@ class MembershipInterrupt extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'member_id',
+        'affiliation_id',
         'members_fee_id',
         'comment',
         'end_after_interrupt_end',
     ];
 
-    /** @return BelongsTo<Member, $this> */
-    public function member(): BelongsTo
+    /** @return BelongsTo<Affiliation, $this> */
+    public function affiliation(): BelongsTo
     {
-        return $this->belongsTo(Member::class);
+        return $this->belongsTo(Affiliation::class);
     }
 
     /** @return BelongsTo<MembersFee, $this> */
@@ -40,7 +40,7 @@ class MembershipInterrupt extends Model
     protected function casts(): array
     {
         return [
-            'member_id' => 'integer',
+            'affiliation_id' => 'integer',
             'members_fee_id' => 'integer',
             'end_after_interrupt_end' => 'integer',
         ];

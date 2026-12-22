@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\App;
  */
 final class MemberApplicantTable extends Table
 {
+    use TellsOperators;
+
     protected string $key = 'applicants';
 
     protected string $translations = 'applicants';
@@ -38,6 +40,7 @@ final class MemberApplicantTable extends Table
         return [
             Column::number('id')->sortable(),
             Column::link('name')->to('members')->sortable()->searchable(),
+            Column::text('operator')->sortable()->when($this->tellsOperators())->hideable(),
             Column::text('street')->sortable()->searchable()->hideable(),
             Column::text('street_number')->sortable()->hideable(),
             Column::text('town')->sortable()->searchable()->hideable(),
@@ -53,6 +56,8 @@ final class MemberApplicantTable extends Table
         return [
             Filter::number('id'),
             Filter::text('name')->negatable(),
+            Filter::select('operator')->column('operator_id')->options($this->operators()->names())->negatable()
+                ->when($this->tellsOperators()),
             Filter::text('street')->negatable()->emptiable(),
             Filter::text('street_number')->negatable()->emptiable(),
             Filter::select('town')->ofText()->options($this->towns())->negatable(),

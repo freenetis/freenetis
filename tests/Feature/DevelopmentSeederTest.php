@@ -10,6 +10,7 @@ use App\Models\Transfer;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DevelopmentSeeder;
+use Database\Seeders\OperatorSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -44,8 +45,8 @@ class DevelopmentSeederTest extends TestCase
         $this->seed([DatabaseSeeder::class, DevelopmentSeeder::class]);
 
         $account = User::query()->where('login', DevelopmentSeeder::LOGIN)->firstOrFail();
-        $this->assertNotSame(Member::ASSOCIATION, $account->member_id);
-        $this->assertFalse(Member::query()->whereKey(Member::ASSOCIATION)->exists());
+        $this->assertNotSame(OperatorSeeder::ASSOCIATION, $account->member_id);
+        $this->assertFalse(Member::query()->whereKey(OperatorSeeder::ASSOCIATION)->exists());
     }
 
     /** `php artisan db:seed` on a development machine gives the whole database, in production only the catalogues. */
@@ -59,9 +60,9 @@ class DevelopmentSeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertGreaterThan(20, Member::query()->count());
-        $this->assertTrue(Member::query()->whereKey(Member::ASSOCIATION)->where('name', 'like', 'Sdružení%')->exists());
+        $this->assertTrue(Member::query()->whereKey(OperatorSeeder::ASSOCIATION)->where('name', 'like', 'Sdružení%')->exists());
         $this->assertNotSame(
-            Member::ASSOCIATION,
+            OperatorSeeder::ASSOCIATION,
             User::query()->where('login', DevelopmentSeeder::LOGIN)->value('member_id'),
         );
         $this->assertGreaterThan(0, Ticket::query()->count());

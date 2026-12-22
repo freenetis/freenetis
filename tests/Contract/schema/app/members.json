@@ -54,6 +54,16 @@
           "registration": {
             "type": "boolean"
           },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "street": {
             "anyOf": [
               {

@@ -23,38 +23,39 @@ final class OrphanCheck implements Check
 {
     public function findings(SchemaMap $map): iterable
     {
+        $checked = [];
+
         foreach ($map->convertedTables() as $table) {
             foreach ($map->target->foreignKeys($table) as $key) {
-                $pair = $this->checkable($map, $table, $key);
+                $pair = count($key['columns']) === 1 ? $map->pair($table, $key['columns'][0]) : null;
+                $parent = in_array($key['foreign_table'], $map->convertedTables(), true)
+                    ? $map->pair($key['foreign_table'], $key['foreign_columns'][0])
+                    : null;
 
-                if ($pair instanceof ColumnPair) {
-                    yield from $this->check($map, $pair, $key['foreign_table'], $key['foreign_columns'][0]);
+                if (! $pair instanceof ColumnPair || ! $parent instanceof ColumnPair) {
+                    continue;
+                }
+
+                // Two tables read from one, or a row that refers to itself by being split, ask the same question once.
+                $question = "{$pair->table}.{$pair->name()} {$parent->table} ".$map->condition($key['foreign_table']);
+
+                if (! isset($checked[$question]) && ($pair->table !== $parent->table || $pair->name() !== $parent->name())) {
+                    $checked[$question] = true;
+                    yield from $this->check($map, $table, $pair, $key['foreign_table'], $parent);
                 }
             }
         }
     }
 
-    /** @param  array{columns: list<string>, foreign_table: string, foreign_columns: list<string>, on_delete: string}  $key */
-    private function checkable(SchemaMap $map, string $table, array $key): ?ColumnPair
-    {
-        if (count($key['columns']) !== 1 || ! in_array($key['foreign_table'], $map->convertedTables(), true)) {
-            return null;
-        }
-
-        foreach ($map->columns($table) as $pair) {
-            if ($pair->name() === $key['columns'][0]) {
-                return $pair;
-            }
-        }
-
-        return null;
-    }
-
     /** @return iterable<Finding> */
-    private function check(SchemaMap $map, ColumnPair $pair, string $parent, string $parentColumn): iterable
+    private function check(SchemaMap $map, string $table, ColumnPair $pair, string $parentTable, ColumnPair $parent): iterable
     {
         $column = "`{$pair->table}`.`{$pair->name()}`";
-        $missing = "NOT EXISTS (SELECT 1 FROM `{$parent}` p WHERE p.`{$parentColumn}` = {$column})";
+        $present = $map->condition($parentTable, 'p');
+        $missing = "NOT EXISTS (SELECT 1 FROM `{$parent->table}` p WHERE p.`{$parent->name()}` = {$column}".($present === null ? '' : " AND {$present}").')';
+        // Where only some rows of the parent count, so do only those of the child that refer to them.
+        $own = $present === null ? null : $map->condition($table);
+        $missing .= $own === null ? '' : " AND {$own}";
         $zeroIsNothing = $pair->target->nullable;
 
         $orphans = $missing." AND {$column} IS NOT NULL".($zeroIsNothing ? " AND {$column} <> 0" : '');
@@ -64,7 +65,9 @@ final class OrphanCheck implements Check
             yield new Finding(
                 'reference.orphan',
                 Severity::Blocker,
-                "Odkazuje na záznam v `{$parent}`, který neexistuje (ukázka: chybějící {$parentColumn}).",
+                $present === null
+                    ? "Odkazuje na záznam v `{$parent->table}`, který neexistuje (ukázka: chybějící {$parent->name()})."
+                    : "Patří členství, ale odkazuje na záznam v `{$parent->table}`, který neexistuje nebo je samotné sdružení, a to členem není (ukázka: {$parent->name()}).",
                 $pair->table,
                 $pair->name(),
                 $count,

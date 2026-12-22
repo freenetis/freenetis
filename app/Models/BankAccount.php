@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOperator;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\BankAccountKind;
 use Database\Factories\BankAccountFactory;
@@ -15,12 +16,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class BankAccount extends Model
 {
     /** @use HasFactory<BankAccountFactory> */
-    use BelongsToTenant, HasFactory;
+    use BelongsToOperator, BelongsToTenant, HasFactory;
 
     protected $table = 'bank_accounts';
 
     /** @var list<string> */
     protected $fillable = [
+        'operator_id',
         'name',
         'member_id',
         'account_nr',
@@ -71,6 +73,7 @@ class BankAccount extends Model
     protected function casts(): array
     {
         return [
+            'operator_id' => 'integer',
             'member_id' => 'integer',
             'type' => BankAccountKind::class,
             'settings' => 'array',

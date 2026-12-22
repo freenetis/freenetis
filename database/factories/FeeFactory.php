@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\EnumType;
 use App\Models\Fee;
+use Database\Factories\Support\AnyOperator;
 use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -23,6 +24,7 @@ class FeeFactory extends Factory
         $from = Czech::faker()->dateTimeBetween('-10 years', '-1 year');
 
         return [
+            'operator_id' => AnyOperator::id(...),
             'readonly' => false,
             'fee' => Czech::pick([150, 250, 300, 350, 400, 500]),
             'from' => $from->format('Y-m-d'),

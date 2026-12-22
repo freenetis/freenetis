@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Legacy\Import;
 
+use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
+use App\Legacy\Schema\SplitMembers;
 
 /**
  * The load order: parent before child, so foreign keys hold after every
@@ -81,9 +83,12 @@ final readonly class ImportPlan
 
             foreach ($map->target->foreignKeys($table) as $key) {
                 $column = $key['columns'][0];
+                // The operator is made by a step right after its subject is loaded.
+                $parent = $key['foreign_table'] === 'operators' ? 'members' : $key['foreign_table'];
+                $filled = $map->pair($table, $column) instanceof ColumnPair || in_array($column, SplitMembers::derivedColumns($table), true);
 
-                if (count($key['columns']) === 1 && in_array($key['foreign_table'], $tables, true) && isset($map->legacy->columns($table)[$column])) {
-                    $edges[$table][$column] = $key['foreign_table'];
+                if (count($key['columns']) === 1 && in_array($parent, $tables, true) && $filled) {
+                    $edges[$table][$column] = $parent;
                 }
             }
         }
@@ -120,7 +125,7 @@ final readonly class ImportPlan
     {
         foreach (array_diff($tables, $order) as $table) {
             foreach ($edges[$table] as $column => $parent) {
-                if (! in_array($parent, $order, true) && self::reaches($parent, $table, $order, $edges) && ($map->target->column($table, $column)->nullable ?? false)) {
+                if (! in_array($parent, $order, true) && self::reaches($parent, $table, $order, $edges) && $map->pair($table, $column)?->target->nullable === true) {
                     return [$table, $column];
                 }
             }
@@ -170,6 +175,10 @@ final readonly class ImportPlan
 
         foreach ($order as $position => $table) {
             $steps[] = Step::table($table);
+
+            if ($table === 'members' && in_array('affiliations', $order, true)) {
+                $steps[] = Step::semantic('operator');
+            }
 
             foreach ($deferred as $child => $columns) {
                 foreach ($columns as $column => $parent) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Members;
 
 use App\Domain\Members\Queries\MembersOverview;
+use App\Domain\Operators\Queries\OperatorsRead;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MemberResource;
 use App\Http\Tables\Members\MemberActions;
@@ -32,23 +33,27 @@ final class MemberController extends Controller
         return $table->answer($table->rows($members->query(App::getLocale()), $request));
     }
 
-    public function show(Member $member, #[CurrentUser] User $user, Settings $settings): MemberResource
+    public function show(Member $member, #[CurrentUser] User $user, Settings $settings, OperatorsRead $operators): MemberResource
     {
         $member->load([
-            'memberType.translations',
+            'operator',
             'mainUser',
             'user',
             'addressPoint' => fn ($query) => $query->withCoordinates()->with(['street', 'town', 'country']),
             'domicile' => fn ($query) => $query->withCoordinates()->with(['street', 'town', 'country']),
-            'runningInterrupts',
-            'incomingMembershipTransfers.fromMember',
-            'outgoingMembershipTransfers.toMember',
+            'affiliations' => fn ($query) => $query->with([
+                'memberType.translations',
+                'runningInterrupts',
+                'incomingMembershipTransfers.fromAffiliation.member:id,name',
+                'outgoingMembershipTransfers.toAffiliation.member:id,name',
+            ]),
         ]);
 
         $actions = MemberActions::for($user, $member);
 
         return MemberResource::make($member)
             ->numbered($settings->bool('member_sequence_numbers_enabled'))
+            ->among($operators->severalInATenant($member->tenant_id) ? $operators->all() : [])
             ->withActions($actions->names())
             ->additional(['meta' => ['actions' => $actions->meta()]]);
     }

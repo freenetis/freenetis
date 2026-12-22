@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Members;
 
-use App\Models\Account;
-use App\Models\AccountAttribute;
 use App\Models\AddressPoint;
+use App\Models\Affiliation;
 use App\Models\Member;
+use App\Models\Operator;
 use App\Models\Town;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\ContractSchema;
 use Tests\Support\ListingCases;
+use Tests\Support\MakesMembers;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
 class MemberApplicantControllerTest extends TestCase
 {
     use ListingCases;
+    use MakesMembers;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -34,8 +36,8 @@ class MemberApplicantControllerTest extends TestCase
 
     public function test_only_applicants_are_listed(): void
     {
-        $applicant = Member::factory()->createOne(['type' => Member::APPLICANT, 'name' => 'Zájemce']);
-        Member::factory()->createOne(['type' => 2, 'name' => 'Řádný člen']);
+        $applicant = $this->member(['type' => Affiliation::APPLICANT, 'name' => 'Zájemce']);
+        $this->member(['type' => 2, 'name' => 'Řádný člen']);
 
         $this->assertSame([$applicant->id], $this->column($this->read('/app/v1/members/applicants'), 'id'));
     }
@@ -43,8 +45,8 @@ class MemberApplicantControllerTest extends TestCase
     /** The narrowing sits inside the derived table, so neither a negated filter nor the search widens it. */
     public function test_no_filter_widens_the_listing_to_every_member(): void
     {
-        $applicant = Member::factory()->createOne(['type' => Member::APPLICANT, 'name' => 'Zájemce']);
-        Member::factory()->createOne(['type' => 2, 'name' => 'Řádný člen']);
+        $applicant = $this->member(['type' => Affiliation::APPLICANT, 'name' => 'Zájemce']);
+        $this->member(['type' => 2, 'name' => 'Řádný člen']);
 
         $this->assertSame([$applicant->id], $this->column($this->read('/app/v1/members/applicants', 'filter[name][not_contains][0]=xyz'), 'id'));
         $this->assertSame([], $this->column($this->read('/app/v1/members/applicants', 'filter[search]=řádný'), 'id'));
@@ -57,8 +59,8 @@ class MemberApplicantControllerTest extends TestCase
             'town_id' => Town::factory()->createOne(['town' => 'Luhačovice']),
             'street_number' => '7',
         ]);
-        Member::factory()->createOne([
-            'type' => Member::APPLICANT,
+        $this->member([
+            'type' => Affiliation::APPLICANT,
             'address_point_id' => $point->id,
             'applicant_registration_datetime' => '2026-03-01 08:30:00',
             'applicant_connected_from' => '2026-03-15',
@@ -78,18 +80,14 @@ class MemberApplicantControllerTest extends TestCase
     /** The legacy query joins the account and its symbols, for which its grid has no column. */
     public function test_the_row_carries_nothing_the_listing_does_not_show(): void
     {
-        $applicant = Member::factory()->createOne(['type' => Member::APPLICANT]);
-        Account::factory()->createOne([
-            'member_id' => $applicant->id,
-            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]),
-            'balance' => '40.00',
-        ]);
+        $applicant = $this->member(['type' => Affiliation::APPLICANT]);
+        $this->creditAccountOf($applicant, '40.00');
 
         $row = $this->read('/app/v1/members/applicants')->json('data.0');
 
         $this->assertIsArray($row);
         $this->assertSame([
-            'id', 'name', 'street', 'street_number', 'town', 'applicant_registration_datetime',
+            'id', 'affiliation_id', 'name', 'street', 'street_number', 'town', 'applicant_registration_datetime',
             'applicant_connected_from', 'registration', 'comment', 'actions',
         ], array_keys($row));
     }
@@ -107,15 +105,15 @@ class MemberApplicantControllerTest extends TestCase
     public function test_it_filters_by_the_town_the_registration_and_the_day_of_registering(): void
     {
         $town = Town::factory()->createOne(['town' => 'Horní Testov']);
-        $here = Member::factory()->createOne([
-            'type' => Member::APPLICANT,
+        $here = $this->member([
+            'type' => Affiliation::APPLICANT,
             'address_point_id' => AddressPoint::factory()->createOne(['town_id' => $town->id]),
             'registration' => true,
             'applicant_registration_datetime' => '2026-03-01 23:30:00',
         ]);
-        Member::factory()->createOne(['type' => Member::APPLICANT, 'registration' => false, 'applicant_registration_datetime' => '2026-04-01 10:00:00']);
-        Member::factory()->createOne([
-            'type' => Member::APPLICANT,
+        $this->member(['type' => Affiliation::APPLICANT, 'registration' => false, 'applicant_registration_datetime' => '2026-04-01 10:00:00']);
+        $this->member([
+            'type' => Affiliation::APPLICANT,
             'address_point_id' => AddressPoint::factory()->createOne(['town_id' => Town::factory()->createOne(['town' => 'Archivov'])]),
         ])->delete();
 
@@ -146,12 +144,29 @@ class MemberApplicantControllerTest extends TestCase
             ->assertJsonMissingPath('meta.abilities');
     }
 
+    /** Whoever applies to two operators is approved by each of them on their own, so there are two rows to act on. */
+    public function test_an_applicant_of_two_operators_has_a_row_for_each(): void
+    {
+        $applicant = $this->member(['type' => Affiliation::APPLICANT]);
+        $firm = Operator::factory()->createOne(['member_id' => Member::factory()->createOne(['name' => 'Vlára Net s.r.o.'])->id]);
+        $second = $this->affiliate($applicant, ['type' => Affiliation::APPLICANT], $firm);
+
+        $answer = $this->read('/app/v1/members/applicants', 'sort=operator')->assertJsonPath('meta.total', 2);
+        $this->assertSame([$applicant->id, $applicant->id], $this->column($answer, 'id'));
+        $this->assertEqualsCanonicalizing([$this->affiliationOf($applicant)->id, $second->id], $this->column($answer, 'affiliation_id'));
+        $this->assertContains('Vlára Net s.r.o.', $this->column($answer, 'operator'));
+        ContractSchema::assertMatches('app/applicants', $answer->getContent());
+
+        $ofFirm = $this->read('/app/v1/members/applicants', 'filter[operator][is][0]='.$firm->id);
+        $this->assertSame([$second->id], $this->column($ofFirm, 'affiliation_id'));
+    }
+
     protected function listingWith(int $rows): string
     {
         $this->listingReader();
 
-        while (Member::query()->where('type', Member::APPLICANT)->count() < $rows) {
-            Member::factory()->createOne(['type' => Member::APPLICANT]);
+        while (Affiliation::query()->where('type', Affiliation::APPLICANT)->count() < $rows) {
+            $this->member(['type' => Affiliation::APPLICANT]);
         }
 
         return '/app/v1/members/applicants';

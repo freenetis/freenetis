@@ -7,7 +7,7 @@ namespace App\Legacy\Import;
 /**
  * One import step, one transaction in the target: a whole table is
  * loaded, a deferred column is filled, or something without a one-to-one
- * target table is converted (permissions).
+ * target table is converted (permissions, the operator).
  */
 final readonly class Step
 {

@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Account;
 use App\Models\AccountAttribute;
+use App\Models\Affiliation;
 use App\Models\BankAccount;
 use App\Models\BankAccountsAutomaticalDownload;
 use App\Models\BankStatement;
@@ -19,6 +20,7 @@ use App\Models\Enums\TransferKind;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Member;
+use App\Models\Operator;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Models\VariableSymbol;
@@ -55,6 +57,8 @@ class FinanceSeeder extends Seeder
         'Příspěvky hradí zaměstnavatel.',
     ];
 
+    private Operator $operator;
+
     private BankAccount $bankAccount;
 
     private Account $bank;
@@ -67,22 +71,23 @@ class FinanceSeeder extends Seeder
 
     public function run(): void
     {
+        $this->operator = Operator::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
         $this->books();
 
-        foreach (Member::query()->where('id', '!=', Member::ASSOCIATION)->orderBy('id')->get() as $index => $member) {
-            $account = $this->accountOf($member, $index);
+        foreach ($this->operator->affiliations()->with('member')->orderBy('member_id')->get() as $index => $affiliation) {
+            $account = $this->accountOf($affiliation, $index);
 
-            if ($member->type !== Member::APPLICANT) {
-                $this->transfers($account, $member, $index);
+            if (! $affiliation->isApplicant()) {
+                $this->transfers($account, $affiliation, $index);
             }
         }
 
-        $this->balances();
+        self::balances();
         $this->invoice();
     }
 
     /** A balance is what came to the account less what left it, as the legacy app recalculates it. */
-    private function balances(): void
+    public static function balances(): void
     {
         DB::update(
             'update accounts set balance = '
@@ -97,7 +102,8 @@ class FinanceSeeder extends Seeder
         $bank = $this->bankAccount = BankAccount::factory()->createOne([
             'name' => 'Fio banka - běžný účet',
             'type' => BankAccountKind::Fio,
-            'member_id' => Member::ASSOCIATION,
+            'operator_id' => $this->operator->id,
+            'member_id' => $this->operator->member_id,
             'account_nr' => '2600456789',
             'bank_nr' => '2010',
         ]);
@@ -113,7 +119,8 @@ class FinanceSeeder extends Seeder
         ]);
 
         $this->bank = Account::factory()->createOne([
-            'member_id' => Member::ASSOCIATION,
+            'operator_id' => $this->operator->id,
+            'member_id' => $this->operator->member_id,
             'account_attribute_id' => 221000,
             'name' => 'Fio banka - běžný účet',
             'balance' => '0.00',
@@ -121,35 +128,38 @@ class FinanceSeeder extends Seeder
         $this->bank->bankAccounts()->attach($bank->id);
 
         $this->fees = Account::factory()->createOne([
-            'member_id' => Member::ASSOCIATION,
+            'operator_id' => $this->operator->id,
+            'member_id' => $this->operator->member_id,
             'account_attribute_id' => 684000,
             'name' => 'Přijaté členské příspěvky',
             'balance' => '0.00',
         ]);
 
         $this->operating = Account::factory()->createOne([
-            'member_id' => Member::ASSOCIATION,
+            'operator_id' => $this->operator->id,
+            'member_id' => $this->operator->member_id,
             'account_attribute_id' => 221101,
             'name' => 'Provozní účet',
             'balance' => '0.00',
         ]);
     }
 
-    private function accountOf(Member $member, int $index): Account
+    private function accountOf(Affiliation $affiliation, int $index): Account
     {
         $thread = CommentsThread::factory()->createOne(['type' => 'account']);
 
         $account = Account::factory()->createOne([
-            'member_id' => $member->id,
+            'member_id' => $affiliation->member_id,
+            'affiliation_id' => $affiliation->id,
             'account_attribute_id' => AccountAttribute::CREDIT,
-            'name' => (string) $member->name,
+            'name' => (string) $affiliation->member?->name,
             'balance' => '0.00',
             'comments_thread_id' => $thread->id,
         ]);
 
         VariableSymbol::factory()->createOne([
             'account_id' => $account->id,
-            'variable_symbol' => sprintf('26%04d', $member->id),
+            'variable_symbol' => sprintf('26%04d', $affiliation->member_id),
         ]);
 
         if ($this->owes($index) || $index % 5 === 0) {
@@ -157,7 +167,7 @@ class FinanceSeeder extends Seeder
 
             Comment::factory()->createOne([
                 'comments_thread_id' => $thread->id,
-                'user_id' => User::query()->where('member_id', Member::ASSOCIATION)->value('id'),
+                'user_id' => User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->value('id'),
                 'text' => $texts[intdiv($index, 5) % count($texts)],
                 'datetime' => now()->subDays(10 + $index),
             ]);
@@ -173,9 +183,10 @@ class FinanceSeeder extends Seeder
     }
 
     /** The entrance fee and the last months of payments and fees. */
-    private function transfers(Account $account, Member $member, int $index): void
+    private function transfers(Account $account, Affiliation $affiliation, int $index): void
     {
-        $entered = Carbon::parse($member->entrance_date ?? now()->subYears(3));
+        $member = $affiliation->member()->firstOrFail();
+        $entered = Carbon::parse($affiliation->entrance_date ?? now()->subYears(3));
         $counter = BankAccount::factory()->createOne(['name' => (string) $member->name, 'member_id' => $member->id]);
 
         $this->payment($account, $member, $counter, self::ENTRANCE_FEE + (1 + $index % 4) * self::FEE, $entered->copy()->addDays(2));
@@ -184,7 +195,7 @@ class FinanceSeeder extends Seeder
         foreach (range(self::MONTHS, 1) as $ago) {
             $month = now()->subMonths($ago)->startOfMonth();
 
-            if ($this->paused($member, $month)) {
+            if ($this->paused($affiliation, $month)) {
                 continue;
             }
 
@@ -212,13 +223,13 @@ class FinanceSeeder extends Seeder
     }
 
     /** No fee is due once the member left or while their membership is interrupted. */
-    private function paused(Member $member, Carbon $month): bool
+    private function paused(Affiliation $affiliation, Carbon $month): bool
     {
-        if ($member->leaving_date !== null && $month->greaterThan($member->leaving_date)) {
+        if ($affiliation->leaving_date !== null && $month->greaterThan($affiliation->leaving_date)) {
             return true;
         }
 
-        return $member->membersFees()
+        return $affiliation->membersFees()
             ->whereRelation('fee', 'special_type_id', CatalogueSeeder::INTERRUPT_FEE)
             ->whereDate('activation_date', '<=', $month->copy()->endOfMonth())
             ->whereDate('deactivation_date', '>=', $month)
@@ -268,6 +279,7 @@ class FinanceSeeder extends Seeder
     private function invoice(): void
     {
         $invoice = Invoice::factory()->createOne([
+            'operator_id' => $this->operator->id,
             'partner_company' => 'Elektro Šustek s.r.o.',
             'invoice_type' => InvoiceDirection::Received,
             'vat' => true,

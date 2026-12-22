@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Enums\AffiliationKind;
+use App\Models\Enums\AffiliationState;
 use App\Models\Enums\DeviceLinkTarget;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -34,6 +36,8 @@ final class ModelEnumsTest extends TestCase
         // The discriminator of the pivot `device_active_links_map`, which the
         // relations use in `wherePivot` and which has no cast on the pivot.
         DeviceLinkTarget::class,
+        // Read from the type of the affiliation, which stays a row of `enum_types`.
+        AffiliationState::class,
     ];
 
     /**
@@ -47,6 +51,7 @@ final class ModelEnumsTest extends TestCase
         $this->assertSame([
             'ActivityRule -> BankAccountsAutomaticalDownload::type',
             'ActivityRule -> MessagesAutomaticalActivation::type',
+            'AffiliationKind -> Affiliation::kind',
             'ApiRequestKind -> ApiAccountLog::type',
             'ApprovalRule -> ApprovalType::type',
             'ApprovalState -> Job::state',
@@ -93,11 +98,11 @@ final class ModelEnumsTest extends TestCase
     }
 
     /**
-     * An enum on a `boolean` column is a trap: Postgres returns `true` or
+     * A string backs an enum the legacy app had no number for. An enum on a `boolean` column is a trap: Postgres returns `true` or
      * `false` and the cast to a numeric enum breaks on them, as happened to
      * `job_reports.payment_type`.
      */
-    public function test_it_keeps_every_enum_column_a_number_not_a_flag(): void
+    public function test_it_keeps_no_enum_in_a_flag(): void
     {
         $flags = [];
         foreach (ModelEnums::pairs() as $pair) {
@@ -108,7 +113,7 @@ final class ModelEnumsTest extends TestCase
                 WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?
                 SQL, [$table, $pair['column']]);
 
-            if (! in_array($type, ['smallint', 'integer', 'bigint'], true)) {
+            if (! in_array($type, ['smallint', 'integer', 'bigint', 'character varying'], true)) {
                 $flags[] = ModelEnums::label($pair).': '.(is_string($type) ? $type : 'bez sloupce');
             }
         }
@@ -185,7 +190,7 @@ final class ModelEnumsTest extends TestCase
             // extends, so the data hold values no constant names and a cast
             // would fail the read; `contacts.type` would pass today and stays
             // a number only because the catalogue can grow.
-            'Member::type' => 'enum_types (type_id 1)',
+            'Affiliation::type' => 'enum_types (type_id 1)',
             'Device::type' => 'enum_types (type_id 2)',
             'Contact::type' => 'enum_types (type_id 4), rozšiřitelný katalog',
             'Ticket::type' => 'enum_types (type_id 17)',
@@ -219,6 +224,11 @@ final class ModelEnumsTest extends TestCase
     {
         $numbers = [];
         foreach (ModelEnums::classes() as $enum) {
+            // The old version had no affiliations, so nothing there numbers them.
+            if (in_array($enum, [AffiliationKind::class, AffiliationState::class], true)) {
+                continue;
+            }
+
             $values = [];
             foreach (ModelEnums::casesOf($enum) as $case) {
                 $values[] = $case instanceof BackedEnum ? $case->value : null;

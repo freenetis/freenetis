@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Authorization;
 
-use App\Models\Member;
 use App\Models\MembershipInterrupt;
 use App\Models\User;
 use App\Support\Modules\Module;
@@ -88,10 +87,10 @@ class MembershipInterruptPolicyTest extends TestCase
         ];
     }
 
-    /** The policy reads the member from the row and asks the database nothing. */
+    /** Whose the interrupt is matters to an `own` right only, so the plain one asks the database nothing. */
     public function test_it_decides_from_the_row_alone(): void
     {
-        $interrupt = new MembershipInterrupt(['member_id' => Member::ASSOCIATION + 1]);
+        $interrupt = new MembershipInterrupt(['affiliation_id' => 1]);
 
         $this->assertTrue($this->userWith('members.membership_interrupts.edit')->can('update', $interrupt));
     }

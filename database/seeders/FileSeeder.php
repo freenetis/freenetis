@@ -9,7 +9,6 @@ use App\Models\Contact;
 use App\Models\Enums\FileCategoryKind;
 use App\Models\File;
 use App\Models\FileCategory;
-use App\Models\Member;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -32,7 +31,7 @@ class FileSeeder extends Seeder
 
     public function run(): void
     {
-        $author = User::query()->where('member_id', Member::ASSOCIATION)->value('id');
+        $author = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->value('id');
         $place = AddressPoint::query()->orderBy('id')->value('id');
 
         foreach (self::FILES as [$kind, $name, $mime, $size, $comment]) {

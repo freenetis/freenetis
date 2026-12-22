@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Legacy\Schema;
 
-/** The same column in the legacy database and in the target schema. */
+/** A legacy column and the column of the target it goes to; `table` and `name()` are the legacy ones. */
 final readonly class ColumnPair
 {
     public function __construct(

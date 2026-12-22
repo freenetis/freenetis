@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace App\Domain\Members\Queries;
 
 use App\Models\AccountAttribute;
+use App\Models\Affiliation;
+use App\Models\Enums\AffiliationState;
 use App\Models\Member;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 /**
  * A derived table named `members`: the grid filters and sorts by declared names such as `town` or `balance`,
  * which are not columns of `members`. Whatever would multiply rows is aggregated in a subquery first;
  * the legacy `Member_Model::get_all_members` joined directly and `GROUP BY q.id` kept one random value.
+ *
+ * A member affiliated with several operators has a row for each, so every condition a reader asks is asked of one
+ * affiliation; `leading()` then keeps one row of the member.
  */
 final readonly class MembersOverview
 {
@@ -56,7 +60,11 @@ final readonly class MembersOverview
 
     private function flattened(string $locale, bool $withCloud): QueryBuilder
     {
-        $query = DB::table('members')->select($this->ownColumns());
+        $query = DB::table('members')
+            ->leftJoin('affiliations', 'affiliations.member_id', '=', 'members.id')
+            ->leftJoinSub($this->parts->operatorsOfMember(), 'operated', 'operated.member_id', '=', 'members.id')
+            ->select($this->ownColumns())
+            ->addSelect('operated.operator');
 
         $this->joinType($query, $locale);
         $this->joinAddress($query);
@@ -75,28 +83,54 @@ final readonly class MembersOverview
         return $query;
     }
 
+    /**
+     * Of the rows that are left, one for each member: the affiliation that leads (`AffiliationState`), then the one
+     * with the older operator.
+     *
+     * @param  Builder<covariant Model>  $rows
+     * @return Builder<Member>
+     */
+    public function leading(Builder $rows): Builder
+    {
+        $leading = $rows->clone()->toBase()
+            ->distinct('members.id')
+            ->reorder('members.id')
+            ->orderByRaw('CASE members.type WHEN ? THEN ?::int WHEN ? THEN ?::int ELSE ?::int END', [
+                Affiliation::APPLICANT, AffiliationState::Applicant->rank(),
+                Affiliation::FORMER, AffiliationState::Former->rank(),
+                AffiliationState::Active->rank(),
+            ])
+            ->orderBy('members.operator_id');
+
+        // Whether the archived are among them was decided on the rows that came.
+        return Member::query()->withTrashed()->fromSub($leading, 'members');
+    }
+
     /** @return list<string> */
     private function ownColumns(): array
     {
-        $columns = array_map(static fn (string $column): string => 'members.'.$column, [
-            'id', 'name', 'registration', 'type', 'sequence_id', 'sequence_number',
-            'entrance_date', 'leaving_date', 'entrance_fee', 'debt_payment_rate',
-            'comment', 'organization_identifier', 'vat_organization_identifier',
-            'applicant_connected_from', 'applicant_registration_datetime',
-            'notification_by_redirection', 'notification_by_email',
-            'notification_by_sms', 'deleted_at', 'tenant_id',
-        ]);
-
-        // The `balance_field` callback tells by `member_id` that the row is a member before it offers a comment on the balance.
-        $columns[] = 'members.id AS member_id';
-
-        return $columns;
+        return [
+            'members.id',
+            // The `balance_field` callback tells by `member_id` that the row is a member before it offers a comment on the balance.
+            'members.id AS member_id',
+            ...array_map(static fn (string $column): string => 'members.'.$column, [
+                'name', 'comment', 'organization_identifier', 'vat_organization_identifier',
+                'notification_by_redirection', 'notification_by_email', 'notification_by_sms',
+                'deleted_at', 'tenant_id',
+            ]),
+            'affiliations.id AS affiliation_id',
+            ...array_map(static fn (string $column): string => 'affiliations.'.$column, [
+                'operator_id', 'registration', 'type', 'sequence_id', 'sequence_number',
+                'entrance_date', 'leaving_date', 'entrance_fee', 'debt_payment_rate',
+                'applicant_connected_from', 'applicant_registration_datetime',
+            ]),
+        ];
     }
 
     /** `enum_types` is a catalogue the administrator extends, so a type name is data translated through `translations`, not `lang/`. */
     private function joinType(QueryBuilder $query, string $locale): void
     {
-        $query->leftJoin('enum_types', 'enum_types.id', '=', 'members.type')
+        $query->leftJoin('enum_types', 'enum_types.id', '=', 'affiliations.type')
             ->leftJoinSub(
                 $this->translationsIn($locale),
                 'translations',
@@ -124,16 +158,13 @@ final readonly class MembersOverview
     {
         $this->parts->address($query);
 
-        $query->leftJoin('sequences', 'sequences.id', '=', 'members.sequence_id')
+        $query->leftJoin('sequences', 'sequences.id', '=', 'affiliations.sequence_id')
             ->selectRaw('sequences.name AS sequence_name');
     }
 
-    /** Member 1 is the association itself and shows no account; the condition sits in the join so the member's row stays. */
     private function joinFinance(QueryBuilder $query): void
     {
-        $query->leftJoinSub($this->creditAccounts(), 'accounts', static function (JoinClause $join): void {
-            $join->on('accounts.member_id', '=', 'members.id')->where('members.id', '<>', 1);
-        })
+        $query->leftJoinSub($this->creditAccounts(), 'accounts', 'accounts.affiliation_id', '=', 'affiliations.id')
             ->leftJoinSub($this->parts->symbolsOfAccount(), 'symbols', 'symbols.account_id', '=', 'accounts.id')
             ->leftJoinSub(
                 $this->parts->commentsOfThread('chr(10) || chr(10)'),
@@ -155,10 +186,11 @@ final readonly class MembersOverview
     private function creditAccounts(): QueryBuilder
     {
         return DB::table('accounts')
-            ->selectRaw('DISTINCT ON (accounts.member_id) accounts.member_id')
+            ->selectRaw('DISTINCT ON (accounts.affiliation_id) accounts.affiliation_id')
             ->addSelect(['accounts.id', 'accounts.balance', 'accounts.comments_thread_id'])
             ->where('accounts.account_attribute_id', AccountAttribute::CREDIT)
-            ->orderBy('accounts.member_id')
+            ->whereNotNull('accounts.affiliation_id')
+            ->orderBy('accounts.affiliation_id')
             ->orderBy('accounts.id');
     }
 
@@ -179,7 +211,7 @@ final readonly class MembersOverview
             ->selectRaw(
                 'EXISTS (SELECT 1 FROM membership_interrupts'
                 .' JOIN members_fees ON members_fees.id = membership_interrupts.members_fee_id'
-                .' WHERE membership_interrupts.member_id = members.id'
+                .' WHERE membership_interrupts.affiliation_id = affiliations.id'
                 .' AND members_fees.activation_date <= CURRENT_DATE'
                 .' AND members_fees.deactivation_date >= CURRENT_DATE) AS membership_interrupt'
             );

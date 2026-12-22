@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Activity\ActivityController;
+use App\Http\Controllers\Affiliations\AffiliationAccountController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
-use App\Http\Controllers\Members\MemberAccountController;
 use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberContactController;
 use App\Http\Controllers\Members\MemberController;
@@ -141,9 +141,10 @@ Route::middleware('auth')->group(function (): void {
         ->name('members.show')
         ->can('view', 'member');
 
-    Route::get('members/{member}/account', [MemberAccountController::class, 'show'])
-        ->name('members.account.show')
-        ->can('viewAccount', 'member');
+    /** The money of a member lies on what they are to one operator. */
+    Route::get('affiliations/{affiliation}/account', [AffiliationAccountController::class, 'show'])
+        ->name('affiliations.account.show')
+        ->can('viewAccount', 'affiliation');
 
     Route::get('members/{member}/users', [MemberUserController::class, 'index'])
         ->name('members.users.index')

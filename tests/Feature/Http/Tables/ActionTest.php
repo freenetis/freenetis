@@ -6,8 +6,8 @@ namespace Tests\Feature\Http\Tables;
 
 use App\Http\Tables\Schema\Action;
 use App\Http\Tables\Schema\Icon;
+use App\Models\Affiliation;
 use App\Models\IpAddress;
-use App\Models\Member;
 use App\Models\Message;
 use App\Models\Ticket;
 use App\Support\Modules\Module;
@@ -227,7 +227,7 @@ class ActionTest extends TestCase
         $action = Action::make('edit_member')->form('members/{member_id}/edit')->can('update')->on('member');
         $editor = $this->userWith('members.edit');
         $ticket = $this->ticket(['member_id' => $this->member()->id]);
-        $ofFormer = $this->ticket(['member_id' => $this->member(['type' => Member::FORMER])->id]);
+        $ofFormer = $this->ticket(['member_id' => $this->member(['type' => Affiliation::FORMER])->id]);
 
         $this->assertTrue($action->allows($editor, $ticket->load('member')));
         $this->assertFalse($action->allows($editor, $ofFormer->load('member')), 'The state of the related record did not decide.');

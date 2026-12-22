@@ -9,6 +9,7 @@ return [
         'sequence_number' => 'Pořadové číslo',
         'registration' => 'Přihláška',
         'type_name' => 'Typ',
+        'operator' => 'Provozovatel',
         'name' => 'Jméno',
         'street' => 'Ulice',
         'street_number' => 'Č. p.',

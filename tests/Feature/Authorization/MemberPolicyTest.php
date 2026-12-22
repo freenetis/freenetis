@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Authorization;
 
+use App\Models\Affiliation;
 use App\Models\Enums\UserKind;
 use App\Models\IpAddress;
 use App\Models\Member;
-use App\Models\MembershipTransfer;
+use App\Models\Operator;
 use App\Models\User;
 use App\Policies\MemberPolicy;
 use App\Support\Modules\Module;
 use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use ReflectionMethod;
 use Tests\Support\MakesMembers;
+use Tests\Support\MembersInStates;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -30,6 +31,7 @@ use Tests\TestCase;
 class MemberPolicyTest extends TestCase
 {
     use MakesMembers;
+    use MembersInStates;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -64,7 +66,7 @@ class MemberPolicyTest extends TestCase
 
     public function test_only_rights_to_all_records_may_delete_one(): void
     {
-        $own = $this->member(['type' => Member::FORMER, 'leaving_date' => '2010-01-01']);
+        $own = $this->member(['type' => Affiliation::FORMER, 'leaving_date' => '2010-01-01']);
         $owner = $this->readerOf($own, 'members.edit', 'members.edit.own');
 
         $this->assertFalse($owner->can('delete', $own));
@@ -86,17 +88,52 @@ class MemberPolicyTest extends TestCase
     public static function membersToDelete(): array
     {
         return [
-            'former for longer than the limit' => [Member::FORMER, '2015-01-01', 5, true],
-            'former since the very day of the limit' => [Member::FORMER, '2021-06-15', 5, true],
-            'former since a day after it' => [Member::FORMER, '2021-06-16', 5, false],
-            'former only lately' => [Member::FORMER, '2026-01-01', 5, false],
-            'the limit is read from the settings' => [Member::FORMER, '2021-06-16', 4, true],
-            'a longer limit keeps the member' => [Member::FORMER, '2015-01-01', 20, false],
-            'former with no leaving date, as the old comparison takes it' => [Member::FORMER, null, 5, true],
+            'former for longer than the limit' => [Affiliation::FORMER, '2015-01-01', 5, true],
+            'former since the very day of the limit' => [Affiliation::FORMER, '2021-06-15', 5, true],
+            'former since a day after it' => [Affiliation::FORMER, '2021-06-16', 5, false],
+            'former only lately' => [Affiliation::FORMER, '2026-01-01', 5, false],
+            'the limit is read from the settings' => [Affiliation::FORMER, '2021-06-16', 4, true],
+            'a longer limit keeps the member' => [Affiliation::FORMER, '2015-01-01', 20, false],
+            'former with no leaving date, as the old comparison takes it' => [Affiliation::FORMER, null, 5, true],
             'a regular member who left long ago' => [null, '2015-01-01', 5, false],
             'a regular member' => [null, null, 5, false],
-            'an applicant' => [Member::APPLICANT, '2015-01-01', 5, false],
+            'an applicant' => [Affiliation::APPLICANT, '2015-01-01', 5, false],
         ];
+    }
+
+    /** One still with somebody, or gone only lately from one of them, is no former member yet. */
+    #[DataProvider('membersOfSeveral')]
+    public function test_a_member_of_several_operators_is_deleted_once_they_left_the_last_one_long_ago(?int $type, ?string $left, bool $allowed): void
+    {
+        $member = $this->member(['type' => Affiliation::FORMER, 'leaving_date' => '2010-01-01']);
+        $this->affiliate($member, ['type' => $type, 'leaving_date' => $left], Operator::factory()->createOne());
+
+        $this->assertSame($allowed, $this->userWith('members.delete')->can('delete', $member));
+        $this->assertSame($type !== Affiliation::FORMER, $this->userWith('members.edit')->can('update', $member));
+    }
+
+    /** @return array<string, array{int|null, string|null, bool}> */
+    public static function membersOfSeveral(): array
+    {
+        return [
+            'left both long ago' => [Affiliation::FORMER, '2011-01-01', true],
+            'left the other lately' => [Affiliation::FORMER, now()->subMonth()->toDateString(), false],
+            'still with the other' => [null, null, false],
+            'only applying to the other' => [Affiliation::APPLICANT, null, false],
+        ];
+    }
+
+    /** One affiliated with nobody has nothing to lose, the subject of an operator would take its accounts along. */
+    public function test_a_member_of_nobody_is_deleted_and_an_operator_never(): void
+    {
+        $admin = $this->userWith('members.delete');
+
+        $this->assertTrue($admin->can('delete', Member::factory()->createOne()));
+        $this->assertFalse($admin->can('delete', $this->association()));
+
+        $firm = $this->member(['type' => Affiliation::FORMER, 'leaving_date' => '2010-01-01']);
+        Operator::factory()->createOne(['member_id' => $firm->id]);
+        $this->assertFalse($admin->can('delete', $firm->refresh()));
     }
 
     /** @param  list<string>  $permissions */
@@ -154,29 +191,11 @@ class MemberPolicyTest extends TestCase
         return [
             'view' => ['view', 'members.view'],
             'update' => ['update', 'members.edit'],
-            'viewEntranceDate' => ['viewEntranceDate', 'members.entrance_date.view'],
-            'viewLeavingDate' => ['viewLeavingDate', 'members.leaving_date.view'],
             'viewComment' => ['viewComment', 'members.comment.view'],
-            'viewMembershipTransfers' => ['viewMembershipTransfers', 'membership_transfers.membership_transfer.view'],
             'viewApplicationPassword' => ['viewApplicationPassword', 'users.application_password.view'],
             'viewUserComment' => ['viewUserComment', 'users.comment.view'],
-            'viewTransfers' => ['viewTransfers', 'accounts.transfers.view', 'with an account'],
-            'usePaymentCalculator' => ['usePaymentCalculator', 'accounts.transfers.view', 'with an account'],
-            'createAccountComment' => ['createAccountComment', 'members.comment.view', 'with an account'],
-            'viewFees' => ['viewFees', 'members.fees.view'],
-            'manageVariableSymbols' => ['manageVariableSymbols', 'variable_symbols.view'],
             'viewAllowedSubnets' => ['viewAllowedSubnets', 'allowed_subnets.allowed_subnet.view'],
             'viewRegistrationExport' => ['viewRegistrationExport', 'members.registration_export.view'],
-            'restoreMembership' => ['restoreMembership', 'members.edit', 'former'],
-            'newMembershipTransfer' => ['newMembershipTransfer', 'membership_transfers.membership_transfer.new', 'former'],
-            'editMembershipTransfer' => [
-                'editMembershipTransfer', 'membership_transfers.membership_transfer.edit', 'former, transferred',
-            ],
-            'deleteMembershipTransfer' => [
-                'deleteMembershipTransfer', 'membership_transfers.membership_transfer.delete', 'former, transferred',
-            ],
-            'approveApplicant' => ['approveApplicant', 'members.edit', 'applicant who applied'],
-            'newMembershipInterrupt' => ['newMembershipInterrupt', 'members.membership_interrupts.new'],
             'viewUsers' => ['viewUsers', 'users.view'],
             'deleteUsers' => ['deleteUsers', 'users.delete'],
             'editMainUser' => ['editMainUser', 'users.edit'],
@@ -190,7 +209,6 @@ class MemberPolicyTest extends TestCase
             // The parts of the page are read with the right to the member itself.
             'viewMembershipInterrupts' => ['viewMembershipInterrupts', 'members.view'],
             'viewIpAddresses' => ['viewIpAddresses', 'members.view'],
-            'viewAccount' => ['viewAccount', 'members.view'],
             'viewTickets' => ['viewTickets', 'members.view', 'regular', ['ticket_system.ticket.view']],
         ];
     }
@@ -218,7 +236,6 @@ class MemberPolicyTest extends TestCase
             'viewWhitelists' => ['viewWhitelists', 'members_whitelists.whitelist.view', ['members_whitelists.whitelist.view.own']],
             'exportContacts' => ['exportContacts', 'members.view', ['members.view.own']],
             'editNotificationSettings' => ['editNotificationSettings', 'members.notification_settings.edit', ['members.edit']],
-            'endMembership' => ['endMembership', 'members.edit', ['members.edit.own']],
             'activateRedirection' => ['activateRedirection', 'redirect.new', ['redirect.delete']],
         ];
     }
@@ -257,19 +274,6 @@ class MemberPolicyTest extends TestCase
             ['editApplicationPassword', 'users.application_password.edit', ['regular' => true, 'former' => false]],
             // An applicant has no membership to interrupt and the association pays nothing.
             ['viewMembershipInterrupts', 'members.view', ['regular' => true, 'former' => true, 'applicant' => false]],
-            ['viewAccount', 'members.view', ['regular' => true, 'applicant' => true, 'association' => false]],
-            ['viewTransfers', 'accounts.transfers.view', [
-                'with an account' => true, 'regular' => false, 'association with an account' => false,
-            ]],
-            // An applicant pays no fees for the calculator to reckon with, yet their account takes a comment.
-            ['usePaymentCalculator', 'accounts.transfers.view', [
-                'with an account' => true, 'former with an account' => true, 'applicant with an account' => false,
-                'regular' => false, 'association with an account' => false,
-            ]],
-            ['createAccountComment', 'members.comment.view', [
-                'with an account' => true, 'applicant with an account' => true, 'regular' => false,
-                'association with an account' => false,
-            ]],
             ['viewAllowedSubnets', 'allowed_subnets.allowed_subnet.view', [
                 'regular' => true, 'applicant' => true, 'former' => false, 'association' => false,
             ]],
@@ -281,34 +285,6 @@ class MemberPolicyTest extends TestCase
             ['editNotificationSettings', 'members.notification_settings.edit', ['regular' => true, 'association' => false]],
             ['viewWorks', 'works.work.view', ['regular' => true, 'former' => true, 'association' => false]],
             ['viewRequests', 'requests.request.view', ['regular' => true, 'former' => true, 'association' => false]],
-            // Only a membership that exists and has not ended can be ended, and not twice.
-            ['endMembership', 'members.edit', [
-                'regular' => true, 'leaving' => true, 'interrupted' => true,
-                'interrupted, ending with the interrupt' => false,
-                'former' => false, 'applicant' => false, 'association' => false,
-            ]],
-            ['restoreMembership', 'members.edit', [
-                'former' => true, 'leaving' => true, 'regular' => false, 'applicant with an end' => false,
-                'association with an end' => false,
-            ]],
-            // A membership is transferred from a former member without debt, once.
-            ['newMembershipTransfer', 'membership_transfers.membership_transfer.new', [
-                'former' => true, 'former, in credit' => true, 'former, in debt' => false, 'former, transferred' => false,
-                'regular' => false, 'leaving' => false, 'applicant' => false, 'association' => false,
-            ]],
-            ['editMembershipTransfer', 'membership_transfers.membership_transfer.edit', [
-                'former, transferred' => true, 'former' => false, 'former, in debt, transferred' => false,
-                'leaving, transferred' => false,
-            ]],
-            ['deleteMembershipTransfer', 'membership_transfers.membership_transfer.delete', [
-                'former, transferred' => true, 'former' => false, 'former, in debt, transferred' => false,
-                'leaving, transferred' => false,
-            ]],
-            // An applicant is approved once they filed the application.
-            ['approveApplicant', 'members.edit', [
-                'applicant who applied' => true, 'applicant' => false, 'regular who applied' => false, 'former' => false,
-                'association who applied' => false,
-            ]],
         ];
 
         $cases = [];
@@ -320,39 +296,6 @@ class MemberPolicyTest extends TestCase
         }
 
         return $cases;
-    }
-
-    /** The old version answers a debt from the account, so the answer is the same whether or not the page loaded it. */
-    public function test_the_debt_is_read_from_the_account_the_page_loaded_too(): void
-    {
-        $admin = $this->userWith('membership_transfers.membership_transfer.new');
-
-        $indebted = $this->memberIn('former, in debt')->load('creditAccount');
-        $clear = $this->memberIn('former')->load('creditAccount');
-
-        $this->assertFalse($admin->can('newMembershipTransfer', $indebted));
-        $this->assertTrue($admin->can('newMembershipTransfer', $clear));
-    }
-
-    /** The page loads the account with the member, so the gates that need one ask the database nothing more. */
-    public function test_an_account_the_page_loaded_is_not_read_again(): void
-    {
-        $reader = $this->userWith('accounts.transfers.view', 'members.comment.view');
-        $with = $this->memberIn('with an account')->load('creditAccount');
-        $without = $this->memberIn('regular')->load('creditAccount');
-        $reader->can('viewTransfers', $with);
-
-        $queries = 0;
-        DB::listen(static function () use (&$queries): void {
-            $queries++;
-        });
-
-        foreach (['viewTransfers', 'usePaymentCalculator', 'createAccountComment'] as $ability) {
-            $this->assertTrue($reader->can($ability, $with), $ability);
-            $this->assertFalse($reader->can($ability, $without), $ability);
-        }
-
-        $this->assertSame(0, $queries);
     }
 
     /** Adding and editing a user is the plain right, or the right over one's own member held by a main user. */
@@ -471,15 +414,9 @@ class MemberPolicyTest extends TestCase
             'viewMembershipInterrupts' => ['viewMembershipInterrupts', ['members.view'], Module::MembershipInterrupt],
             'viewIpAddresses' => ['viewIpAddresses', ['members.view'], Module::Redirection],
             'viewIpAddresses, by what redirection stands on' => ['viewIpAddresses', ['members.view'], Module::Networks],
-            'viewAccount' => ['viewAccount', ['members.view'], Module::Finance],
-            'viewTransfers' => ['viewTransfers', ['accounts.transfers.view'], Module::Finance, 'with an account'],
-            'usePaymentCalculator' => ['usePaymentCalculator', ['accounts.transfers.view'], Module::Finance, 'with an account'],
-            'createAccountComment' => ['createAccountComment', ['members.comment.view'], Module::Finance, 'with an account'],
-            'viewFees' => ['viewFees', ['members.fees.view'], Module::Finance],
             'viewAllowedSubnets' => ['viewAllowedSubnets', ['allowed_subnets.allowed_subnet.view'], Module::AllowedSubnets],
             'createNotification' => ['createNotification', ['notifications.member.new'], Module::Notification],
             'viewWhitelists' => ['viewWhitelists', ['members_whitelists.whitelist.view'], Module::Notification],
-            'newMembershipInterrupt' => ['newMembershipInterrupt', ['members.membership_interrupts.new'], Module::MembershipInterrupt],
             'viewDevices' => ['viewDevices', ['devices.view'], Module::Networks],
             'viewConnectionRequests' => ['viewConnectionRequests', ['connection_requests.request.view'], Module::ConnectionRequest],
             'viewWorks, works off' => ['viewWorks', ['works.work.view'], Module::Works],
@@ -493,15 +430,11 @@ class MemberPolicyTest extends TestCase
     /** The state of the member is a plain refusal, so it does not tell a reader whether the module is on. */
     public function test_the_state_is_answered_before_the_module(): void
     {
-        app(Settings::class)->set(Module::Finance->setting(), false);
         app(Settings::class)->set(Module::AllowedSubnets->setting(), false);
 
-        $transfers = Gate::forUser($this->userWith('accounts.transfers.view'))->inspect('viewTransfers', $this->member());
         $subnets = Gate::forUser($this->userWith('allowed_subnets.allowed_subnet.view'))
             ->inspect('viewAllowedSubnets', $this->memberIn('former'));
 
-        $this->assertFalse($transfers->allowed());
-        $this->assertNull($transfers->status());
         $this->assertFalse($subnets->allowed());
         $this->assertNull($subnets->status());
     }
@@ -512,13 +445,10 @@ class MemberPolicyTest extends TestCase
         $reader = $this->userWith('members.view');
         $stranger = $this->userWith('sms.edit');
 
-        foreach ([
-            'viewMembershipInterrupts' => $this->memberIn('applicant'),
-            'viewAccount' => $this->association(),
-        ] as $ability => $member) {
-            $this->assertSame(404, Gate::forUser($reader)->inspect($ability, $member)->status());
-            $this->assertNull(Gate::forUser($stranger)->inspect($ability, $member)->status());
-            $this->assertFalse($stranger->can($ability, $member));
+        foreach ([$this->memberIn('applicant'), $this->association()] as $member) {
+            $this->assertSame(404, Gate::forUser($reader)->inspect('viewMembershipInterrupts', $member)->status());
+            $this->assertNull(Gate::forUser($stranger)->inspect('viewMembershipInterrupts', $member)->status());
+            $this->assertFalse($stranger->can('viewMembershipInterrupts', $member));
         }
     }
 
@@ -581,55 +511,6 @@ class MemberPolicyTest extends TestCase
     private function readerOf(Member $member, string ...$permissions): User
     {
         return $this->grant(User::factory()->createOne(['member_id' => $member->id]), ...$permissions);
-    }
-
-    /** A member in the state the words name: a kind first, then what happened to it. */
-    private function memberIn(string $state): Member
-    {
-        $parts = array_map(trim(...), explode(',', $state));
-        $kind = array_shift($parts);
-
-        $member = match ($kind) {
-            'regular', 'with an account', 'interrupted' => $this->member(['type' => null, 'registration' => false]),
-            'regular who applied' => $this->member(['type' => null, 'registration' => true]),
-            'leaving' => $this->member(['type' => null, 'leaving_date' => '2025-06-30']),
-            'former' => $this->member(['type' => Member::FORMER, 'leaving_date' => '2025-06-30']),
-            'applicant' => $this->member(['type' => Member::APPLICANT, 'registration' => false]),
-            'applicant who applied' => $this->member(['type' => Member::APPLICANT, 'registration' => true]),
-            'applicant with an account' => $this->member(['type' => Member::APPLICANT]),
-            'former with an account' => $this->member(['type' => Member::FORMER, 'leaving_date' => '2025-06-30']),
-            'applicant with an end' => $this->member(['type' => Member::APPLICANT, 'leaving_date' => '2025-06-30']),
-            'association', 'association with an account' => $this->association(),
-            'association who applied' => tap($this->association())
-                ->update(['type' => Member::APPLICANT, 'registration' => true]),
-            'association with an end' => tap($this->association())->update(['leaving_date' => '2025-06-30']),
-            default => $this->fail("Unknown state `{$state}`."),
-        };
-
-        if (str_ends_with($kind, 'with an account')) {
-            $this->creditAccountOf($member);
-        }
-
-        if ($kind === 'interrupted') {
-            $this->interrupt($member, endsMembership: in_array('ending with the interrupt', $parts, true));
-        }
-
-        if (in_array('in debt', $parts, true)) {
-            $this->creditAccountOf($member, '-250.00');
-        }
-
-        if (in_array('in credit', $parts, true)) {
-            $this->creditAccountOf($member, '100.00');
-        }
-
-        if (in_array('transferred', $parts, true)) {
-            MembershipTransfer::factory()->createOne([
-                'from_member_id' => $member->id,
-                'to_member_id' => $this->member()->id,
-            ]);
-        }
-
-        return $member->refresh();
     }
 }
 

@@ -35,7 +35,7 @@ final readonly class Verifier
     /** The step in which the import recalculated balances on the admin's decision. */
     private const string RECALCULATED = 'money.balance_drift accounts.balance (recalculate)';
 
-    public function __construct(private SchemaMap $map, private TenantMeasurements $tenants) {}
+    public function __construct(private SchemaMap $map, private TenantMeasurements $tenants, private OperatorMeasurements $operators) {}
 
     public function steps(): int
     {
@@ -67,6 +67,7 @@ final readonly class Verifier
 
         array_push($measurements, ...$this->drift($protocol));
         $measurements[] = $this->tenants->rowRules();
+        array_push($measurements, ...$this->operators->all($tables));
 
         if ($after instanceof Closure) {
             $after('zůstatky');
@@ -78,7 +79,7 @@ final readonly class Verifier
     /** @return list<Measurement> */
     private function table(string $table, ?int $dropped): array
     {
-        [$rows, $ids] = $this->legacy("SELECT COUNT(*) AS n, {$this->sumOfIds($table)} AS s FROM `{$table}`");
+        [$rows, $ids] = $this->legacy("SELECT COUNT(*) AS n, {$this->sumOfIds($table)} AS s FROM {$this->rowsOf($table)}");
         [$targetRows, $targetIds] = $this->target("SELECT COUNT(*) AS n, {$this->sumOfIds($table)} AS s FROM \"{$table}\"");
 
         $note = $dropped === null ? self::WITHOUT_PROTOCOL : null;
@@ -124,7 +125,8 @@ final readonly class Verifier
             );
         }
 
-        $legacy = $this->sum(array_map(static fn (int $scale, string $column): string => "SUM(CAST(COALESCE(`{$column}`, 0) AS DECIMAL(20,{$scale})))", $columns, array_keys($columns)), "`{$table}`", true);
+        $legacyNames = array_map(fn (string $column): string => $this->map->pair($table, $column)?->name() ?? $column, array_keys($columns));
+        $legacy = $this->sum(array_map(static fn (int $scale, string $column): string => "SUM(CAST(COALESCE(`{$column}`, 0) AS DECIMAL(20,{$scale})))", $columns, $legacyNames), $this->rowsOf($table), true);
         $target = $this->sum(array_map(static fn (string $column): string => "SUM(COALESCE(\"{$column}\", 0))", array_keys($columns)), "\"{$table}\"", false);
         $measurements = [];
 
@@ -190,7 +192,7 @@ final readonly class Verifier
             $scale = $pair->target->scale();
 
             if ($scale !== null) {
-                $columns[$pair->name()] = $scale;
+                $columns[$pair->target->name] = $scale;
             }
         }
 
@@ -209,12 +211,20 @@ final readonly class Verifier
         return $step === null ? null : $step['read'] - $step['written'];
     }
 
+    /** The legacy rows a converted table is read from. */
+    private function rowsOf(string $table): string
+    {
+        $condition = $this->map->condition($table);
+
+        return "`{$this->map->source($table)}`".($condition === null ? '' : " WHERE {$condition}");
+    }
+
     /** Ids are summed only when numeric; otherwise the query would fail. */
     private function sumOfIds(string $table): string
     {
         $target = $this->map->target->column($table, 'id');
 
-        return $this->map->legacy->hasId($table) && $target instanceof TargetColumn && in_array($target->typeName, ['int2', 'int4', 'int8'], true)
+        return $this->map->legacy->hasId($this->map->source($table)) && $target instanceof TargetColumn && in_array($target->typeName, ['int2', 'int4', 'int8'], true)
             ? 'SUM(id)'
             : 'NULL';
     }

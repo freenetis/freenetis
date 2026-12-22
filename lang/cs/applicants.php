@@ -6,6 +6,7 @@ return [
     'fields' => [
         'id' => 'ID',
         'name' => 'Jméno',
+        'operator' => 'Provozovatel',
         'street' => 'Ulice',
         'street_number' => 'Č. p.',
         'town' => 'Město',

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Members;
+namespace App\Http\Controllers\Affiliations;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\MemberAccountResource;
-use App\Models\Member;
+use App\Http\Resources\AffiliationAccountResource;
+use App\Models\Affiliation;
 
-final class MemberAccountController extends Controller
+final class AffiliationAccountController extends Controller
 {
-    public function show(Member $member): MemberAccountResource
+    public function show(Affiliation $affiliation): AffiliationAccountResource
     {
-        $member->load(['creditAccount' => fn ($query) => $query
+        $affiliation->load(['creditAccount' => fn ($query) => $query
             ->with([
                 'variableSymbols',
                 'commentsThread.comments' => fn ($comments) => $comments
@@ -22,6 +22,6 @@ final class MemberAccountController extends Controller
             ])
             ->withSum('entranceFeeTransfers as entrance_fee_paid', 'amount')]);
 
-        return MemberAccountResource::make($member);
+        return AffiliationAccountResource::make($affiliation);
     }
 }

@@ -89,7 +89,7 @@ final readonly class Importer
     private function checkFates(Report $report, Resolutions $resolutions): void
     {
         foreach ($this->map->convertedTables() as $table) {
-            Fate::forTable($table, $report->findings, static fn (Finding $finding): ?string => $resolutions->decisionFor($finding)?->value);
+            $this->fates($table, $report, $resolutions);
         }
     }
 
@@ -106,7 +106,7 @@ final readonly class Importer
         $filled = [];
 
         foreach ($plan->steps as $step) {
-            if (! $step->isFill() && (! $resuming || ! $this->log->done($step)) && DB::table($step->table)->exists()) {
+            if (! $step->isFill() && ! $step->semantic && (! $resuming || ! $this->log->done($step)) && DB::table($step->table)->exists()) {
                 $filled[] = $step->table;
             }
         }
@@ -164,17 +164,24 @@ final readonly class Importer
 
     private function step(Step $step, ImportPlan $plan, Report $report, Resolutions $resolutions): StepResult
     {
-        $fates = Fate::forTable($step->table, $report->findings, static fn (Finding $finding): ?string => $resolutions->decisionFor($finding)?->value);
+        $fates = $this->fates($step->table, $report, $resolutions);
 
         return match (true) {
             $step->key() === AclConversion::STEP => $this->acl->run(),
             $step->key() === SettingsConversion::STEP => $this->settings->run($this->settingValues($report, $resolutions)),
+            $step->key() === OperatorStep::STEP => OperatorStep::run(),
             $step->key() === ThumbnailLinks::STEP => ThumbnailLinks::run(),
             $step->key() === ActivityConversion::STEP => $this->activity->run(),
             $step->key() === 'accounts.balance' && $this->recalculates($report) => BalanceRecalculation::run(),
             $step->isFill() => $this->fills->run($step->table, (string) $step->column, $fates),
             default => $this->tables->run($step->table, $fates, $plan->deferredColumns($step->table)),
         };
+    }
+
+    /** @return list<Fate> fates of the legacy rows a converted table is read from */
+    private function fates(string $table, Report $report, Resolutions $resolutions): array
+    {
+        return Fate::forTable($this->map->source($table), $report->findings, static fn (Finding $finding): ?string => $resolutions->decisionFor($finding)?->value);
     }
 
     /**

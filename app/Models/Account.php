@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOperator;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\TransferKind;
 use Database\Factories\AccountFactory;
@@ -12,15 +13,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property int|null $affiliation_id */
 class Account extends Model
 {
     /** @use HasFactory<AccountFactory> */
-    use BelongsToTenant, HasFactory;
+    use BelongsToOperator, BelongsToTenant, HasFactory;
 
     protected $table = 'accounts';
 
     /** @var list<string> */
     protected $fillable = [
+        'operator_id',
+        'affiliation_id',
         'member_id',
         'name',
         'account_attribute_id',
@@ -28,6 +32,12 @@ class Account extends Model
         'comment',
         'comments_thread_id',
     ];
+
+    /** @return list<string> */
+    protected function operatorFrom(): array
+    {
+        return ['affiliation'];
+    }
 
     /** @return BelongsTo<AccountAttribute, $this> */
     public function accountAttribute(): BelongsTo
@@ -39,6 +49,12 @@ class Account extends Model
     public function commentsThread(): BelongsTo
     {
         return $this->belongsTo(CommentsThread::class);
+    }
+
+    /** @return BelongsTo<Affiliation, $this> */
+    public function affiliation(): BelongsTo
+    {
+        return $this->belongsTo(Affiliation::class);
     }
 
     /** @return BelongsTo<Member, $this> */
@@ -88,6 +104,8 @@ class Account extends Model
     protected function casts(): array
     {
         return [
+            'operator_id' => 'integer',
+            'affiliation_id' => 'integer',
             'member_id' => 'integer',
             'account_attribute_id' => 'integer',
             'balance' => 'decimal:2',

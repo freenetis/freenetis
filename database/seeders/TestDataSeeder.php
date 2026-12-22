@@ -33,6 +33,7 @@ class TestDataSeeder extends Seeder
             MemberSeeder::class,
             DevelopmentSeeder::class,
             FinanceSeeder::class,
+            CustomerSeeder::class,
             NetworkSeeder::class,
             MessageSeeder::class,
             TicketSeeder::class,

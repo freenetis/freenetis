@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Account;
-use App\Models\Member;
+use App\Models\Affiliation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A member with no credit account still owes an entrance fee, so the fee stands beside the account.
+ * An affiliation with no credit account still owes an entrance fee, so the fee stands beside the account.
  *
- * @mixin Member
+ * @mixin Affiliation
  *
- * @property Member $resource
+ * @property Affiliation $resource
  */
-final class MemberAccountResource extends JsonResource
+final class AffiliationAccountResource extends JsonResource
 {
     /** @return array<string, mixed> */
     public function toArray(Request $request): array

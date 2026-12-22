@@ -537,6 +537,55 @@ GLOBAL_UNIQUE_INDEXES = {
     ("users", "login"): "uživatel se přihlašuje loginem bez tenanta",
 }
 
+# --- provozovatelé -----------------------------------------------------------
+#
+# Provozovatel (`operators`) vede účty; členství a zákaznický vztah nese
+# `affiliations`. Obě tabulky a `operator_default_fees` stará verze nemá,
+# takže tu nejsou: odkud se berou, říká převodník (`SplitMembers`).
+
+OPERATORS_SOURCE = "rozhodnuto 2026-12-22 (F4.19)"
+
+# Tabulka => proč `operator_id` smí být prázdný; bez důvodu je povinný.
+OPERATOR_OWNED = {
+    "accounts": "",
+    "fees": "",
+    "invoices": "",
+    "members_fees": "",
+    "membership_transfers": "",
+    "transfers": "",
+    "variable_symbols": "",
+    "bank_accounts": "prázdný u protiúčtů, které provozovateli nepatří",
+    "sequences": "prázdný u řady klíčů, která patří celé organizaci",
+}
+
+# Sloupce členství, které z `members` odešly do `affiliations`.
+MOVED_TO_AFFILIATION = [
+    "type", "registration", "entrance_date", "leaving_date", "entrance_fee",
+    "entrance_fee_left", "entrance_fee_date", "debt_payment_rate",
+    "entrance_form_received", "entrance_form_accepted",
+    "applicant_registration_datetime", "applicant_connected_from",
+    "sequence_id", "sequence_number",
+]
+
+# Sloupec staré verze => sloupec vztahu, který ho nahrazuje; None je nový
+# vedle původního.
+AFFILIATED = [
+    ("accounts", None, "affiliation_id", "SET NULL",
+     "kreditní účet patří vztahu; ostatní účty žádný nemají"),
+    ("members_fees", "member_id", "affiliation_id", "CASCADE", ""),
+    ("membership_interrupts", "member_id", "affiliation_id", "CASCADE", ""),
+    ("membership_transfers", "from_member_id", "from_affiliation_id", "CASCADE", ""),
+    ("membership_transfers", "to_member_id", "to_affiliation_id", "CASCADE", ""),
+]
+
+# Jedinečnost, která místo v organizaci platí u provozovatele.
+OPERATOR_UNIQUE_INDEXES = {
+    ("variable_symbols", "variable_symbol"): "dva provozovatelé smějí mít týž symbol",
+}
+
+# Cíle složených klíčů, které nedovolí odkaz na záznam jiného provozovatele.
+SAME_OPERATOR_KEYS = ["accounts", "fees", "sequences"]
+
 
 # --- nálezy, které nejsou rozhodnutí o schématu ---------------------------
 

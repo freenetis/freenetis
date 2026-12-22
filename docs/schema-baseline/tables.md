@@ -8,7 +8,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | --- | ---: | --- | ---: | --- | --- | --- |
 | `sessions` | 0 | `session_id` | 0 | **nahrazuje framework** | sessions si vede Laravel vlastní tabulkou | kapitola 5.4 |
 | `account_attributes` | 195 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `accounts` | 5055 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `accounts` | 5055 | `id` | 6 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `accounts_bank_accounts` | 20 | `account_id`, `bank_account_id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `address_points` | 4554 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `address_points_contacts` | 10 | `address_point_id`, `contact_id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -20,7 +20,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `approval_template_items` | 2 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `approval_templates` | 12 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `approval_types` | 2 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `bank_accounts` | 5460 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `bank_accounts` | 5460 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `bank_accounts_automatical_downloads` | 2 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `bank_statements` | 4641 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `bank_transfers` | 60882 | `id` | 5 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -46,14 +46,14 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `email_queues` | 2654220 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `enum_type_names` | 16 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `enum_types` | 118 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `fees` | 32 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `fees` | 32 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `file_categories` | 6 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `files` | 2887 | `id` | 5 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `ifaces` | 26817 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `ifaces_relationships` | 2812 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `ifaces_vlans` | 4166 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `invoice_items` | 1 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `invoices` | 1 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `invoices` | 1 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `ip_addresses` | 11336 | `id` | 6 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `job_report_materials` | 1700 | `id` | 5 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `job_reports` | 1457 | `id` | 6 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -66,19 +66,19 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `login_logs` | 80019 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `mail_messages` | 194375 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `materials` | 456 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `members` | 5017 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `members` | 5017 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `members_domiciles` | 967 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `members_fees` | 5256 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `members_fees` | 5256 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `members_whitelists` | 5400 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `membership_interrupts` | 965 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `membership_transfers` | 145 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `membership_transfers` | 145 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `messages` | 64 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `messages_automatical_activations` | 7 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `messages_ip_addresses` | 94 | `message_id`, `ip_address_id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `monitor_hosts` | 1209 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `private_users_contacts` | 559 | `id` | 3 | **port** | `db_upgrades` ji zakládá od `1.0.0~rc1`, takže ji mají i jiné instalace, a portovaný `contacts.php` ji čte. Zahazuje se jen její editor `private_phone_contacts.php` (8.2) | rozhodnuto 2026-10-20 |
 | `requests` | 59 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `sequences` | 4 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `sequences` | 4 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `sms_messages` | 34497 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `speed_classes` | 25 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `speed_groups` | 263 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -93,13 +93,13 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `tickets_reminders` | 224 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `tickets_users` | 15023 | `ticket_id`, `user_id` *(doplněn)* | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `towns` | 257 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `transfers` | 573384 | `id` | 6 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `transfers` | 573384 | `id` | 7 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `translations` | 56 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `user_favourite_pages` | 76 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users` | 5162 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users_contacts` | 10900 | `user_id`, `contact_id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `users_keys` | 35 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `variable_symbols` | 5476 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `variable_symbols` | 5476 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `vlans` | 827 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `votes` | 12128 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `watchers` | 22770 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |

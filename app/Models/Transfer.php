@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOperator;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\TransferKind;
 use Database\Factories\TransferFactory;
@@ -14,12 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Transfer extends Model
 {
     /** @use HasFactory<TransferFactory> */
-    use BelongsToTenant, HasFactory;
+    use BelongsToOperator, BelongsToTenant, HasFactory;
 
     protected $table = 'transfers';
 
     /** @var list<string> */
     protected $fillable = [
+        'operator_id',
         'origin_id',
         'destination_id',
         'previous_transfer_id',
@@ -31,6 +33,12 @@ class Transfer extends Model
         'text',
         'amount',
     ];
+
+    /** @return list<string> */
+    protected function operatorFrom(): array
+    {
+        return ['origin', 'destination'];
+    }
 
     /** @return BelongsTo<Account, $this> */
     public function destination(): BelongsTo
@@ -90,6 +98,7 @@ class Transfer extends Model
     protected function casts(): array
     {
         return [
+            'operator_id' => 'integer',
             'origin_id' => 'integer',
             'destination_id' => 'integer',
             'previous_transfer_id' => 'integer',

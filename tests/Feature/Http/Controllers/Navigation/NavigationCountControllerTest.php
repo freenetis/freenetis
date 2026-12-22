@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Navigation;
 
+use App\Models\Affiliation;
 use App\Models\Enums\TicketState;
-use App\Models\Member;
+use App\Models\Operator;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Support\Modules\Module;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\ContractSchema;
+use Tests\Support\MakesMembers;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -22,6 +24,7 @@ use Tests\TestCase;
  */
 class NavigationCountControllerTest extends TestCase
 {
+    use MakesMembers;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -39,7 +42,7 @@ class NavigationCountControllerTest extends TestCase
 
     public function test_a_reader_with_no_right_gets_no_count(): void
     {
-        Member::factory()->createOne(['type' => Member::APPLICANT]);
+        $this->member(['type' => Affiliation::APPLICANT]);
 
         $this->counts($this->userWith())->assertOk()->assertExactJson(['data' => []]);
     }
@@ -47,23 +50,32 @@ class NavigationCountControllerTest extends TestCase
     public function test_it_counts_the_applicants_for_a_reader_who_may_list_members(): void
     {
         $reader = $this->userWith('members.view');
-        Member::factory()->count(2)->create(['type' => Member::APPLICANT]);
+        $this->member(['type' => Affiliation::APPLICANT]);
+        $this->member(['type' => Affiliation::APPLICANT]);
 
         $this->counts($reader)->assertExactJson(['data' => [
             ['name' => 'registered_applicants', 'count' => 2],
         ]]);
     }
 
+    /** The number is of the rows the listing has: who applies to two operators is approved by each. */
+    public function test_an_applicant_of_two_operators_is_two_applications(): void
+    {
+        $this->affiliate($this->member(['type' => Affiliation::APPLICANT]), ['type' => Affiliation::APPLICANT], Operator::factory()->createOne());
+
+        $this->counts($this->userWith('members.view'))->assertJsonPath('data.0.count', 2);
+    }
+
     public function test_a_reader_who_may_see_only_their_own_member_gets_no_count_of_applicants(): void
     {
-        Member::factory()->createOne(['type' => Member::APPLICANT]);
+        $this->member(['type' => Affiliation::APPLICANT]);
 
         $this->counts($this->userWith('members.view.own'))->assertExactJson(['data' => []]);
     }
 
     public function test_an_archived_applicant_is_not_counted(): void
     {
-        Member::factory()->createOne(['type' => Member::APPLICANT, 'deleted_at' => now()]);
+        $this->member(['type' => Affiliation::APPLICANT, 'deleted_at' => now()]);
 
         $this->counts($this->userWith('members.view'))->assertExactJson(['data' => [
             ['name' => 'registered_applicants', 'count' => 0],
@@ -74,11 +86,12 @@ class NavigationCountControllerTest extends TestCase
     {
         $reader = $this->userWith('members.delete');
         app(Settings::class)->set('member_former_limit_years', 5);
-        Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYears(6)]);
-        Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYears(5)]);
-        Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYears(4)]);
-        Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => null]);
-        Member::factory()->createOne(['type' => Member::APPLICANT, 'leaving_date' => now()->subYears(9)]);
+        $this->member(['type' => Affiliation::FORMER, 'leaving_date' => now()->subYears(6)]);
+        $this->member(['type' => Affiliation::FORMER, 'leaving_date' => now()->subYears(5)]);
+        $this->member(['type' => Affiliation::FORMER, 'leaving_date' => now()->subYears(4)]);
+        $this->member(['type' => Affiliation::FORMER, 'leaving_date' => null]);
+        $this->member(['type' => Affiliation::APPLICANT, 'leaving_date' => now()->subYears(9)]);
+        $this->affiliate($this->member(['type' => Affiliation::FORMER, 'leaving_date' => now()->subYears(6)]), ['type' => 2], Operator::factory()->createOne());
 
         $this->counts($reader)->assertExactJson(['data' => [
             ['name' => 'former_members', 'count' => 2, 'tone' => 'danger'],

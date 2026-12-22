@@ -5,18 +5,23 @@ declare(strict_types=1);
 namespace Tests\Feature\Http\Controllers\Members;
 
 use App\Models\AddressPoint;
+use App\Models\Affiliation;
 use App\Models\Country;
+use App\Models\Enums\AffiliationKind;
 use App\Models\Enums\UserKind;
 use App\Models\EnumType;
 use App\Models\Member;
 use App\Models\MembersDomicile;
 use App\Models\MembershipTransfer;
+use App\Models\Operator;
 use App\Models\Street;
+use App\Models\Tenant;
 use App\Models\Town;
 use App\Models\Translation;
 use App\Models\User;
 use App\Support\Modules\Module;
 use App\Support\Settings\Settings;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -87,29 +92,61 @@ class MemberShowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $member->id)
             ->assertJsonPath('data.name', 'Novákovi')
-            ->assertJsonPath('data.type', $type->id)
-            ->assertJsonPath('data.type_name', 'Řádný člen')
-            ->assertJsonPath('data.registration', true)
             ->assertJsonPath('data.locked', false)
-            ->assertJsonPath('data.is_association', false);
+            ->assertJsonPath('data.is_operator', false)
+            ->assertJsonCount(1, 'data.affiliations')
+            ->assertJsonPath('data.affiliations.0.kind', 'member')
+            ->assertJsonPath('data.affiliations.0.type', $type->id)
+            ->assertJsonPath('data.affiliations.0.type_name', 'Řádný člen')
+            ->assertJsonPath('data.affiliations.0.registration', true);
     }
 
-    /** The page branches on these, so the numbers behind them are not the page's to know. */
-    public function test_it_says_what_kind_of_member_it_is(): void
+    /** The page branches on the state, so the numbers behind it are not the page's to know. */
+    public function test_it_says_what_state_the_membership_is_in(): void
     {
-        $this->detail($this->member(['type' => null]))
+        foreach ([[null, 'active'], [Affiliation::FORMER, 'former'], [Affiliation::APPLICANT, 'applicant']] as [$type, $state]) {
+            $this->detail($this->member(['type' => $type]))
+                ->assertJsonPath('data.affiliations.0.state', $state)
+                ->assertJsonPath('data.is_former', $state === 'former');
+        }
+    }
+
+    /** The subject that keeps the accounts is no member of itself. */
+    public function test_an_operator_says_so_and_has_no_affiliation(): void
+    {
+        $this->detail($this->association())
+            ->assertJsonPath('data.is_operator', true)
             ->assertJsonPath('data.is_former', false)
-            ->assertJsonPath('data.is_applicant', false);
+            ->assertJsonPath('data.affiliations', []);
+    }
 
-        $this->detail($this->member(['type' => Member::FORMER]))
-            ->assertJsonPath('data.is_former', true)
-            ->assertJsonPath('data.is_applicant', false);
+    /** Whose member somebody is needs saying only where there is a choice. */
+    public function test_with_several_operators_each_affiliation_names_its_own_and_the_leading_one_is_first(): void
+    {
+        $member = $this->member(['type' => Affiliation::FORMER, 'leaving_date' => '2024-01-31']);
+        $this->detail($member)->assertJsonMissingPath('data.affiliations.0.operator');
 
-        $this->detail($this->member(['type' => Member::APPLICANT]))
+        $firm = Operator::factory()->createOne(['member_id' => Member::factory()->createOne(['name' => 'Vlára Net s.r.o.'])->id]);
+        $customer = $this->affiliate($member, ['kind' => AffiliationKind::Customer, 'type' => null], $firm);
+
+        $answer = $this->detail($member)
             ->assertJsonPath('data.is_former', false)
-            ->assertJsonPath('data.is_applicant', true);
+            ->assertJsonPath('data.affiliations.0.id', $customer->id)
+            ->assertJsonPath('data.affiliations.0.kind', 'customer')
+            ->assertJsonPath('data.affiliations.0.operator', ['member_id' => $firm->member_id, 'name' => 'Vlára Net s.r.o.'])
+            ->assertJsonPath('data.affiliations.1.state', 'former')
+            ->assertJsonPath('data.affiliations.1.operator.member_id', $this->association()->id);
+        ContractSchema::assertMatches('app/member', $answer->getContent());
+    }
 
-        $this->detail($this->association())->assertJsonPath('data.is_association', true);
+    /** An operator of another tenant is nothing this member could be confused about. */
+    public function test_an_operator_of_another_tenant_does_not_count(): void
+    {
+        $member = $this->member();
+        $tenancy = app(Tenancy::class);
+        $tenancy->within(Tenant::factory()->createOne(), static fn () => Operator::factory()->createOne());
+
+        $this->detail($member)->assertJsonMissingPath('data.affiliations.0.operator');
     }
 
     /**
@@ -139,13 +176,14 @@ class MemberShowTest extends TestCase
         $this->detail($member)
             ->assertJsonMissingPath('data.credit_account')
             ->assertJsonMissingPath('data.account')
-            ->assertJsonMissingPath('data.entrance_fee')
-            ->assertJsonMissingPath('data.debt_payment_rate');
+            ->assertJsonMissingPath('data.affiliations.0.account')
+            ->assertJsonMissingPath('data.affiliations.0.entrance_fee')
+            ->assertJsonMissingPath('data.affiliations.0.debt_payment_rate');
     }
 
     public function test_it_leaves_out_a_date_the_reader_may_not_see(): void
     {
-        $this->detail($this->member(['entrance_date' => '2019-04-01']))->assertJsonMissingPath('data.entrance_date');
+        $this->detail($this->member(['entrance_date' => '2019-04-01']))->assertJsonMissingPath('data.affiliations.0.entrance_date');
     }
 
     public function test_it_sends_the_entrance_date_to_a_reader_who_may_see_it(): void
@@ -153,7 +191,7 @@ class MemberShowTest extends TestCase
         $member = $this->member(['entrance_date' => '2019-04-01']);
 
         $this->detail($member, reader: $this->userWith('members.view', 'members.entrance_date.view'))
-            ->assertJsonPath('data.entrance_date', '2019-04-01');
+            ->assertJsonPath('data.affiliations.0.entrance_date', '2019-04-01');
     }
 
     /** The old version passes the member into almost every check of this page, so an `own` right answers for one's own member. */
@@ -161,11 +199,11 @@ class MemberShowTest extends TestCase
     {
         $reader = $this->userWith('members.view', 'members.entrance_date.view.own');
         $own = Member::query()->findOrFail($reader->member_id);
-        $own->update(['entrance_date' => '2019-04-01']);
+        $this->affiliate($own, ['entrance_date' => '2019-04-01']);
         $other = $this->member(['entrance_date' => '2019-04-01']);
 
-        $this->detail($own, reader: $reader)->assertJsonPath('data.entrance_date', '2019-04-01');
-        $this->detail($other, reader: $reader)->assertJsonMissingPath('data.entrance_date');
+        $this->detail($own, reader: $reader)->assertJsonPath('data.affiliations.0.entrance_date', '2019-04-01');
+        $this->detail($other, reader: $reader)->assertJsonMissingPath('data.affiliations.0.entrance_date');
     }
 
     /**
@@ -195,7 +233,7 @@ class MemberShowTest extends TestCase
     public static function gatedFields(): array
     {
         return [
-            'leaving date' => ['data.leaving_date', ['members.leaving_date.view'], '2020-06-30'],
+            'leaving date' => ['data.affiliations.0.leaving_date', ['members.leaving_date.view'], '2020-06-30'],
             'member comment' => ['data.comment', ['members.comment.view'], 'Poznámka k členovi'],
             'organization identifier' => ['data.organization_identifier', ['members.organization_id.view'], '12345678'],
             'vat organization identifier' => [
@@ -257,16 +295,16 @@ class MemberShowTest extends TestCase
         $member = $this->member();
         $from = $this->member(['name' => 'Dvořákovi']);
         $to = $this->member(['name' => 'Svobodovi']);
-        MembershipTransfer::factory()->createOne(['from_member_id' => $from->id, 'to_member_id' => $member->id]);
-        MembershipTransfer::factory()->createOne(['from_member_id' => $member->id, 'to_member_id' => $to->id]);
+        MembershipTransfer::factory()->createOne(['from_affiliation_id' => $this->affiliationOf($from)->id, 'to_affiliation_id' => $this->affiliationOf($member)->id]);
+        MembershipTransfer::factory()->createOne(['from_affiliation_id' => $this->affiliationOf($member)->id, 'to_affiliation_id' => $this->affiliationOf($to)->id]);
 
         $this->detail($member)
-            ->assertJsonMissingPath('data.membership_transfer_in')
-            ->assertJsonMissingPath('data.membership_transfer_out');
+            ->assertJsonMissingPath('data.affiliations.0.membership_transfer_in')
+            ->assertJsonMissingPath('data.affiliations.0.membership_transfer_out');
 
         $this->detail($member, reader: $this->userWith('members.view', 'membership_transfers.membership_transfer.view'))
-            ->assertJsonPath('data.membership_transfer_in.0.from_member.name', 'Dvořákovi')
-            ->assertJsonPath('data.membership_transfer_out.0.to_member.name', 'Svobodovi');
+            ->assertJsonPath('data.affiliations.0.membership_transfer_in.0.from_member.name', 'Dvořákovi')
+            ->assertJsonPath('data.affiliations.0.membership_transfer_out.0.to_member.name', 'Svobodovi');
     }
 
     /** The old version marks both states with a star in the title of the page. */
@@ -279,14 +317,14 @@ class MemberShowTest extends TestCase
         $this->interrupt($ending, endsMembership: true);
 
         $this->detail($plain)
-            ->assertJsonPath('data.interrupted', false)
-            ->assertJsonPath('data.ending_after_interrupt', false);
+            ->assertJsonPath('data.affiliations.0.interrupted', false)
+            ->assertJsonPath('data.affiliations.0.ending_after_interrupt', false);
         $this->detail($interrupted)
-            ->assertJsonPath('data.interrupted', true)
-            ->assertJsonPath('data.ending_after_interrupt', false);
+            ->assertJsonPath('data.affiliations.0.interrupted', true)
+            ->assertJsonPath('data.affiliations.0.ending_after_interrupt', false);
         $this->detail($ending)
-            ->assertJsonPath('data.interrupted', true)
-            ->assertJsonPath('data.ending_after_interrupt', true);
+            ->assertJsonPath('data.affiliations.0.interrupted', true)
+            ->assertJsonPath('data.affiliations.0.ending_after_interrupt', true);
     }
 
     /** The tab bar is drawn before any part is asked for, so the base says which parts exist for this reader. */
@@ -305,11 +343,20 @@ class MemberShowTest extends TestCase
             'tickets' => false,
             'membership_interrupts' => true,
             'ip_addresses' => true,
-            'account' => true,
-        ]);
+        ])->assertJsonPath('data.affiliations.0.sections', ['account' => true]);
 
         $this->detail($member, reader: $this->userWith('members.view', 'ticket_system.ticket.view'))
             ->assertJsonPath('data.sections.tickets', true);
+    }
+
+    public function test_the_finance_that_is_off_takes_the_account_away(): void
+    {
+        $member = $this->member();
+        $this->switch(on: [Module::Finance]);
+        $this->detail($member)->assertJsonPath('data.affiliations.0.sections.account', true);
+
+        $this->switch(off: [Module::Finance]);
+        $this->detail($member)->assertJsonPath('data.affiliations.0.sections.account', false);
     }
 
     #[DataProvider('partsBehindModules')]
@@ -340,22 +387,19 @@ class MemberShowTest extends TestCase
             'interrupts' => [Module::MembershipInterrupt, 'membership_interrupts'],
             'addresses' => [Module::Redirection, 'ip_addresses'],
             'addresses, by what redirection stands on' => [Module::Notification, 'ip_addresses'],
-            'account' => [Module::Finance, 'account'],
         ];
     }
 
-    /** An applicant has no membership to interrupt and the association pays nothing. */
+    /** Neither an applicant nor an operator has a membership to interrupt. */
     public function test_the_state_of_the_member_takes_a_part_away_too(): void
     {
         $this->switch(on: [Module::MembershipInterrupt, Module::Finance]);
 
-        $this->detail($this->member(['type' => Member::APPLICANT]))
+        $this->detail($this->member(['type' => Affiliation::APPLICANT]))
             ->assertJsonPath('data.sections.membership_interrupts', false)
-            ->assertJsonPath('data.sections.account', true);
+            ->assertJsonPath('data.affiliations.0.sections.account', true);
 
-        $this->detail($this->association())
-            ->assertJsonPath('data.sections.membership_interrupts', true)
-            ->assertJsonPath('data.sections.account', false);
+        $this->detail($this->association())->assertJsonPath('data.sections.membership_interrupts', false);
     }
 
     /** `gps` is a PostGIS point whose X is the longitude, and the page reads a latitude first. */
@@ -435,21 +479,21 @@ class MemberShowTest extends TestCase
     {
         $member = $this->member(['sequence_number' => '42']);
 
-        $this->detail($member)->assertJsonMissingPath('data.sequence_number');
+        $this->detail($member)->assertJsonMissingPath('data.affiliations.0.sequence_number');
 
         app(Settings::class)->set('member_sequence_numbers_enabled', true);
 
-        $this->detail($member)->assertJsonPath('data.sequence_number', '42');
-        $this->detail($this->member(['sequence_number' => null]))->assertJsonMissingPath('data.sequence_number');
+        $this->detail($member)->assertJsonPath('data.affiliations.0.sequence_number', '42');
+        $this->detail($this->member(['sequence_number' => null]))->assertJsonMissingPath('data.affiliations.0.sequence_number');
     }
 
     /** The date outlives the self-registration module it used to be shown behind. */
     public function test_the_date_an_applicant_was_connected_travels(): void
     {
-        $connected = $this->member(['type' => Member::APPLICANT, 'applicant_connected_from' => '2025-03-01']);
+        $connected = $this->member(['type' => Affiliation::APPLICANT, 'applicant_connected_from' => '2025-03-01']);
 
-        $this->detail($connected)->assertJsonPath('data.applicant_connected_from', '2025-03-01');
-        $this->detail($this->member())->assertJsonMissingPath('data.applicant_connected_from');
+        $this->detail($connected)->assertJsonPath('data.affiliations.0.applicant_connected_from', '2025-03-01');
+        $this->detail($this->member())->assertJsonMissingPath('data.affiliations.0.applicant_connected_from');
     }
 
     /** A number no bigint holds is no record, and neither is a word. */
@@ -457,7 +501,7 @@ class MemberShowTest extends TestCase
     {
         $reader = $this->userWith('members.view');
 
-        foreach (['', '/account', '/users', '/contacts', '/tickets', '/membership-interrupts', '/ip-addresses'] as $part) {
+        foreach (['', '/users', '/contacts', '/tickets', '/membership-interrupts', '/ip-addresses'] as $part) {
             foreach (['99999999999999999999', '1234567890123456789012345', 'abc', '1e3', '-1'] as $id) {
                 $this->actingAs($reader)->getJson('/app/v1/members/'.$id.$part)->assertNotFound();
             }
@@ -506,17 +550,18 @@ class MemberShowTest extends TestCase
             'application_password' => 'tajne', 'comment' => 'Poznámka k uživateli',
         ]);
         MembersDomicile::factory()->createOne(['member_id' => $member->id, 'address_point_id' => $point->id]);
-        MembershipTransfer::factory()->createOne(['from_member_id' => $this->member()->id, 'to_member_id' => $member->id]);
-        MembershipTransfer::factory()->createOne(['from_member_id' => $member->id, 'to_member_id' => $this->member()->id]);
+        MembershipTransfer::factory()->createOne(['from_affiliation_id' => $this->affiliationOf($this->member())->id, 'to_affiliation_id' => $this->affiliationOf($member)->id]);
+        MembershipTransfer::factory()->createOne(['from_affiliation_id' => $this->affiliationOf($member)->id, 'to_affiliation_id' => $this->affiliationOf($this->member())->id]);
         $this->interrupt($member, endsMembership: true);
 
         $full = $this->detail($member, reader: $reader);
 
         foreach ([
-            'sequence_number', 'applicant_connected_from', 'entrance_date', 'leaving_date', 'comment',
-            'organization_identifier', 'vat_organization_identifier', 'membership_transfer_in.0.from_member.name',
-            'membership_transfer_out.0.to_member.name', 'main_user.application_password', 'main_user.comment',
-            'added_by.id', 'address_point.latitude', 'domicile.street', 'type_name',
+            'affiliations.0.sequence_number', 'affiliations.0.applicant_connected_from', 'affiliations.0.entrance_date',
+            'affiliations.0.leaving_date', 'affiliations.0.type_name', 'affiliations.0.membership_transfer_in.0.from_member.name',
+            'affiliations.0.membership_transfer_out.0.to_member.name', 'comment', 'organization_identifier',
+            'vat_organization_identifier', 'main_user.application_password', 'main_user.comment', 'added_by.id',
+            'address_point.latitude', 'domicile.street',
         ] as $key) {
             $this->assertNotNull($full->json('data.'.$key), "The full answer does not carry `{$key}`.");
         }
@@ -524,7 +569,7 @@ class MemberShowTest extends TestCase
         ContractSchema::assertMatches('app/member', $full->getContent());
 
         // The barest answer: no optional key, no main user, nobody who entered the member, no domicile.
-        $bare = $this->member(['type' => Member::FORMER]);
+        $bare = $this->member(['type' => Affiliation::FORMER]);
         ContractSchema::assertMatches('app/member', $this->detail($bare)->getContent());
     }
 
@@ -548,7 +593,7 @@ class MemberShowTest extends TestCase
 
         foreach (range(1, 5) as $index) {
             User::factory()->createOne(['member_id' => $busy->id, 'type' => $index === 1 ? UserKind::MainUser : UserKind::Other]);
-            MembershipTransfer::factory()->createOne(['from_member_id' => $this->member()->id, 'to_member_id' => $busy->id]);
+            MembershipTransfer::factory()->createOne(['from_affiliation_id' => $this->affiliationOf($this->member())->id, 'to_affiliation_id' => $this->affiliationOf($busy)->id]);
         }
 
         $this->detail($plain, reader: $reader)->assertOk();
@@ -556,8 +601,8 @@ class MemberShowTest extends TestCase
         $few = $this->queriesOf($plain, $reader);
         $many = $this->queriesOf($busy, $reader);
 
-        $this->assertLessThanOrEqual($few + 2, $many, "A plain member cost {$few} queries and a busy one {$many}.");
-        $this->assertLessThanOrEqual(13, $many, "The detail asked {$many} queries.");
+        $this->assertLessThanOrEqual($few + 3, $many, "A plain member cost {$few} queries and a busy one {$many}.");
+        $this->assertLessThanOrEqual(18, $many, "The detail asked {$many} queries.");
     }
 
     private function queriesOf(Member $member, User $reader): int

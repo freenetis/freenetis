@@ -9,13 +9,15 @@ use App\Legacy\Files\FilesRow;
 use App\Legacy\Preflight\Rows;
 use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
+use App\Legacy\Schema\SplitMembers;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Loads one legacy table: columns the target lacks are dropped, columns
- * the legacy database lacks get the target's default, and for `files`
- * the path becomes a key in the new store (`FilesRow`).
+ * Loads one table: legacy columns the target lacks are dropped, columns
+ * the legacy database lacks get the target's default or what
+ * `SplitMembers` works out, and for `files` the path becomes a key in the
+ * new store (`FilesRow`).
  */
 final readonly class TableImport
 {
@@ -26,21 +28,23 @@ final readonly class TableImport
     ) {}
 
     /**
-     * @param  list<Fate>  $fates
-     * @param  list<string>  $deferred  columns loaded empty and filled later
+     * @param  list<Fate>  $fates  of the legacy rows, whose columns they name
+     * @param  list<string>  $deferred  target columns loaded empty and filled later
      */
     public function run(string $table, array $fates, array $deferred): StepResult
     {
         $started = microtime(true);
-        $pairs = [];
+        $pairs = $this->map->columns($table);
+        $legacy = [];
 
-        foreach ($this->map->columns($table) as $pair) {
-            $pairs[$pair->name()] = $pair;
+        foreach ($pairs as $pair) {
+            $legacy[$pair->name()] = $pair;
         }
 
-        // What concerns only a deferred column is left to its fill.
-        $fates = array_values(array_filter($fates, static fn (Fate $fate): bool => $fate->deletes() || array_diff($fate->columns(), $deferred) !== []));
-        $writer = new CopyWriter($table, array_keys($pairs));
+        $fates = $this->concerning($table, $fates, $deferred);
+        $derived = SplitMembers::derivedColumns($table);
+        $operator = $derived === [] ? 0 : OperatorStep::id();
+        $writer = new CopyWriter($table, [...array_map(static fn (ColumnPair $pair): string => $pair->target->name, $pairs), ...$derived]);
         $files = $table === 'files' ? new FilesRow(FileManifest::load(Config::string('freenetis.legacy_files_manifest'))) : null;
         $read = 0;
         $changes = [];
@@ -51,8 +55,11 @@ final readonly class TableImport
             RowFates::count($hit, $changes);
 
             if (! RowFates::deletes($hit)) {
-                $row = RowFates::apply($hit, $files?->rewrite($row, RowFates::keepsRecord($hit)) ?? $row, $pairs);
-                $writer->write($this->values($pairs, $row, $deferred, RowFates::keepsAxes($hit)));
+                $row = RowFates::apply($hit, $files?->rewrite($row, RowFates::keepsRecord($hit)) ?? $row, $legacy);
+                $writer->write([
+                    ...$this->values($pairs, $row, $deferred, RowFates::keepsAxes($hit)),
+                    ...array_map(static fn (string $column): ?string => self::text(SplitMembers::derive($table, $column, $row, $operator)), $derived),
+                ]);
             }
         }
 
@@ -63,18 +70,54 @@ final readonly class TableImport
     }
 
     /**
-     * @param  array<string, ColumnPair>  $pairs
+     * The fates to carry out here: what concerns only deferred columns is left to their fill, and what concerns
+     * only columns that went to another table is left to that one.
+     *
+     * @param  list<Fate>  $fates
+     * @param  list<string>  $deferred
+     * @return list<Fate>
+     */
+    private function concerning(string $table, array $fates, array $deferred): array
+    {
+        $here = [];
+        $later = [];
+
+        foreach ($this->map->columns($table) as $pair) {
+            in_array($pair->target->name, $deferred, true) ? $later[] = $pair->name() : $here[] = $pair->name();
+        }
+
+        $elsewhere = [];
+
+        foreach (array_diff($this->map->targets($this->map->source($table)), [$table]) as $other) {
+            foreach ($this->map->columns($other) as $pair) {
+                $elsewhere[] = $pair->name();
+            }
+        }
+
+        $left = array_diff([...$later, ...$elsewhere], $here);
+
+        return array_values(array_filter($fates, static fn (Fate $fate): bool => $fate->deletes() || array_diff($fate->columns(), $left) !== []));
+    }
+
+    private static function text(?int $value): ?string
+    {
+        return $value === null ? null : (string) $value;
+    }
+
+    /**
+     * @param  list<ColumnPair>  $pairs
      * @param  array<string, mixed>  $row
      * @param  list<string>  $deferred
-     * @param  list<string>  $keepAxes  columns whose axes are not swapped
+     * @param  list<string>  $keepAxes  legacy columns whose axes are not swapped
      * @return list<?string>
      */
     private function values(array $pairs, array $row, array $deferred, array $keepAxes): array
     {
         $values = [];
 
-        foreach ($pairs as $name => $pair) {
-            $values[] = in_array($name, $deferred, true)
+        foreach ($pairs as $pair) {
+            $name = $pair->name();
+            $values[] = in_array($pair->target->name, $deferred, true)
                 ? null
                 : $this->converter->convert($pair, $row[$name] ?? null, $row, ! in_array($name, $keepAxes, true));
         }

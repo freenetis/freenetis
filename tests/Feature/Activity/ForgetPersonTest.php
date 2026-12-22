@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Activity;
 
 use App\Models\Activity;
+use App\Models\Affiliation;
 use App\Models\Member;
 use App\Models\TableView;
 use App\Models\User;
@@ -47,6 +48,9 @@ class ForgetPersonTest extends TestCase
         app(CauserResolver::class)->withCauser($user, static fn (): bool => $vlan->update(['name' => 'Jinak']));
         activity()->causedBy($user)->performedOn($member)->event('archived')
             ->withChanges(['attributes' => ['name' => 'Spolek']])->withProperties(['note' => 'Odstěhoval se Jan Novák'])->log('archived');
+        $affiliation = Affiliation::factory()->for($member)->createOne();
+        $log = static fn () => Activity::query()->where('subject_type', 'affiliations')->where('subject_id', $affiliation->id);
+        activity()->causedBy($user)->performedOn($affiliation)->event('updated')->withChanges(['attributes' => ['locked' => true]])->log('updated');
 
         DB::transaction(static fn (): ?bool => $member->forceDelete());
 
@@ -54,6 +58,6 @@ class ForgetPersonTest extends TestCase
         $record = Activity::query()->where('subject_type', 'members')->sole();
         $this->assertNull($record->attribute_changes);
         $this->assertNull($record->getProperty('note'));
-        $this->assertSame(2, Activity::query()->count());
+        $this->assertNull($log()->sole()->attribute_changes);
     }
 }

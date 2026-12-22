@@ -14,6 +14,7 @@ use App\Models\EnumType;
 use App\Models\EnumTypeName;
 use App\Models\Fee;
 use App\Models\FileCategory;
+use App\Models\Operator;
 use App\Models\Sequence;
 use App\Models\SpeedClass;
 use App\Models\SpeedGroup;
@@ -113,6 +114,7 @@ class CatalogueSeeder extends Seeder
         $this->enums();
         $this->continueAfter('enum_types');
         $this->places();
+        $this->call(OperatorSeeder::class);
         $this->money();
         $this->speeds();
         $this->office();
@@ -183,6 +185,7 @@ class CatalogueSeeder extends Seeder
         }
 
         $this->continueAfter('account_attributes');
+        $operator = Operator::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail()->id;
 
         foreach ([
             [self::REGULAR_FEE, 'Základní', 350, false, null],
@@ -190,7 +193,7 @@ class CatalogueSeeder extends Seeder
             [self::REGULAR_FEE, 'Přerušení členství', 0, true, self::INTERRUPT_FEE],
             [self::ENTRANCE_FEE, 'Vstupní příspěvek', 1000, false, null],
         ] as [$type, $name, $amount, $readonly, $special]) {
-            Fee::query()->firstOrCreate(['type_id' => $type, 'name' => $name], [
+            Fee::query()->firstOrCreate(['operator_id' => $operator, 'type_id' => $type, 'name' => $name], [
                 'fee' => $amount,
                 'readonly' => $readonly,
                 'special_type_id' => $special,

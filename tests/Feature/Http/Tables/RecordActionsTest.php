@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Tables;
 
-use App\Models\Member;
+use App\Models\Affiliation;
+use App\Support\Modules\Module;
+use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
 use Tests\Feature\Http\Tables\Fixtures\MemberProbeActions;
@@ -32,11 +34,12 @@ class RecordActionsTest extends TestCase
             'members.confirm.end_membership' => 'Opravdu ukončit členství?',
         ], 'cs');
         app()->setLocale('cs');
+        app(Settings::class)->set(Module::MembershipInterrupt->setting(), true);
     }
 
     public function test_a_reader_with_no_right_is_offered_nothing(): void
     {
-        $actions = MemberProbeActions::for($this->userWith('members.view'), $this->member());
+        $actions = MemberProbeActions::for($this->userWith('users.view'), $this->member());
 
         $this->assertSame([], $actions->names());
         $this->assertSame([], $actions->meta());
@@ -44,7 +47,7 @@ class RecordActionsTest extends TestCase
 
     public function test_it_names_and_describes_the_actions_the_policy_allows_in_the_declared_order(): void
     {
-        $actions = MemberProbeActions::for($this->userWith('members.edit', 'members.comment.view'), $this->member());
+        $actions = MemberProbeActions::for($this->userWith('members.view', 'members.edit', 'members.comment.view'), $this->member());
 
         $this->assertSame(['edit', 'end_membership', 'archive'], $actions->names());
         $this->assertSame([
@@ -69,19 +72,19 @@ class RecordActionsTest extends TestCase
     /** The Policy decides over the record, so its state takes an action away and leaves the others. */
     public function test_the_state_of_the_record_takes_an_action_away(): void
     {
-        $editor = $this->userWith('members.edit');
+        $editor = $this->userWith('members.view', 'members.edit');
 
         $this->assertSame(
             ['edit', 'end_membership'],
             MemberProbeActions::for($editor, $this->member())->names(),
         );
         $this->assertSame(
-            [],
-            MemberProbeActions::for($editor, $this->member(['type' => Member::FORMER]))->names(),
+            ['end_membership'],
+            MemberProbeActions::for($editor, $this->member(['type' => Affiliation::FORMER]))->names(),
         );
         $this->assertSame(
             ['edit'],
-            MemberProbeActions::for($editor, $this->member(['type' => Member::APPLICANT]))->names(),
+            MemberProbeActions::for($editor, $this->member(['type' => Affiliation::APPLICANT]))->names(),
         );
     }
 

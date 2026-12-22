@@ -124,7 +124,9 @@ final class BaselineSchemaTest extends TestCase
             // The audit log, which replaces `logs`.
             'activity_log',
             // The tenants and their types.
-            'tenants', 'tenant_types'];
+            'tenants', 'tenant_types',
+            // The operators, who is affiliated with them and the fees of whoever has none of their own.
+            'operators', 'affiliations', 'operator_default_fees'];
 
         $this->assertEqualsCanonicalizing(
             BaselineBrief::tableNames(),

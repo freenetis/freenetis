@@ -20,13 +20,13 @@ final class MembershipTransferResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'from_member' => $this->whenLoaded('fromMember', fn (): array => [
-                'id' => $this->fromMember?->id,
-                'name' => $this->fromMember?->name,
+            'from_member' => $this->whenLoaded('fromAffiliation', fn (): array => [
+                'id' => $this->fromAffiliation?->member?->id,
+                'name' => $this->fromAffiliation?->member?->name,
             ]),
-            'to_member' => $this->whenLoaded('toMember', fn (): array => [
-                'id' => $this->toMember?->id,
-                'name' => $this->toMember?->name,
+            'to_member' => $this->whenLoaded('toAffiliation', fn (): array => [
+                'id' => $this->toAffiliation?->member?->id,
+                'name' => $this->toAffiliation?->member?->name,
             ]),
         ];
     }

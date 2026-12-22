@@ -70,7 +70,7 @@ class ContractSchemaTest extends TestCase
 
     public function test_every_part_of_the_member_page_has_a_schema(): void
     {
-        foreach (['member', 'memberAccount', 'memberUsers', 'memberContacts', 'memberTickets', 'memberInterrupts', 'memberIpAddresses'] as $name) {
+        foreach (['member', 'affiliationAccount', 'memberUsers', 'memberContacts', 'memberTickets', 'memberInterrupts', 'memberIpAddresses'] as $name) {
             $this->assertFileExists(ContractSchema::APP_DIRECTORY.'/'.$name.'.json');
         }
     }

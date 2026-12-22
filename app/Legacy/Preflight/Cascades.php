@@ -6,6 +6,7 @@ namespace App\Legacy\Preflight;
 
 use App\Legacy\Preflight\Checks\Sample;
 use App\Legacy\Resolutions;
+use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
 
 /**
@@ -77,22 +78,27 @@ final class Cascades
         return $found;
     }
 
-    /** @return list<array{string, string, string}> table, column and `ON DELETE` rule of the references to the parent */
+    /**
+     * A row of the parent goes from every table it was split into, and so does what refers to any of them.
+     *
+     * @return list<array{string, string, string}> legacy table, its column and `ON DELETE` rule of the references to the parent
+     */
     private function children(SchemaMap $map, string $parent): array
     {
         $children = [];
+        $parents = $map->targets($parent);
 
         foreach ($map->convertedTables() as $table) {
             foreach ($map->target->foreignKeys($table) as $key) {
-                $column = $key['columns'][0];
+                $pair = $map->pair($table, $key['columns'][0]);
 
-                if ($key['foreign_table'] === $parent && $key['foreign_columns'] === ['id'] && count($key['columns']) === 1 && isset($map->legacy->columns($table)[$column])) {
-                    $children[] = [$table, $column, $key['on_delete']];
+                if (in_array($key['foreign_table'], $parents, true) && $key['foreign_columns'] === ['id'] && count($key['columns']) === 1 && $pair instanceof ColumnPair && ($pair->table !== $parent || $pair->name() !== 'id')) {
+                    $children["{$pair->table}.{$pair->name()}.{$key['on_delete']}"] = [$pair->table, $pair->name(), $key['on_delete']];
                 }
             }
         }
 
-        return $children;
+        return array_values($children);
     }
 
     private function finding(SchemaMap $map, string $child, string $column, string $rule, string $parent, Rows $rows): ?Finding

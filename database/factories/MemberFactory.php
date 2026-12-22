@@ -21,7 +21,6 @@ class MemberFactory extends Factory
     public function definition(): array
     {
         return [
-            'registration' => Czech::faker()->boolean(),
             'name' => Czech::faker()->boolean(8) ? Czech::company() : Czech::fullName(),
             'address_point_id' => AddressPoint::factory(),
         ];

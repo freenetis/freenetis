@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Enums\InvoiceDirection;
 use App\Models\Invoice;
+use Database\Factories\Support\AnyOperator;
 use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -24,6 +25,7 @@ class InvoiceFactory extends Factory
         $town = Czech::town();
 
         return [
+            'operator_id' => static fn (array $given): ?int => isset($given['sequence_id']) ? null : AnyOperator::id(),
             'partner_company' => Czech::company(),
             'partner_street' => Czech::street(),
             'partner_street_number' => Czech::houseNumber(),

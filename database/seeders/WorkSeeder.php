@@ -18,7 +18,6 @@ use App\Models\Job;
 use App\Models\JobReport;
 use App\Models\JobReportMaterial;
 use App\Models\Material;
-use App\Models\Member;
 use App\Models\Request;
 use App\Models\Ticket;
 use App\Models\User;
@@ -47,7 +46,7 @@ class WorkSeeder extends Seeder
 
     public function run(): void
     {
-        $technician = User::query()->where('member_id', Member::ASSOCIATION)->firstOrFail();
+        $technician = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
         $template = ApprovalTemplate::factory()->createOne(['name' => 'Běžná práce', 'state' => 1]);
 
         foreach (ApprovalType::query()->orderBy('id')->get() as $index => $type) {

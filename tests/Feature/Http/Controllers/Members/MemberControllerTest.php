@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Http\Controllers\Members;
 
 use App\Models\Account;
-use App\Models\AccountAttribute;
 use App\Models\AddressPoint;
+use App\Models\Affiliation;
 use App\Models\Cloud;
 use App\Models\Comment;
 use App\Models\CommentsThread;
@@ -21,6 +21,7 @@ use App\Models\MembersFee;
 use App\Models\MembershipInterrupt;
 use App\Models\MembersWhitelist;
 use App\Models\Message;
+use App\Models\Operator;
 use App\Models\Subnet;
 use App\Models\Town;
 use App\Models\Translation;
@@ -28,11 +29,13 @@ use App\Models\User;
 use App\Models\VariableSymbol;
 use App\Support\Modules\Module;
 use App\Support\Settings\Settings;
+use Database\Factories\Support\AnyOperator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ContractSchema;
 use Tests\Support\ListingCases;
+use Tests\Support\MakesMembers;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -42,6 +45,7 @@ use Tests\TestCase;
 class MemberControllerTest extends TestCase
 {
     use ListingCases;
+    use MakesMembers;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -110,19 +114,19 @@ class MemberControllerTest extends TestCase
     public function test_sorting_by_type_sorts_by_its_translated_name(): void
     {
         $uri = $this->listingWith(1);
-        Member::query()->update(['type' => $this->type('Zebra')]);
-        $second = Member::factory()->createOne(['type' => $this->type('Apple')]);
+        $this->member(['type' => $this->type('Zebra')]);
+        $second = $this->member(['type' => $this->type('Apple')]);
 
         $this->assertSame($second->id, $this->read($uri, 'sort=type_name')->json('data.0.id'));
     }
 
     public function test_the_type_is_named_in_the_readers_language(): void
     {
-        $uri = $this->listingWith(1);
-        Member::query()->update(['type' => $this->type('Regular member', 'Řádný člen')]);
+        $this->listingWith(1);
+        $uri = '/app/v1/members?filter[id][eq][0]='.$this->member(['type' => $this->type('Regular member', 'Řádný člen')])->id;
 
-        $this->read($uri, 'lang=en')->assertJsonPath('data.0.type_name', 'Regular member');
-        $answer = $this->read($uri, 'lang=cs')->assertJsonPath('data.0.type_name', 'Řádný člen');
+        $this->read($uri.'&lang=en')->assertJsonPath('data.0.type_name', 'Regular member');
+        $answer = $this->read($uri.'&lang=cs')->assertJsonPath('data.0.type_name', 'Řádný člen');
 
         $this->assertContains('Řádný člen', array_column((array) $this->described($answer, 'filters', 'type_name')['options'], 'label'));
     }
@@ -130,8 +134,8 @@ class MemberControllerTest extends TestCase
     public function test_it_searches_the_name_and_the_address(): void
     {
         $this->listingWith(1);
-        $named = Member::factory()->createOne(['name' => 'Hledaný, s. r. o.']);
-        $living = Member::factory()->createOne(['address_point_id' => AddressPoint::factory()->createOne([
+        $named = $this->member(['name' => 'Hledaný, s. r. o.']);
+        $living = $this->member(['address_point_id' => AddressPoint::factory()->createOne([
             'town_id' => Town::factory()->createOne(['town' => 'Hledanov']),
         ])]);
 
@@ -146,8 +150,8 @@ class MemberControllerTest extends TestCase
     {
         $reader = $this->userWith(...self::EVERY_FIELD);
         Member::query()->update(['name' => 'Ostatní', 'comment' => 'optika']);
-        $novak = Member::factory()->createOne(['name' => 'Jan Novák']);
-        $cerna = Member::factory()->createOne(['name' => 'Eva Černá', 'comment' => 'Wifi na střeše']);
+        $novak = $this->member(['name' => 'Jan Novák']);
+        $cerna = $this->member(['name' => 'Eva Černá', 'comment' => 'Wifi na střeše']);
 
         $this->assertSame([$novak->id], $this->column($this->read('/app/v1/members', 'filter[search]=nova', $reader), 'id'));
         $this->assertSame([$cerna->id], $this->column($this->read('/app/v1/members', 'filter[search]=CERNA', $reader), 'id'));
@@ -161,7 +165,7 @@ class MemberControllerTest extends TestCase
     public function test_what_becomes_a_wildcard_without_its_accents_is_still_what_was_typed(): void
     {
         $reader = $this->userWith(...self::EVERY_FIELD);
-        Member::factory()->createOne(['comment' => 'a\\']);
+        $this->member(['comment' => 'a\\']);
 
         $this->assertSame([], $this->column($this->read('/app/v1/members', 'filter[search]='.urlencode('％'), $reader), 'id'));
         $this->assertSame([], $this->column($this->read('/app/v1/members', 'filter[search]='.urlencode('＿'), $reader), 'id'));
@@ -171,10 +175,11 @@ class MemberControllerTest extends TestCase
     public function test_a_text_filter_searches_a_part_its_negation_keeps_the_rest_and_empty_finds_the_blank(): void
     {
         $reader = $this->userWith(...self::EVERY_FIELD);
+        $this->listingReader();
         Member::query()->update(['comment' => 'optika']);
-        $wifi = Member::factory()->createOne(['comment' => 'Wifi na střeše']);
-        $blank = Member::factory()->createOne(['comment' => '']);
-        $none = Member::factory()->createOne(['comment' => null]);
+        $wifi = $this->member(['comment' => 'Wifi na střeše']);
+        $blank = $this->member(['comment' => '']);
+        $none = $this->member(['comment' => null]);
 
         $this->assertSame([$wifi->id], $this->column($this->read('/app/v1/members', 'filter[comment][contains][0]=wifi', $reader), 'id'));
 
@@ -192,10 +197,10 @@ class MemberControllerTest extends TestCase
     public function test_it_filters_by_the_type_and_by_all_but_it(): void
     {
         $this->listingWith(1);
-        $former = Member::factory()->createOne(['type' => $this->type('Former member')]);
+        $former = $this->member(['type' => $type = $this->type('Former member')]);
 
-        $this->assertSame([$former->id], $this->column($this->read('/app/v1/members', 'filter[type_name][is][0]='.$former->type), 'id'));
-        $this->assertNotContains($former->id, $this->column($this->read('/app/v1/members', 'filter[type_name][is_not][0]='.$former->type), 'id'));
+        $this->assertSame([$former->id], $this->column($this->read('/app/v1/members', 'filter[type_name][is][0]='.$type), 'id'));
+        $this->assertNotContains($former->id, $this->column($this->read('/app/v1/members', 'filter[type_name][is_not][0]='.$type), 'id'));
         $this->read('/app/v1/members', 'filter[type_name][is][0]=999999')->assertStatus(400);
     }
 
@@ -204,8 +209,8 @@ class MemberControllerTest extends TestCase
         $this->listingWith(1);
         $town = Town::factory()->createOne(['town' => 'Testov', 'quarter' => 'Zzkvart']);
         $other = Town::factory()->createOne(['town' => 'Testov', 'quarter' => 'Divnice']);
-        $first = Member::factory()->createOne(['address_point_id' => AddressPoint::factory()->createOne(['town_id' => $town])]);
-        $second = Member::factory()->createOne(['address_point_id' => AddressPoint::factory()->createOne(['town_id' => $other])]);
+        $first = $this->member(['address_point_id' => AddressPoint::factory()->createOne(['town_id' => $town])]);
+        $second = $this->member(['address_point_id' => AddressPoint::factory()->createOne(['town_id' => $other])]);
 
         $answer = $this->read('/app/v1/members', 'filter[town][is][0]=Testov');
 
@@ -220,7 +225,7 @@ class MemberControllerTest extends TestCase
     public function test_it_filters_by_the_balance_and_shows_it_with_the_comments_of_the_account(): void
     {
         $this->listingWith(1);
-        $debtor = Member::factory()->createOne();
+        $debtor = $this->member();
         $thread = CommentsThread::factory()->createOne();
         Comment::factory()->createOne(['comments_thread_id' => $thread->id, 'text' => 'Zaplatí v lednu']);
         $account = $this->creditAccount($debtor, '-150.5', $thread->id);
@@ -242,9 +247,9 @@ class MemberControllerTest extends TestCase
     public function test_a_second_credit_account_still_lists_the_member_once(): void
     {
         $uri = $this->listingWith(1);
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         $this->creditAccount($member, '10');
-        Account::factory()->createOne(['member_id' => $member->id, 'account_attribute_id' => AccountAttribute::CREDIT, 'balance' => '20']);
+        $this->creditAccountOf($member, '20');
 
         $this->read($uri)->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 2);
     }
@@ -253,19 +258,19 @@ class MemberControllerTest extends TestCase
     public function test_a_term_translated_twice_still_lists_the_member_once(): void
     {
         $uri = $this->listingWith(1);
-        Member::query()->update(['type' => $this->type('Regular member', 'Řádný člen')]);
+        $this->member(['type' => $this->type('Regular member', 'Řádný člen')]);
         Translation::factory()->createOne(['original_term' => 'Regular member', 'translated_term' => 'Řádný člen (jinak)', 'lang' => 'cs']);
 
-        $this->read($uri, 'lang=cs')->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 1);
+        $this->read($uri, 'lang=cs')->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 2);
     }
 
     public function test_a_member_with_nothing_attached_is_listed_and_a_deleted_one_is_not(): void
     {
         $reader = $this->userWith(...self::EVERY_FIELD);
-        $bare = Member::factory()->createOne([
+        $bare = $this->member([
             'address_point_id' => AddressPoint::factory()->createOne(['street_id' => null, 'street_number' => null]),
         ]);
-        $deleted = Member::factory()->createOne();
+        $deleted = $this->member();
         $deleted->delete();
 
         $this->assertNotContains($deleted->id, $this->column($this->read('/app/v1/members', reader: $reader), 'id'));
@@ -279,8 +284,8 @@ class MemberControllerTest extends TestCase
     public function test_it_filters_by_the_dates_of_the_membership(): void
     {
         $reader = $this->userWith(...self::EVERY_FIELD);
-        Member::query()->update(['entrance_date' => '2010-01-01', 'leaving_date' => null]);
-        $recent = Member::factory()->createOne(['entrance_date' => '2025-03-10', 'leaving_date' => '2026-01-31']);
+        Affiliation::query()->update(['entrance_date' => '2010-01-01', 'leaving_date' => null]);
+        $recent = $this->member(['entrance_date' => '2025-03-10', 'leaving_date' => '2026-01-31']);
 
         $this->assertSame(
             [$recent->id],
@@ -293,10 +298,10 @@ class MemberControllerTest extends TestCase
     public function test_the_redirections_of_a_member_arrive_in_one_cell_and_are_filtered_by_their_kind(): void
     {
         $this->listingWith(1);
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         $this->redirect($member, Message::DEBTOR);
         $this->redirect($member, Message::PAYMENT_NOTICE);
-        $throughDevice = Member::factory()->createOne();
+        $throughDevice = $this->member();
         $user = User::factory()->createOne(['member_id' => $throughDevice->id]);
         $this->message(Message::INTERRUPTED_MEMBERSHIP, IpAddress::factory()->createOne([
             'member_id' => null,
@@ -323,10 +328,10 @@ class MemberControllerTest extends TestCase
     public function test_the_whitelist_counts_the_permanent_record_first_and_forgets_one_that_ran_out(): void
     {
         $this->listingWith(1);
-        $both = Member::factory()->createOne();
+        $both = $this->member();
         MembersWhitelist::factory()->createOne(['member_id' => $both->id, 'permanent' => false, 'since' => now()->subDay(), 'until' => now()->addDay()]);
         MembersWhitelist::factory()->createOne(['member_id' => $both->id, 'permanent' => true, 'since' => now()->subDay(), 'until' => now()->addYear()]);
-        $expired = Member::factory()->createOne();
+        $expired = $this->member();
         MembersWhitelist::factory()->createOne(['member_id' => $expired->id, 'permanent' => true, 'since' => now()->subYear(), 'until' => now()->subDay()]);
 
         $answer = $this->read('/app/v1/members', 'filter[whitelisted][is][0]=1');
@@ -339,15 +344,16 @@ class MemberControllerTest extends TestCase
     public function test_an_interrupt_counts_only_while_its_fee_is_running(): void
     {
         $this->listingWith(1);
-        $running = Member::factory()->createOne();
-        $over = Member::factory()->createOne();
+        $running = $this->member();
+        $over = $this->member();
         $fee = Fee::factory()->createOne();
+        $holder = $this->affiliationOf(...);
 
         foreach ([[$running, now()->subMonth(), now()->addMonth()], [$over, now()->subYear(), now()->subMonth()]] as [$member, $from, $to]) {
             MembershipInterrupt::factory()->createOne([
-                'member_id' => $member->id,
+                'affiliation_id' => $holder($member)->id,
                 'members_fee_id' => MembersFee::factory()->createOne([
-                    'member_id' => $member->id, 'fee_id' => $fee->id, 'activation_date' => $from, 'deactivation_date' => $to,
+                    'affiliation_id' => $holder($member)->id, 'fee_id' => $fee->id, 'activation_date' => $from, 'deactivation_date' => $to,
                 ]),
             ]);
         }
@@ -362,7 +368,7 @@ class MemberControllerTest extends TestCase
         $cloud = Cloud::factory()->createOne();
         $subnet = Subnet::factory()->createOne();
         DB::table('clouds_subnets')->insert(['cloud_id' => $cloud->id, 'subnet_id' => $subnet->id]);
-        $inside = Member::factory()->createOne();
+        $inside = $this->member();
         IpAddress::factory()->createOne(['member_id' => $inside->id, 'subnet_id' => $subnet->id, 'iface_id' => Iface::factory()]);
 
         $this->assertSame([$inside->id], $this->column($this->read('/app/v1/members', 'filter[cloud][is][0]='.$cloud->id), 'id'));
@@ -372,7 +378,7 @@ class MemberControllerTest extends TestCase
     public function test_it_finds_a_member_by_the_login_of_any_of_its_users(): void
     {
         $reader = $this->userWith('members.view', 'users.view');
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         User::factory()->createOne(['member_id' => $member->id, 'login' => 'prvni.uzivatel']);
         User::factory()->createOne(['member_id' => $member->id, 'login' => 'druhy.uzivatel']);
 
@@ -386,9 +392,9 @@ class MemberControllerTest extends TestCase
     {
         $reader = $this->userWith('members.view', 'members.delete');
         app(Settings::class)->set('member_former_limit_years', 5);
-        $past = Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYears(6)]);
-        $recent = Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYear()]);
-        Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => null]);
+        $past = $this->member(['type' => Affiliation::FORMER, 'leaving_date' => now()->subYears(6)]);
+        $recent = $this->member(['type' => Affiliation::FORMER, 'leaving_date' => now()->subYear()]);
+        $this->member(['type' => Affiliation::FORMER, 'leaving_date' => null]);
 
         $this->assertSame([$past->id], $this->column($this->read('/app/v1/members', 'filter[former_past_limit][is][0]=1', $reader), 'id'));
         $this->assertContains($recent->id, $this->column($this->read('/app/v1/members', 'filter[former_past_limit][is][0]=0', $reader), 'id'));
@@ -518,10 +524,92 @@ class MemberControllerTest extends TestCase
         );
     }
 
+    /** With one operator there is nothing to tell apart, and the listing is what it was. */
+    public function test_the_operator_is_a_column_and_a_filter_only_where_there_are_several(): void
+    {
+        $answer = $this->read($this->listingWith(2));
+        $this->assertNotContains('operator', $this->names($answer->json('meta.columns')));
+        $answer->assertJsonMissingPath('data.0.operator');
+        $this->read('/app/v1/members', 'filter[operator][is][0]=1')->assertStatus(400);
+
+        $firm = $this->firm();
+        $answer = $this->read('/app/v1/members', 'lang=cs');
+        $this->assertSame('Provozovatel', $this->described($answer, 'columns', 'operator')['label']);
+        $this->assertContains(
+            ['value' => $firm->id, 'label' => 'Vlára Net s.r.o.'],
+            (array) $this->described($answer, 'filters', 'operator')['options'],
+        );
+    }
+
+    /** One person is one row, whatever they are to how many operators. */
+    public function test_a_member_of_two_operators_is_listed_once_with_the_affiliation_that_leads(): void
+    {
+        $firm = $this->firm();
+        $member = $this->member(['type' => Affiliation::FORMER, 'entrance_date' => '2010-01-01']);
+        $this->creditAccountOf($member, '15');
+        $customer = $this->affiliate($member, ['type' => null, 'entrance_date' => '2025-01-01'], $firm);
+        $this->creditAccountOf($customer, '-390');
+
+        $answer = $this->read('/app/v1/members', 'filter[id][eq][0]='.$member->id, $this->userWith(...self::EVERY_FIELD))
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.entrance_date', '2025-01-01')
+            ->assertJsonPath('data.0.balance', '-390.00');
+
+        $association = (string) $this->association()->name;
+        $answer->assertJsonPath('data.0.operator', $association.', Vlára Net s.r.o.');
+        ContractSchema::assertMatches('app/members', $answer->getContent());
+    }
+
+    /** A filter is asked of every affiliation, and the row is the one that answered it. */
+    public function test_the_filters_find_a_member_by_any_of_their_affiliations(): void
+    {
+        $firm = $this->firm();
+        $member = $this->member(['type' => null]);
+        $this->creditAccountOf($member, '15');
+        $this->creditAccountOf($this->affiliate($member, ['type' => null], $firm), '-390');
+        $this->member(['type' => null]);
+
+        $owing = $this->read('/app/v1/members', 'filter[balance][lt][0]=0')->assertJsonPath('data.0.balance', '-390.00');
+        $this->assertSame([$member->id], $this->column($owing, 'id'));
+
+        $ofFirm = $this->read('/app/v1/members', 'filter[operator][is][0]='.$firm->id)->assertJsonPath('data.0.balance', '-390.00');
+        $this->assertSame([$member->id], $this->column($ofFirm, 'id'));
+
+        // Each condition holds for one and the same affiliation.
+        $this->assertSame([], $this->column($this->read('/app/v1/members', 'filter[balance][gt][0]=0&filter[operator][is][0]='.$firm->id), 'id'));
+    }
+
+    public function test_the_pages_and_the_order_count_members_not_affiliations(): void
+    {
+        $firm = $this->firm();
+        $reader = $this->listingReader();
+
+        foreach (['Adam', 'Bára', 'Cyril', ...array_fill(0, 25, 'Aleš')] as $name) {
+            $this->affiliate($this->member(['name' => $name]), [], $firm);
+        }
+
+        $first = $this->read('/app/v1/members', 'filter[operator][is][0]='.$firm->id.'&sort=-name&per_page=25', $reader)
+            ->assertJsonPath('meta.total', 28)->assertJsonPath('meta.last_page', 2);
+        $this->assertCount(25, $this->column($first, 'id'));
+        $this->assertSame(['Cyril', 'Bára', 'Aleš'], array_slice($this->column($first, 'name'), 0, 3));
+
+        $total = Member::query()->count();
+        $all = $this->read('/app/v1/members', 'per_page=100', $reader)->assertJsonPath('meta.total', $total);
+        $this->assertCount($total, collect($this->column($all, 'id'))->unique());
+    }
+
+    private function firm(): Operator
+    {
+        $this->listingReader();
+        AnyOperator::id();
+
+        return Operator::factory()->createOne(['member_id' => Member::factory()->createOne(['name' => 'Vlára Net s.r.o.'])->id]);
+    }
+
     public function test_the_answer_has_the_shape_the_frontend_reads(): void
     {
         $uri = $this->listingWith(2);
-        $this->creditAccount(Member::query()->firstOrFail(), '12.5');
+        $this->creditAccount($this->member(), '12.5');
 
         ContractSchema::assertMatches('app/members', $this->read($uri)->getContent());
         ContractSchema::assertMatches('app/members', $this->read($uri, reader: $this->userWith(...self::EVERY_FIELD))->getContent());
@@ -532,7 +620,7 @@ class MemberControllerTest extends TestCase
         $this->listingReader();
 
         while (Member::query()->count() < $rows) {
-            Member::factory()->createOne(['type' => $this->type('Type '.Member::query()->count())]);
+            $this->member(['type' => $this->type('Type '.Member::query()->count())]);
         }
 
         return '/app/v1/members';
@@ -540,7 +628,13 @@ class MemberControllerTest extends TestCase
 
     protected function listingReader(): User
     {
-        return $this->reader ??= $this->userWith('members.view');
+        if (! $this->reader instanceof User) {
+            $this->reader = $this->userWith('members.view');
+            // The reader is of the association, so the members affiliated with it bring no other member along.
+            Operator::factory()->createOne(['member_id' => $this->reader->member_id]);
+        }
+
+        return $this->reader;
     }
 
     protected function queryCeiling(): int
@@ -562,16 +656,7 @@ class MemberControllerTest extends TestCase
 
     private function creditAccount(Member $member, string $balance, ?int $thread = null): Account
     {
-        if (! AccountAttribute::query()->whereKey(AccountAttribute::CREDIT)->exists()) {
-            AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]);
-        }
-
-        return Account::factory()->createOne([
-            'member_id' => $member->id,
-            'comments_thread_id' => $thread,
-            'balance' => $balance,
-            'account_attribute_id' => AccountAttribute::CREDIT,
-        ]);
+        return tap($this->creditAccountOf($member, $balance))->update(['comments_thread_id' => $thread]);
     }
 
     private function redirect(Member $member, int $type): void

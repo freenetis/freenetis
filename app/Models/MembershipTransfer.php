@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOperator;
 use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\MembershipTransferFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,34 +13,42 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MembershipTransfer extends Model
 {
     /** @use HasFactory<MembershipTransferFactory> */
-    use BelongsToTenant, HasFactory;
+    use BelongsToOperator, BelongsToTenant, HasFactory;
 
     protected $table = 'membership_transfers';
 
     /** @var list<string> */
     protected $fillable = [
-        'from_member_id',
-        'to_member_id',
+        'operator_id',
+        'from_affiliation_id',
+        'to_affiliation_id',
     ];
 
-    /** @return BelongsTo<Member, $this> */
-    public function fromMember(): BelongsTo
+    /** @return list<string> */
+    protected function operatorFrom(): array
     {
-        return $this->belongsTo(Member::class);
+        return ['fromAffiliation', 'toAffiliation'];
     }
 
-    /** @return BelongsTo<Member, $this> */
-    public function toMember(): BelongsTo
+    /** @return BelongsTo<Affiliation, $this> */
+    public function fromAffiliation(): BelongsTo
     {
-        return $this->belongsTo(Member::class);
+        return $this->belongsTo(Affiliation::class);
+    }
+
+    /** @return BelongsTo<Affiliation, $this> */
+    public function toAffiliation(): BelongsTo
+    {
+        return $this->belongsTo(Affiliation::class);
     }
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
-            'from_member_id' => 'integer',
-            'to_member_id' => 'integer',
+            'operator_id' => 'integer',
+            'from_affiliation_id' => 'integer',
+            'to_affiliation_id' => 'integer',
         ];
     }
 }

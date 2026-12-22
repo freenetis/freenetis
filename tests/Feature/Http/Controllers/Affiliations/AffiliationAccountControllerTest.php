@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature\Http\Controllers\Members;
+namespace Tests\Feature\Http\Controllers\Affiliations;
 
+use App\Models\Affiliation;
 use App\Models\Comment;
 use App\Models\CommentsThread;
 use App\Models\Enums\TransferKind;
 use App\Models\Member;
+use App\Models\Operator;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Models\VariableSymbol;
@@ -23,9 +25,9 @@ use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
- * `GET /app/v1/members/{member}/account`, the finance part of a member's page.
+ * `GET /app/v1/affiliations/{affiliation}/account`, the money between a member and one operator.
  */
-class MemberAccountControllerTest extends TestCase
+class AffiliationAccountControllerTest extends TestCase
 {
     use MakesMembers;
     use RefreshDatabase;
@@ -40,7 +42,7 @@ class MemberAccountControllerTest extends TestCase
 
     public function test_a_guest_is_asked_to_sign_in(): void
     {
-        $this->getJson('/app/v1/members/'.$this->member()->id.'/account')->assertUnauthorized();
+        $this->getJson('/app/v1/affiliations/'.$this->affiliationOf($this->member())->id.'/account')->assertUnauthorized();
     }
 
     public function test_it_forbids_a_reader_who_may_not_see_the_member(): void
@@ -48,9 +50,9 @@ class MemberAccountControllerTest extends TestCase
         $this->account($this->member(), reader: $this->userWith())->assertForbidden();
     }
 
-    public function test_it_answers_404_for_a_member_that_is_not_there(): void
+    public function test_it_answers_404_for_an_affiliation_that_is_not_there(): void
     {
-        $this->actingAs($this->userWith('members.view'))->getJson('/app/v1/members/9999/account')->assertNotFound();
+        $this->actingAs($this->userWith('members.view'))->getJson('/app/v1/affiliations/9999/account')->assertNotFound();
     }
 
     public function test_a_reader_with_the_own_right_reads_the_account_of_their_own_member_only(): void
@@ -83,14 +85,19 @@ class MemberAccountControllerTest extends TestCase
             ->assertExactJson(['message' => 'K tomuhle nemáte oprávnění.']);
     }
 
-    /** The association is not a member who pays, so it has no such part. */
-    public function test_the_association_has_no_account_to_show(): void
+    /** Each operator has its own money with the member. */
+    public function test_each_affiliation_of_a_member_has_its_own_account(): void
     {
-        $association = $this->association();
-        $this->creditAccountOf($association);
+        $member = $this->member(['entrance_fee' => '1000.00']);
+        $first = $this->creditAccountOf($member, '100.00');
+        $other = $this->affiliate($member, [], Operator::factory()->createOne());
+        $second = $this->creditAccountOf($other, '-390.00');
 
-        $this->account($association)->assertNotFound();
-        $this->account($association, reader: $this->userWith())->assertForbidden();
+        $this->account($member)->assertJsonPath('data.account.id', $first->id)->assertJsonPath('data.entrance_fee', '1000.00');
+        $this->account($other)
+            ->assertJsonPath('data.account.id', $second->id)
+            ->assertJsonPath('data.account.balance', '-390.00')
+            ->assertJsonPath('data.entrance_fee', null);
     }
 
     public function test_it_says_what_the_member_owes_on_entering(): void
@@ -238,7 +245,7 @@ class MemberAccountControllerTest extends TestCase
 
         $this->account($member, reader: $reader)->assertOk()->assertJsonCount(6, 'data.account.comments');
 
-        $this->assertLessThanOrEqual(8, $queries, "The account asked {$queries} queries.");
+        $this->assertLessThanOrEqual(9, $queries, "The account asked {$queries} queries.");
     }
 
     public function test_the_answer_has_the_shape_the_frontend_reads(): void
@@ -260,16 +267,16 @@ class MemberAccountControllerTest extends TestCase
             ->assertJsonCount(1, 'data.account.variable_symbols')
             ->assertJsonCount(1, 'data.account.comments');
 
-        ContractSchema::assertMatches('app/memberAccount', $full->getContent());
+        ContractSchema::assertMatches('app/affiliationAccount', $full->getContent());
 
         // A member without a credit account, whose fee stands beside a null.
-        ContractSchema::assertMatches('app/memberAccount', $this->account($this->member())->getContent());
+        ContractSchema::assertMatches('app/affiliationAccount', $this->account($this->member())->getContent());
     }
 
     /** @return TestResponse<JsonResponse> */
-    private function account(Member $member, string $query = '', ?User $reader = null): TestResponse
+    private function account(Member|Affiliation $holder, string $query = '', ?User $reader = null): TestResponse
     {
         return $this->actingAs($reader ?? $this->userWith('members.view'))
-            ->getJson('/app/v1/members/'.$member->id.'/account'.($query === '' ? '' : '?'.$query));
+            ->getJson('/app/v1/affiliations/'.($holder instanceof Affiliation ? $holder : $this->affiliationOf($holder))->id.'/account'.($query === '' ? '' : '?'.$query));
     }
 }

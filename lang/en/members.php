@@ -9,6 +9,7 @@ return [
         'sequence_number' => 'Sequence number',
         'registration' => 'Registration',
         'type_name' => 'Type',
+        'operator' => 'Operator',
         'name' => 'Name',
         'street' => 'Street',
         'street_number' => 'Street number',

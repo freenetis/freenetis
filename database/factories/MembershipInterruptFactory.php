@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Member;
+use App\Models\Affiliation;
 use App\Models\MembershipInterrupt;
 use Database\Factories\Support\Czech;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,7 +21,7 @@ class MembershipInterruptFactory extends Factory
     public function definition(): array
     {
         return [
-            'member_id' => Member::factory(),
+            'affiliation_id' => Affiliation::factory(),
             'end_after_interrupt_end' => 0,
             'comment' => Czech::pick(['Pobyt v zahraničí', 'Rekonstrukce domu', 'Dlouhodobá nemoc', 'Sezónní pobyt']),
         ];

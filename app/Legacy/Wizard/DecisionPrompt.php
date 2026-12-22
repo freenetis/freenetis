@@ -8,8 +8,8 @@ use App\Legacy\Decision;
 use App\Legacy\Preflight\Checks\SettingsCheck;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Resolutions;
+use App\Legacy\Schema\SchemaMap;
 use App\Legacy\Schema\TargetColumn;
-use App\Legacy\Schema\TargetSchema;
 use App\Legacy\Settings\SettingsConversion;
 use App\Support\Settings\SettingCatalogue;
 use InvalidArgumentException;
@@ -24,18 +24,18 @@ use function Laravel\Prompts\text;
  */
 final readonly class DecisionPrompt
 {
-    public function __construct(private TargetSchema $target, private SettingCatalogue $catalogue) {}
+    public function __construct(private SchemaMap $map, private SettingCatalogue $catalogue) {}
 
     /** @return Decision|null null means decide later, or keep the earlier decision */
     public function ask(Finding $finding, string $position, ?Decision $current = null): ?Decision
     {
-        $column = $this->target->column($finding->table, $finding->column);
+        $column = $this->map->targetColumn($finding->table, $finding->column);
 
         // A composite-key finding names several columns (`a,b`), which match
         // no single target column; only what may be empty can be emptied, so
         // all of them are asked.
         $columns = array_map(
-            fn (string $name): ?TargetColumn => $this->target->column($finding->table, $name),
+            fn (string $name): ?TargetColumn => $this->map->targetColumn($finding->table, $name),
             $finding->columns(),
         );
 
@@ -107,7 +107,7 @@ final readonly class DecisionPrompt
             label: 'Jakou hodnotu doplnit?',
             default: $current ?? '',
             required: true,
-            validate: fn (string $value): ?string => ! $column instanceof TargetColumn || $this->target->accepts($column, $value)
+            validate: fn (string $value): ?string => ! $column instanceof TargetColumn || $this->map->target->accepts($column, $value)
                 ? null
                 : "Sloupec {$column->name} ({$column->type}) tuhle hodnotu nepřijme.",
             hint: $column instanceof TargetColumn ? "Typ sloupce: {$column->type}" : '',

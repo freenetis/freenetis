@@ -21,7 +21,20 @@
           "id": {
             "type": "number"
           },
+          "affiliation_id": {
+            "type": "number"
+          },
           "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operator": {
             "anyOf": [
               {
                 "type": "string"
@@ -103,6 +116,7 @@
         },
         "required": [
           "id",
+          "affiliation_id",
           "name",
           "street",
           "street_number",

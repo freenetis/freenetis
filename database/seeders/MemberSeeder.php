@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\AddressPoint;
+use App\Models\Affiliation;
 use App\Models\Contact;
 use App\Models\Country;
 use App\Models\Enums\SequenceKind;
@@ -16,6 +17,7 @@ use App\Models\MembersFee;
 use App\Models\MembershipInterrupt;
 use App\Models\MembershipTransfer;
 use App\Models\MembersWhitelist;
+use App\Models\Operator;
 use App\Models\PrivateUsersContact;
 use App\Models\Sequence;
 use App\Models\Street;
@@ -97,6 +99,8 @@ class MemberSeeder extends Seeder
     /** @var list<string> */
     private const array VILLAGES = ['Rokytnice', 'Slopné', 'Hrádek na Vlárské dráze', 'Divnice', 'Nevšová', 'Bylnice'];
 
+    private Operator $operator;
+
     public function run(): void
     {
         Role::findOrCreate(self::MEMBER_ROLE)->syncPermissions(
@@ -105,8 +109,8 @@ class MemberSeeder extends Seeder
             ),
         );
 
-        $association = $this->association();
-        $members = [];
+        $this->operator = Operator::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
+        $affiliations = [];
 
         foreach (self::HOUSEHOLDS as $index => [$name, $main, $others]) {
             $member = $this->member($index, $name ?? $this->nameOf($main));
@@ -117,35 +121,11 @@ class MemberSeeder extends Seeder
                 $this->people($member, $main, $others);
             }
 
-            $members[] = $member;
+            $affiliations[] = $this->affiliation($member, $index);
         }
 
-        $this->fees($members);
-        $this->states($members, $association);
-    }
-
-    /** The association itself is the member with id 1 (`Member_Model::ASSOCIATION`); its user is the chairman. */
-    private function association(): Member
-    {
-        $association = Member::query()->find(Member::ASSOCIATION);
-
-        if (! $association instanceof Member) {
-            $association = Member::factory()->createOne([
-                'id' => Member::ASSOCIATION,
-                'name' => 'Sdružení Vlára.net',
-                'type' => 2,
-                'registration' => true,
-                'organization_identifier' => '26612345',
-                'entrance_date' => '2005-03-01',
-                'address_point_id' => $this->place(100)->id,
-            ]);
-
-            $this->user($association, ['Pavel', 'Hlavica', 'Ing.'], UserKind::MainUser, ['comment' => 'předseda sdružení']);
-        }
-
-        $this->continueAfter('members');
-
-        return $association;
+        $this->fees($affiliations);
+        $this->states($affiliations);
     }
 
     /** @param  array{string, string, string|null}  $person */
@@ -156,20 +136,30 @@ class MemberSeeder extends Seeder
 
     private function member(int $index, string $name): Member
     {
+        return Member::factory()->createOne([
+            'name' => $name,
+            'address_point_id' => $this->place($index)->id,
+            'organization_identifier' => str_contains($name, ' s.r.o.') ? '2771'.(1000 + $index) : null,
+            'comment' => $index % 8 === 7 ? 'Přípojka zrušena po odstěhování.' : null,
+        ]);
+    }
+
+    /** Every eighth household only applies and every eighth has left. */
+    private function affiliation(Member $member, int $index): Affiliation
+    {
         $entered = sprintf('%d-%02d-%02d', 2009 + ($index * 5) % 14, 1 + ($index * 7) % 12, 1 + ($index * 11) % 28);
         $applicant = $index % 8 === 0;
         $former = $index % 8 === 7;
 
-        return Member::factory()->createOne([
-            'name' => $name,
+        return Affiliation::factory()->createOne([
+            'member_id' => $member->id,
+            'operator_id' => $this->operator->id,
             'type' => match (true) {
-                $applicant => Member::APPLICANT,
-                $former => Member::FORMER,
+                $applicant => Affiliation::APPLICANT,
+                $former => Affiliation::FORMER,
                 default => 2,
             },
             'registration' => ! $applicant,
-            'address_point_id' => $this->place($index)->id,
-            'organization_identifier' => str_contains($name, ' s.r.o.') ? '2771'.(1000 + $index) : null,
             'sequence_id' => Sequence::query()->where('type', SequenceKind::Member)->value('id'),
             'sequence_number' => sprintf('%03d', $index + 1),
             'entrance_date' => $applicant ? null : $entered,
@@ -179,7 +169,6 @@ class MemberSeeder extends Seeder
             'applicant_registration_datetime' => $applicant ? now()->subDays(3 + $index) : null,
             'applicant_connected_from' => $applicant ? now()->subDays(2 + $index)->toDateString() : null,
             'leaving_date' => $former ? now()->subMonths(2 + $index)->toDateString() : null,
-            'comment' => $former ? 'Přípojka zrušena po odstěhování.' : null,
         ]);
     }
 
@@ -298,23 +287,23 @@ class MemberSeeder extends Seeder
     /**
      * Every member who is not an applicant pays a tariff from the day they entered.
      *
-     * @param  list<Member>  $members
+     * @param  list<Affiliation>  $affiliations
      */
-    private function fees(array $members): void
+    private function fees(array $affiliations): void
     {
         $regular = Fee::query()->where('name', 'Základní')->value('id');
         $half = Fee::query()->where('name', 'Poloviční')->value('id');
 
-        foreach ($members as $index => $member) {
-            if ($member->type === Member::APPLICANT) {
+        foreach ($affiliations as $index => $affiliation) {
+            if ($affiliation->isApplicant()) {
                 continue;
             }
 
             MembersFee::factory()->createOne([
                 'fee_id' => $index % 9 === 5 ? $half : $regular,
-                'member_id' => $member->id,
-                'activation_date' => $member->entrance_date,
-                'deactivation_date' => $member->leaving_date ?? '2040-12-31',
+                'affiliation_id' => $affiliation->id,
+                'activation_date' => $affiliation->entrance_date,
+                'deactivation_date' => $affiliation->leaving_date ?? '2040-12-31',
                 'comment' => $index % 9 === 5 ? 'Sleva pro důchodce' : '',
             ]);
         }
@@ -323,20 +312,20 @@ class MemberSeeder extends Seeder
     /**
      * What a member's detail can show beyond the basics: an interrupt that runs, one that ended, a whitelist, a transfer.
      *
-     * @param  list<Member>  $members
+     * @param  list<Affiliation>  $affiliations
      */
-    private function states(array $members, Member $association): void
+    private function states(array $affiliations): void
     {
         $interrupt = Fee::query()->where('special_type_id', CatalogueSeeder::INTERRUPT_FEE)->value('id');
 
         foreach ([
-            [$members[1], now()->subMonths(2), now()->addMonths(4), 'Pracovní pobyt v zahraničí', 0],
-            [$members[2], now()->subMonths(14), now()->subMonths(8), 'Rekonstrukce domu', 0],
-            [$members[9], now()->subMonth(), now()->addMonths(2), 'Stěhování, po přerušení členství končí', 1],
-        ] as [$member, $from, $to, $comment, $ends]) {
+            [$affiliations[1], now()->subMonths(2), now()->addMonths(4), 'Pracovní pobyt v zahraničí', 0],
+            [$affiliations[2], now()->subMonths(14), now()->subMonths(8), 'Rekonstrukce domu', 0],
+            [$affiliations[9], now()->subMonth(), now()->addMonths(2), 'Stěhování, po přerušení členství končí', 1],
+        ] as [$affiliation, $from, $to, $comment, $ends]) {
             $period = MembersFee::factory()->createOne([
                 'fee_id' => $interrupt,
-                'member_id' => $member->id,
+                'affiliation_id' => $affiliation->id,
                 'activation_date' => $from->toDateString(),
                 'deactivation_date' => $to->toDateString(),
                 'priority' => 0,
@@ -344,7 +333,7 @@ class MemberSeeder extends Seeder
             ]);
 
             MembershipInterrupt::factory()->createOne([
-                'member_id' => $member->id,
+                'affiliation_id' => $affiliation->id,
                 'members_fee_id' => $period->id,
                 'comment' => $comment,
                 'end_after_interrupt_end' => $ends,
@@ -352,8 +341,8 @@ class MemberSeeder extends Seeder
         }
 
         MembersWhitelist::factory()->createOne([
-            'member_id' => $members[3]->id,
-            'user_id' => User::query()->where('member_id', $association->id)->value('id'),
+            'member_id' => $affiliations[3]->member_id,
+            'user_id' => User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->value('id'),
             'permanent' => true,
             'since' => now()->subYear(),
             'until' => now()->addYear(),
@@ -361,8 +350,8 @@ class MemberSeeder extends Seeder
         ]);
 
         MembershipTransfer::factory()->createOne([
-            'from_member_id' => $members[count($members) - 1]->id,
-            'to_member_id' => $members[count($members) - 2]->id,
+            'from_affiliation_id' => $affiliations[count($affiliations) - 1]->id,
+            'to_affiliation_id' => $affiliations[count($affiliations) - 2]->id,
         ]);
     }
 }

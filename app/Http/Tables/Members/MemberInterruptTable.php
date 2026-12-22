@@ -17,6 +17,8 @@ use App\Models\Member;
  */
 final class MemberInterruptTable extends Table
 {
+    use TellsOperators;
+
     protected string $key = 'members.membership_interrupts';
 
     protected string $translations = 'membership_interrupts';
@@ -27,6 +29,7 @@ final class MemberInterruptTable extends Table
     {
         return [
             Column::number('id')->sortable(),
+            Column::text('operator')->when($this->tellsOperators()),
             Column::date('from'),
             Column::date('to')->hideable(),
             Column::boolean('end_after_interrupt_end')->sortable()->hideable(),

@@ -94,8 +94,8 @@ class TicketSeeder extends Seeder
 
     public function run(): void
     {
-        $technician = User::query()->where('member_id', Member::ASSOCIATION)->firstOrFail();
-        $members = Member::query()->where('type', 2)->where('id', '!=', Member::ASSOCIATION)->orderBy('id')->get();
+        $technician = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
+        $members = Member::query()->whereRelation('affiliations', 'type', 2)->orderBy('id')->get();
 
         foreach (self::TICKETS as $index => [$type, $title, $comment, $replies]) {
             $member = $members[$index] ?? $members->firstOrFail();

@@ -533,9 +533,10 @@ final class Filter
      * nothing last as the database orders them.
      *
      * @param  Builder<Model>  $query
+     * @param  bool  $severalRowsEach  one record may have several rows, and is counted once
      * @return list<array{value: string|null, count: int}>
      */
-    public function valuesAmong(Builder $query, int $most): array
+    public function valuesAmong(Builder $query, int $most, bool $severalRowsEach = false): array
     {
         $value = $this->valueOf($query)->getValue($query->getQuery()->getGrammar());
         // A number is listed as the database writes it and ordered as a number.
@@ -547,10 +548,14 @@ final class Filter
         // Counted over the rows as the listing has them, whatever the query groups or joins.
         $rows = $query->toBase()->reorder()->select([$listed, $sorted]);
 
+        if ($severalRowsEach) {
+            $rows->addSelect($query->getModel()->getQualifiedKeyName().' as record');
+        }
+
         return array_values($query->getQuery()->newQuery()
             ->fromSub($rows, 'listed')
             ->select('value')
-            ->selectRaw('count(*) as count')
+            ->selectRaw($severalRowsEach ? 'count(distinct record) as count' : 'count(*) as count')
             ->groupBy('value', 'sort')
             ->orderBy('sort')
             ->limit($most)

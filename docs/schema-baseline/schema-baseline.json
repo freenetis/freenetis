@@ -208,6 +208,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "accounts_affiliation_id_foreign",
+     "column": "affiliation_id",
+     "references": {
+      "table": "affiliations",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "accounts_ibfk_3",
      "column": "comments_thread_id",
      "references": {
@@ -228,6 +238,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "accounts_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "accounts_tenant_id_foreign",
      "column": "tenant_id",
      "references": {
@@ -238,10 +258,18 @@
      "on_update": "RESTRICT"
     }
    ],
-   "unique": [],
+   "unique": [
+    [
+     "id",
+     "operator_id"
+    ]
+   ],
    "indexes": [
     [
      "account_attribute_id"
+    ],
+    [
+     "affiliation_id"
     ],
     [
      "balance"
@@ -251,6 +279,9 @@
     ],
     [
      "member_id"
+    ],
+    [
+     "operator_id"
     ]
    ],
    "columns": [
@@ -369,6 +400,36 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "affiliation_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": true,
+     "null_reason": "kreditní účet patří vztahu; ostatní účty žádný nemají",
+     "default": null,
+     "collation": "",
+     "reason": "vztah k provozovateli",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -2076,6 +2137,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "bank_accounts_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "bank_accounts_tenant_id_foreign",
      "column": "tenant_id",
      "references": {
@@ -2090,6 +2161,9 @@
    "indexes": [
     [
      "member_id"
+    ],
+    [
+     "operator_id"
     ]
    ],
    "columns": [
@@ -2238,6 +2312,21 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": true,
+     "null_reason": "prázdný u protiúčtů, které provozovateli nepatří",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -6191,6 +6280,16 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
+     "name": "fees_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "fees_tenant_id_foreign",
      "column": "tenant_id",
      "references": {
@@ -6211,8 +6310,16 @@
      "on_update": "RESTRICT"
     }
    ],
-   "unique": [],
+   "unique": [
+    [
+     "id",
+     "operator_id"
+    ]
+   ],
    "indexes": [
+    [
+     "operator_id"
+    ],
     [
      "type_id"
     ]
@@ -6348,6 +6455,21 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -7708,6 +7830,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "invoices_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "invoice_sequence",
      "column": "sequence_id",
      "references": {
@@ -7732,6 +7864,9 @@
    "indexes": [
     [
      "member_id"
+    ],
+    [
+     "operator_id"
     ],
     [
      "sequence_id"
@@ -8138,6 +8273,21 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -10869,16 +11019,6 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "member_sequence",
-     "column": "sequence_id",
-     "references": {
-      "table": "sequences",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "members_tenant_id_foreign",
      "column": "tenant_id",
      "references": {
@@ -10899,18 +11039,10 @@
      "on_update": "RESTRICT"
     }
    ],
-   "unique": [
-    [
-     "tenant_id",
-     "sequence_number"
-    ]
-   ],
+   "unique": [],
    "indexes": [
     [
      "address_point_id"
-    ],
-    [
-     "sequence_id"
     ],
     [
      "user_id"
@@ -10948,51 +11080,6 @@
      "used_length": null
     },
     {
-     "name": "sequence_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "sequence_number",
-     "legacy_type": "varchar(255)",
-     "type": "varchar(255)",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": 255,
-     "used_length": 5
-    },
-    {
-     "name": "registration",
-     "legacy_type": "tinyint(1)",
-     "type": "boolean",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "drží jen 0 a 1",
-     "source": "kapitola 5.8, preflight 2026-10-03 (69 ze 102 sloupců)",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
      "name": "name",
      "legacy_type": "varchar(100)",
      "type": "varchar(100)",
@@ -11017,21 +11104,6 @@
      "collation": "",
      "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
      "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "type",
-     "legacy_type": "tinyint(4)",
-     "type": "smallint",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "nese stav, ne pravdivostní hodnotu",
-     "source": "preflight 2026-10-03 (26 ze 102 sloupců)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -11081,156 +11153,6 @@
      "identity": false,
      "legacy_length": 30,
      "used_length": 12
-    },
-    {
-     "name": "entrance_fee",
-     "legacy_type": "double",
-     "type": "numeric(14, 2)",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu",
-     "source": "kapitola 5.8, preflight 2026-10-03 (N2)",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "debt_payment_rate",
-     "legacy_type": "double",
-     "type": "numeric(14, 2)",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu",
-     "source": "kapitola 5.8, preflight 2026-10-03 (N2)",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "entrance_fee_left",
-     "legacy_type": "double",
-     "type": "numeric(14, 2)",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu",
-     "source": "kapitola 5.8, preflight 2026-10-03 (N2)",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "entrance_fee_date",
-     "legacy_type": "date",
-     "type": "date",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "entrance_date",
-     "legacy_type": "date",
-     "type": "date",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "entrance_form_received",
-     "legacy_type": "date",
-     "type": "date",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "entrance_form_accepted",
-     "legacy_type": "date",
-     "type": "date",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "leaving_date",
-     "legacy_type": "date",
-     "type": "date",
-     "nullable": true,
-     "null_reason": "`0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "applicant_registration_datetime",
-     "legacy_type": "datetime",
-     "type": "timestamptz",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "applicant_connected_from",
-     "legacy_type": "date",
-     "type": "date",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
     },
     {
      "name": "locked",
@@ -11470,6 +11392,16 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
+     "name": "members_fees_affiliation_id_foreign",
+     "column": "affiliation_id",
+     "references": {
+      "table": "affiliations",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "members_fees_ibfk_2",
      "column": "fee_id",
      "references": {
@@ -11480,13 +11412,13 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "members_fees_ibfk_1",
-     "column": "member_id",
+     "name": "members_fees_operator_id_foreign",
+     "column": "operator_id",
      "references": {
-      "table": "members",
+      "table": "operators",
       "column": "id"
      },
-     "on_delete": "CASCADE",
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -11507,10 +11439,13 @@
      "deactivation_date"
     ],
     [
+     "affiliation_id"
+    ],
+    [
      "fee_id"
     ],
     [
-     "member_id"
+     "operator_id"
     ]
    ],
    "columns": [
@@ -11531,21 +11466,6 @@
     },
     {
      "name": "fee_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "member_id",
      "legacy_type": "int(11)",
      "type": "bigint",
      "nullable": false,
@@ -11629,6 +11549,36 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "affiliation_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "vztah k provozovateli, místo `member_id`",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -11886,10 +11836,10 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "membership_interrupts_ibfk_1",
-     "column": "member_id",
+     "name": "membership_interrupts_affiliation_id_foreign",
+     "column": "affiliation_id",
      "references": {
-      "table": "members",
+      "table": "affiliations",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -11919,7 +11869,7 @@
    "unique": [],
    "indexes": [
     [
-     "member_id"
+     "affiliation_id"
     ],
     [
      "members_fee_id"
@@ -11938,21 +11888,6 @@
      "source": "kapitola 5.8",
      "decided": true,
      "identity": true,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "member_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
      "legacy_length": null,
      "used_length": null
     },
@@ -12015,6 +11950,21 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "affiliation_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "vztah k provozovateli, místo `member_id`",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
    ],
    "soft_deletes": false
@@ -12032,13 +11982,23 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "membership_transfers_ibfk_2",
-     "column": "from_member_id",
+     "name": "membership_transfers_from_affiliation_id_foreign",
+     "column": "from_affiliation_id",
      "references": {
-      "table": "members",
+      "table": "affiliations",
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "membership_transfers_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -12052,10 +12012,10 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "membership_transfers_ibfk_1",
-     "column": "to_member_id",
+     "name": "membership_transfers_to_affiliation_id_foreign",
+     "column": "to_affiliation_id",
      "references": {
-      "table": "members",
+      "table": "affiliations",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -12065,10 +12025,13 @@
    "unique": [],
    "indexes": [
     [
-     "from_member_id"
+     "from_affiliation_id"
     ],
     [
-     "to_member_id"
+     "operator_id"
+    ],
+    [
+     "to_affiliation_id"
     ]
    ],
    "columns": [
@@ -12088,36 +12051,6 @@
      "used_length": null
     },
     {
-     "name": "from_member_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "to_member_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
      "name": "tenant_id",
      "legacy_type": "—",
      "type": "bigint",
@@ -12127,6 +12060,51 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "from_affiliation_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "vztah k provozovateli, místo `from_member_id`",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "to_affiliation_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "vztah k provozovateli, místo `to_member_id`",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -13355,6 +13333,16 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
+     "name": "sequences_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "sequences_tenant_id_foreign",
      "column": "tenant_id",
      "references": {
@@ -13365,8 +13353,17 @@
      "on_update": "RESTRICT"
     }
    ],
-   "unique": [],
-   "indexes": [],
+   "unique": [
+    [
+     "id",
+     "operator_id"
+    ]
+   ],
+   "indexes": [
+    [
+     "operator_id"
+    ]
+   ],
    "columns": [
     {
      "name": "id",
@@ -13483,6 +13480,21 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": true,
+     "null_reason": "prázdný u řady klíčů, která patří celé organizaci",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -15927,6 +15939,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "transfers_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "transfers_ibfk_1",
      "column": "origin_id",
      "references": {
@@ -15979,6 +16001,9 @@
     ],
     [
      "member_id"
+    ],
+    [
+     "operator_id"
     ],
     [
      "origin_id"
@@ -16163,6 +16188,21 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,
@@ -16971,6 +17011,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "variable_symbols_operator_id_foreign",
+     "column": "operator_id",
+     "references": {
+      "table": "operators",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
      "name": "variable_symbols_tenant_id_foreign",
      "column": "tenant_id",
      "references": {
@@ -16983,13 +17033,16 @@
    ],
    "unique": [
     [
-     "tenant_id",
+     "operator_id",
      "variable_symbol"
     ]
    ],
    "indexes": [
     [
      "account_id"
+    ],
+    [
+     "operator_id"
     ]
    ],
    "columns": [
@@ -17048,6 +17101,21 @@
      "collation": "",
      "reason": "tenant, kterému řádek patří",
      "source": "rozhodnuto 2026-12-21 (F4.18)",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "operator_id",
+     "legacy_type": "—",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "provozovatel, kterému řádek patří",
+     "source": "rozhodnuto 2026-12-22 (F4.19)",
      "decided": true,
      "identity": false,
      "legacy_length": null,

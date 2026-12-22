@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Models\Affiliation;
 use App\Models\Enums\UserKind;
 use App\Models\IpAddress;
 use App\Models\Member;
@@ -14,7 +15,10 @@ use App\Support\Modules\Modules;
 use App\Support\Settings\Settings;
 use Illuminate\Auth\Access\Response;
 
-/** A permission is asked before the module, so a reader without the right learns nothing about which modules run. */
+/**
+ * A permission is asked before the module, so a reader without the right learns nothing about which modules run.
+ * What concerns the membership and the money of one affiliation is asked of it (`AffiliationPolicy`).
+ */
 class MemberPolicy
 {
     use AnswersForModules;
@@ -51,19 +55,23 @@ class MemberPolicy
     /** A former member is not edited; the old version drops the link. */
     public function update(User $user, Member $member): bool
     {
-        return ! $this->isFormer($member) && $this->mayEdit($user, $member);
+        return ! $member->isFormer() && $this->mayEdit($user, $member);
     }
 
-    /** Only a former member who left longer ago than the settings say is deleted; one with no leaving date counts as long gone. */
+    /**
+     * Only a member who left everyone longer ago than the settings say is deleted; one with no leaving date counts as
+     * long gone and so does one affiliated with nobody. An operator never is: its accounts would lose their owner.
+     */
     public function delete(User $user, Member $member): bool
     {
-        if (! $user->can('members.delete') || ! $this->isFormer($member)) {
+        if (! $user->can('members.delete') || $this->isOperator($member)) {
             return false;
         }
 
         $limit = now()->subYears($this->settings->int('member_former_limit_years'))->toDateString();
 
-        return $member->leaving_date === null || $member->leaving_date->toDateString() <= $limit;
+        return $member->affiliations->every(static fn (Affiliation $affiliation): bool => $affiliation->isFormer()
+            && ($affiliation->leaving_date === null || $affiliation->leaving_date->toDateString() <= $limit));
     }
 
     public function viewTickets(User $user, Member $member): Response
@@ -74,14 +82,14 @@ class MemberPolicy
         );
     }
 
-    /** An applicant has no membership to interrupt, so the old version draws no such grid. */
+    /** An applicant has no membership to interrupt, so the old version draws no such grid; nor has one affiliated with nobody. */
     public function viewMembershipInterrupts(User $user, Member $member): Response
     {
         if (! $this->view($user, $member)) {
             return Response::deny();
         }
 
-        if ($member->type === Member::APPLICANT) {
+        if ($member->affiliations->every(static fn (Affiliation $affiliation): bool => $affiliation->isApplicant())) {
             return Response::denyAsNotFound();
         }
 
@@ -91,30 +99,6 @@ class MemberPolicy
     public function viewIpAddresses(User $user, Member $member): Response
     {
         return $this->behind(Module::Redirection, $this->view($user, $member));
-    }
-
-    /** The association pays nothing, so it has no account to show. */
-    public function viewAccount(User $user, Member $member): Response
-    {
-        if (! $this->view($user, $member)) {
-            return Response::deny();
-        }
-
-        if ($this->isAssociation($member)) {
-            return Response::denyAsNotFound();
-        }
-
-        return $this->behind(Module::Finance, true);
-    }
-
-    public function viewEntranceDate(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'members.entrance_date.view', 'members.entrance_date.view.own', $member);
-    }
-
-    public function viewLeavingDate(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'members.leaving_date.view', 'members.leaving_date.view.own', $member);
     }
 
     public function viewComment(User $user, Member $member): bool
@@ -179,16 +163,6 @@ class MemberPolicy
         return $user->can('members.vat_organization_identifier.view');
     }
 
-    public function viewMembershipTransfers(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'membership_transfers.membership_transfer.view',
-            'membership_transfers.membership_transfer.view.own',
-            $member,
-        );
-    }
-
     /** Asked with the member whose page it is, not with the user who owns the password. */
     public function viewApplicationPassword(User $user, Member $member): bool
     {
@@ -205,61 +179,14 @@ class MemberPolicy
         return $this->allows($user, 'users.comment.view', 'users.comment.view.own', $member);
     }
 
-    /** The transfers of a member are those of their credit account, so without one there is nothing to open. */
-    public function viewTransfers(User $user, Member $member): Response
-    {
-        $allowed = $this->allows($user, 'accounts.transfers.view', 'accounts.transfers.view.own', $member);
-
-        if ($allowed && ! $this->hasCreditAccount($member)) {
-            return Response::deny();
-        }
-
-        return $this->behind(Module::Finance, $allowed);
-    }
-
-    /** The calculator reckons with the transfers of the account, and an applicant pays no fees to reckon with. */
-    public function usePaymentCalculator(User $user, Member $member): Response
-    {
-        if ($member->type === Member::APPLICANT) {
-            return Response::deny();
-        }
-
-        return $this->viewTransfers($user, $member);
-    }
-
-    /** A comment on the financial state is added by whoever may read the member's comment. */
-    public function createAccountComment(User $user, Member $member): Response
-    {
-        $allowed = $this->viewComment($user, $member);
-
-        if ($allowed && ! $this->hasCreditAccount($member)) {
-            return Response::deny();
-        }
-
-        return $this->behind(Module::Finance, $allowed);
-    }
-
-    public function viewFees(User $user, Member $member): Response
-    {
-        return $this->behind(
-            Module::Finance,
-            $this->allows($user, 'members.fees.view', 'members.fees.view.own', $member),
-        );
-    }
-
     public function createTransfers(User $user): bool
     {
         return $user->can('accounts.transfers.new');
     }
 
-    public function manageVariableSymbols(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'variable_symbols.view', 'variable_symbols.view.own', $member);
-    }
-
     public function viewAllowedSubnets(User $user, Member $member): Response
     {
-        if ($this->isAssociation($member) || $this->isFormer($member)) {
+        if ($this->isAssociation($member) || $member->isFormer()) {
             return Response::deny();
         }
 
@@ -309,80 +236,6 @@ class MemberPolicy
         return ! $this->isAssociation($member) && $user->can('members.notification_settings.edit');
     }
 
-    /** Not while an interrupt is already set to end the membership when it ends. */
-    public function endMembership(User $user, Member $member): bool
-    {
-        return $this->hasMembership($member)
-            && ! $this->isFormer($member)
-            && $user->can('members.edit')
-            && $member->runningInterrupts->every(
-                static fn (object $interrupt): bool => ! $interrupt->end_after_interrupt_end,
-            );
-    }
-
-    /** The old action accepts `members.edit.own` on one's own member, so this does too. */
-    public function restoreMembership(User $user, Member $member): bool
-    {
-        return $this->hasMembership($member)
-            && $member->leaving_date !== null
-            && $this->mayEdit($user, $member);
-    }
-
-    public function newMembershipTransfer(User $user, Member $member): bool
-    {
-        return $this->mayBeTransferred($member)
-            && $member->outgoingMembershipTransfers->isEmpty()
-            && $this->allows(
-                $user,
-                'membership_transfers.membership_transfer.new',
-                'membership_transfers.membership_transfer.new.own',
-                $member,
-            );
-    }
-
-    public function editMembershipTransfer(User $user, Member $member): bool
-    {
-        return $this->mayBeTransferred($member)
-            && $member->outgoingMembershipTransfers->isNotEmpty()
-            && $this->allows(
-                $user,
-                'membership_transfers.membership_transfer.edit',
-                'membership_transfers.membership_transfer.edit.own',
-                $member,
-            );
-    }
-
-    public function deleteMembershipTransfer(User $user, Member $member): bool
-    {
-        return $this->mayBeTransferred($member)
-            && $member->outgoingMembershipTransfers->isNotEmpty()
-            && $this->allows(
-                $user,
-                'membership_transfers.membership_transfer.delete',
-                'membership_transfers.membership_transfer.delete.own',
-                $member,
-            );
-    }
-
-    /** Only an applicant who filed the application is approved. */
-    public function approveApplicant(User $user, Member $member): bool
-    {
-        return $member->type === Member::APPLICANT
-            && ! $this->isAssociation($member)
-            && (bool) $member->registration
-            && $this->mayEdit($user, $member);
-    }
-
-    public function newMembershipInterrupt(User $user, Member $member): Response
-    {
-        return $this->behind(Module::MembershipInterrupt, $this->allows(
-            $user,
-            'members.membership_interrupts.new',
-            'members.membership_interrupts.new.own',
-            $member,
-        ));
-    }
-
     public function viewUsers(User $user, Member $member): bool
     {
         return $this->allows($user, 'users.view', 'users.view.own', $member);
@@ -410,18 +263,18 @@ class MemberPolicy
     /** The card of the main user offers editing by the plain pair, and not for a former member. */
     public function editMainUser(User $user, Member $member): bool
     {
-        return ! $this->isFormer($member) && $this->allows($user, 'users.edit', 'users.edit.own', $member);
+        return ! $member->isFormer() && $this->allows($user, 'users.edit', 'users.edit.own', $member);
     }
 
     public function editPassword(User $user, Member $member): bool
     {
-        return ! $this->isFormer($member)
+        return ! $member->isFormer()
             && $this->allows($user, 'users.password.edit', 'users.password.edit.own', $member);
     }
 
     public function editApplicationPassword(User $user, Member $member): bool
     {
-        return ! $this->isFormer($member) && $this->allows(
+        return ! $member->isFormer() && $this->allows(
             $user,
             'users.application_password.edit',
             'users.application_password.edit.own',
@@ -497,50 +350,20 @@ class MemberPolicy
         return $this->allows($user, 'members.edit', 'members.edit.own', $member);
     }
 
-    private function isFormer(Member $member): bool
+    private function isOperator(Member $member): bool
     {
-        return $member->type === Member::FORMER;
+        return $member->relationLoaded('operator') ? $member->operator !== null : $member->operator()->exists();
     }
 
+    /** The organization itself: what it owes to its own members is not offered on it. */
     private function isAssociation(Member $member): bool
     {
-        return $member->id === Member::ASSOCIATION;
-    }
-
-    private function hasCreditAccount(Member $member): bool
-    {
-        if ($this->isAssociation($member)) {
-            return false;
-        }
-
-        return $member->relationLoaded('creditAccount')
-            ? $member->creditAccount !== null
-            : $member->creditAccount()->exists();
+        return $this->isOperator($member) && $member->affiliations->isEmpty();
     }
 
     private function isMainUser(User $user): bool
     {
         return $user->type === UserKind::MainUser;
-    }
-
-    /** Neither the association nor an applicant has a membership to end, restore or transfer. */
-    private function hasMembership(Member $member): bool
-    {
-        return ! $this->isAssociation($member) && $member->type !== Member::APPLICANT;
-    }
-
-    /** A member with no credit account has no debt either. */
-    private function mayBeTransferred(Member $member): bool
-    {
-        if (! $this->hasMembership($member) || ! $this->isFormer($member)) {
-            return false;
-        }
-
-        $balance = $member->relationLoaded('creditAccount')
-            ? $member->creditAccount?->balance
-            : $member->creditAccount()->value('balance');
-
-        return ! is_numeric($balance) || (float) $balance >= 0.0;
     }
 
     /** Both names are written out at the call so the catalogue test can check them. */

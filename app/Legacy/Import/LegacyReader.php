@@ -24,20 +24,23 @@ final readonly class LegacyReader
     public function __construct(private SchemaMap $map) {}
 
     /**
-     * @param  list<string>|null  $columns  null means all columns of the table
+     * @param  string  $table  a converted table, read from its source with its rows only
+     * @param  list<string>|null  $columns  legacy columns, null means all
      * @param  list<Rows>  $flags
      * @return Generator<int, array<string, mixed>>
      */
     public function rows(string $table, ?array $columns, array $flags): Generator
     {
-        [$select, $bindings] = $this->select($table, $columns, $flags);
-        $order = $this->map->legacy->hasId($table) ? ' ORDER BY `id`' : '';
+        $source = $this->map->source($table);
+        [$select, $bindings] = $this->select($source, $columns, $flags);
+        $condition = $this->map->condition($table);
+        $rows = ($condition === null ? '' : " WHERE {$condition}").($this->map->legacy->hasId($source) ? ' ORDER BY `id`' : '');
 
         $pdo = DB::connection(LegacySchema::CONNECTION)->getPdo();
         $pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, false);
 
         try {
-            $statement = $pdo->prepare("SELECT {$select} FROM `{$table}`{$order}");
+            $statement = $pdo->prepare("SELECT {$select} FROM `{$source}`{$rows}");
             $statement->execute($bindings);
 
             while (is_array($row = $statement->fetch(PDO::FETCH_ASSOC))) {

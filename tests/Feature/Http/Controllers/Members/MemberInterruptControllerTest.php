@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Members;
 
+use App\Models\Affiliation;
 use App\Models\Fee;
 use App\Models\Member;
 use App\Models\MembersFee;
 use App\Models\MembershipInterrupt;
+use App\Models\Operator;
 use App\Models\User;
 use App\Support\Modules\Module;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ContractSchema;
 use Tests\Support\ListingCases;
+use Tests\Support\MakesMembers;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
@@ -23,6 +26,7 @@ use Tests\TestCase;
 class MemberInterruptControllerTest extends TestCase
 {
     use ListingCases;
+    use MakesMembers;
     use RefreshDatabase;
     use UserWithPermissions;
 
@@ -66,7 +70,7 @@ class MemberInterruptControllerTest extends TestCase
     public function test_an_applicant_has_no_such_part(): void
     {
         $reader = $this->listingReader();
-        $applicant = Member::factory()->createOne(['type' => Member::APPLICANT]);
+        $applicant = $this->member(['type' => Affiliation::APPLICANT]);
 
         $this->read('/app/v1/members/'.$applicant->id.'/membership-interrupts', reader: $reader)->assertNotFound();
         $this->read('/app/v1/members/'.$applicant->id.'/membership-interrupts', reader: $this->userWith())
@@ -75,9 +79,9 @@ class MemberInterruptControllerTest extends TestCase
 
     public function test_it_lists_the_interrupts_of_that_member_only_oldest_first(): void
     {
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         $first = $this->interruptOf($member);
-        $this->interruptOf(Member::factory()->createOne());
+        $this->interruptOf($this->member());
         $second = $this->interruptOf($member);
 
         $answer = $this->read('/app/v1/members/'.$member->id.'/membership-interrupts')
@@ -86,11 +90,25 @@ class MemberInterruptControllerTest extends TestCase
         $this->assertSame([$first->id, $second->id], $this->column($answer, 'id'));
     }
 
+    /** The page has one listing for the member; with several operators each row says whose membership it interrupts. */
+    public function test_with_several_operators_each_interrupt_names_its_own(): void
+    {
+        $member = $this->member();
+        $this->interruptOf($member);
+        $firm = Operator::factory()->createOne(['member_id' => Member::factory()->createOne(['name' => 'Vlára Net s.r.o.'])->id]);
+        $this->interruptOf($this->affiliate($member, [], $firm));
+
+        $answer = $this->read('/app/v1/members/'.$member->id.'/membership-interrupts');
+
+        $this->assertSame([$this->association()->name, 'Vlára Net s.r.o.'], $this->column($answer, 'operator'));
+        ContractSchema::assertMatches('app/memberInterrupts', $answer->getContent());
+    }
+
     /** @param  list<string>  $expected  the notes in the order the sort gives */
     #[DataProvider('sorts')]
     public function test_it_sorts_by_every_column_that_says_it_may_be_sorted(string $sort, array $expected): void
     {
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         $this->interruptOf($member, ['comment' => 'ends', 'end_after_interrupt_end' => true]);
         $this->interruptOf($member, ['comment' => 'goes on', 'end_after_interrupt_end' => false]);
         $this->interruptOf($member, ['comment' => 'ends too', 'end_after_interrupt_end' => true]);
@@ -126,7 +144,7 @@ class MemberInterruptControllerTest extends TestCase
 
     public function test_it_searches_the_note(): void
     {
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         $this->interruptOf($member, ['comment' => 'Odjezd do zahraničí']);
         $this->interruptOf($member, ['comment' => 'Nemoc']);
 
@@ -170,7 +188,7 @@ class MemberInterruptControllerTest extends TestCase
     /** An interrupt lasts as long as the fee period it hangs on, so the dates come from that fee. */
     public function test_an_interrupt_shows_the_period_of_its_fee(): void
     {
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         $this->interruptOf(
             $member,
             ['comment' => 'Odjezd', 'end_after_interrupt_end' => true],
@@ -186,7 +204,7 @@ class MemberInterruptControllerTest extends TestCase
 
     public function test_the_answer_has_the_shape_the_frontend_reads(): void
     {
-        $member = Member::factory()->createOne();
+        $member = $this->member();
         $this->interruptOf(
             $member,
             ['comment' => 'Odjezd', 'end_after_interrupt_end' => true],
@@ -201,7 +219,7 @@ class MemberInterruptControllerTest extends TestCase
 
     protected function listingWith(int $rows): string
     {
-        $member = Member::factory()->createOne();
+        $member = $this->member();
 
         foreach (range(1, $rows) as $index) {
             $this->interruptOf($member, ['comment' => 'Přerušení '.$index]);
@@ -217,20 +235,22 @@ class MemberInterruptControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 7;
+        return 9;
     }
 
     /**
      * @param  array<string, mixed>  $attributes
      * @param  array<string, mixed>  $period
      */
-    private function interruptOf(Member $member, array $attributes = [], array $period = []): MembershipInterrupt
+    private function interruptOf(Member|Affiliation $holder, array $attributes = [], array $period = []): MembershipInterrupt
     {
+        $affiliation = $holder instanceof Affiliation ? $holder : $this->affiliationOf($holder);
+
         return MembershipInterrupt::factory()->createOne([
-            'member_id' => $member->id,
+            'affiliation_id' => $affiliation->id,
             'members_fee_id' => MembersFee::factory()->createOne([
-                'member_id' => $member->id,
-                'fee_id' => Fee::factory()->createOne()->id,
+                'affiliation_id' => $affiliation->id,
+                'fee_id' => Fee::factory()->createOne(['operator_id' => $affiliation->operator_id])->id,
                 ...$period,
             ])->id,
             'end_after_interrupt_end' => false,

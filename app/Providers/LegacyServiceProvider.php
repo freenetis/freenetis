@@ -17,6 +17,7 @@ use App\Legacy\Preflight\Checks\LeftBehindTablesCheck;
 use App\Legacy\Preflight\Checks\LengthCheck;
 use App\Legacy\Preflight\Checks\NulByteCheck;
 use App\Legacy\Preflight\Checks\NumberCheck;
+use App\Legacy\Preflight\Checks\OperatorCheck;
 use App\Legacy\Preflight\Checks\OrphanCheck;
 use App\Legacy\Preflight\Checks\RequiredNullCheck;
 use App\Legacy\Preflight\Checks\SchemaVersionCheck;
@@ -34,6 +35,7 @@ final class LegacyServiceProvider extends ServiceProvider
     private const array CHECKS = [
         SchemaVersionCheck::class,
         TargetSchemaCheck::class,
+        OperatorCheck::class,
         LeftBehindTablesCheck::class,
         ZeroDateCheck::class,
         RequiredNullCheck::class,

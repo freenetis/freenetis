@@ -32,6 +32,8 @@ use Illuminate\Support\Facades\App;
  */
 final class MemberTable extends Table
 {
+    use TellsOperators;
+
     protected string $key = 'members';
 
     protected string $translations = 'members';
@@ -54,6 +56,7 @@ final class MemberTable extends Table
             Column::text('sequence_number')->sortable()->when($numbered)->hideable(),
             Column::boolean('registration')->sortable()->hideable(),
             Column::text('type_name')->sortable()->hideable(),
+            Column::text('operator')->sortable()->when($this->tellsOperators())->hideable(),
             Column::link('name')->to('members')->sortable()->searchable(),
             Column::text('street')->sortable()->searchable()->hideable(),
             Column::text('street_number')->sortable()->hideable(),
@@ -88,6 +91,8 @@ final class MemberTable extends Table
             Filter::text('sequence_number')->negatable()->emptiable()->when($numbered),
             Filter::boolean('registration'),
             Filter::select('type_name')->column('type')->options($this->types())->negatable(),
+            Filter::select('operator')->column('operator_id')->options($this->operators()->names())->negatable()
+                ->when($this->tellsOperators()),
             Filter::text('name')->negatable(),
             Filter::text('street')->negatable()->emptiable(),
             Filter::text('street_number')->negatable()->emptiable(),
@@ -112,8 +117,7 @@ final class MemberTable extends Table
                 ->when($this->may('viewAnyCloud')),
             Filter::text('login')->partOnly()->negatable()->when($this->user->can('viewAny', User::class)),
             Filter::text('added_by_login')->negatable()->emptiable()->when($this->user->can('viewAny', User::class)),
-            Filter::boolean('former_past_limit')->via($this->formerPastLimit(...))
-                ->when($this->may('deleteAny')),
+            Filter::boolean('former_past_limit')->via($this->formerPastLimit(...))->when($this->may('deleteAny')),
         ];
     }
 
@@ -163,6 +167,12 @@ final class MemberTable extends Table
         $flag === ['1']
             ? $query->whereIn('members.id', $past)
             : $query->whereNotIn('members.id', $past);
+    }
+
+    /** @return Builder<Member>|null */
+    protected function merged(Builder $rows): ?Builder
+    {
+        return $this->tellsOperators() ? App::make(MembersOverview::class)->leading($rows) : null;
     }
 
     /** @return array<int, string> */

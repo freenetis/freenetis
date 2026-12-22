@@ -7,7 +7,7 @@ namespace Tests\Feature\Tenancy;
 use App\Domain\Activity\Actions\ForgetPerson;
 use App\Http\Middleware\NarrowTenants;
 use App\Models\Activity;
-use App\Models\Member;
+use App\Models\Affiliation;
 use App\Models\TableView;
 use App\Models\Tenant;
 use App\Models\User;
@@ -152,8 +152,8 @@ class AcrossTenantsTest extends TestCase
     public function test_the_counts_add_up_over_the_tenants_where_the_reader_may_read_them(): void
     {
         $reader = $this->userWith('members.view');
-        Member::factory()->count(2)->create(['type' => Member::APPLICANT]);
-        $this->in($this->other, static fn () => Member::factory()->count(3)->create(['type' => Member::APPLICANT]));
+        Affiliation::factory()->count(2)->create(['type' => Affiliation::APPLICANT]);
+        $this->in($this->other, static fn () => Affiliation::factory()->count(3)->create(['type' => Affiliation::APPLICANT]));
 
         $this->in($this->other, fn (): User => $this->grant($reader));
         $this->counts($reader, 2);

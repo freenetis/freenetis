@@ -137,6 +137,18 @@ abstract class Table
     }
 
     /**
+     * For a listing whose source has several rows of one record: the rows the filters left, one of each. The order
+     * and the pages are asked of these. Null when the source has one already.
+     *
+     * @param  Builder<covariant Model>  $rows
+     * @return Builder<covariant Model>|null
+     */
+    protected function merged(Builder $rows): ?Builder
+    {
+        return null;
+    }
+
+    /**
      * The page of rows the address asks for.
      *
      * @template TModel of Model
@@ -156,8 +168,11 @@ abstract class Table
             $query->with('archival.causer');
         }
 
-        return $query
-            ->allowedFilters(...$this->allowedFilters())
+        $query->allowedFilters(...$this->allowedFilters());
+        /** @var Builder<TModel>|null $merged */
+        $merged = $this->merged($query->getEloquentBuilder());
+
+        return ($merged instanceof Builder ? QueryBuilder::for($merged, $request) : $query)
             ->allowedSorts(...$this->allowedSorts())
             ->defaultSort(...$this->defaultSorts())
             ->paginate($this->pageSize($request))
@@ -189,7 +204,7 @@ abstract class Table
             TextMatch::like($query, $filter->target($query), trim($narrowed));
         }
 
-        $values = $filter->valuesAmong($query, self::MOST_VALUES + 1);
+        $values = $filter->valuesAmong($query, self::MOST_VALUES + 1, $this->merged($query) instanceof Builder);
 
         return [
             'data' => array_slice($values, 0, self::MOST_VALUES),

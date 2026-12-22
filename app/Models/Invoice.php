@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOperator;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\InvoiceDirection;
 use Database\Factories\InvoiceFactory;
@@ -14,12 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Invoice extends Model
 {
     /** @use HasFactory<InvoiceFactory> */
-    use BelongsToTenant, HasFactory;
+    use BelongsToOperator, BelongsToTenant, HasFactory;
 
     protected $table = 'invoices';
 
     /** @var list<string> */
     protected $fillable = [
+        'operator_id',
         'member_id',
         'sequence_id',
         'partner_company',
@@ -46,6 +48,12 @@ class Invoice extends Model
         'currency',
         'note',
     ];
+
+    /** @return list<string> */
+    protected function operatorFrom(): array
+    {
+        return ['sequence'];
+    }
 
     /**
      * Legacy calls the relation `partner`; with an empty `member_id` it takes
@@ -74,6 +82,7 @@ class Invoice extends Model
     protected function casts(): array
     {
         return [
+            'operator_id' => 'integer',
             'member_id' => 'integer',
             'sequence_id' => 'integer',
             'invoice_nr' => 'integer',

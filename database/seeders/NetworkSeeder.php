@@ -92,7 +92,7 @@ class NetworkSeeder extends Seeder
             $vlans[] = Vlan::query()->firstOrCreate(['tag_802_1q' => $tag], ['name' => $name]);
         }
 
-        $archivist = User::query()->where('member_id', Member::ASSOCIATION)->firstOrFail();
+        $archivist = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
 
         foreach ([[30, 'Hosté', null], [10, 'Klienti – původní', 'Nahrazen VLANem Klienti.']] as [$tag, $name, $note]) {
             if (! Vlan::onlyTrashed()->where('name', $name)->exists()) {
@@ -131,7 +131,7 @@ class NetworkSeeder extends Seeder
             ]);
 
             LocalSubnet::factory()->createOne(['network_address' => $network]);
-            SubnetsOwner::factory()->createOne(['subnet_id' => $subnet->id, 'member_id' => Member::ASSOCIATION]);
+            SubnetsOwner::factory()->createOne(['subnet_id' => $subnet->id, 'member_id' => OperatorSeeder::ASSOCIATION]);
 
             $subnets[] = $subnet;
         }
@@ -148,13 +148,13 @@ class NetworkSeeder extends Seeder
      */
     private function nodes(array $subnets, array $vlans): array
     {
-        $chairman = User::query()->where('member_id', Member::ASSOCIATION)->firstOrFail();
+        $chairman = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
         $nodes = [];
 
         foreach (self::NODES as $index => [$site, $kind, $type]) {
             $device = Device::factory()->createOne([
                 'user_id' => $chairman->id,
-                'address_point_id' => Member::query()->find(Member::ASSOCIATION)?->address_point_id,
+                'address_point_id' => Member::query()->find(OperatorSeeder::ASSOCIATION)?->address_point_id,
                 'name' => $kind.' '.$site,
                 'type' => $type,
                 'trade_name' => $kind === 'AP' ? 'Ubiquiti Rocket 5AC Prism' : 'MikroTik CRS326-24G-2S+',
@@ -299,7 +299,7 @@ class NetworkSeeder extends Seeder
         DeviceAdmin::factory()->createOne(['device_id' => $device->id, 'user_id' => $user->id]);
         DeviceEngineer::factory()->createOne([
             'device_id' => $device->id,
-            'user_id' => User::query()->where('member_id', Member::ASSOCIATION)->value('id'),
+            'user_id' => User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->value('id'),
         ]);
         MonitorHost::factory()->createOne(['device_id' => $device->id, 'state' => $state, 'state_changed' => false]);
     }
@@ -348,7 +348,7 @@ class NetworkSeeder extends Seeder
     /** @param  list<Subnet>  $subnets */
     private function clouds(array $subnets): void
     {
-        $technicians = User::query()->where('member_id', Member::ASSOCIATION)->value('id');
+        $technicians = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->value('id');
 
         foreach ([['Členové na pásmu 5 GHz', [0, 2, 3]], ['Členové na optice', [1]]] as [$name, $members]) {
             $cloud = Cloud::factory()->createOne(['name' => $name]);
@@ -363,7 +363,7 @@ class NetworkSeeder extends Seeder
     /** Addresses that are a member's directly, without a device - more than half of them in the production copy. */
     private function ownAddresses(Subnet $subnet): void
     {
-        $members = Member::query()->where('id', '!=', Member::ASSOCIATION)->orderByDesc('id')->limit(8)->get();
+        $members = Member::query()->where('id', '!=', OperatorSeeder::ASSOCIATION)->orderByDesc('id')->limit(8)->get();
 
         foreach ($members as $index => $member) {
             IpAddress::factory()->createOne([

@@ -8,6 +8,7 @@ use App\Legacy\Preflight\Check;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
+use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
 
 /**
@@ -24,45 +25,47 @@ final class DuplicateCheck implements Check
 {
     public function findings(SchemaMap $map): iterable
     {
+        $checked = [];
+
         foreach ($map->convertedTables() as $table) {
-            $legacyKeys = $map->legacy->uniqueKeys($table);
+            $source = $map->source($table);
+            $legacyKeys = $map->legacy->uniqueKeys($source);
 
             foreach ($map->target->uniqueKeys($table) as $columns) {
-                $key = array_values(array_diff($columns, SchemaMap::CONSTANT));
-                $expressions = $this->expressions($map, $table, $key);
+                $key = $this->key($map, $table, array_values(array_diff($columns, SchemaMap::CONSTANT)));
 
-                if ($expressions !== [] && ! in_array($key, $legacyKeys, true)) {
-                    yield from $this->check($map, $table, $key, $expressions);
+                // The id or a legacy key among the columns tells the rows apart by itself.
+                if ($key === [] || isset($checked[$question = $source.' '.implode(',', array_keys($key))]) || in_array(array_keys($key), $legacyKeys, true)) {
+                    continue;
                 }
+
+                $checked[$question] = true;
+                yield from $this->check($map, $table, array_keys($key), array_values($key));
             }
         }
     }
 
     /**
-     * @param  list<string>  $key
-     * @return list<string> expressions to compare by (`:t` is the table qualifier); empty when the legacy table lacks part of the key
+     * @param  list<string>  $columns  columns of the converted table
+     * @return array<string, string> legacy column => expression to compare by (`:t` is the table qualifier); empty when the legacy table lacks part of the key
      */
-    private function expressions(SchemaMap $map, string $table, array $key): array
+    private function key(SchemaMap $map, string $table, array $columns): array
     {
-        $pairs = [];
+        $key = [];
 
-        foreach ($map->columns($table) as $pair) {
-            $pairs[$pair->name()] = $pair;
-        }
+        foreach ($columns as $column) {
+            $pair = $map->pair($table, $column);
 
-        $expressions = [];
-
-        foreach ($key as $column) {
-            if (! isset($pairs[$column])) {
+            if (! $pair instanceof ColumnPair) {
                 return [];
             }
 
-            $expressions[] = $pairs[$column]->target->typeName === 'citext'
-                ? "CONVERT(LOWER(:t`{$column}`) USING utf8) COLLATE utf8_bin"
-                : "BINARY :t`{$column}`";
+            $key[$pair->name()] = $pair->target->typeName === 'citext'
+                ? "CONVERT(LOWER(:t`{$pair->name()}`) USING utf8) COLLATE utf8_bin"
+                : "BINARY :t`{$pair->name()}`";
         }
 
-        return $expressions;
+        return $key;
     }
 
     /**
@@ -72,10 +75,13 @@ final class DuplicateCheck implements Check
      */
     private function check(SchemaMap $map, string $table, array $key, array $expressions): iterable
     {
+        $source = $map->source($table);
         $notNull = implode(' AND ', array_map(static fn (string $column): string => "`{$column}` IS NOT NULL", $key));
+        $condition = $map->condition($table);
+        $counted = $condition === null ? $notNull : "{$notNull} AND {$condition}";
         $groupBy = str_replace(':t', '', implode(', ', $expressions));
-        $id = $map->legacy->hasId($table) ? 'MIN(`id`)' : 'NULL';
-        $groups = "SELECT {$id} AS v, COUNT(*) AS c FROM `{$table}` WHERE {$notNull} GROUP BY {$groupBy} HAVING COUNT(*) > 1";
+        $id = $map->legacy->hasId($source) ? 'MIN(`id`)' : 'NULL';
+        $groups = "SELECT {$id} AS v, COUNT(*) AS c FROM `{$source}` WHERE {$counted} GROUP BY {$groupBy} HAVING COUNT(*) > 1";
 
         $count = Sample::count($map, "SELECT COALESCE(SUM(c), 0) AS n FROM ({$groups}) d");
 
@@ -84,11 +90,11 @@ final class DuplicateCheck implements Check
                 'unique.duplicate',
                 Severity::Blocker,
                 'Hodnoty, které cíl vyžaduje jedinečné, se opakují (ukázka: nejnižší id ve skupině).',
-                $table,
+                $source,
                 implode(',', $key),
                 $count,
                 Sample::column($map->legacy->connection()->select("SELECT v FROM ({$groups}) d ORDER BY v LIMIT ".Sample::SIZE)),
-                rows: $map->legacy->hasId($table) ? new Rows($this->notFirst($table, $expressions)) : null,
+                rows: $map->legacy->hasId($source) ? new Rows($this->notFirst($map, $table, $expressions)) : null,
             );
         }
     }
@@ -99,13 +105,16 @@ final class DuplicateCheck implements Check
      *
      * @param  list<string>  $expressions
      */
-    private function notFirst(string $table, array $expressions): string
+    private function notFirst(SchemaMap $map, string $table, array $expressions): string
     {
+        $source = $map->source($table);
+        $condition = $map->condition($table);
+        $first = $map->condition($table, 'd');
         $same = implode(' AND ', array_map(
-            static fn (string $expression): string => str_replace(':t', 'd.', $expression).' = '.str_replace(':t', "`{$table}`.", $expression),
+            static fn (string $expression): string => str_replace(':t', 'd.', $expression).' = '.str_replace(':t', "`{$source}`.", $expression),
             $expressions,
         ));
 
-        return "EXISTS (SELECT 1 FROM `{$table}` d WHERE {$same} AND d.`id` < `{$table}`.`id`)";
+        return "EXISTS (SELECT 1 FROM `{$source}` d WHERE {$same} AND d.`id` < `{$source}`.`id`".($first === null ? ')' : " AND {$first}) AND {$condition}");
     }
 }

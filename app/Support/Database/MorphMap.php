@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\Activity;
 use App\Models\AddressPoint;
+use App\Models\Affiliation;
 use App\Models\AllowedSubnet;
 use App\Models\AllowedSubnetsCount;
 use App\Models\ApiAccount;
@@ -66,6 +67,8 @@ use App\Models\Message;
 use App\Models\MessageIpAddress;
 use App\Models\MessagesAutomaticalActivation;
 use App\Models\MonitorHost;
+use App\Models\Operator;
+use App\Models\OperatorDefaultFee;
 use App\Models\PrivateUsersContact;
 use App\Models\Request;
 use App\Models\Sequence;
@@ -109,6 +112,7 @@ final class MorphMap
         'account_attributes' => AccountAttribute::class,
         'accounts' => Account::class,
         'address_points' => AddressPoint::class,
+        'affiliations' => Affiliation::class,
         'allowed_subnets' => AllowedSubnet::class,
         'allowed_subnets_counts' => AllowedSubnetsCount::class,
         'api_account_logs' => ApiAccountLog::class,
@@ -167,6 +171,8 @@ final class MorphMap
         'messages_automatical_activations' => MessagesAutomaticalActivation::class,
         'messages_ip_addresses' => MessageIpAddress::class,
         'monitor_hosts' => MonitorHost::class,
+        'operator_default_fees' => OperatorDefaultFee::class,
+        'operators' => Operator::class,
         'private_users_contacts' => PrivateUsersContact::class,
         'requests' => Request::class,
         'sequences' => Sequence::class,

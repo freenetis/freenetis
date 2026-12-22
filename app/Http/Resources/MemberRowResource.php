@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A row of `MembersOverview`, so it reads the values that query computed beside the member's own.
+ * A row of `MembersOverview`: the member with what they are to one operator, so it reads the values that query computed beside the member's own.
  *
  * @mixin Member
  *
@@ -31,6 +31,7 @@ final class MemberRowResource extends JsonResource
             'type' => $this->type,
             'type_name' => $this->text('type_name'),
             'registration' => (bool) $this->registration,
+            'operator' => $this->when($this->declares('operator'), fn (): ?string => $this->text('operator')),
             'street' => $this->text('street'),
             'street_number' => $this->text('street_number'),
             'town' => $this->text('town'),
@@ -42,8 +43,8 @@ final class MemberRowResource extends JsonResource
             'redirect' => $this->when($this->declares('redirect'), fn (): ?string => $this->text('redirect')),
             'redirect_text' => $this->when($this->declares('redirect'), fn (): ?string => $this->text('redirect_text')),
             'whitelisted' => $this->when($this->declares('whitelisted'), fn (): int => $this->whitelistState()),
-            'entrance_date' => $this->when($this->declares('entrance_date'), fn () => $this->entrance_date?->toDateString()),
-            'leaving_date' => $this->when($this->declares('leaving_date'), fn () => $this->leaving_date?->toDateString()),
+            'entrance_date' => $this->when($this->declares('entrance_date'), fn (): ?string => $this->text('entrance_date')),
+            'leaving_date' => $this->when($this->declares('leaving_date'), fn (): ?string => $this->text('leaving_date')),
             'entrance_fee' => $this->when($this->declares('entrance_fee'), fn (): ?string => $this->money('entrance_fee')),
             'comment' => $this->when($this->declares('comment'), fn () => $this->comment),
             'organization_identifier' => $this->when(

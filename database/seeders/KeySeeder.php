@@ -8,7 +8,6 @@ use App\Models\AddressPoint;
 use App\Models\Enums\SequenceKind;
 use App\Models\Key;
 use App\Models\KeyBorrowing;
-use App\Models\Member;
 use App\Models\Sequence;
 use App\Models\User;
 use App\Models\UsersKey;
@@ -27,7 +26,7 @@ class KeySeeder extends Seeder
     public function run(): void
     {
         $sequence = Sequence::query()->where('type', SequenceKind::Key)->value('id');
-        $technician = User::query()->where('member_id', Member::ASSOCIATION)->firstOrFail();
+        $technician = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
         $borrowers = User::query()->where('id', '!=', $technician->id)->orderBy('id')->limit(count(self::KEYS))->get();
 
         foreach (self::KEYS as $index => [$name, $note, $reason]) {

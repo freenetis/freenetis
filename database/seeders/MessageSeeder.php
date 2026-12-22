@@ -156,8 +156,8 @@ class MessageSeeder extends Seeder
 
     private function requests(): void
     {
-        $office = User::query()->where('member_id', Member::ASSOCIATION)->value('id');
-        $members = Member::query()->where('type', 2)->where('id', '!=', Member::ASSOCIATION)->orderBy('id')->limit(3)->get();
+        $office = User::query()->where('member_id', OperatorSeeder::ASSOCIATION)->value('id');
+        $members = Member::query()->whereRelation('affiliations', 'type', 2)->orderBy('id')->limit(3)->get();
 
         foreach ([
             [ConnectionRequestState::Undecided, 'Nový notebook dcery.'],
@@ -167,8 +167,8 @@ class MessageSeeder extends Seeder
             $decided = $state !== ConnectionRequestState::Undecided;
 
             ConnectionRequest::factory()->createOne([
-                'member_id' => $members[$index]->id ?? Member::ASSOCIATION,
-                'added_user_id' => User::query()->where('member_id', $members[$index]->id ?? Member::ASSOCIATION)->value('id'),
+                'member_id' => $members[$index]->id ?? OperatorSeeder::ASSOCIATION,
+                'added_user_id' => User::query()->where('member_id', $members[$index]->id ?? OperatorSeeder::ASSOCIATION)->value('id'),
                 'state' => $state,
                 'created_at' => now()->subDays(2 + 3 * $index),
                 'decided_user_id' => $decided ? $office : null,

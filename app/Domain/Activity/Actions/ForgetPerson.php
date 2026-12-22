@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Activity\Actions;
 
 use App\Models\Activity;
+use App\Models\Affiliation;
 use App\Models\Member;
 use App\Models\TableView;
 use App\Models\User;
@@ -13,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A person deleted for good leaves the audit log anonymous: their records no longer say who did them, and the
- * values and notes of their own record are gone; what happened and when stay. A member takes its users along and a
- * user their saved views, which the database deletes by its cascade, unseen by their events. Runs before the
- * deletion, inside its transaction (`DeleteRecord`), in every tenant: a user is everybody's.
+ * values and notes of their own record are gone; what happened and when stay. A member takes its users and
+ * affiliations along and a user their saved views, which the database deletes by its cascade, unseen by their
+ * events. Runs before the deletion, inside its transaction (`DeleteRecord`), in every tenant: a user is everybody's.
  */
 final readonly class ForgetPerson
 {
@@ -30,6 +31,7 @@ final readonly class ForgetPerson
     {
         if ($person instanceof Member) {
             $person->users()->withTrashed()->get()->each(fn (User $user) => $this->forget($user));
+            $person->affiliations()->get()->each(fn (Affiliation $affiliation) => $this->silence($affiliation));
         }
 
         if ($person instanceof User) {
@@ -40,7 +42,12 @@ final readonly class ForgetPerson
                 ->update(['attribute_changes' => null]);
         }
 
-        Activity::withoutGlobalScope(Activity::TENANT_SCOPE)->forSubject($person)->update([
+        $this->silence($person);
+    }
+
+    private function silence(User|Member|Affiliation $subject): void
+    {
+        Activity::withoutGlobalScope(Activity::TENANT_SCOPE)->forSubject($subject)->update([
             'attribute_changes' => null,
             'properties' => DB::raw("properties - 'note'"),
         ]);

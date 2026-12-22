@@ -9,9 +9,11 @@ use App\Models\Enums\UserKind;
 use Database\Factories\MemberFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,45 +23,16 @@ class Member extends Model
     /** @use HasFactory<MemberFactory> */
     use BelongsToTenant, HasFactory, SoftDeletes;
 
-    /**
-     * `type` stays an integer: it references `enum_types`, where an administrator
-     * adds types, and the data hold values no constant names. Only the two the
-     * code decides by are named.
-     */
-    public const int APPLICANT = 1;
-
-    public const int FORMER = 15;
-
-    /**
-     * Member 1 is the association itself: no balance, no membership transfer, no
-     * application export.
-     */
-    public const int ASSOCIATION = 1;
-
     protected $table = 'members';
 
     /** @var list<string> */
     protected $fillable = [
         'user_id',
-        'sequence_id',
-        'sequence_number',
-        'registration',
         'name',
         'address_point_id',
-        'type',
         'external_type',
         'organization_identifier',
         'vat_organization_identifier',
-        'entrance_fee',
-        'debt_payment_rate',
-        'entrance_fee_left',
-        'entrance_fee_date',
-        'entrance_date',
-        'entrance_form_received',
-        'entrance_form_accepted',
-        'leaving_date',
-        'applicant_registration_datetime',
-        'applicant_connected_from',
         'locked',
         'comment',
         'notification_by_redirection',
@@ -68,7 +41,8 @@ class Member extends Model
     ];
 
     /**
-     * Former members who left at least that many years ago; one with no leaving date is not among them.
+     * Members former everywhere who left the last of it at least that many years ago; one with a leaving date
+     * missing is not among them.
      *
      * @param  Builder<$this>  $query
      * @return Builder<$this>
@@ -76,21 +50,41 @@ class Member extends Model
     #[Scope]
     protected function formerPastLimit(Builder $query, int $years): Builder
     {
-        return $query
-            ->where($query->qualifyColumn('type'), self::FORMER)
-            ->where($query->qualifyColumn('leaving_date'), '<=', now()->subYears($years)->toDateString());
+        $limit = now()->subYears($years)->toDateString();
+
+        return $query->whereHas('affiliations')->whereDoesntHave(
+            'affiliations',
+            static fn (Builder $kept): Builder => $kept->where(static fn (Builder $any): Builder => $any
+                ->whereNull('type')
+                ->orWhere('type', '<>', Affiliation::FORMER)
+                ->orWhereNull('leaving_date')
+                ->orWhere('leaving_date', '>', $limit)),
+        );
+    }
+
+    /**
+     * What the member is to each operator, the leading one first (`AffiliationState`), then of the older operator.
+     *
+     * @return Collection<int, Affiliation>
+     */
+    public function rankedAffiliations(): Collection
+    {
+        return $this->affiliations->sortBy(
+            static fn (Affiliation $affiliation): array => [$affiliation->state()->rank(), $affiliation->operator_id],
+        )->values();
+    }
+
+    /** Whether the member was affiliated and no longer is with anyone. */
+    public function isFormer(): bool
+    {
+        return $this->affiliations->isNotEmpty()
+            && $this->affiliations->every(static fn (Affiliation $affiliation): bool => $affiliation->isFormer());
     }
 
     /** @return BelongsTo<AddressPoint, $this> */
     public function addressPoint(): BelongsTo
     {
         return $this->belongsTo(AddressPoint::class);
-    }
-
-    /** @return BelongsTo<Sequence, $this> */
-    public function sequence(): BelongsTo
-    {
-        return $this->belongsTo(Sequence::class);
     }
 
     /** @return BelongsTo<User, $this> */
@@ -119,33 +113,6 @@ class Member extends Model
     }
 
     /**
-     * An interrupt lasts as long as the fee period it hangs on, so the dates
-     * come from `members_fees`, not from the interrupt.
-     *
-     * @return HasMany<MembershipInterrupt, $this>
-     */
-    public function runningInterrupts(): HasMany
-    {
-        return $this->membershipInterrupts()->whereHas(
-            'membersFee',
-            fn (Builder $fee): Builder => $fee
-                ->whereDate('activation_date', '<=', now())
-                ->whereDate('deactivation_date', '>=', now()),
-        );
-    }
-
-    /**
-     * A foreign key to `enum_types` rather than an enum: the data hold values
-     * no constant names.
-     *
-     * @return BelongsTo<EnumType, $this>
-     */
-    public function memberType(): BelongsTo
-    {
-        return $this->belongsTo(EnumType::class, 'type');
-    }
-
-    /**
      * A member has at most one main user (`User_Model::MAIN_USER`).
      *
      * @return HasOne<User, $this>
@@ -153,20 +120,6 @@ class Member extends Model
     public function mainUser(): HasOne
     {
         return $this->hasOne(User::class)->where('type', UserKind::MainUser);
-    }
-
-    /**
-     * One production member has two credit accounts and legacy takes the first
-     * by id; a plain `hasOne()` would keep the last eager-loaded row instead.
-     *
-     * @return HasOne<Account, $this>
-     */
-    public function creditAccount(): HasOne
-    {
-        return $this->hasOne(Account::class)->ofMany(
-            ['id' => 'min'],
-            fn (Builder $account): Builder => $account->where('account_attribute_id', AccountAttribute::CREDIT),
-        );
     }
 
     /**
@@ -197,6 +150,22 @@ class Member extends Model
         return $this->hasOne(AllowedSubnetsCount::class);
     }
 
+    /** @return HasMany<Affiliation, $this> */
+    public function affiliations(): HasMany
+    {
+        return $this->hasMany(Affiliation::class);
+    }
+
+    /**
+     * There when the member keeps accounts that others are affiliated with.
+     *
+     * @return HasOne<Operator, $this>
+     */
+    public function operator(): HasOne
+    {
+        return $this->hasOne(Operator::class);
+    }
+
     /** @return HasMany<Account, $this> */
     public function accounts(): HasMany
     {
@@ -219,12 +188,6 @@ class Member extends Model
     public function connectionRequests(): HasMany
     {
         return $this->hasMany(ConnectionRequest::class);
-    }
-
-    /** @return HasMany<MembershipTransfer, $this> */
-    public function incomingMembershipTransfers(): HasMany
-    {
-        return $this->hasMany(MembershipTransfer::class, 'to_member_id');
     }
 
     /** @return HasMany<Invoice, $this> */
@@ -250,28 +213,16 @@ class Member extends Model
         return $this->hasOne(MembersDomicile::class);
     }
 
-    /** @return HasMany<MembersFee, $this> */
-    public function membersFees(): HasMany
-    {
-        return $this->hasMany(MembersFee::class);
-    }
-
     /** @return HasMany<MembersWhitelist, $this> */
     public function membersWhitelists(): HasMany
     {
         return $this->hasMany(MembersWhitelist::class);
     }
 
-    /** @return HasMany<MembershipInterrupt, $this> */
-    public function membershipInterrupts(): HasMany
+    /** @return HasManyThrough<MembershipInterrupt, Affiliation, $this> */
+    public function membershipInterrupts(): HasManyThrough
     {
-        return $this->hasMany(MembershipInterrupt::class);
-    }
-
-    /** @return HasMany<MembershipTransfer, $this> */
-    public function outgoingMembershipTransfers(): HasMany
-    {
-        return $this->hasMany(MembershipTransfer::class, 'from_member_id');
+        return $this->hasManyThrough(MembershipInterrupt::class, Affiliation::class);
     }
 
     /** @return HasMany<SubnetsOwner, $this> */
@@ -303,21 +254,8 @@ class Member extends Model
     {
         return [
             'user_id' => 'integer',
-            'sequence_id' => 'integer',
-            'registration' => 'boolean',
             'address_point_id' => 'integer',
-            'type' => 'integer',
             'external_type' => 'integer',
-            'entrance_fee' => 'decimal:2',
-            'debt_payment_rate' => 'decimal:2',
-            'entrance_fee_left' => 'decimal:2',
-            'entrance_fee_date' => 'date:Y-m-d',
-            'entrance_date' => 'date:Y-m-d',
-            'entrance_form_received' => 'date:Y-m-d',
-            'entrance_form_accepted' => 'date:Y-m-d',
-            'leaving_date' => 'date:Y-m-d',
-            'applicant_registration_datetime' => 'datetime',
-            'applicant_connected_from' => 'date:Y-m-d',
             'locked' => 'boolean',
             'notification_by_redirection' => 'boolean',
             'notification_by_email' => 'boolean',

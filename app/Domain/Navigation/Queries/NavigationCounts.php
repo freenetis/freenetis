@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Navigation\Queries;
 
 use App\Domain\Navigation\NavigationCount;
+use App\Models\Affiliation;
 use App\Models\Enums\TicketState;
 use App\Models\Member;
 use App\Models\Ticket;
@@ -52,7 +53,7 @@ final readonly class NavigationCounts
         if ($user->can('viewAny', Member::class)) {
             $counts[] = new NavigationCount(
                 'registered_applicants',
-                Member::query()->where('type', Member::APPLICANT)->count(),
+                Affiliation::query()->where('type', Affiliation::APPLICANT)->has('member')->count(),
             );
         }
 

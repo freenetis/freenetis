@@ -208,7 +208,52 @@ def build():
     keep_indexes(model)
     add_tenants(model)
     add_optional_tenants(model)
+    add_operators(model)
     return model, open_columns
+
+
+def reference(table, name, target, on_delete, reason="", null_reason=""):
+    """Sloupec s cizím klíčem a indexem, který stará verze nemá."""
+    table["columns"].append({
+        "name": name, "legacy_type": "—", "type": "bigint",
+        "nullable": null_reason != "", "null_reason": null_reason,
+        "default": None, "collation": "", "reason": reason,
+        "source": rules.OPERATORS_SOURCE, "decided": True, "identity": False,
+        "legacy_length": None, "used_length": None,
+    })
+    table["foreign_keys"].append({
+        "name": "%s_%s_foreign" % (table["name"], name), "column": name,
+        "references": {"table": target, "column": "id"},
+        "on_delete": on_delete, "on_update": "RESTRICT",
+    })
+    table["foreign_keys"].sort(key=lambda fk: fk["column"])
+    table["indexes"] = sorted(table["indexes"] + [[name]])
+
+
+def without_columns(table, names):
+    table["columns"] = [c for c in table["columns"] if c["name"] not in names]
+    table["foreign_keys"] = [fk for fk in table["foreign_keys"] if fk["column"] not in names]
+    for kind in ("indexes", "unique"):
+        table[kind] = [index for index in table[kind] if not set(index) & set(names)]
+
+
+def add_operators(model):
+    """Co je čí: `operator_id` u peněz a vztah místo člena u členství."""
+    tables = {t["name"]: t for t in model["tables"]}
+    without_columns(tables["members"], rules.MOVED_TO_AFFILIATION)
+    for name, null_reason in rules.OPERATOR_OWNED.items():
+        reference(tables[name], "operator_id", "operators", "RESTRICT",
+                  "provozovatel, kterému řádek patří", null_reason)
+    for name, replaced, column, on_delete, null_reason in rules.AFFILIATED:
+        if replaced is not None:
+            without_columns(tables[name], [replaced])
+        reference(tables[name], column, "affiliations", on_delete,
+                  "vztah k provozovateli" + (", místo `%s`" % replaced if replaced else ""), null_reason)
+    for (name, column) in rules.OPERATOR_UNIQUE_INDEXES:
+        unique = tables[name]["unique"]
+        unique[unique.index(["tenant_id", column])] = ["operator_id", column]
+    for name in rules.SAME_OPERATOR_KEYS:
+        tables[name]["unique"] = sorted(tables[name]["unique"] + [["id", "operator_id"]])
 
 
 def is_tenanted(table):
@@ -377,7 +422,7 @@ def add_unique_indexes(model):
 
 def dangling_foreign_keys(model):
     """Deklarované klíče, jejichž cílová tabulka v novém schématu nevzniká."""
-    baseline = {t["name"] for t in model["tables"] if t["columns"]} | {"tenants"}
+    baseline = {t["name"] for t in model["tables"] if t["columns"]} | {"tenants", "operators", "affiliations"}
     fate = {t["name"]: t["verdict"] for t in model["tables"]}
     out = []
     for table in sorted(model["tables"], key=lambda t: t["name"]):
@@ -498,8 +543,9 @@ def md_readme(model, open_columns):
            "proto nese **zdroj**; co ho nemá, je dole mezi otevřenými "
            "otázkami, ne v tabulce.", "",
            "Baseline je **zdroj pravdy pro převod**: cílové schéma vzniká jen "
-           "z migrací, převod do něj data jen nahrává (5.8). Přejmenování "
-           "tabulek a sloupců se nedělá.", "",
+           "z migrací, převod do něj data jen nahrává (5.8). Tabulky a sloupce "
+           "se nepřejmenovávají; výjimkou je členství, které z člena přešlo "
+           "na jeho vztah k provozovateli (F4.19, `SplitMembers`).", "",
            "Vychází ze snímku schématu `%s`. " % model["schema_version"] + rules.LOCK_NOTE, "",
            "## Souhrn", "",
            "| verdikt | tabulek |", "| --- | ---: |"]

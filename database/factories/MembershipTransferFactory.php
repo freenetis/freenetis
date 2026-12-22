@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Member;
+use App\Models\Affiliation;
 use App\Models\MembershipTransfer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -20,8 +20,8 @@ class MembershipTransferFactory extends Factory
     public function definition(): array
     {
         return [
-            'from_member_id' => Member::factory(),
-            'to_member_id' => Member::factory(),
+            'from_affiliation_id' => Affiliation::factory(),
+            'to_affiliation_id' => Affiliation::factory(),
         ];
     }
 }

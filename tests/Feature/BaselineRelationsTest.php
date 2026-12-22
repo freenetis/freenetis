@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Account;
+use App\Models\Affiliation;
 use App\Models\BankAccount;
 use App\Models\BankTransfer;
 use App\Models\CommentsThread;
@@ -20,7 +21,6 @@ use App\Models\Job;
 use App\Models\JobReport;
 use App\Models\JobReportMaterial;
 use App\Models\MailMessage;
-use App\Models\Member;
 use App\Models\MembershipTransfer;
 use App\Models\Request;
 use App\Models\SpeedClass;
@@ -207,6 +207,8 @@ final class BaselineRelationsTest extends TestCase
         sort($single);
 
         $this->assertSame([
+            // Should there be several, the relation picks the lowest id, as the old version does.
+            'Affiliation::creditAccount',
             // A thread belongs to the one record that opened it (`models/comments_thread.php`).
             'CommentsThread::account',
             'CommentsThread::connectionRequest',
@@ -217,12 +219,12 @@ final class BaselineRelationsTest extends TestCase
             'File::thumbnail',
             // The computed quota is one row per member (`models/member.php`).
             'Member::allowedSubnetsCount',
-            // One member of the production copy has two credit accounts, so the relation picks the lowest id, as the old version does.
-            'Member::creditAccount',
             // No member of the production copy has two main users.
             'Member::mainUser',
             // One address of domicile per member (`controllers/members.php`).
             'Member::membersDomicile',
+            // The unique index on `operators.member_id`.
+            'Member::operator',
             // A subnet has one owner (`models/subnet.php`).
             'Subnet::subnetsOwner',
             // The unique index on `user_dashboards.user_id`.
@@ -316,8 +318,8 @@ final class BaselineRelationsTest extends TestCase
             'BankTransfer' => [new KeyPair(BankTransfer::class, BankAccount::class,
                 ['origin_id', 'destination_id'], ['origin', 'destination'],
                 ['outgoingBankTransfers', 'incomingBankTransfers'])],
-            'MembershipTransfer' => [new KeyPair(MembershipTransfer::class, Member::class,
-                ['from_member_id', 'to_member_id'], ['fromMember', 'toMember'],
+            'MembershipTransfer' => [new KeyPair(MembershipTransfer::class, Affiliation::class,
+                ['from_affiliation_id', 'to_affiliation_id'], ['fromAffiliation', 'toAffiliation'],
                 ['outgoingMembershipTransfers', 'incomingMembershipTransfers'])],
             'MailMessage' => [new KeyPair(MailMessage::class, User::class,
                 ['from_id', 'to_id'], ['sender', 'recipient'],

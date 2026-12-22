@@ -38,7 +38,7 @@ return [
     'date' => 'Pole :attribute musí obsahovat platné datum.',
     'date_equals' => 'Pole :attribute musí obsahovat datum :date.',
     'date_format' => 'Pole :attribute musí odpovídat formátu :format.',
-    'decimal' => 'Pole :attribute musí mít :decimal desetinných míst.',
+    'decimal' => 'Pole :attribute musí být číslo, povolený počet desetinných míst je :decimal.',
     'declined' => 'Pole :attribute musí být odmítnuto.',
     'declined_if' => 'Pole :attribute musí být odmítnuto, když :other je :value.',
     'different' => 'Pole :attribute a :other se musí lišit.',

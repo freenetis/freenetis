@@ -138,7 +138,7 @@ abstract class Form
 
         return [
             'groups' => array_map(fn (Group $group): array => $group->toMeta(
-                $this->text("groups.{$group->name}"),
+                $group->ownLabel() ?? $this->text("groups.{$group->name}"),
                 $this->optional("groups.{$group->name}_description"),
                 $this->textsOf(...),
             ), $this->groups()),

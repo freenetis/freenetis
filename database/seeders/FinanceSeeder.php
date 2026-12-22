@@ -16,7 +16,6 @@ use App\Models\CommentsThread;
 use App\Models\Enums\ActivityRule;
 use App\Models\Enums\BankAccountKind;
 use App\Models\Enums\InvoiceDirection;
-use App\Models\Enums\TransferKind;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Member;
@@ -30,10 +29,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Money, booked the way the legacy app books it: a payment enters the bank account from the member fees account and is
- * then assigned to the member's credit account; a fee is deducted from the credit account to the operating account.
+ * then assigned to the member's credit account; a fee is deducted from the credit account to the operating one, an entrance fee to that of infrastructure.
  */
 class FinanceSeeder extends Seeder
 {
+    use DeductsFees;
+
     private const int MONTHS = 6;
 
     private const int FEE = 350;
@@ -65,7 +66,8 @@ class FinanceSeeder extends Seeder
 
     private Account $fees;
 
-    private Account $operating;
+    /** @var array<int, int> where the deductions go */
+    private array $accounts = [];
 
     private BankStatement $statement;
 
@@ -96,7 +98,7 @@ class FinanceSeeder extends Seeder
         );
     }
 
-    /** The association's side: its bank account, the account that mirrors it, the member fees and the operating account. */
+    /** The association's side: its bank account, the account that mirrors it, the member fees and the accounts deductions go to. */
     private function books(): void
     {
         $bank = $this->bankAccount = BankAccount::factory()->createOne([
@@ -135,13 +137,15 @@ class FinanceSeeder extends Seeder
             'balance' => '0.00',
         ]);
 
-        $this->operating = Account::factory()->createOne([
-            'operator_id' => $this->operator->id,
-            'member_id' => $this->operator->member_id,
-            'account_attribute_id' => 221101,
-            'name' => 'Provozní účet',
-            'balance' => '0.00',
-        ]);
+        foreach ([AccountAttribute::OPERATING => 'Provozní účet', AccountAttribute::INFRASTRUCTURE => 'Účet infrastruktury'] as $attribute => $name) {
+            $this->accounts[$attribute] = Account::factory()->createOne([
+                'operator_id' => $this->operator->id,
+                'member_id' => $this->operator->member_id,
+                'account_attribute_id' => $attribute,
+                'name' => $name,
+                'balance' => '0.00',
+            ])->id;
+        }
     }
 
     private function accountOf(Affiliation $affiliation, int $index): Account
@@ -182,65 +186,36 @@ class FinanceSeeder extends Seeder
         return $index % 6 === 3;
     }
 
-    /** The entrance fee and the last months of payments and fees. */
+    /** The fees since the member entered and what they were paid by: a year at once long ago, month by month lately. */
     private function transfers(Account $account, Affiliation $affiliation, int $index): void
     {
         $member = $affiliation->member()->firstOrFail();
         $entered = Carbon::parse($affiliation->entrance_date ?? now()->subYears(3));
         $counter = BankAccount::factory()->createOne(['name' => (string) $member->name, 'member_id' => $member->id]);
+        $lately = now()->startOfMonth()->subMonths(self::MONTHS)->toDateString();
+        $years = [];
 
         $this->payment($account, $member, $counter, self::ENTRANCE_FEE + (1 + $index % 4) * self::FEE, $entered->copy()->addDays(2));
-        $this->fee($account, $member, TransferKind::EntranceFee, self::ENTRANCE_FEE, 'Vstupní příspěvek', $entered->copy()->addDays(3));
 
-        foreach (range(self::MONTHS, 1) as $ago) {
-            $month = now()->subMonths($ago)->startOfMonth();
-
-            if ($this->paused($affiliation, $month)) {
-                continue;
+        foreach ($this->deductFees($account, $affiliation, $this->accounts) as $day => $amount) {
+            if ($day < $lately) {
+                $years[substr($day, 0, 4)] = ($years[substr($day, 0, 4)] ?? 0.0) + $amount;
+            } elseif (! $this->owes($index)) {
+                $paid = Carbon::parse($day)->startOfMonth()->addDays(4 + $index % 9);
+                $this->payment($account, $member, $counter, $amount, $paid, $paid->isSameMonth(now()->startOfMonth()->subMonth()));
             }
-
-            if (! $this->owes($index)) {
-                $this->payment($account, $member, $counter, self::FEE, $month->copy()->addDays(4 + $index % 9), $ago === 1);
-            }
-
-            $this->fee($account, $member, TransferKind::MemberFee, self::FEE, 'Členský příspěvek '.$month->format('m/Y'), $month->copy()->addDays(14));
-        }
-    }
-
-    /** A deduction from the member's credit to the operating account (`Account_attribute_Model::OPERATING`). */
-    private function fee(Account $account, Member $member, TransferKind $kind, int $amount, string $text, Carbon $when): void
-    {
-        Transfer::factory()->createOne([
-            'origin_id' => $account->id,
-            'destination_id' => $this->operating->id,
-            'member_id' => $member->id,
-            'type' => $kind,
-            'amount' => $amount,
-            'text' => $text,
-            'datetime' => $when,
-            'creation_datetime' => $when,
-        ]);
-    }
-
-    /** No fee is due once the member left or while their membership is interrupted. */
-    private function paused(Affiliation $affiliation, Carbon $month): bool
-    {
-        if ($affiliation->leaving_date !== null && $month->greaterThan($affiliation->leaving_date)) {
-            return true;
         }
 
-        return $affiliation->membersFees()
-            ->whereRelation('fee', 'special_type_id', CatalogueSeeder::INTERRUPT_FEE)
-            ->whereDate('activation_date', '<=', $month->copy()->endOfMonth())
-            ->whereDate('deactivation_date', '>=', $month)
-            ->exists();
+        foreach ($years as $year => $amount) {
+            $this->payment($account, $member, $counter, $amount, max($entered->copy()->addDays(2), Carbon::parse("{$year}-01-10")));
+        }
     }
 
     /**
      * A payment under the member's variable symbol: member fees to the bank with the row of the statement, then the
      * bank to the member's credit as the assignment that follows it.
      */
-    private function payment(Account $account, Member $member, BankAccount $counter, int $amount, Carbon $when, bool $onStatement = false): void
+    private function payment(Account $account, Member $member, BankAccount $counter, float $amount, Carbon $when, bool $onStatement = false): void
     {
         $received = Transfer::factory()->createOne([
             'origin_id' => $this->fees->id,

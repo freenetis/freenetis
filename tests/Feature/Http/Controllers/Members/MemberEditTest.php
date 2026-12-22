@@ -27,7 +27,7 @@ use Tests\Support\MakesMembers;
 use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
-/** Editing a member without the membership: legacy `members/edit`, every field behind its own right. */
+/** Editing a member; the membership has `MemberAffiliationEditTest`. Legacy `members/edit`, every field behind its own right. */
 class MemberEditTest extends TestCase
 {
     use MakesAddresses;
@@ -38,7 +38,7 @@ class MemberEditTest extends TestCase
     private const array ALL = [
         'members.view', 'members.edit', 'members.name.edit', 'members.organization_id.edit', 'members.vat_organization_identifier.edit',
         'members.locked.edit', 'members.user_id.edit', 'members.address.edit', 'members.comment.edit', 'members.comment.view',
-        'members.entrance_date.edit', 'members.entrance_date.view', 'address_points.invalid_address_point.new',
+        'address_points.invalid_address_point.new',
     ];
 
     protected function setUp(): void
@@ -312,14 +312,16 @@ class MemberEditTest extends TestCase
         $operator = $this->association();
         $operator->update(['address_point_id' => $this->point()->id]);
 
-        $data = (array) $this->open($operator)->json('data');
+        $user = $this->userWith('members.entrance_date.edit', 'members.entrance_date.view', ...self::ALL);
+
+        $data = (array) $this->open($operator, $user)->json('data');
         $this->assertArrayHasKey('founded_on', $data);
         $this->assertArrayNotHasKey('locked', $data);
 
-        $this->save($operator, ['founded_on' => null])->assertUnprocessable()->assertJsonValidationErrorFor('founded_on');
-        $this->save($operator, ['founded_on' => '2003-05-01'])->assertOk()->assertJsonPath('data.founded_on', '2003-05-01');
+        $this->save($operator, ['founded_on' => null], $user)->assertUnprocessable()->assertJsonValidationErrorFor('founded_on');
+        $this->save($operator, ['founded_on' => '2003-05-01'], $user)->assertOk()->assertJsonPath('data.founded_on', '2003-05-01');
         $this->assertSame('2003-05-01', Operator::query()->where('member_id', $operator->id)->sole()->founded_on?->toDateString());
-        $this->assertArrayNotHasKey('founded_on', (array) $this->open($this->member())->json('data'));
+        $this->assertArrayNotHasKey('founded_on', (array) $this->open($this->member(), $user)->json('data'));
     }
 
     public function test_a_form_opened_before_another_save_is_refused(): void

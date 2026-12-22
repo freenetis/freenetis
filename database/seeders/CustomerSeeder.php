@@ -10,7 +10,6 @@ use App\Models\AccountAttribute;
 use App\Models\AddressPoint;
 use App\Models\Affiliation;
 use App\Models\Enums\AffiliationKind;
-use App\Models\Enums\TransferKind;
 use App\Models\Enums\UserKind;
 use App\Models\EnumType;
 use App\Models\EnumTypeName;
@@ -32,6 +31,8 @@ use Illuminate\Support\Carbon;
  */
 class CustomerSeeder extends Seeder
 {
+    use DeductsFees;
+
     public const string FIRM = 'Vlára Net s.r.o.';
 
     private const int PRICE = 390;
@@ -127,7 +128,7 @@ class CustomerSeeder extends Seeder
             'balance' => '0.00',
         ]);
         VariableSymbol::factory()->createOne(['account_id' => $account->id, 'variable_symbol' => sprintf('29%04d', $member->id)]);
-        $this->months($account, $index);
+        $this->months($account, $affiliation, $index);
     }
 
     /** The types are a catalogue the administrator extends, so the firm has one of its own. */
@@ -136,30 +137,26 @@ class CustomerSeeder extends Seeder
         return EnumType::query()->firstOrCreate(['type_id' => EnumTypeName::MEMBER_TYPES, 'value' => 'Zákazník'], ['read_only' => false]);
     }
 
-    /** Three months charged; every third customer has not paid the last one. */
-    private function months(Account $account, int $index): void
+    /** Every month charged since the beginning; every third customer has not paid the last one. */
+    private function months(Account $account, Affiliation $affiliation, int $index): void
     {
         $received = $this->operator->accounts()->where('account_attribute_id', 684000)->firstOrFail();
-        $operating = $this->operator->accounts()->where('account_attribute_id', 221101)->firstOrFail();
+        /** @var array<int, int> $accounts */
+        $accounts = $this->operator->accounts()->pluck('id', 'account_attribute_id')->all();
+        $charged = array_keys($this->deductFees($account, $affiliation, $accounts));
 
-        foreach ([3, 2, 1] as $ago) {
-            $month = now()->subMonths($ago)->startOfMonth();
-
-            if ($ago > 1 || $index % 3 !== 0) {
-                $this->move($received, $account, null, 'Platba za připojení', $month->copy()->addDays(6));
-            }
-
-            $this->move($account, $operating, TransferKind::MemberFee, 'Internet '.$month->format('m/Y'), $month->copy()->addDays(14));
+        foreach ($index % 3 === 0 ? array_slice($charged, 0, -1) : $charged as $day) {
+            $this->move($received, $account, 'Platba za připojení', Carbon::parse($day)->startOfMonth()->addDays(6));
         }
     }
 
-    private function move(Account $from, Account $to, ?TransferKind $kind, string $text, Carbon $when): void
+    private function move(Account $from, Account $to, string $text, Carbon $when): void
     {
         Transfer::factory()->createOne([
             'origin_id' => $from->id,
             'destination_id' => $to->id,
-            'member_id' => $from->affiliation_id === null ? $to->member_id : $from->member_id,
-            'type' => $kind,
+            'member_id' => $to->member_id,
+            'type' => null,
             'amount' => self::PRICE,
             'text' => $text,
             'datetime' => $when,

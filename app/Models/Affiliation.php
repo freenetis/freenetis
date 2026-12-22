@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Concerns\BelongsToOperator;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Enums\AffiliationKind;
@@ -41,7 +42,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 class Affiliation extends Model
 {
     /** @use HasFactory<AffiliationFactory> */
-    use BelongsToOperator, BelongsToTenant, HasFactory;
+    use Audited, BelongsToOperator, BelongsToTenant, HasFactory;
 
     /**
      * `type` stays an integer: it references `enum_types`, where an administrator

@@ -8,6 +8,7 @@ use App\Domain\Members\Actions\UpdateMember;
 use App\Domain\Members\Queries\MembersOverview;
 use App\Http\Controllers\Controller;
 use App\Http\Forms\Addresses\AddressFields;
+use App\Http\Forms\Members\AffiliationFields;
 use App\Http\Forms\Members\MemberForm;
 use App\Http\Requests\Members\UpdateMemberRequest;
 use App\Http\Resources\FormResource;
@@ -49,7 +50,15 @@ final class MemberController extends Controller
     public function update(UpdateMemberRequest $request, Member $member, UpdateMember $update, MemberPage $page, #[CurrentUser] User $user): MemberResource
     {
         $values = $request->values();
-        $update->handle($member, $values, AddressFields::read($values), AddressFields::read($values, MemberForm::DOMICILE));
+        $update->handle(
+            $member,
+            $values,
+            AddressFields::read($values),
+            AddressFields::read($values, MemberForm::DOMICILE),
+            AffiliationFields::read($values),
+            $request->header('X-Confirm'),
+            $user->id,
+        );
 
         return $page->of($member->refresh(), $user, ['message' => __('members.messages.saved')]);
     }

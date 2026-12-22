@@ -64,6 +64,7 @@ class MemberPolicy
             || $this->editLocked($user, $member)
             || $this->editAddress($user, $member)
             || $this->editComment($user, $member)
+            || $member->affiliations->contains(static fn (Affiliation $affiliation): bool => $user->can('update', $affiliation))
         );
     }
 

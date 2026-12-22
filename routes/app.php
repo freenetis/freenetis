@@ -22,6 +22,7 @@ use App\Http\Controllers\Members\MemberInterruptController;
 use App\Http\Controllers\Members\MemberIpAddressController;
 use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
+use App\Http\Controllers\Members\SequenceNumberController;
 use App\Http\Controllers\Navigation\NavigationCountController;
 use App\Http\Controllers\Network\VlanActivityController;
 use App\Http\Controllers\Network\VlanArchivalController;
@@ -200,6 +201,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('affiliations/{affiliation}/account', [AffiliationAccountController::class, 'show'])
         ->name('affiliations.account.show')
         ->can('viewAccount', 'affiliation');
+
+    Route::get('affiliations/{affiliation}/sequence-number', [SequenceNumberController::class, 'show'])
+        ->name('affiliations.sequence-number.show')
+        ->can('editSequence', 'affiliation');
 
     Route::get('members/{member}/users', [MemberUserController::class, 'index'])
         ->name('members.users.index')

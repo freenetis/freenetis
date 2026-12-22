@@ -166,7 +166,7 @@ class AddressLookupTest extends TestCase
 
         $this->actingAs($this->userWith(...self::FILLS))
             ->getJson('/app/v1/address-coordinates?'.http_build_query(['country' => $this->country()->id, 'town' => $town->id, 'number' => '5']))
-            ->assertExactJson(['value' => null, 'notice' => null]);
+            ->assertExactJson(['value' => null, 'notice' => 'Pro tuto adresu se poloha nenašla.']);
 
         Http::assertNothingSent();
     }

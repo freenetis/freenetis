@@ -17,18 +17,20 @@ final readonly class UpdateMember
     /** @var list<string> */
     private const array COLUMNS = ['name', 'organization_identifier', 'vat_organization_identifier', 'locked', 'user_id', 'comment'];
 
-    public function __construct(private ResolveAddressPoint $points) {}
+    public function __construct(private ResolveAddressPoint $points, private UpdateAffiliations $affiliations) {}
 
     /**
      * @param  array<string, mixed>  $values  only what the form held; what is missing stays
      * @param  AddressInput|null  $address  null where the form had no address
      * @param  AddressInput|null  $domicile  null where the member lives at the address
+     * @param  array<int, array<string, mixed>>  $affiliations  the affiliation => what the form held of it
+     * @param  string|null  $agreed  the impact on the money the reader agreed to ({@see UpdateAffiliations})
      */
-    public function handle(Member $member, array $values, ?AddressInput $address, ?AddressInput $domicile): Member
+    public function handle(Member $member, array $values, ?AddressInput $address, ?AddressInput $domicile, array $affiliations = [], ?string $agreed = null, ?int $author = null): Member
     {
         $member->loadAddresses();
 
-        return DB::transaction(function () use ($member, $values, $address, $domicile): Member {
+        return DB::transaction(function () use ($member, $values, $address, $domicile, $affiliations, $agreed, $author): Member {
             $member->fill(array_intersect_key($values, array_flip(self::COLUMNS)));
 
             if ($address instanceof AddressInput) {
@@ -41,6 +43,8 @@ final readonly class UpdateMember
             if (array_key_exists('founded_on', $values)) {
                 $member->operator?->update(['founded_on' => $values['founded_on']]);
             }
+
+            $this->affiliations->handle($member, $affiliations, $agreed, $author);
 
             return $member;
         });

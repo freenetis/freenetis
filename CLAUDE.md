@@ -415,8 +415,8 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | schémata staré obálky | `tests/Contract/schema/*.json` mimo `app/`; číslo kontraktu `App\Support\Version\AppContract` kryje obě vrstvy | s koncem obálky |
 | změna hesla hlavního uživatele, který je administrátor, jiným čtenářem (stará verze: skupina ADMINS) | `MemberPolicy::editPassword` to nehlídá; chybí spolehlivý pojem role administrátora | úkol, který ten pojem zavede |
 | menu z backendu (`GET navigation`) | zatím neexistuje; menu drží frontend. `navigation/counts` už existuje (`NavigationCounts`) a počítá jen portované agendy: počet přibývá s portem své agendy | F4.15, fáze 5 |
-| akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce; úprava člena už stojí (`MemberForm`), bez členství | F4.4, fáze 5 |
-| úprava člena nepřepočítá přesměrování (stará verze volala `reactivate_messages`): zámek přístupu a změna adresy se v síti projeví až s ním | `app/Domain/Members/Actions/UpdateMember.php` | port přesměrování, fáze 5 |
+| akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce; úprava člena už stojí (`MemberForm`) | F4.4, fáze 5 |
+| úprava člena nepřepočítá přesměrování (stará verze volala `reactivate_messages`): zámek přístupu, změna adresy a typu členství se v síti projeví až s ním | `app/Domain/Members/Actions/UpdateMember.php` | port přesměrování, fáze 5 |
 | `Api\V1\`, `Machine\V1\`, `app/Services/`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
 
 ## Vývojová databáze

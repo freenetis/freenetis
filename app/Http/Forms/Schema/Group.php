@@ -14,6 +14,8 @@ final class Group
 
     private bool $collapsed = false;
 
+    private ?string $label = null;
+
     /** @var list<Field> */
     private array $fields = [];
 
@@ -48,6 +50,19 @@ final class Group
         $this->collapsed = true;
 
         return $this;
+    }
+
+    /** The heading where the form's translations do not know it: a group repeated for each of several records. */
+    public function label(string $label): self
+    {
+        $this->label = $label;
+
+        return $this;
+    }
+
+    public function ownLabel(): ?string
+    {
+        return $this->label;
     }
 
     public function fields(Field ...$fields): self

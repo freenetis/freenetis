@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Forms\Members;
 
+use App\Domain\Operators\Queries\OperatorsRead;
 use App\Domain\Users\Queries\UsersOverview;
 use App\Http\Forms\Addresses\AddressFields;
 use App\Http\Forms\Schema\Field;
@@ -12,6 +13,7 @@ use App\Http\Forms\Schema\Group;
 use App\Http\Forms\Schema\Span;
 use App\Http\Forms\Schema\When;
 use App\Models\AddressPoint;
+use App\Models\Affiliation;
 use App\Models\Member;
 use App\Models\User;
 use App\Rules\UserChoice;
@@ -19,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
 use LogicException;
 
 /**
- * Legacy `Members_Controller::edit` without the membership. A field the reader has no right to is left out, and what
+ * Legacy `Members_Controller::edit`. A field the reader has no right to is left out, and what
  * is sent for it is dropped.
  */
 final class MemberForm extends Form
@@ -38,6 +40,7 @@ final class MemberForm extends Form
         return array_values(array_filter([
             Group::make('basic')->fields(...$this->basic()),
             ...$this->may('editAddress') ? $this->addresses() : [],
+            ...$this->affiliations(),
             Group::make('comment')->fields(...$this->may('editComment')
                 ? [Field::textarea('comment')->rules(['nullable', 'string', 'max:250'])]
                 : []),
@@ -88,6 +91,27 @@ final class MemberForm extends Form
                     ...$domicile->fields(),
                 ),
         ];
+    }
+
+    /** @return list<Group> one for what the member is to each operator; who left has nothing to edit */
+    private function affiliations(): array
+    {
+        $operators = app(OperatorsRead::class);
+        $names = $operators->severalInATenant($this->member()->tenant_id) ? $operators->names() : [];
+
+        return array_map(
+            static fn (Affiliation $affiliation): Group => Group::make('affiliation_'.$affiliation->id)
+                ->label(self::heading($affiliation, $names[$affiliation->operator_id] ?? null))
+                ->fields(...new AffiliationFields($affiliation)->fields()),
+            array_values($this->member()->rankedAffiliations()->all()),
+        );
+    }
+
+    private static function heading(Affiliation $affiliation, ?string $operator): string
+    {
+        $heading = (string) __('members.groups.affiliation.'.$affiliation->kind->value);
+
+        return $operator === null ? $heading : "{$heading} – {$operator}";
     }
 
     private function may(string $ability): bool

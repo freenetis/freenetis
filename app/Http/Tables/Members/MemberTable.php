@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Tables\Members;
 
 use App\Domain\Members\Queries\MembersOverview;
+use App\Domain\Members\Queries\MemberTypes;
 use App\Http\Resources\MemberRowResource;
 use App\Http\Tables\Schema\Action;
 use App\Http\Tables\Schema\Column;
@@ -14,8 +15,6 @@ use App\Http\Tables\Schema\Table;
 use App\Models\Affiliation;
 use App\Models\Cloud;
 use App\Models\Enums\SequenceKind;
-use App\Models\EnumType;
-use App\Models\EnumTypeName;
 use App\Models\Member;
 use App\Models\Message;
 use App\Models\Sequence;
@@ -91,7 +90,7 @@ final class MemberTable extends Table
             Filter::select('sequence_name')->column('sequence_id')->options($this->sequences())->negatable()->when($numbered),
             Filter::text('sequence_number')->negatable()->emptiable()->when($numbered),
             Filter::boolean('registration'),
-            Filter::select('type_name')->column('type')->options($this->types())->negatable(),
+            Filter::select('type_name')->column('type')->options(app(MemberTypes::class)->all(App::getLocale()))->negatable(),
             Filter::select('operator')->column('operator_id')->options($this->operators()->names())->negatable()
                 ->via($this->affiliatedWith(...))->when($this->tellsOperators()),
             Filter::text('name')->negatable(),
@@ -215,20 +214,6 @@ final class MemberTable extends Table
         ];
 
         return array_map(static fn (string $key): string => (string) __('members.redirect.'.$key.'.text'), $types);
-    }
-
-    /** @return array<int, string> */
-    private function types(): array
-    {
-        $locale = App::getLocale();
-
-        return EnumType::query()
-            ->where('type_id', EnumTypeName::MEMBER_TYPES)
-            ->with('translations')
-            ->orderBy('id')
-            ->get()
-            ->mapWithKeys(static fn (EnumType $type): array => [$type->id => $type->translatedIn($locale)])
-            ->all();
     }
 
     /** @return array<int, string> */

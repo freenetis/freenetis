@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Database;
 
+use App\Domain\Fees\Actions\RecalculateFees;
+use App\Models\Affiliation;
+use App\Models\Enums\TransferKind;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Tenancy\Tenancy;
@@ -64,6 +67,21 @@ class SeededDataTest extends TestCase
             ['Tabulky, které po naplnění databáze zůstaly prázdné:'],
             $empty,
         )));
+    }
+
+    /** A difference would be asked about at every change of a membership on the development machine. */
+    public function test_the_deductions_are_those_the_memberships_come_to(): void
+    {
+        $this->seedAsArtisan();
+
+        app(Tenancy::class)->everywhere(function (): void {
+            $affiliations = Affiliation::query()->get();
+            $this->assertGreaterThan(20, $affiliations->count());
+
+            foreach ($affiliations as $affiliation) {
+                $this->assertNull(app(RecalculateFees::class)->plan($affiliation, TransferKind::EntranceFee, TransferKind::MemberFee), "Vztah {$affiliation->id}");
+            }
+        });
     }
 
     /** Two tenants: the development account works in both, a guest in the one that is not her home, the administrator in none. */

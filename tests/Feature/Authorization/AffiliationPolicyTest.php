@@ -82,6 +82,48 @@ class AffiliationPolicyTest extends TestCase
         ];
     }
 
+    /** A field of the edit takes the right to edit the member too, and never opens on who has left. */
+    #[DataProvider('fields')]
+    public function test_a_field_of_the_edit(string $ability, string $right, bool $ofApplicant): void
+    {
+        app(Settings::class)->set('member_sequence_numbers_enabled', true);
+        $own = $this->affiliationIn('regular');
+        $all = $this->userWith('members.edit', $right);
+
+        $this->assertTrue($all->can($ability, $own));
+        $this->assertTrue($all->can('update', $own));
+        $this->assertFalse($this->userWith($right)->can($ability, $own));
+        $this->assertFalse($this->userWith('members.edit')->can($ability, $own));
+        $this->assertFalse($this->userWith('members.edit')->can('update', $own));
+
+        $owner = $this->readerOf($own, 'members.edit.own', "{$right}.own");
+        $this->assertTrue($owner->can($ability, $own));
+        $this->assertFalse($owner->can($ability, $this->affiliationIn('regular')));
+
+        $this->assertSame($ofApplicant, $all->can($ability, $this->affiliationIn('applicant')));
+        $this->assertFalse($all->can($ability, $this->affiliationIn('former')));
+    }
+
+    /** @return array<string, array{string, string, bool}> */
+    public static function fields(): array
+    {
+        return [
+            'editType' => ['editType', 'members.type.edit', false],
+            'editSequence' => ['editSequence', 'members.type.edit', false],
+            'editEntranceDate' => ['editEntranceDate', 'members.entrance_date.edit', false],
+            'editEntranceFee' => ['editEntranceFee', 'members.en_fee.edit', true],
+            'editInstalment' => ['editInstalment', 'members.debit.edit', true],
+            'editRegistration' => ['editRegistration', 'members.registration.edit', true],
+        ];
+    }
+
+    public function test_the_number_is_edited_only_where_numbers_are_used(): void
+    {
+        app(Settings::class)->set('member_sequence_numbers_enabled', false);
+
+        $this->assertFalse($this->userWith('members.edit', 'members.type.edit')->can('editSequence', $this->affiliationIn('regular')));
+    }
+
     /** The old version ends a membership without asking whose it is, so the right to one's own is not enough. */
     public function test_ending_a_membership_takes_the_plain_right(): void
     {
@@ -239,6 +281,8 @@ class AffiliationPolicyTest extends TestCase
     public static function modules(): array
     {
         return [
+            'editEntranceFee' => ['editEntranceFee', ['members.edit', 'members.en_fee.edit'], Module::Finance],
+            'editInstalment' => ['editInstalment', ['members.edit', 'members.debit.edit'], Module::Finance],
             'viewAccount' => ['viewAccount', ['members.view'], Module::Finance],
             'viewTransfers' => ['viewTransfers', ['accounts.transfers.view'], Module::Finance, 'with an account'],
             'usePaymentCalculator' => ['usePaymentCalculator', ['accounts.transfers.view'], Module::Finance, 'with an account'],
@@ -263,6 +307,8 @@ class AffiliationPolicyTest extends TestCase
     public function test_every_method_of_the_policy_has_a_case_here(): void
     {
         $covered = [
+            'update',
+            ...array_column(self::fields(), 0),
             ...array_column(self::pairs(), 0),
             ...array_column(self::states(), 0),
             ...array_column(self::modules(), 0),

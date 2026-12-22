@@ -161,7 +161,7 @@ class MemberSeeder extends Seeder
             },
             'registration' => ! $applicant,
             'sequence_id' => Sequence::query()->where('type', SequenceKind::Member)->value('id'),
-            'sequence_number' => sprintf('%03d', $index + 1),
+            'sequence_number' => sprintf('A%03d', $index + 1),
             'entrance_date' => $applicant ? null : $entered,
             'entrance_fee' => '1000.00',
             'entrance_fee_left' => $applicant ? '1000.00' : '0.00',

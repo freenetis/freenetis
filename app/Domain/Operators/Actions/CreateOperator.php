@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Operators\Actions;
 
+use App\Domain\Fees\Queries\RegularFeeType;
 use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\EnumType;
@@ -20,9 +21,6 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class CreateOperator
 {
-    /** The type of the fees below (`enum_types`): a regular member fee, as the legacy installation numbers it. */
-    private const int REGULAR_FEE = 35;
-
     /** @var array<int, string> `special_type_id` => name, both as the legacy installation has them */
     private const array FEES = [
         1 => 'Membership interrupt',
@@ -34,12 +32,14 @@ final readonly class CreateOperator
     /** @var array<int, string> accounting code => name */
     private const array ACCOUNTS = [
         211000 => 'Pokladna',
-        221101 => 'Provozní účet',
-        221102 => 'Účet infrastruktury',
+        AccountAttribute::OPERATING => 'Provozní účet',
+        AccountAttribute::INFRASTRUCTURE => 'Účet infrastruktury',
         311000 => 'Účet odběratelů',
         321000 => 'Účet dodavatelů',
         684000 => 'Přijaté členské příspěvky',
     ];
+
+    public function __construct(private RegularFeeType $type) {}
 
     public function handle(Member $member, ?CarbonInterface $founded = null): Operator
     {
@@ -77,10 +77,11 @@ final readonly class CreateOperator
     /** An installation started empty has no types of fees yet. */
     private function regularFee(): int
     {
-        $fees = EnumTypeName::query()->firstOrCreate(['type_name' => 'Fees types'])->id;
-
-        return EnumType::query()->where('type_id', $fees)->find(self::REGULAR_FEE)->id
-            ?? EnumType::query()->firstOrCreate(['type_id' => $fees, 'value' => 'regular member fee'], ['read_only' => true])->id;
+        return $this->type->id() ?? EnumType::query()->create([
+            'type_id' => EnumTypeName::query()->firstOrCreate(['type_name' => EnumTypeName::FEE_TYPES])->id,
+            'value' => RegularFeeType::VALUE,
+            'read_only' => true,
+        ])->id;
     }
 
     private function accounts(Operator $operator): void

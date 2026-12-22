@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Policies\Concerns\AnswersForModules;
 use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
+use App\Support\Settings\Settings;
 use Illuminate\Auth\Access\Response;
 
 /** What concerns a membership with one operator and its money. An `own` right is over what belongs to one's own member. */
@@ -16,7 +17,54 @@ class AffiliationPolicy
 {
     use AnswersForModules;
 
-    public function __construct(private readonly Modules $modules) {}
+    public function __construct(private readonly Modules $modules, private readonly Settings $settings) {}
+
+    /** Whether the reader has any field of it to edit. */
+    public function update(User $user, Affiliation $affiliation): bool
+    {
+        return $this->editType($user, $affiliation)
+            || $this->editEntranceDate($user, $affiliation)
+            || $this->editEntranceFee($user, $affiliation)->allowed()
+            || $this->editInstalment($user, $affiliation)->allowed()
+            || $this->editRegistration($user, $affiliation);
+    }
+
+    /** An applicant becomes a member by being approved, not by a change of the type. */
+    public function editType(User $user, Affiliation $affiliation): bool
+    {
+        return ! $affiliation->isApplicant() && $this->isEdited($user, $affiliation)
+            && $this->allows($user, 'members.type.edit', 'members.type.edit.own', $affiliation);
+    }
+
+    /** The old version saves the number with the type, whatever right to it the reader has. */
+    public function editSequence(User $user, Affiliation $affiliation): bool
+    {
+        return $this->settings->bool('member_sequence_numbers_enabled') && $this->editType($user, $affiliation);
+    }
+
+    public function editEntranceDate(User $user, Affiliation $affiliation): bool
+    {
+        return ! $affiliation->isApplicant() && $this->isEdited($user, $affiliation)
+            && $this->allows($user, 'members.entrance_date.edit', 'members.entrance_date.edit.own', $affiliation);
+    }
+
+    public function editEntranceFee(User $user, Affiliation $affiliation): Response
+    {
+        return $this->behind(Module::Finance, $this->isEdited($user, $affiliation)
+            && $this->allows($user, 'members.en_fee.edit', 'members.en_fee.edit.own', $affiliation));
+    }
+
+    public function editInstalment(User $user, Affiliation $affiliation): Response
+    {
+        return $this->behind(Module::Finance, $this->isEdited($user, $affiliation)
+            && $this->allows($user, 'members.debit.edit', 'members.debit.edit.own', $affiliation));
+    }
+
+    public function editRegistration(User $user, Affiliation $affiliation): bool
+    {
+        return $this->isEdited($user, $affiliation)
+            && $this->allows($user, 'members.registration.edit', 'members.registration.edit.own', $affiliation);
+    }
 
     public function viewAccount(User $user, Affiliation $affiliation): Response
     {
@@ -161,6 +209,11 @@ class AffiliationPolicy
             'members.membership_interrupts.new.own',
             $affiliation,
         ));
+    }
+
+    private function isEdited(User $user, Affiliation $affiliation): bool
+    {
+        return ! $affiliation->isFormer() && $this->mayEdit($user, $affiliation);
     }
 
     private function mayEdit(User $user, Affiliation $affiliation): bool

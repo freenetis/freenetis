@@ -19,6 +19,12 @@ class AccountAttribute extends Model
      */
     public const int CREDIT = 221100;
 
+    /** The operator's account regular fees go to. */
+    public const int OPERATING = 221101;
+
+    /** The operator's account entrance fees go to. */
+    public const int INFRASTRUCTURE = 221102;
+
     protected $table = 'account_attributes';
 
     public $incrementing = false;

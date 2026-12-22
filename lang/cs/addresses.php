@@ -44,5 +44,6 @@ return [
         'street_exists' => 'Tato ulice už v obci je.',
     ],
     'register_unavailable' => 'Registr adres teď neodpovídá. Nabízíme jen adresy ze systému.',
+    'place_not_found' => 'Pro tuto adresu se poloha nenašla.',
     'map_unavailable' => 'Mapa teď neodpovídá. Souřadnice zadejte ručně, nebo je nechte prázdné.',
 ];

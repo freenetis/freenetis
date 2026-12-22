@@ -44,5 +44,6 @@ return [
         'street_exists' => 'The town already has this street.',
     ],
     'register_unavailable' => 'The register of addresses is not answering. Only addresses of the system are offered.',
+    'place_not_found' => 'No place was found for this address.',
     'map_unavailable' => 'The map is not answering. Enter the coordinates yourself, or leave them empty.',
 ];

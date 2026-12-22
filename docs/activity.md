@@ -9,6 +9,9 @@ model `App\Models\Activity`). Nahradil starou tabulku `logs` (F4.17).
   model s archivem ho má přes `Archives`. Port agendy ho zapne u každého
   svého modelu kromě financí (rozhodnuto v F4.17: finance mají vlastní
   historii pohybů).
+- Přepočet stržených příspěvků (`RecalculateFees`) srážky maže natrvalo,
+  proto zapíše `updated` ke kreditnímu účtu: zůstatek před a po a
+  v `properties.deductions` zrušené i nové srážky (`LogRecalculation`).
 - Jeden zápis = jeden záznam s událostí `created`, `updated`, `archived`,
   `restored` nebo `deleted` (trvalé smazání). `attribute_changes` nese
   `attributes` (nové hodnoty) a u změny `old`; jen změněná pole, uložení

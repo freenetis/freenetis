@@ -176,6 +176,10 @@ agendy podle `$translations`:
 | nadpis skupiny | `{agenda}.groups.{name}` |
 | popis skupiny (volitelný) | `{agenda}.groups.{name}_description` |
 
+Skupina, která se ve formuláři opakuje pro každý z několika záznamů
+(členství u každého provozovatele), má nadpis v deklaraci:
+`Group::make('affiliation_2')->label('Členství – Sdružení')`.
+
 Chybějící popisek pole nebo nadpis skupiny shodí test formuláře.
 
 ## Typy polí
@@ -280,6 +284,26 @@ která vrací jen `[{value, label}]`; popisek skládá backend
 - Test formuláře ověří pro každé pole se `searchVia`, že čtenář, který
   smí formulář odeslat, smí číst i jeho možnosti.
 
+## Souhlas s dopadem uložení
+
+Zápis, který udělá víc, než formulář říká (přepočte stržené příspěvky),
+se nejdřív zeptá.
+
+- Doménová akce dopad spočítá v transakci zápisu. Bez souhlasu vyhodí
+  výjimku (`FeesWouldChange`), transakce se vrátí a nic se neuloží.
+  Odpověď je **409** `app/confirmAnswer`:
+  `{message, confirm: {token, sections: [{title, rows}]}}`. Řádek je
+  `{label, count, amount}` (kolik záznamů a kolik peněz dohromady), nebo
+  `{label, money: {from, to}}` (částka, která se změní).
+- `token` je otisk dopadu (32 znaků hexadecimálně). Souhlas je tentýž
+  zápis s hlavičkou `X-Confirm: {token}`. Akce dopad spočítá znovu;
+  je-li mezitím jiný, odpoví dalším 409 a frontend se zeptá znovu.
+- Bez dopadu se neptá. 409 bez `confirm` je obyčejné odmítnutí.
+- Kontrola verze (412) a pravidla (422) jdou před otázkou.
+- `message` je věta o tom, co uložení udělá navíc. Nadpis okna a tlačítka
+  má frontend obecné. Okno (`ConfirmDialog`) je nad formulářem; zavření
+  nic neuloží a rozepsané hodnoty zůstanou.
+
 ## Hodnoty, které vyplní něco jiného
 
 | zápis | klíč v popisu | co dělá |
@@ -292,7 +316,7 @@ která vrací jen `[{value, label}]`; popisek skládá backend
   `{value, notice}` (`app/derivedValue`). Frontend se ptá, když čtenář
   některé z polí `params` změní, chvíli po posledním úhozu, a na tlačítko
   u pole. Po změně parametru stará hodnota hned zmizí a nová ji nahradí;
-  když se nic nenašlo, zůstane pole prázdné a frontend ukáže `notice`. Na
+  když se nic nenašlo, zůstane pole prázdné a frontend ukáže `notice`, který řekne proč. Na
   tlačítko se hodnota změní, jen když se nová našla. Bez vyplněných všech
   parametrů se neptá. Co čtenář mezitím napíše do pole sám, má přednost.
   Uložení na běžící dotaz počká (nejvýš 10 s, pole jsou zatím zamčená); když hodnota nepřijde, jednou
@@ -461,7 +485,7 @@ nad prvním formulářem, který je potřebuje:
 | `selection_effect`, `reset_on_change`, `default_if`, `label_by`, `check_requires` | změna pole mění jiné pole nebo jeho popisek | různé |
 | skupiny možností (optgroup), prázdná první možnost | členění a „nevybráno" ve výběru | výběry |
 | `autocomplete`, `auto_select` u textu | našeptávání do textového pole | různé |
-| `additional_info`, `confirm` u odeslání, `follow_redirect` | text u pole, potvrzení před uložením, průvodce v okně | různé |
+| `additional_info`, `follow_redirect` | text u pole, průvodce v okně | různé |
 | `Form_Date::infinity()`, `min_date`, `max_date`, `Form_Dateselect`, pravidlo `time_interval` | zvláštnosti dat a časů | členství, výjimky |
 | `Form_Group::row()` | pojmenované podřádky ve skupině | zařízení |
 | `wysiwyg_simple` vedle `wysiwyg`, `qr_payment` | druhý editor, QR platba | zprávy, platby |

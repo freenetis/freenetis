@@ -74,7 +74,7 @@ class DevelopmentSeeder extends Seeder
         if ($operator !== null && $user->member_id !== null) {
             Affiliation::query()->firstOrCreate(
                 ['operator_id' => $operator, 'member_id' => $user->member_id],
-                ['type' => 2, 'registration' => true],
+                ['type' => 2, 'registration' => true, 'entrance_date' => now()->subMonths(10)->toDateString()],
             );
         }
     }

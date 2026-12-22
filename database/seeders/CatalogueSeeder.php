@@ -178,7 +178,8 @@ class CatalogueSeeder extends Seeder
             211000 => 'Pokladna',
             221000 => 'Bankovní účty',
             AccountAttribute::CREDIT => 'Kreditní účty členů',
-            221101 => 'Provozní účet',
+            AccountAttribute::OPERATING => 'Provozní účet',
+            AccountAttribute::INFRASTRUCTURE => 'Účet infrastruktury',
             684000 => 'Přijaté členské příspěvky',
         ] as $id => $name) {
             AccountAttribute::query()->firstOrCreate(['id' => $id], ['name' => $name]);

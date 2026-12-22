@@ -6,6 +6,7 @@ namespace App\Support\Html;
 
 use Dom\Element;
 use Dom\HTMLDocument;
+use Dom\Node;
 
 /** What a reader sees of stored HTML, for a place that prints text: no tags, a line per block. */
 final class PlainText
@@ -27,7 +28,11 @@ final class PlainText
         }
 
         foreach ($document->querySelectorAll(self::BLOCKS) as $block) {
-            self::endLine($block);
+            self::onItsOwnLine($block);
+        }
+
+        foreach ($document->querySelectorAll('td, th') as $cell) {
+            $cell->append(' ');
         }
 
         $text = str_replace("\u{A0}", ' ', $document->body->textContent ?? '');
@@ -35,8 +40,20 @@ final class PlainText
         return trim((string) preg_replace(['/[ \t]+\n/', '/\n{3,}/'], ["\n", "\n\n"], $text));
     }
 
-    private static function endLine(Element $block): void
+    private static function onItsOwnLine(Element $block): void
     {
-        $block->tagName === 'BR' ? $block->replaceWith("\n") : $block->append("\n");
+        if ($block->tagName === 'BR') {
+            $block->replaceWith("\n");
+
+            return;
+        }
+
+        $before = $block->previousSibling;
+
+        if ($before instanceof Node && trim((string) $before->textContent) !== '' && ! ($before instanceof Element && $before->matches(self::BLOCKS))) {
+            $block->before("\n");
+        }
+
+        $block->append("\n");
     }
 }

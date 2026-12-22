@@ -7,7 +7,6 @@ namespace App\Support\Tenancy;
 use App\Models\Tenant;
 use Closure;
 use Illuminate\Database\ConnectionResolverInterface;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * The tenants a request reads and the one it writes into.
@@ -31,7 +30,6 @@ final class Tenancy
 
     public function __construct(
         private readonly ConnectionResolverInterface $database,
-        private readonly PermissionRegistrar $permissions,
     ) {}
 
     /** @return list<int>|null the tenants read, null for the whole installation */
@@ -228,7 +226,8 @@ final class Tenancy
 
     private function apply(): void
     {
-        $this->permissions->setPermissionsTeamId($this->writing());
+        // Asked for only here: the registrar opens the connection of its cache while it is built, which leads to this class.
+        setPermissionsTeamId($this->writing());
         $this->database->connection()->statement(
             "SELECT set_config('freenetis.tenant', ?, false), set_config('freenetis.tenants', ?, false)",
             [(string) ($this->writing() ?? ''), implode(',', $this->visible ?? [])],

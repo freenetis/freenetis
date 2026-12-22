@@ -12,12 +12,18 @@ use App\Models\User;
 use App\Models\Vlan;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantMissing;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 final class TenancyTest extends TestCase
@@ -39,6 +45,28 @@ final class TenancyTest extends TestCase
 
         $this->assertSame($this->tenant->id, $vlan->tenant_id);
         $this->assertDatabaseHas('vlans', ['id' => $vlan->id, 'tenant_id' => $this->tenant->id]);
+    }
+
+    public function test_roles_are_given_in_the_tenant_when_the_cache_opens_the_connection(): void
+    {
+        $connected = false;
+        Cache::extend('connecting', static function () use (&$connected): Repository {
+            if (! $connected) {
+                $connected = true;
+                event(new ConnectionEstablished(DB::connection()));
+            }
+
+            return Cache::repository(new ArrayStore);
+        });
+        Config::set('cache.stores.connecting', ['driver' => 'connecting']);
+        Config::set('permission.cache.store', 'connecting');
+        $this->app->forgetInstance(PermissionRegistrar::class);
+        $this->app->forgetScopedInstances();
+        app(PermissionRegistrar::class);
+
+        app(Tenancy::class)->within($this->other, function (): void {
+            $this->assertSame($this->other->id, getPermissionsTeamId());
+        });
     }
 
     public function test_a_tenant_reads_only_its_own_records(): void

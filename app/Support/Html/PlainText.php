@@ -11,10 +11,14 @@ final class PlainText
 {
     private const string UNSEEN = 'script, style, head, template';
 
-    private const string BLOCKS = 'p, div, li, tr, h1, h2, h3, h4, h5, h6, blockquote, pre, table, ul, ol';
+    private const string BLOCKS = 'p, div, li, tr, h1, h2, h3, h4, h5, h6, blockquote, pre, table, ul, ol, dl, dt, dd, hr, section, article, header, footer, address';
 
-    /** Marks where a block begins or ends; a private-use character no text needs. */
+    /** Private-use characters no text needs mark where the markup stood. */
     private const string EDGE = "\u{E000}";
+
+    private const string BREAK = "\u{E001}";
+
+    private const string CELL = "\u{E002}";
 
     public static function of(?string $html): ?string
     {
@@ -22,18 +26,19 @@ final class PlainText
             return $html;
         }
 
-        $document = HTMLDocument::createFromString('<!DOCTYPE html><body>'.str_replace(self::EDGE, '', $html), LIBXML_NOERROR, 'UTF-8');
+        $html = str_replace([self::EDGE, self::BREAK, self::CELL], '', $html);
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><body>'.$html, LIBXML_NOERROR, 'UTF-8');
 
         foreach ($document->querySelectorAll(self::UNSEEN) as $unseen) {
             $unseen->remove();
         }
 
         foreach ($document->querySelectorAll('br') as $break) {
-            $break->replaceWith("\n");
+            $break->replaceWith(self::BREAK);
         }
 
         foreach ($document->querySelectorAll('td, th') as $cell) {
-            $cell->append(' ');
+            $cell->append(self::CELL);
         }
 
         foreach ($document->querySelectorAll(self::BLOCKS) as $block) {
@@ -41,20 +46,30 @@ final class PlainText
             $block->append(self::EDGE);
         }
 
-        return self::lines(str_replace("\u{A0}", ' ', $document->body->textContent ?? ''));
+        $text = (string) preg_replace_callback(
+            '/[ \t\r\n\x{E000}-\x{E002}]++/u',
+            static fn (array $gap): string => self::gap($gap[0]),
+            $document->body->textContent ?? '',
+        );
+
+        return trim((string) preg_replace('/(?<![ \t])[ \t]++$/m', '', str_replace("\u{A0}", ' ', $text)));
     }
 
-    /** Where blocks meet the line ends once, or leaves one line empty when the text did. */
-    private static function lines(string $text): string
+    /** Markup decides over the line ends of its source; without any the whitespace is the writer's own. */
+    private static function gap(string $gap): string
     {
-        return trim((string) preg_replace_callback(
-            '/[\s\x{E000}]++/u',
-            static function (array $gap): string {
-                $breaks = substr_count($gap[0], "\n");
+        $lines = 0;
 
-                return $breaks === 0 && ! str_contains($gap[0], self::EDGE) ? $gap[0] : str_repeat("\n", max(1, min(2, $breaks)));
-            },
-            $text,
-        ));
+        foreach (mb_str_split($gap) as $character) {
+            if ($character === self::BREAK || ($character === self::EDGE && $lines === 0)) {
+                $lines++;
+            }
+        }
+
+        return match (true) {
+            $lines > 0 => str_repeat("\n", min(2, $lines)),
+            str_contains($gap, self::CELL) => ' ',
+            default => $gap,
+        };
     }
 }

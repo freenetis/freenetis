@@ -67,6 +67,9 @@ def defaults():
 
 def type_of(key, widget, default):
     """Typ klíče a odkud se ví."""
+    if key in rules.PINNED_KEYS:
+        return rules.PINNED_KEYS[key][0], rules.PINNED_DECIDED
+
     if key in rules.MODULE_SWITCHES:
         return rules.BOOL, rules.MODULE_SWITCHES_SOURCE
 
@@ -103,29 +106,32 @@ def main():
     widget = widgets()
     default = defaults()
 
-    keys = sorted(set(live) | set(default))
+    pinned = {key: rule[1] for key, rule in rules.PINNED_KEYS.items()}
+
+    keys = sorted(set(live) | set(default) | set(pinned))
     entries, dropped, guessed = [], [], []
 
     for key in keys:
         if rules.is_dropped(key):
             dropped.append(key)
             continue
-        kind, source = type_of(key, widget.get(key), default.get(key))
+        value = pinned.get(key, default.get(key))
+        kind, source = type_of(key, widget.get(key), value)
         if source == "výchozí odhad":
             guessed.append(key)
         entries.append({
             "key": key,
             "type": kind,
-            "default": php_default(kind, default.get(key)),
+            "default": php_default(kind, value),
             "secret": rules.is_secret(key),
             "source": source,
         })
 
-    for key, (kind, default, _why, source) in sorted(rules.NEW_KEYS.items()):
+    for key, (kind, value, _why, source) in sorted(rules.NEW_KEYS.items()):
         entries.append({
             "key": key,
             "type": kind,
-            "default": default,
+            "default": value,
             "secret": rules.is_secret(key),
             "source": source,
         })
@@ -196,7 +202,14 @@ def readme(entries, dropped, guessed, live, default, widget):
                 "se jako `string`, dokud je někdo neportuje s doménou:", "",
                 ", ".join("`%s`" % key for key in guessed), ""]
 
-    out += ["## Klíče, které stará verze nemá (%d)" % len(rules.NEW_KEYS), "",
+    out += ["## Připnuté klíče (%d)" % len(rules.PINNED_KEYS), "",
+            "Klíče staré verze, které by zdroje výš neurčily nebo vynechaly; "
+            "typ a výchozí hodnotu mají v `rules.py`. Zdroj: %s." % rules.PINNED_DECIDED, "",
+            "| klíč | typ | co drží | kde ve staré verzi |", "| --- | --- | --- | --- |"]
+    for key, (kind, _default, why, source) in sorted(rules.PINNED_KEYS.items()):
+        out.append("| `%s` | `%s` | %s | %s |" % (key, kind, why, source))
+
+    out += ["", "## Klíče, které stará verze nemá (%d)" % len(rules.NEW_KEYS), "",
             "| klíč | typ | proč | zdroj |", "| --- | --- | --- | --- |"]
     for key, (kind, _default, why, source) in sorted(rules.NEW_KEYS.items()):
         out.append("| `%s` | `%s` | %s | %s |" % (key, kind, why, source))

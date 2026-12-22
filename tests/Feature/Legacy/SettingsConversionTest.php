@@ -114,6 +114,29 @@ class SettingsConversionTest extends TestCase
         $this->assertSame(3, $result->changes['settings.outside the catalogue'] ?? null);
     }
 
+    /** No `db_upgrades` added these, so the lock would not notice their absence. */
+    public function test_keys_the_old_line_added_without_an_upgrade_are_converted(): void
+    {
+        $this->config(['default_member_type' => '4', 'former_member_auto_device_remove_delay' => '6', 'registration_document' => 'media/upload/registration_document.pdf']);
+
+        app(SettingsConversion::class)->run();
+
+        $settings = app(Settings::class);
+        $this->assertSame(4, $settings->int('default_member_type'));
+        $this->assertSame(6, $settings->int('former_member_auto_device_remove_delay'));
+        $this->assertSame('media/upload/registration_document.pdf', $settings->string('registration_document'));
+    }
+
+    /** `alpha35` deletes them; a database left before it must not bring them along. */
+    public function test_settings_of_the_removed_mobile_app_are_not_converted(): void
+    {
+        $this->config(['mobile_app' => '1', 'notification_phone_enabled' => '1', 'notification_server_url' => 'https://example.org', 'notification_server_token' => 'x', 'last_mobile_app_version_notified' => '0.5.2']);
+
+        app(SettingsConversion::class)->run();
+
+        $this->assertSame(0, DB::table('settings')->count());
+    }
+
     /** A value the type refuses is a blocking finding; it cannot be cast silently. */
     public function test_a_value_that_is_not_its_type_blocks(): void
     {

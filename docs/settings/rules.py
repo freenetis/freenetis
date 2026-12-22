@@ -73,15 +73,43 @@ DROPPED_KEYS = {
     "cron_state": "běh cronu si nová verze vede ve `schedule:`",
     "cron_last_active": "běh cronu si nová verze vede ve `schedule:`",
     "db_schema_version": "verzi schématu si nová verze vede v `migrations`; "
-                         "ve staré `config` je to text (`1.2.0~alpha32`), "
+                         "ve staré `config` je to text (`1.2.0~alpha35`), "
                          "zatímco výchozí hodnota v kódu je `0`, takže by "
                          "katalog čekal číslo",
     "action_logs_active": "auditní záznam se píše vždy, vypínat ho nejde "
                           "(rozhodnuto 2026-12-21, F4.17); stará verze bez "
                           "něj nepsala nic a skrývala „Logy akcí“",
+    "last_mobile_app_version_notified": "stará mobilní aplikace skončila; "
+                                        "`alpha35` klíč maže",
+    "notification_phone_enabled": "stará mobilní aplikace skončila; "
+                                  "`alpha35` klíč maže",
+    "notification_server_token": "stará mobilní aplikace skončila; "
+                                 "`alpha35` klíč maže",
+    "notification_server_url": "stará mobilní aplikace skončila; "
+                               "`alpha35` klíč maže",
 }
 
 DROPPED_SOURCE = "kapitola 8, kapitola 12, " + DECIDED
+
+
+# Klíče staré verze, které zdroje generátoru neřeknou nebo nemusí říct: kopie
+# staré aplikace v tomhle repozitáři je starší než ony, nebo závisí na tom, co
+# má zrovna živá `config`. Typ a výchozí hodnota jsou proto tady a mají
+# přednost. Žádný `db_upgrades` je nepřidal, takže je zámek převodu nehlídá.
+PINNED_DECIDED = "rozhodnuto 2026-12-22 (F4.20)"
+PINNED_KEYS = {
+    "default_member_type": (INT, "2", "typ, který předvyplní formulář nového člena; 2 je řádný člen",
+                            "`libraries/Settings.php:99`"),
+    "former_member_auto_device_remove_delay": (INT, "0", "za kolik měsíců po odchodu se bývalému členovi "
+                                                         "smažou zařízení; 0 = hned",
+                                               "`libraries/Settings.php:142`"),
+    "registration_document": (STRING, "''", "cesta k PDF, na které se tiskne přihláška; soubor sám se "
+                                            "převádí zvlášť",
+                              "`controllers/settings.php:1140`"),
+    "office_enabled": (STRING, "''", "přepínač modulu, který přechází do klíčů; zůstává do portu klíčů, "
+                                     "i když ho produkce nemá nastavený",
+                       "`controllers/settings.php:88`"),
+}
 
 
 # Klíče, které stará verze nemá a nová je přidává. Každý nese svůj

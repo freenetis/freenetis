@@ -18,7 +18,7 @@ use InvalidArgumentException;
  * Converts legacy settings into the typed `settings` table.
  *
  * Legacy `config` is a key/value table of untyped text; the new catalogue
- * (`docs/settings/`, 154 keys) knows the type, the default and whether
+ * (`docs/settings/`, 153 keys) knows the type, the default and whether
  * the key is a secret. `settings` holds only what the installation really
  * set; anything else comes from the catalogue.
  *

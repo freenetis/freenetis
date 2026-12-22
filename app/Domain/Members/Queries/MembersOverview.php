@@ -62,9 +62,8 @@ final readonly class MembersOverview
     {
         $query = DB::table('members')
             ->leftJoin('affiliations', 'affiliations.member_id', '=', 'members.id')
-            ->leftJoinSub($this->parts->operatorsOfMember(), 'operated', 'operated.member_id', '=', 'members.id')
             ->select($this->ownColumns())
-            ->addSelect('operated.operator');
+            ->selectSub($this->operatorsOfMember(), 'operator');
 
         $this->joinType($query, $locale);
         $this->joinAddress($query);
@@ -104,6 +103,16 @@ final readonly class MembersOverview
 
         // Whether the archived are among them was decided on the rows that came.
         return Member::query()->withTrashed()->fromSub($leading, 'members');
+    }
+
+    /** The names of everyone the member is affiliated with; whose the row is comes first, then the older operator. */
+    private function operatorsOfMember(): QueryBuilder
+    {
+        return DB::table('affiliations as every')
+            ->join('operators', 'operators.id', '=', 'every.operator_id')
+            ->join('members as subjects', 'subjects.id', '=', 'operators.member_id')
+            ->whereColumn('every.member_id', 'members.id')
+            ->selectRaw("string_agg(subjects.name, ', ' ORDER BY every.id <> affiliations.id, operators.id)");
     }
 
     /** @return list<string> */

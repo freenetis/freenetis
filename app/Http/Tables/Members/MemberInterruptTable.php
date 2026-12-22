@@ -39,6 +39,6 @@ final class MemberInterruptTable extends Table
 
     protected function mobile(): Mobile
     {
-        return Mobile::card(title: 'from', identifier: 'id')->lines('to', 'comment');
+        return Mobile::card(title: 'from', identifier: 'id')->lines(...$this->operatorLine(), ...['to', 'comment']);
     }
 }

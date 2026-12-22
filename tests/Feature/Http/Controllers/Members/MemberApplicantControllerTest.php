@@ -144,6 +144,17 @@ class MemberApplicantControllerTest extends TestCase
             ->assertJsonMissingPath('meta.abilities');
     }
 
+    public function test_the_order_tells_the_two_rows_of_one_applicant_apart(): void
+    {
+        $this->read('/app/v1/members/applicants')->assertJsonPath('meta.default_sort', ['id'])
+            ->assertJsonPath('meta.mobile.lines', ['town', 'applicant_registration_datetime']);
+
+        $this->member();
+        Operator::factory()->createOne();
+        $this->read('/app/v1/members/applicants')->assertJsonPath('meta.default_sort', ['id', 'operator'])
+            ->assertJsonPath('meta.mobile.lines', ['operator', 'town', 'applicant_registration_datetime']);
+    }
+
     /** Whoever applies to two operators is approved by each of them on their own, so there are two rows to act on. */
     public function test_an_applicant_of_two_operators_has_a_row_for_each(): void
     {

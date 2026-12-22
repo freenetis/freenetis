@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * What a subject is to an operator, one for each pair: a return after leaving opens the same one again.
@@ -93,6 +94,19 @@ class Affiliation extends Model
     public function isFormer(): bool
     {
         return $this->state() === AffiliationState::Former;
+    }
+
+    /**
+     * An archived member is not there, so neither is what they are to an operator.
+     *
+     * @param  Builder<$this>|Relation<$this, *, *>  $query
+     * @param  mixed  $value
+     * @param  string|null  $field
+     * @return Builder<$this>|Relation<$this, *, *>
+     */
+    public function resolveRouteBindingQuery($query, $value, $field = null): Builder|Relation
+    {
+        return parent::resolveRouteBindingQuery($query, $value, $field)->whereHas('member');
     }
 
     /** @return BelongsTo<Member, $this> */

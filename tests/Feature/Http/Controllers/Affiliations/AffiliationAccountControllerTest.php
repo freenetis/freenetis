@@ -64,6 +64,28 @@ class AffiliationAccountControllerTest extends TestCase
         $this->account($this->member(), reader: $reader)->assertForbidden();
     }
 
+    public function test_the_own_right_reaches_every_affiliation_of_ones_own_and_no_other(): void
+    {
+        $own = $this->member();
+        $firm = Operator::factory()->createOne();
+        $second = $this->affiliate($own, [], $firm);
+        $foreign = $this->affiliate($this->member(), [], $firm);
+        $reader = $this->grant(User::factory()->createOne(['member_id' => $own->id]), 'members.view.own');
+
+        $this->actingAs($reader)->getJson('/app/v1/affiliations/'.$second->id.'/account')->assertOk();
+        $this->actingAs($reader)->getJson('/app/v1/affiliations/'.$foreign->id.'/account')->assertForbidden();
+    }
+
+    public function test_the_account_of_an_archived_member_is_not_there(): void
+    {
+        $member = $this->member();
+        $this->creditAccountOf($member);
+        $affiliation = $this->affiliationOf($member);
+        $member->delete();
+
+        $this->actingAs($this->userWith('members.view'))->getJson('/app/v1/affiliations/'.$affiliation->id.'/account')->assertNotFound();
+    }
+
     /** The old version looks up no account with the finance module off. */
     public function test_a_reader_with_the_right_is_told_there_is_no_such_thing_while_finance_is_off(): void
     {

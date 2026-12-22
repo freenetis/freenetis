@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Support\Tenancy\Tenancy;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Validator;
 
 final class OperatorCreateCommand extends Command
 {
@@ -41,7 +42,7 @@ final class OperatorCreateCommand extends Command
 
         $founded = $this->option('founded');
 
-        if (is_string($founded) && ! CarbonImmutable::canBeCreatedFromFormat($founded, 'Y-m-d')) {
+        if (is_string($founded) && Validator::make(['founded' => $founded], ['founded' => 'date_format:Y-m-d'])->fails()) {
             $this->error('Datum založení zadejte jako RRRR-MM-DD.');
 
             return self::FAILURE;

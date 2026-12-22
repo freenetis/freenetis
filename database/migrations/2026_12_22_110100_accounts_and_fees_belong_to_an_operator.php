@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
  * Everything of the accounts says whose they are, and what belongs to a membership hangs on the affiliation.
  *
  * The keys over a pair of columns let nothing of one operator refer to a record of another; the plain keys beside
- * them say what happens when a record is deleted.
+ * them say what happens when a record is deleted. `docs/operators.md` names the links left to the application.
  */
 return new class extends Migration
 {
@@ -123,7 +123,9 @@ return new class extends Migration
         DB::statement('ALTER TABLE accounts ADD COLUMN affiliation_id bigint');
         DB::statement('UPDATE accounts SET affiliation_id = affiliations.id FROM affiliations'
             .' WHERE affiliations.member_id = accounts.member_id AND accounts.account_attribute_id = '.self::CREDIT);
-        DB::statement('ALTER TABLE accounts ADD CONSTRAINT accounts_affiliation_id_foreign FOREIGN KEY (affiliation_id) REFERENCES affiliations (id) ON DELETE SET NULL');
+        // Deferred: an account written and its member deleted in one transaction is checked between the two deletions otherwise.
+        DB::statement('ALTER TABLE accounts ADD CONSTRAINT accounts_affiliation_id_foreign FOREIGN KEY (affiliation_id) REFERENCES affiliations (id)'
+            .' ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED');
         DB::statement('ALTER TABLE accounts ADD CONSTRAINT accounts_affiliation_id_same_member FOREIGN KEY (affiliation_id, operator_id, member_id) REFERENCES affiliations (id, operator_id, member_id)');
         DB::statement('CREATE INDEX accounts_affiliation_id_index ON accounts (affiliation_id)');
     }

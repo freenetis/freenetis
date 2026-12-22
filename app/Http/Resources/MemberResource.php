@@ -57,6 +57,10 @@ final class MemberResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'is_operator' => $this->operator instanceof Operator,
+            'founded_on' => $this->when(
+                $this->operator instanceof Operator && $reader?->can('viewFoundedOn', $this->resource) === true,
+                fn (): ?string => $this->operator?->founded_on?->toDateString(),
+            ),
             // Of no longer anyone's member; the leading affiliation says the rest.
             'is_former' => $this->isFormer(),
             'locked' => $this->locked,

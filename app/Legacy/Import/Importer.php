@@ -89,7 +89,11 @@ final readonly class Importer
     private function checkFates(Report $report, Resolutions $resolutions): void
     {
         foreach ($this->map->convertedTables() as $table) {
-            $this->fates($table, $report, $resolutions);
+            $fates = $this->fates($table, $report, $resolutions);
+
+            if ($table === 'members') {
+                OperatorStep::refuseWithout($fates);
+            }
         }
     }
 

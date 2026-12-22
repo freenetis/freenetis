@@ -22,6 +22,16 @@
         "is_operator": {
           "type": "boolean"
         },
+        "founded_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "is_former": {
           "type": "boolean"
         },

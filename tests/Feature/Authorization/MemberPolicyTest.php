@@ -136,6 +136,20 @@ class MemberPolicyTest extends TestCase
         $this->assertFalse($admin->can('delete', $firm->refresh()));
     }
 
+    /** Being an operator takes no function from the subject, even from one that once left another operator. */
+    public function test_an_operator_that_left_another_one_is_not_former(): void
+    {
+        $firm = $this->member(['type' => Affiliation::FORMER, 'leaving_date' => '2010-01-01']);
+        $this->assertTrue($firm->isFormer());
+        $this->assertContains($firm->id, Member::query()->formerPastLimit(5)->pluck('id'));
+
+        Operator::factory()->createOne(['member_id' => $firm->id]);
+
+        $this->assertFalse($firm->refresh()->isFormer());
+        $this->assertNotContains($firm->id, Member::query()->formerPastLimit(5)->pluck('id'));
+        $this->assertTrue($this->userWith('members.edit')->can('update', $firm));
+    }
+
     /** @param  list<string>  $permissions */
     #[DataProvider('rightsWithoutAMember')]
     public function test_a_question_without_a_member_asks_only_for_the_permission(string $ability, array $permissions): void
@@ -192,6 +206,7 @@ class MemberPolicyTest extends TestCase
             'view' => ['view', 'members.view'],
             'update' => ['update', 'members.edit'],
             'viewComment' => ['viewComment', 'members.comment.view'],
+            'viewFoundedOn' => ['viewFoundedOn', 'members.entrance_date.view'],
             'viewApplicationPassword' => ['viewApplicationPassword', 'users.application_password.view'],
             'viewUserComment' => ['viewUserComment', 'users.comment.view'],
             'viewAllowedSubnets' => ['viewAllowedSubnets', 'allowed_subnets.allowed_subnet.view'],

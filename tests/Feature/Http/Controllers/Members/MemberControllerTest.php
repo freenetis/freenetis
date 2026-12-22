@@ -149,6 +149,8 @@ class MemberControllerTest extends TestCase
     public function test_the_search_and_a_text_filter_ignore_the_accents_and_the_case(): void
     {
         $reader = $this->userWith(...self::EVERY_FIELD);
+        // The operator comes with the first member, under a random name.
+        $this->member();
         Member::query()->update(['name' => 'Ostatní', 'comment' => 'optika']);
         $novak = $this->member(['name' => 'Jan Novák']);
         $cerna = $this->member(['name' => 'Eva Černá', 'comment' => 'Wifi na střeše']);
@@ -556,7 +558,7 @@ class MemberControllerTest extends TestCase
             ->assertJsonPath('data.0.balance', '-390.00');
 
         $association = (string) $this->association()->name;
-        $answer->assertJsonPath('data.0.operator', $association.', Vlára Net s.r.o.');
+        $answer->assertJsonPath('data.0.operator', 'Vlára Net s.r.o., '.$association);
         ContractSchema::assertMatches('app/members', $answer->getContent());
     }
 
@@ -577,6 +579,21 @@ class MemberControllerTest extends TestCase
 
         // Each condition holds for one and the same affiliation.
         $this->assertSame([], $this->column($this->read('/app/v1/members', 'filter[balance][gt][0]=0&filter[operator][is][0]='.$firm->id), 'id'));
+    }
+
+    /** Whoever is a customer of the firm besides being a member is not among those who are not its customers. */
+    public function test_not_of_an_operator_is_asked_of_the_person(): void
+    {
+        $firm = $this->firm();
+        $both = $this->member();
+        $this->affiliate($both, [], $firm);
+        $only = $this->member();
+
+        $without = $this->column($this->read('/app/v1/members', 'filter[operator][is_not][0]='.$firm->id), 'id');
+
+        $this->assertContains($only->id, $without);
+        $this->assertContains($this->association()->id, $without);
+        $this->assertNotContains($both->id, $without);
     }
 
     public function test_the_pages_and_the_order_count_members_not_affiliations(): void

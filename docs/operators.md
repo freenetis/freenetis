@@ -24,7 +24,10 @@ F4.19.
   Variabilní symbol zůstává na účtu.
 - **Složené cizí klíče** (`…_same_operator`, `accounts_affiliation_id_same_member`)
   nepustí odkaz mezi záznamy dvou provozovatelů ani účet na vztah jiného
-  subjektu. Hlídá je `OperatorKeysTest`. Variabilní symbol a pořadové číslo
+  subjektu. Hlídá je `OperatorKeysTest`. Klíč **nemají** a zápis je musí
+  ohlídat sám: `transfers.previous_transfer_id`, `accounts_bank_accounts`,
+  `bank_accounts.operator_id` proti `member_id` a poplatek přerušení
+  (`membership_interrupts.members_fee_id`) proti jeho vztahu. Variabilní symbol a pořadové číslo
   jsou jedinečné u provozovatele.
 - Stav vztahu (`AffiliationState`) se odvozuje z `type`: žadatel (1),
   bývalý (15), jinak aktivní. Další sloupec se stavem není.
@@ -32,7 +35,8 @@ F4.19.
 ## Pravidla
 
 - **Návrat po odchodu otevře tentýž vztah**: druhý pro tutéž dvojici
-  databáze nedovolí. Co se dělo dřív, drží auditní záznam a převody.
+  databáze nedovolí. Co se dělo dřív, drží auditní záznam a převody;
+  záznamy převedené ze staré verze zůstaly u člena, ne u vztahu.
 - **Provozovatel nemá vztah sám k sobě.** Zůstává subjektem: jeho lidé,
   zařízení a tikety fungují jako u každého jiného.
 - **Bývalý subjekt** (`Member::isFormer()`) je ten, kdo vztah měl a žádný
@@ -72,7 +76,8 @@ nezakládá. Vztah, který subjekt k jinému provozovateli má, mu zůstane.
 `App\Legacy\Schema\SplitMembers` je jediné místo, které říká, jak se stará
 tabulka `members` dělí: člen 1 je provozovatel, každý další dostane vztah
 **se stejným id, jako má člen**. Poplatky člena 1 jsou výchozí poplatky
-provozovatele. Bez člena 1 převod nezačne (`operator.missing`).
+provozovatele. Bez člena 1 převod nezačne (`operator.missing`), ani když ho maže
+rozhodnutí.
 `freenetis:legacy:verify` měří počty, id i částky obou polovin.
 
 ## Zákazníci UnArtel
@@ -88,6 +93,10 @@ Lidé typů 103 a 105 jsou zákazníci, kterým fakturuje firma.
    pak ten typ musí číst jako neaktivní.
 
 ## Nerozhodnuto
+
+**Smazání subjektu bez vztahu.** `MemberPolicy::delete` ho dovolí hned,
+protože lhůta bývalého člena se ho netýká. V tenantu bez provozovatele to
+platí o každém; rozhodne port mazání členů, dřív se akce nenabízí.
 
 **Ke kterému vztahu patří IP adresa.** Tarif, blokování a přesměrování dnes
 vychází z člena, kterému patří zařízení. Kdo má vztah ke dvěma

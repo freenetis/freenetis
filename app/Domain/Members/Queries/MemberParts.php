@@ -23,17 +23,6 @@ final class MemberParts
             ]);
     }
 
-    /** The names of everyone the member is affiliated with, the oldest operator first. */
-    public function operatorsOfMember(): QueryBuilder
-    {
-        return DB::table('affiliations')
-            ->join('operators', 'operators.id', '=', 'affiliations.operator_id')
-            ->join('members as subjects', 'subjects.id', '=', 'operators.member_id')
-            ->select('affiliations.member_id')
-            ->selectRaw("string_agg(subjects.name, ', ' ORDER BY operators.id) AS operator")
-            ->groupBy('affiliations.member_id');
-    }
-
     public function symbolsOfAccount(): QueryBuilder
     {
         return DB::table('variable_symbols')

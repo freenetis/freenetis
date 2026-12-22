@@ -17,6 +17,12 @@ trait TellsOperators
         return $this->operators()->severalInATenant();
     }
 
+    /** @return list<string> the line of a card on a phone */
+    private function operatorLine(): array
+    {
+        return $this->tellsOperators() ? ['operator'] : [];
+    }
+
     private function operators(): OperatorsRead
     {
         return $this->operators ??= App::make(OperatorsRead::class);

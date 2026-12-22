@@ -7,6 +7,7 @@ namespace Tests\Feature\Schema;
 use App\Models\Account;
 use App\Models\Affiliation;
 use App\Models\Fee;
+use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\Operator;
 use App\Models\Sequence;
@@ -30,6 +31,10 @@ class OperatorKeysTest extends TestCase
             'a default fee' => ['operator_default_fees', 'fee_id', 'operator_default_fees_fee_id_same_operator'],
             'a transfer from an account' => ['transfers', 'origin_id', 'transfers_origin_id_same_operator'],
             'a transfer to an account' => ['transfers', 'destination_id', 'transfers_destination_id_same_operator'],
+            'a membership of a fee' => ['members_fees', 'affiliation_id', 'members_fees_affiliation_id_same_operator'],
+            'the number of an invoice' => ['invoices', 'sequence_id', 'invoices_sequence_id_same_operator'],
+            'a transfer of a membership from' => ['membership_transfers', 'from_affiliation_id', 'membership_transfers_from_affiliation_id_same_operator'],
+            'a transfer of a membership to' => ['membership_transfers', 'to_affiliation_id', 'membership_transfers_to_affiliation_id_same_operator'],
             'the number of an affiliation' => ['affiliations', 'sequence_id', 'affiliations_sequence_id_same_operator'],
         ];
     }
@@ -64,6 +69,22 @@ class OperatorKeysTest extends TestCase
         DB::table('accounts')->where('id', $account->id)->update(['affiliation_id' => $other->id]);
     }
 
+    /** The old version renames the account of a former member and deletes the member at once. */
+    public function test_a_member_is_deleted_in_the_transaction_that_wrote_their_account(): void
+    {
+        $affiliation = Affiliation::factory()->createOne();
+        $account = Account::factory()->createOne([
+            'operator_id' => $affiliation->operator_id,
+            'member_id' => $affiliation->member_id,
+            'affiliation_id' => $affiliation->id,
+        ]);
+
+        DB::table('members')->where('id', $affiliation->member_id)->delete();
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+
+        $this->assertDatabaseHas('accounts', ['id' => $account->id, 'member_id' => null, 'affiliation_id' => null]);
+    }
+
     public function test_only_the_sequence_of_keys_belongs_to_no_operator(): void
     {
         $sequence = Sequence::factory()->createOne(['operator_id' => Operator::factory()->createOne()->id, 'type' => 1]);
@@ -78,17 +99,34 @@ class OperatorKeysTest extends TestCase
     {
         $referred = match ($column) {
             'fee_id' => Fee::factory()->createOne(['operator_id' => $of->id])->id,
+            'affiliation_id', 'from_affiliation_id', 'to_affiliation_id' => $this->affiliation($of),
             'sequence_id' => Sequence::factory()->createOne(['operator_id' => $of->id, 'type' => 1])->id,
             default => Account::factory()->createOne(['operator_id' => $of->id])->id,
         };
         $day = now()->toDateString();
 
-        DB::table($table)->insert(['tenant_id' => $this->tenant->id, 'operator_id' => $operator->id, $column => $referred, ...match ($table) {
+        // What the row needs besides the asked column is of the operator itself.
+        DB::table($table)->insert([...match ($table) {
             'variable_symbols' => ['variable_symbol' => (string) $referred],
-            'members_fees' => ['affiliation_id' => Affiliation::factory()->createOne(['operator_id' => $operator->id])->id, 'activation_date' => $day, 'comment' => ''],
+            'members_fees' => [
+                'affiliation_id' => $this->affiliation($operator),
+                'fee_id' => Fee::factory()->createOne(['operator_id' => $operator->id])->id,
+                'activation_date' => $day,
+                'comment' => '',
+            ],
             'operator_default_fees' => ['activation_date' => $day, 'comment' => ''],
             'affiliations' => ['member_id' => Member::factory()->createOne()->id],
+            'membership_transfers' => ['from_affiliation_id' => $this->affiliation($operator), 'to_affiliation_id' => $this->affiliation($operator)],
+            'invoices' => array_diff_key(
+                Invoice::factory()->makeOne(['operator_id' => $operator->id, 'sequence_id' => null])->getAttributes(),
+                ['id' => true],
+            ),
             default => ['datetime' => now(), 'amount' => 1, 'type' => 1],
-        }]);
+        }, 'tenant_id' => $this->tenant->id, 'operator_id' => $operator->id, $column => $referred]);
+    }
+
+    private function affiliation(Operator $operator): int
+    {
+        return Affiliation::factory()->createOne(['operator_id' => $operator->id])->id;
     }
 }

@@ -144,6 +144,21 @@ class SplitMembersTest extends TestCase
         $this->import();
     }
 
+    public function test_a_decision_that_deletes_the_association_is_refused_before_anything_is_written(): void
+    {
+        $this->members([1, 2]);
+        DB::connection('legacy')->table('members')->where('id', 1)->update(['registration' => null]);
+
+        try {
+            $this->import(['value.required_null' => ['members', 'registration', 'delete-rows']]);
+            $this->fail('The import went on without the association.');
+        } catch (ImportFailure $failure) {
+            $this->assertStringContainsString('maže člena 1', $failure->getMessage());
+        }
+
+        $this->assertSame(0, DB::table('members')->count());
+    }
+
     public function test_a_column_of_a_split_table_is_reported_once_under_its_legacy_name(): void
     {
         $this->members([1, 2]);

@@ -265,7 +265,7 @@ abstract class Table
         return [
             'key' => $this->key,
             'per_page_options' => $this->perPageOptions,
-            'default_sort' => $this->defaultSort,
+            'default_sort' => $this->defaultSort(),
             'columns' => array_map(
                 fn (Column $column): array => $column->toMeta($this->label('fields', $column->name)),
                 $this->declaredColumns(),
@@ -406,6 +406,12 @@ abstract class Table
         )));
     }
 
+    /** @return list<string> for a listing whose order depends on the columns it declares */
+    protected function defaultSort(): array
+    {
+        return $this->defaultSort;
+    }
+
     /**
      * The default order uses the listing's own names, so a column sorted by another one orders the same way.
      *
@@ -423,7 +429,7 @@ abstract class Table
             $column = $columns[ltrim($sort, '-')] ?? null;
 
             return $column?->sort(str_starts_with($sort, '-')) ?? $sort;
-        }, $this->defaultSort);
+        }, $this->defaultSort());
     }
 
     /** @return list<AllowedFilter> */

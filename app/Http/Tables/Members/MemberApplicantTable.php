@@ -35,6 +35,12 @@ final class MemberApplicantTable extends Table
         return Member::class;
     }
 
+    /** One applicant has a row for each operator. */
+    protected function defaultSort(): array
+    {
+        return ['id', ...$this->operatorLine()];
+    }
+
     protected function columns(): array
     {
         return [
@@ -77,7 +83,7 @@ final class MemberApplicantTable extends Table
 
     protected function mobile(): Mobile
     {
-        return Mobile::card(title: 'name', identifier: 'id')->lines('town', 'applicant_registration_datetime');
+        return Mobile::card(title: 'name', identifier: 'id')->lines(...$this->operatorLine(), ...['town', 'applicant_registration_datetime']);
     }
 
     /** @return array<string, string> */

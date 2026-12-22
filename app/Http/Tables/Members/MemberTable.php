@@ -11,6 +11,7 @@ use App\Http\Tables\Schema\Column;
 use App\Http\Tables\Schema\Filter;
 use App\Http\Tables\Schema\Mobile;
 use App\Http\Tables\Schema\Table;
+use App\Models\Affiliation;
 use App\Models\Cloud;
 use App\Models\Enums\SequenceKind;
 use App\Models\EnumType;
@@ -92,7 +93,7 @@ final class MemberTable extends Table
             Filter::boolean('registration'),
             Filter::select('type_name')->column('type')->options($this->types())->negatable(),
             Filter::select('operator')->column('operator_id')->options($this->operators()->names())->negatable()
-                ->when($this->tellsOperators()),
+                ->via($this->affiliatedWith(...))->when($this->tellsOperators()),
             Filter::text('name')->negatable(),
             Filter::text('street')->negatable()->emptiable(),
             Filter::text('street_number')->negatable()->emptiable(),
@@ -130,9 +131,24 @@ final class MemberTable extends Table
 
     protected function mobile(): Mobile
     {
-        $lines = $this->may('viewAnyBalance') ? ['town', 'balance'] : ['town'];
+        $lines = [...$this->operatorLine(), 'town', ...($this->may('viewAnyBalance') ? ['balance'] : [])];
 
         return Mobile::card(title: 'name', identifier: 'id')->badges('type_name')->lines(...$lines);
+    }
+
+    /**
+     * "Is" leaves the row of that operator, so the other conditions are asked of it; "is not" is asked of the person.
+     *
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $operators
+     */
+    private function affiliatedWith(Builder $query, string $operation, array $operators): void
+    {
+        $operators = array_map(intval(...), $operators);
+
+        $operation === 'is_not'
+            ? $query->whereNotIn('members.id', Affiliation::query()->whereIn('operator_id', $operators)->select('member_id'))
+            : $query->whereIn('members.operator_id', $operators);
     }
 
     /**

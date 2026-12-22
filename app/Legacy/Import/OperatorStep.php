@@ -6,7 +6,6 @@ namespace App\Legacy\Import;
 
 use App\Legacy\Schema\LegacySchema;
 use App\Legacy\Schema\SplitMembers;
-use App\Models\Member;
 use App\Models\Operator;
 
 /** The association of the legacy installation becomes the first operator, founded the day it entered itself. */
@@ -18,13 +17,27 @@ final class OperatorStep
     {
         $started = microtime(true);
 
-        if (! Member::withTrashed()->whereKey(SplitMembers::ASSOCIATION)->exists()) {
-            throw new ImportFailure('Člen 1 (samotné sdružení) se podle rozhodnutí nepřevedl, takže není, čí by byli členové a účty. Změň rozhodnutí, které ho maže.');
-        }
-
         Operator::query()->create(['member_id' => SplitMembers::ASSOCIATION, 'founded_on' => self::founded()]);
 
         return new StepResult(self::STEP, 1, 1, [], microtime(true) - $started);
+    }
+
+    /**
+     * Before the first row is written: a decision that deletes the association would stop the import half-way.
+     *
+     * @param  list<Fate>  $fates
+     */
+    public static function refuseWithout(array $fates): void
+    {
+        $legacy = app(LegacySchema::class)->connection();
+
+        foreach ($fates as $fate) {
+            $association = 'SELECT `id` FROM `members` WHERE `id` = '.SplitMembers::ASSOCIATION." AND ({$fate->rows->where})";
+
+            if ($fate->deletes() && $legacy->selectOne($association, $fate->rows->bindings) !== null) {
+                throw new ImportFailure('Rozhodnutí '.$fate->key().' maže člena 1, samotné sdružení, takže by nebylo, čí jsou členové a účty. Změň ho.');
+            }
+        }
     }
 
     public static function id(): int

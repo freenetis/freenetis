@@ -114,10 +114,14 @@ class MemberShowTest extends TestCase
     /** The subject that keeps the accounts is no member of itself. */
     public function test_an_operator_says_so_and_has_no_affiliation(): void
     {
-        $this->detail($this->association())
+        Operator::query()->update(['founded_on' => '2005-03-01']);
+        $this->detail($this->association(), reader: $this->userWith('members.view', 'members.entrance_date.view'))
             ->assertJsonPath('data.is_operator', true)
             ->assertJsonPath('data.is_former', false)
+            ->assertJsonPath('data.founded_on', '2005-03-01')
             ->assertJsonPath('data.affiliations', []);
+        $this->detail($this->association(), reader: $this->userWith('members.view'))->assertJsonMissingPath('data.founded_on');
+        $this->detail($this->member(), reader: $this->userWith('members.view', 'members.entrance_date.view'))->assertJsonMissingPath('data.founded_on');
     }
 
     /** Whose member somebody is needs saying only where there is a choice. */

@@ -106,6 +106,12 @@ class MemberPolicy
         return $this->allows($user, 'members.comment.view', 'members.comment.view.own', $member);
     }
 
+    /** The association's entrance date in the old version, so behind the same right. */
+    public function viewFoundedOn(User $user, Member $member): bool
+    {
+        return $this->allows($user, 'members.entrance_date.view', 'members.entrance_date.view.own', $member);
+    }
+
     /** In a listing the field shows for every member, so the right to see only one's own does not open it. */
     public function viewAnyEntranceDate(User $user): bool
     {

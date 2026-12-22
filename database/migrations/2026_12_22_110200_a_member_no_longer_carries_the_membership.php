@@ -32,9 +32,13 @@ return new class extends Migration
         }
     }
 
-    /** Of several affiliations the one with the oldest operator comes back. */
+    /** The type and the application of the operator itself do not come back; `up` had nowhere to keep them. */
     public function down(): void
     {
+        if (DB::table('operators')->groupBy('tenant_id')->havingRaw('count(*) > 1')->select('tenant_id')->exists()) {
+            throw new RuntimeException('A tenant has several operators: before this migration the accounts said nothing of whose they are, so rolling it back would mix them.');
+        }
+
         foreach (self::MOVED as $column => $type) {
             DB::statement("ALTER TABLE members ADD COLUMN {$column} {$type}");
         }

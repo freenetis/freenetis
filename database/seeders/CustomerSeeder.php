@@ -12,6 +12,8 @@ use App\Models\Affiliation;
 use App\Models\Enums\AffiliationKind;
 use App\Models\Enums\TransferKind;
 use App\Models\Enums\UserKind;
+use App\Models\EnumType;
+use App\Models\EnumTypeName;
 use App\Models\Fee;
 use App\Models\Member;
 use App\Models\MembersFee;
@@ -106,7 +108,7 @@ class CustomerSeeder extends Seeder
             'member_id' => $member->id,
             'operator_id' => $this->operator->id,
             'kind' => AffiliationKind::Customer,
-            'type' => 2,
+            'type' => $this->type()->id,
             'registration' => true,
             'entrance_date' => $since->toDateString(),
         ]);
@@ -126,6 +128,12 @@ class CustomerSeeder extends Seeder
         ]);
         VariableSymbol::factory()->createOne(['account_id' => $account->id, 'variable_symbol' => sprintf('29%04d', $member->id)]);
         $this->months($account, $index);
+    }
+
+    /** The types are a catalogue the administrator extends, so the firm has one of its own. */
+    private function type(): EnumType
+    {
+        return EnumType::query()->firstOrCreate(['type_id' => EnumTypeName::MEMBER_TYPES, 'value' => 'Zákazník'], ['read_only' => false]);
     }
 
     /** Three months charged; every third customer has not paid the last one. */

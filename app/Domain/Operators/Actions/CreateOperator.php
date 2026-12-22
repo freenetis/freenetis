@@ -77,10 +77,10 @@ final readonly class CreateOperator
     /** An installation started empty has no types of fees yet. */
     private function regularFee(): int
     {
-        return EnumType::query()->find(self::REGULAR_FEE)->id ?? EnumType::query()->firstOrCreate(
-            ['type_id' => EnumTypeName::query()->firstOrCreate(['type_name' => 'Fees types'])->id, 'value' => 'regular member fee'],
-            ['read_only' => true],
-        )->id;
+        $fees = EnumTypeName::query()->firstOrCreate(['type_name' => 'Fees types'])->id;
+
+        return EnumType::query()->where('type_id', $fees)->find(self::REGULAR_FEE)->id
+            ?? EnumType::query()->firstOrCreate(['type_id' => $fees, 'value' => 'regular member fee'], ['read_only' => true])->id;
     }
 
     private function accounts(Operator $operator): void

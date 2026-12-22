@@ -42,7 +42,7 @@ class Member extends Model
 
     /**
      * Members former everywhere who left the last of it at least that many years ago; one with a leaving date
-     * missing is not among them.
+     * missing is not among them, nor is an operator.
      *
      * @param  Builder<$this>  $query
      * @return Builder<$this>
@@ -52,7 +52,7 @@ class Member extends Model
     {
         $limit = now()->subYears($years)->toDateString();
 
-        return $query->whereHas('affiliations')->whereDoesntHave(
+        return $query->whereDoesntHave('operator')->whereHas('affiliations')->whereDoesntHave(
             'affiliations',
             static fn (Builder $kept): Builder => $kept->where(static fn (Builder $any): Builder => $any
                 ->whereNull('type')
@@ -74,10 +74,11 @@ class Member extends Model
         )->values();
     }
 
-    /** Whether the member was affiliated and no longer is with anyone. */
+    /** Whether the member was affiliated and no longer is with anyone; an operator goes on, whomever it left. */
     public function isFormer(): bool
     {
-        return $this->affiliations->isNotEmpty()
+        return ! $this->operator instanceof Operator
+            && $this->affiliations->isNotEmpty()
             && $this->affiliations->every(static fn (Affiliation $affiliation): bool => $affiliation->isFormer());
     }
 

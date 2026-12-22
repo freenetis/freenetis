@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.21.0/version.json",
+  "$id": "https://freenetis.org/contract/0.21.1/version.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -11,13 +11,9 @@
       "type": "string"
     },
     "build": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+      "type": [
+        "string",
+        "null"
       ]
     },
     "app_api": {

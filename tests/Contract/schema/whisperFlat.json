@@ -1,18 +1,14 @@
 {
-  "$id": "https://freenetis.org/contract/0.21.0/whisperFlat.json",
+  "$id": "https://freenetis.org/contract/0.21.1/whisperFlat.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "array",
   "items": {
     "type": "object",
     "properties": {
       "value": {
-        "anyOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "number"
-          }
+        "type": [
+          "string",
+          "number"
         ]
       },
       "text": {

@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.21.0/whisperGrouped.json",
+  "$id": "https://freenetis.org/contract/0.21.1/whisperGrouped.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -14,13 +14,9 @@
           "type": "object",
           "properties": {
             "id": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "number"
-                }
+              "type": [
+                "string",
+                "number"
               ]
             },
             "label": {

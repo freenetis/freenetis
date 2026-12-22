@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.21.0/breadcrumbs.json",
+  "$id": "https://freenetis.org/contract/0.21.1/breadcrumbs.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "anyOf": [
     {
@@ -20,13 +20,9 @@
                     "type": "string"
                   },
                   "url": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   }
                 },
@@ -43,13 +39,9 @@
                     "type": "string"
                   },
                   "url": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "attributes": {}
@@ -84,13 +76,9 @@
                 "type": "string"
               },
               "url": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               }
             },
@@ -107,13 +95,9 @@
                 "type": "string"
               },
               "url": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "attributes": {}

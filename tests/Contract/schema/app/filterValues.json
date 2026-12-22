@@ -9,13 +9,9 @@
         "type": "object",
         "properties": {
           "value": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "count": {

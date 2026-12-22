@@ -42,7 +42,7 @@ final class OperatorCreateCommand extends Command
 
         $founded = $this->option('founded');
 
-        if (is_string($founded) && Validator::make(['founded' => $founded], ['founded' => 'date_format:Y-m-d'])->fails()) {
+        if (is_string($founded) && Validator::make(['founded' => $founded], ['founded' => 'required|date_format:Y-m-d'])->fails()) {
             $this->error('Datum založení zadejte jako RRRR-MM-DD.');
 
             return self::FAILURE;

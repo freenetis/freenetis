@@ -35,8 +35,10 @@ F4.19.
 ## Pravidla
 
 - **Návrat po odchodu otevře tentýž vztah**: druhý pro tutéž dvojici
-  databáze nedovolí. Co se dělo dřív, drží auditní záznam a převody;
-  záznamy převedené ze staré verze zůstaly u člena, ne u vztahu.
+  databáze nedovolí. Co se dělo dřív, drží převody a auditní záznam. Port,
+  který vztah znovu otevře, proto modelu `Affiliation` nejdřív přidá
+  `Audited`: přepisuje datum vstupu i vystoupení. Záznamy převedené ze
+  staré verze zůstaly u člena, ne u vztahu.
 - **Provozovatel nemá vztah sám k sobě.** Zůstává subjektem: jeho lidé,
   zařízení a tikety fungují jako u každého jiného.
 - **Bývalý subjekt** (`Member::isFormer()`) je ten, kdo vztah měl a žádný

@@ -63,7 +63,8 @@ final readonly class MembersOverview
         $query = DB::table('members')
             ->leftJoin('affiliations', 'affiliations.member_id', '=', 'members.id')
             ->select($this->ownColumns())
-            ->selectSub($this->operatorsOfMember(), 'operator');
+            ->selectSub($this->operatorsOfMember(), 'operator')
+            ->selectRaw('COALESCE(affiliations.registration, FALSE) AS registration');
 
         $this->joinType($query, $locale);
         $this->joinAddress($query);
@@ -129,7 +130,7 @@ final readonly class MembersOverview
             ]),
             'affiliations.id AS affiliation_id',
             ...array_map(static fn (string $column): string => 'affiliations.'.$column, [
-                'operator_id', 'registration', 'type', 'sequence_id', 'sequence_number',
+                'operator_id', 'type', 'sequence_id', 'sequence_number',
                 'entrance_date', 'leaving_date', 'entrance_fee', 'debt_payment_rate',
                 'applicant_connected_from', 'applicant_registration_datetime',
             ]),

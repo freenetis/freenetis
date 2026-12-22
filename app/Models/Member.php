@@ -74,10 +74,16 @@ class Member extends Model
         )->values();
     }
 
+    /** A row of `MembersOverview` holds a column named as the relation, so the relation is asked for by name. */
+    public function isOperator(): bool
+    {
+        return $this->relationLoaded('operator') ? $this->getRelation('operator') !== null : $this->operator()->exists();
+    }
+
     /** Whether the member was affiliated and no longer is with anyone; an operator goes on, whomever it left. */
     public function isFormer(): bool
     {
-        return ! $this->operator instanceof Operator
+        return ! $this->isOperator()
             && $this->affiliations->isNotEmpty()
             && $this->affiliations->every(static fn (Affiliation $affiliation): bool => $affiliation->isFormer());
     }

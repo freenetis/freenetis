@@ -596,6 +596,17 @@ class MemberControllerTest extends TestCase
         $this->assertNotContains($both->id, $without);
     }
 
+    public function test_a_member_of_nobody_has_no_application(): void
+    {
+        $applied = $this->member(['registration' => true]);
+
+        $answer = $this->read('/app/v1/members', 'filter[registration][is][0]=0');
+
+        $this->assertContains($this->association()->id, $this->column($answer, 'id'));
+        $this->assertNotContains($applied->id, $this->column($answer, 'id'));
+        $this->assertNotContains(true, $this->column($answer, 'registration'));
+    }
+
     public function test_the_pages_and_the_order_count_members_not_affiliations(): void
     {
         $firm = $this->firm();

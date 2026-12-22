@@ -11,10 +11,12 @@ use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\Operator;
 use App\Models\Sequence;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 /** The database itself lets nothing of one operator refer to a record of another. */
@@ -93,6 +95,19 @@ class OperatorKeysTest extends TestCase
         $this->expectExceptionMessage('sequences_operator_id_check');
 
         DB::table('sequences')->where('id', $sequence->id)->update(['operator_id' => null]);
+    }
+
+    public function test_the_migration_is_not_taken_back_over_several_operators(): void
+    {
+        Operator::factory()->count(2)->create();
+        $migration = require database_path('migrations/2026_12_22_110200_a_member_no_longer_carries_the_membership.php');
+        $this->assertInstanceOf(Migration::class, $migration);
+        $this->assertTrue(method_exists($migration, 'down'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('several operators');
+
+        $migration->down();
     }
 
     private function insert(string $table, string $column, Operator $operator, Operator $of): void

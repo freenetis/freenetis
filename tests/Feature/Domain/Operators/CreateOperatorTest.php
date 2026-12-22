@@ -45,6 +45,7 @@ class CreateOperatorTest extends TestCase
 
         $this->command('freenetis:operator:create', ['member' => (string) $member->id, '--founded' => 'loni'])->assertFailed();
         $this->command('freenetis:operator:create', ['member' => (string) $member->id, '--founded' => '2026-02-31'])->assertFailed();
+        $this->command('freenetis:operator:create', ['member' => (string) $member->id, '--founded' => ''])->assertFailed();
         $this->command('freenetis:operator:create', ['member' => (string) $member->id, '--founded' => '2010-05-01'])->assertSuccessful();
         $this->command('freenetis:operator:create', ['member' => (string) $member->id])->assertFailed();
         $this->command('freenetis:operator:create', ['member' => '987654'])->assertFailed();

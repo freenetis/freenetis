@@ -56,7 +56,7 @@ final class MemberResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'is_operator' => $this->operator instanceof Operator,
+            'is_operator' => $this->isOperator(),
             'founded_on' => $this->when(
                 $this->operator instanceof Operator && $reader?->can('viewFoundedOn', $this->resource) === true,
                 fn (): ?string => $this->operator?->founded_on?->toDateString(),

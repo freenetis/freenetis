@@ -64,7 +64,7 @@ class MemberPolicy
      */
     public function delete(User $user, Member $member): bool
     {
-        if (! $user->can('members.delete') || $this->isOperator($member)) {
+        if (! $user->can('members.delete') || $member->isOperator()) {
             return false;
         }
 
@@ -356,15 +356,10 @@ class MemberPolicy
         return $this->allows($user, 'members.edit', 'members.edit.own', $member);
     }
 
-    private function isOperator(Member $member): bool
-    {
-        return $member->relationLoaded('operator') ? $member->operator !== null : $member->operator()->exists();
-    }
-
     /** The organization itself: what it owes to its own members is not offered on it. */
     private function isAssociation(Member $member): bool
     {
-        return $this->isOperator($member) && $member->affiliations->isEmpty();
+        return $member->isOperator() && $member->affiliations->isEmpty();
     }
 
     private function isMainUser(User $user): bool

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Legacy\Import;
 
 use App\Legacy\Schema\ColumnPair;
+use App\Legacy\Schema\HtmlLayers;
 
 /** What happens to one row, by the finding flags set on it. */
 final class RowFates
@@ -98,7 +99,8 @@ final class RowFates
             Fate::SET_NULL, 'keep-record' => null,
             'set-value' => $fate->value,
             'round' => is_numeric($value) ? round((float) $value) : $value,
-            Fate::UNESCAPE => is_string($value) ? Fate::unescaped($value) : $value,
+            Fate::UNESCAPE => is_string($value) ? HtmlLayers::One->decode($value) : $value,
+            Fate::UNESCAPE_ALL => is_string($value) ? HtmlLayers::Many->decode($value) : $value,
             'strip-nul' => is_string($value) ? str_replace("\0", '', $value) : $value,
             'truncate' => is_string($value) ? mb_substr($value, 0, $pair?->target->length() ?? mb_strlen($value)) : $value,
             // `shift-forward` is done by the time conversion itself: PHP moves a

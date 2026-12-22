@@ -269,6 +269,42 @@ class ImportTest extends TestCase
         $this->assertStringContainsString('"value.escaped_html messages_ip_addresses.comment (unescape)": 1', $protocol);
     }
 
+    public function test_a_text_every_edit_escaped_again_is_decoded_whole(): void
+    {
+        $this->ticketsAndNotes();
+        $this->legacyRows('probe', [['id' => 1, 'note' => '&amp;amp;quot;x'], ['id' => 2, 'note' => 'a & b']]);
+        $this->legacyRows('tickets', [['id' => 1, 'title' => '&amp;amp;quot;x', 'comment' => '<b>&lt;5&amp;gt;</b>']]);
+
+        $this->import()->assertSuccessful();
+
+        $this->assertSame([1 => '"x', 2 => 'a & b'], DB::table('probe')->orderBy('id')->pluck('note', 'id')->all());
+        $this->assertSame('&amp;quot;x', DB::table('tickets')->value('title'), 'Its form decodes what it prints, so one layer is all there is.');
+        $this->assertSame('<b>&lt;5&amp;gt;</b>', DB::table('tickets')->value('comment'), 'HTML stays as it is.');
+
+        $protocol = (string) file_get_contents(Config::string('freenetis.legacy_protocol'));
+        $this->assertStringContainsString('"value.escaped_html_repeatedly probe.note (unescape-all)": 1', $protocol);
+        $this->assertStringContainsString('"value.escaped_html tickets.title (unescape)": 1', $protocol);
+    }
+
+    public function test_two_names_that_decoding_makes_one_are_decided_before_the_import(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->citext('name')->nullable()->unique();
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, name varchar(50) NULL, UNIQUE KEY (name))');
+        $this->legacyRows('probe', [['id' => 1, 'name' => 'A & B'], ['id' => 2, 'name' => 'a &amp; b'], ['id' => 3, 'name' => 'C &amp; D'], ['id' => 4, 'name' => null]]);
+
+        $this->import()->assertFailed();
+        $this->assertSame(0, DB::table('probe')->count());
+
+        $this->import([[
+            'code' => 'unique.duplicate', 'table' => 'probe', 'column' => 'name', 'action' => 'set-null',
+        ]])->assertSuccessful();
+
+        $this->assertSame([1 => 'A & B', 2 => null, 3 => 'C & D', 4 => null], DB::table('probe')->orderBy('id')->pluck('name', 'id')->all());
+    }
+
     public function test_a_value_the_administrator_supplied_is_not_decoded(): void
     {
         $this->plainTextTables();
@@ -383,6 +419,22 @@ class ImportTest extends TestCase
         });
         $this->legacyTable('CREATE TABLE comments (id int NOT NULL PRIMARY KEY, text text NOT NULL)');
         $this->legacyTable('CREATE TABLE messages_ip_addresses (message_id int NOT NULL, ip_address_id int NOT NULL, comment text NULL, PRIMARY KEY (message_id, ip_address_id))');
+    }
+
+    private function ticketsAndNotes(): void
+    {
+        DB::statement('DROP TABLE tickets CASCADE');
+        Schema::create('tickets', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->text('title');
+            $table->text('comment');
+        });
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->text('note');
+        });
+        $this->legacyTable('CREATE TABLE tickets (id int NOT NULL PRIMARY KEY, title varchar(255) NOT NULL, comment text NOT NULL)');
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, note text NOT NULL)');
     }
 
     private function parentChildAndGrandchild(): void

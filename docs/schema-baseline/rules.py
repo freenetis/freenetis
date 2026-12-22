@@ -599,6 +599,16 @@ SAME_OPERATOR_KEYS = ["accounts", "fees", "sequences"]
 # --- nálezy, které nejsou rozhodnutí o schématu ---------------------------
 
 NOTES = [
+    ("Textový sloupec nese prostý text, HTML jen vyjmenované",
+     "Formuláře staré verze ukládaly text escapovaný pro HTML a většina ho "
+     "při každé úpravě escapovala znovu; převod ho vrací na prostý, takže kdo "
+     "ho vkládá do HTML, escapuje ho při výpisu. HTML zůstává "
+     "v `devices.comment`, `email_queues.body`, `mail_messages.body`, "
+     "`messages.text`, `messages.email_text`, `tickets.comment`, "
+     "`tickets_comments.comment` a v `tickets_changes_details` u změn "
+     "`comment` a `added_comment`. Verdikt každého sloupce drží "
+     "`App\\Legacy\\Schema\\EscapedText`; nový textový sloupec staré verze "
+     "shodí `EscapedTextTest`, dokud ho nedostane."),
     ("Osiřelé vazby a duplicitní adresy neřeší baseline, ale převod",
      "Preflight našel 5765 řádků, které po zavedení cizích klíčů neprojdou — "
      "5709 z nich je `device_active_links_map.device_id`. Baseline klíč "

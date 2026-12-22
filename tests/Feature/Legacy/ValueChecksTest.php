@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Legacy;
 
-use App\Legacy\Import\Fate;
 use App\Legacy\Preflight\Checks\Sample;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Preflight;
 use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Resolutions;
+use App\Legacy\Schema\HtmlLayers;
 use App\Legacy\Schema\SchemaMap;
 use Closure;
 use Illuminate\Database\Schema\Blueprint;
@@ -98,11 +98,51 @@ class ValueChecksTest extends TestCase
         $this->assertSame([], $this->escaped());
     }
 
-    public function test_an_entity_in_a_column_that_may_hold_html_is_left_alone(): void
+    public function test_an_entity_in_a_column_nobody_listed_is_decoded_whole(): void
     {
-        $this->probe(static fn (Blueprint $t) => $t->text('note')->nullable(), 'note text', [['id' => 1, 'note' => '&lt;b&gt;']]);
+        $this->probe(static fn (Blueprint $t) => $t->text('note')->nullable(), 'note text', [['id' => 1, 'note' => '&lt;b&gt;'], ['id' => 2, 'note' => 'a & b']]);
 
+        $this->assertFinding('value.escaped_html_repeatedly', Severity::Info, 1, [1]);
         $this->assertNoFinding('value.escaped_html');
+    }
+
+    public function test_an_entity_in_a_column_that_holds_html_is_left_alone(): void
+    {
+        $this->legacyTable('CREATE TABLE tickets (id int NOT NULL PRIMARY KEY, title varchar(255), comment text)');
+        $this->legacyRows('tickets', [['id' => 1, 'title' => 'Rychlost', 'comment' => '<p>ping &lt; 5</p>']]);
+
+        $this->assertSame([], $this->escaped());
+        $this->assertSame([], $this->escaped('value.escaped_html_repeatedly'));
+    }
+
+    public function test_the_history_of_a_ticket_is_found_by_the_column_it_is_about(): void
+    {
+        $this->legacyTable('CREATE TABLE tickets_changes_details (id int NOT NULL PRIMARY KEY, attribute varchar(50) NOT NULL, new_value text NOT NULL)');
+        $this->legacyRows('tickets_changes_details', array_map(
+            static fn (int $index, string $attribute): array => ['id' => $index + 1, 'attribute' => $attribute, 'new_value' => 'a &lt; b'],
+            [0, 1, 2, 3],
+            ['title', 'comment', 'added_comment', 'email'],
+        ));
+
+        $this->assertSame([1], $this->escaped()[0]->sample);
+        $this->assertSame([4], $this->escaped('value.escaped_html_repeatedly')[0]->sample);
+    }
+
+    /** MySQL refuses a binary collation on a number, which would fail the whole check. */
+    public function test_a_number_that_becomes_text_is_not_searched_for_entities(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->text('var_sym')->nullable(), 'var_sym double', [['id' => 1, 'var_sym' => 123]]);
+
+        $this->assertNoFinding('value.escaped_html_repeatedly');
+        $this->assertSame([], $this->escaped('check.failed'));
+    }
+
+    public function test_an_entity_inside_json_is_reported_and_left(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->jsonb('values')->nullable(), '`values` text', [['id' => 1, 'values' => '{"name":"a &quot;b&quot;"}'], ['id' => 2, 'values' => '{"name":"a"}']]);
+
+        $this->assertFinding('value.escaped_html_in_json', Severity::Warning, 1, [1]);
+        $this->assertNoFinding('value.escaped_html_repeatedly');
     }
 
     /** The condition of the finding and the decoding are two implementations of one rule. */
@@ -124,7 +164,8 @@ class ValueChecksTest extends TestCase
 
         $this->commentsOf($texts);
 
-        $changed = array_filter($texts, static fn (string $text): bool => Fate::unescaped($text) !== $text);
+        $changed = array_filter($texts, static fn (string $text): bool => HtmlLayers::One->decode($text) !== $text);
+        $this->assertSame($changed, array_filter($texts, static fn (string $text): bool => HtmlLayers::Many->decode($text) !== $text));
 
         $this->assertSame(count($changed), $this->escaped()[0]->count);
         $this->assertSame(
@@ -359,11 +400,11 @@ class ValueChecksTest extends TestCase
     }
 
     /** @return list<Finding> */
-    private function escaped(): array
+    private function escaped(string $code = 'value.escaped_html'): array
     {
         $report = app(Preflight::class)->run(app(SchemaMap::class), Resolutions::none());
 
-        return array_values(array_filter($report->findings, static fn (Finding $f): bool => $f->code === 'value.escaped_html'));
+        return array_values(array_filter($report->findings, static fn (Finding $f): bool => $f->code === $code));
     }
 
     /** @return list<int|string> */

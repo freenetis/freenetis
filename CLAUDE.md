@@ -316,6 +316,8 @@ přejmenovaný klíč bez úpravy schématu test shodí.
   `git -C ../Freenetis grep -n '<jméno>' origin/enterprise -- application`.
 - Soustavná odchylka od staré verze: kde stará verze jen schovala odkaz,
   nová Policy odmítne i požadavek.
+- Text z databáze je prostý, HTML nese jen pár sloupců. **Než vypíšeš text
+  převedené agendy, přečti `docs/porting/plain-text.md`.**
 - `db_upgrades/` se nepřehrává; jeho `before`/`after` callbacky se čtou
   kvůli backfill logice.
 

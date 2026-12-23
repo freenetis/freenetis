@@ -15,7 +15,8 @@ model `App\Models\Activity`). Nahradil starou tabulku `logs` (F4.17).
 - Jeden zápis = jeden záznam s událostí `created`, `updated`, `archived`,
   `restored` nebo `deleted` (trvalé smazání). `attribute_changes` nese
   `attributes` (nové hodnoty) a u změny `old`; jen změněná pole, uložení
-  beze změny nezapíše nic. `deleted` nese v `old` celý řádek.
+  beze změny nezapíše nic. `deleted` nese v `old` celý řádek,
+  jen u uživatele a člena se hodnoty hned vymažou (viz Úklid a zapomenutí).
 - Archivace (`Archivable::archive($note)`, přes `ArchiveRecord`) zapíše
   `archived` s `deleted_at` a poznámku v `properties.note`. Záznam sám
   drží jen `deleted_at`; kdo a proč je v logu (`docs/deleting.md`).
@@ -50,7 +51,9 @@ model `App\Models\Activity`). Nahradil starou tabulku `logs` (F4.17).
   v archivu, zůstává, aby archiv věděl kdo a proč.
 - Trvale smazaný uživatel zmizí z autorů (`causer` = `null`), u trvale
   smazaného uživatele nebo člena se vymažou i hodnoty a poznámky jeho
-  záznamů (`ForgetPerson`). Člen vezme s sebou své uživatele a uživatel
+  záznamů (`ForgetPerson`), i záznamu o samotném smazání, jeho SSH klíčů
+  (i dřív smazaných) a kontaktů, které zaniknou s ním. Kontakt, který mu
+  někdo smazal dřív, už v logu s osobou spojený není. Člen vezme s sebou své uživatele a uživatel
   své uložené pohledy, které databáze smaže kaskádou. `ForgetPerson`
   běží před smazáním, proto osobu maže natrvalo jen `DeleteRecord`
   (v transakci): smazání, které selže, ji nesmí nechat zapomenutou.
@@ -108,5 +111,6 @@ zůstane prázdný.
   s `logs.view`): stará verze ho má u zařízení, člena, podsítě,
   uživatele, IP adresy a rozhraní a přijde s jejich portem. VLAN ho
   neměl; jeho historie začíná poslední změnou.
-- Činnost jednoho uživatele (`users/{user}/activities`) přijde s portem
-  uživatelů.
+- Co uživatel sám udělal: `users/{user}/activities` ukazuje, co se stalo
+  s ním a jeho SSH klíči, ne jeho činnost; tu najde filtr výpisu
+  `activities`.

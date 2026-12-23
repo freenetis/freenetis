@@ -410,15 +410,14 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | co | kde | úkol |
 | --- | --- | --- |
 | obálka odmítnutí a session | `UiView::refused`, `SessionPayload`, `AuthFormRequest` | úkol, který převede přihlášení |
-| archivace převedená jen u VLAN a členů; ostatní modely s archivem ho dostanou se svým portem (`docs/deleting.md`). `UserPolicy::delete` zatím drží staré pravidlo bez akcí archivace | `app/Policies/`, katalog oprávnění | F4.6, fáze 5 |
+| archivace převedená jen u VLAN, členů a uživatelů; ostatní modely s archivem ho dostanou se svým portem (`docs/deleting.md`) | `app/Policies/`, katalog oprávnění | fáze 5 |
 | české komentáře a vyprávěcí docblocky | napříč `app/` | průběžně |
 | schémata staré obálky | `tests/Contract/schema/*.json` mimo `app/`; číslo kontraktu `App\Support\Version\AppContract` kryje obě vrstvy | s koncem obálky |
-| změna hesla hlavního uživatele, který je administrátor, jiným čtenářem (stará verze: skupina ADMINS) | `MemberPolicy::editPassword` to nehlídá; chybí spolehlivý pojem role administrátora | úkol, který ten pojem zavede |
 | menu z backendu (`GET navigation`) | zatím neexistuje; menu drží frontend. `navigation/counts` už existuje (`NavigationCounts`) a počítá jen portované agendy: počet přibývá s portem své agendy | F4.15, fáze 5 |
 | akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce; úprava člena už stojí (`MemberForm`) | F4.4, fáze 5 |
 | úprava člena nepřepočítá přesměrování (stará verze volala `reactivate_messages`): zámek přístupu, změna adresy a typu členství se v síti projeví až s ním | `app/Domain/Members/Actions/UpdateMember.php` | port přesměrování, fáze 5 |
 | přijetí, odmítnutí, ukončení a obnovení členství neposílá oznámení a nepřepočítá přesměrování (stará verze volala `activate_notification` a `reactivate_messages`) | `app/Domain/Members/Actions/` | zprávy (fáze 5.5) a přesměrování (fáze 5) |
-| nový člen nedostane uvítací zprávu ani ověřovací e-mail a jeho adresy se nepřesměrují (stará verze to při `members/add` udělala) | `app/Domain/Members/Actions/CreateMember.php` | zprávy (fáze 5.5) a přesměrování (fáze 5) |
+| nový člen ani uživatel nedostane uvítací zprávu, nový e-mail ověřovací zprávu a adresy nového člena se nepřesměrují (stará verze to při `members/add`, `users/add` a `contacts/add` udělala) | `CreateMember`, `AddUser`, `GiveContact` | zprávy (fáze 5.5) a přesměrování (fáze 5) |
 | `Api\V1\`, `Machine\V1\`, `app/Services/`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
 
 ## Vývojová databáze

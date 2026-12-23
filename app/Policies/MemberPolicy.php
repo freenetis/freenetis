@@ -7,7 +7,6 @@ namespace App\Policies;
 use App\Domain\Members\Queries\NewMembers;
 use App\Models\Activity;
 use App\Models\Affiliation;
-use App\Models\Enums\UserKind;
 use App\Models\IpAddress;
 use App\Models\Member;
 use App\Models\User;
@@ -306,22 +305,6 @@ class MemberPolicy
         return $user->can('members.vat_organization_identifier.view');
     }
 
-    /** Asked with the member whose page it is, not with the user who owns the password. */
-    public function viewApplicationPassword(User $user, Member $member): bool
-    {
-        return $this->allows(
-            $user,
-            'users.application_password.view',
-            'users.application_password.view.own',
-            $member,
-        );
-    }
-
-    public function viewUserComment(User $user, Member $member): bool
-    {
-        return $this->allows($user, 'users.comment.view', 'users.comment.view.own', $member);
-    }
-
     public function createTransfers(User $user): bool
     {
         return $user->can('accounts.transfers.new');
@@ -384,45 +367,26 @@ class MemberPolicy
         return $this->allows($user, 'users.view', 'users.view.own', $member);
     }
 
-    /** The plain right, or the right over one's own member held by a main user. */
     public function createUsers(User $user, Member $member): bool
     {
-        return $user->can('users.new')
-            || ($this->isMainUser($user) && $this->allows($user, 'users.new', 'users.new.own', $member));
+        return ! $member->trashed() && $this->allows($user, 'users.new', 'users.new.own', $member);
     }
 
-    /** The same double rule as adding one. */
-    public function editUsers(User $user, Member $member): bool
+    /** Without it the user is added with no login name, so they never sign in. */
+    public function createLogin(User $user, Member $member): bool
     {
-        return $user->can('users.edit')
-            || ($this->isMainUser($user) && $this->allows($user, 'users.edit', 'users.edit.own', $member));
+        return $this->createUsers($user, $member) && $this->allows($user, 'users.login.new', 'users.login.new.own', $member);
     }
 
-    public function deleteUsers(User $user, Member $member): bool
+    public function createUserComment(User $user, Member $member): bool
     {
-        return $this->allows($user, 'users.delete', 'users.delete.own', $member);
+        return $this->createUsers($user, $member) && $this->allows($user, 'users.comment.new', 'users.comment.new.own', $member);
     }
 
-    /** The card of the main user offers editing by the plain pair, and not for a former member. */
-    public function editMainUser(User $user, Member $member): bool
+    /** Whom a user may be moved to is asked by who moves users. */
+    public function viewOptions(User $user): bool
     {
-        return ! $member->isFormer() && $this->allows($user, 'users.edit', 'users.edit.own', $member);
-    }
-
-    public function editPassword(User $user, Member $member): bool
-    {
-        return ! $member->isFormer()
-            && $this->allows($user, 'users.password.edit', 'users.password.edit.own', $member);
-    }
-
-    public function editApplicationPassword(User $user, Member $member): bool
-    {
-        return ! $member->isFormer() && $this->allows(
-            $user,
-            'users.application_password.edit',
-            'users.application_password.edit.own',
-            $member,
-        );
+        return $user->can('users.edit') && $user->can('users.member.edit');
     }
 
     /** Favourite pages are one's own: only the member's main user sees the link to theirs. */
@@ -512,11 +476,6 @@ class MemberPolicy
     private function isAssociation(Member $member): bool
     {
         return $member->isOperator() && $member->affiliations->isEmpty();
-    }
-
-    private function isMainUser(User $user): bool
-    {
-        return $user->type === UserKind::MainUser;
     }
 
     /** Both names are written out at the call so the catalogue test can check them. */

@@ -32,7 +32,7 @@ trait DescribesArchive
         $note = $archival instanceof Activity ? $archival->getProperty('note') : null;
         $described = ['at' => $this->moment($at)];
 
-        if ($archiver instanceof User && $request->user()?->can('view', $archiver) === true) {
+        if ($archiver instanceof User && $request->user()?->can('viewName', $archiver) === true) {
             $described['by'] = $archiver->fullName();
         }
 

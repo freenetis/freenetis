@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\DescribesArchive;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class ListedUserResource extends JsonResource
 {
-    use ListsActions;
+    use DescribesArchive, ListsActions;
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -32,6 +33,7 @@ final class ListedUserResource extends JsonResource
             'login' => $this->login,
             'member_id' => $this->member_id,
             'member_name' => is_scalar($member) ? (string) $member : null,
+            'archived' => $this->archived($this->resource, $request),
             'actions' => $this->actions(),
         ];
     }

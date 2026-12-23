@@ -33,18 +33,26 @@ final class UserFields
     /** @return list<Field> the login name, and the password given or generated for one use */
     public static function login(): array
     {
+        return [self::username(null), ...self::newPassword()];
+    }
+
+    /** @return list<Field> */
+    public static function newPassword(): array
+    {
         return [
-            self::username(null),
             Field::checkbox('generate_password')->texts('users.generate_password')->rules(['boolean']),
             self::password()->enabledWhen(When::field('generate_password')->notEquals(true)),
         ];
     }
 
-    /** Unique among the archived users too, who may be restored with it, and in every tenant. */
-    public static function username(?User $user): Field
+    /**
+     * Unique among the archived users too, who may be restored with it, and in every tenant. The old version takes
+     * other lengths where a member is added than where a user is.
+     */
+    public static function username(?User $user, int $shortest = 5, int $longest = 20): Field
     {
         return Field::text('login')->texts('users.login')
-            ->rules(['required', 'string', 'between:5,20', new Username, Rule::unique('users', 'login')->ignore($user?->id)]);
+            ->rules(['required', 'string', "between:{$shortest},{$longest}", new Username, Rule::unique('users', 'login')->ignore($user?->id)]);
     }
 
     public static function password(): Field
@@ -55,6 +63,11 @@ final class UserFields
 
         return Field::password('password')->texts('users.password')->span(Span::Full)->strength($level)
             ->rules(['required', 'string', 'min:'.$shortest, 'max:'.self::LONGEST_PASSWORD, new StrongPassword($shortest, $level), 'confirmed']);
+    }
+
+    public static function comment(): Field
+    {
+        return Field::textarea('comment')->texts('users.comment')->rules(['nullable', 'string', 'max:250']);
     }
 
     public static function birthday(): Field

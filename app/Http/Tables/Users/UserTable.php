@@ -6,6 +6,7 @@ namespace App\Http\Tables\Users;
 
 use App\Domain\Users\Queries\UsersOverview;
 use App\Http\Resources\ListedUserResource;
+use App\Http\Tables\Schema\Action;
 use App\Http\Tables\Schema\Column;
 use App\Http\Tables\Schema\Filter;
 use App\Http\Tables\Schema\Mobile;
@@ -40,7 +41,7 @@ final class UserTable extends Table
     {
         return [
             Column::number('id')->sortable(),
-            Column::text('full_name')->sortable('name_order')->searchable(),
+            Column::link('full_name')->to('users')->sortable('name_order')->searchable(),
             Column::text('login')->sortable()->searchable()->hideable(),
             Column::link('member_name')->to('members', 'member_id', $this->user->can('viewAny', Member::class))
                 ->sortable()->searchable()->hideable(),
@@ -68,6 +69,22 @@ final class UserTable extends Table
         }
 
         return $filters;
+    }
+
+    protected function archive(): string
+    {
+        return User::class;
+    }
+
+    protected function actions(): array
+    {
+        return [
+            Action::show('users')->can('view'),
+            Action::edit('users')->target('page')->can('update'),
+            Action::archive('users')->can('delete'),
+            Action::restore('users')->can('restore'),
+            Action::delete('users')->can('forceDelete'),
+        ];
     }
 
     protected function mobile(): Mobile

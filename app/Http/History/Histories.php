@@ -11,6 +11,8 @@ final class Histories
     private const array OF = [
         'affiliations' => AffiliationHistory::class,
         'members' => MemberHistory::class,
+        'users' => UserHistory::class,
+        'users_keys' => UsersKeyHistory::class,
         'vlans' => VlanHistory::class,
     ];
 

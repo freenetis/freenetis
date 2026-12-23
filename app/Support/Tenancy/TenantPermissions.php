@@ -42,6 +42,24 @@ final class TenantPermissions
         return isset($this->of($user)[self::INSTALLATION][$permission]);
     }
 
+    /**
+     * Whether the reader may everywhere what the other one may there, so that taking over their account would give them
+     * nothing new. What one may only of one's own is no power over others.
+     */
+    public function covers(User $reader, User $other): bool
+    {
+        if ($reader->is($other)) {
+            return true;
+        }
+
+        $held = $this->of($reader);
+
+        return array_all($this->of($other), static fn (array $permissions, int $tenant): bool => array_all(
+            array_keys($permissions),
+            static fn (string $permission): bool => str_ends_with($permission, '.own') || isset($held[$tenant][$permission]),
+        ));
+    }
+
     /** @return list<int> the tenants the user has a role or a permission in */
     public function tenants(User $user): array
     {

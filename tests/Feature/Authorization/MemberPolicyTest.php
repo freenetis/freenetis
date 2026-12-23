@@ -200,6 +200,7 @@ class MemberPolicyTest extends TestCase
             'viewVatOrganizationIdentifier' => ['viewVatOrganizationIdentifier', ['members.vat_organization_identifier.view']],
             'createTransfers' => ['createTransfers', ['accounts.transfers.new']],
             'editAnyAddress' => ['editAnyAddress', ['members.edit.own', 'members.address.edit.own']],
+            'viewOptions' => ['viewOptions', ['users.edit', 'users.member.edit']],
             'editAnyAddedBy' => ['editAnyAddedBy', ['members.edit', 'members.user_id.edit']],
         ];
     }
@@ -233,6 +234,9 @@ class MemberPolicyTest extends TestCase
     public static function pairs(): array
     {
         return [
+            'createUsers' => ['createUsers', 'users.new'],
+            'createLogin' => ['createLogin', 'users.login.new', 'regular', ['users.new']],
+            'createUserComment' => ['createUserComment', 'users.comment.new', 'regular', ['users.new']],
             'view' => ['view', 'members.view'],
             'update' => ['update', 'members.edit', 'regular', ['members.name.edit', 'members.name.edit.own']],
             'editName' => ['editName', 'members.name.edit', 'regular', ['members.edit']],
@@ -243,15 +247,9 @@ class MemberPolicyTest extends TestCase
             'editComment' => ['editComment', 'members.comment.edit', 'regular', ['members.edit']],
             'viewComment' => ['viewComment', 'members.comment.view'],
             'viewFoundedOn' => ['viewFoundedOn', 'members.entrance_date.view'],
-            'viewApplicationPassword' => ['viewApplicationPassword', 'users.application_password.view'],
-            'viewUserComment' => ['viewUserComment', 'users.comment.view'],
             'viewAllowedSubnets' => ['viewAllowedSubnets', 'allowed_subnets.allowed_subnet.view'],
             'viewRegistrationExport' => ['viewRegistrationExport', 'members.registration_export.view'],
             'viewUsers' => ['viewUsers', 'users.view'],
-            'deleteUsers' => ['deleteUsers', 'users.delete'],
-            'editMainUser' => ['editMainUser', 'users.edit'],
-            'editPassword' => ['editPassword', 'users.password.edit'],
-            'editApplicationPassword' => ['editApplicationPassword', 'users.application_password.edit'],
             'viewDevices' => ['viewDevices', 'devices.view'],
             'viewConnectionRequests' => ['viewConnectionRequests', 'connection_requests.request.view'],
             'viewWorks' => ['viewWorks', 'works.work.view'],
@@ -320,9 +318,6 @@ class MemberPolicyTest extends TestCase
         $rules = [
             // A former member is not edited.
             ['update', ['members.edit', 'members.name.edit'], ['regular' => true, 'applicant' => true, 'former' => false]],
-            ['editMainUser', 'users.edit', ['regular' => true, 'former' => false]],
-            ['editPassword', 'users.password.edit', ['regular' => true, 'former' => false]],
-            ['editApplicationPassword', 'users.application_password.edit', ['regular' => true, 'former' => false]],
             // An applicant has no membership to interrupt and the association pays nothing.
             ['viewMembershipInterrupts', 'members.view', ['regular' => true, 'former' => true, 'applicant' => false]],
             ['viewAllowedSubnets', 'allowed_subnets.allowed_subnet.view', [
@@ -347,36 +342,6 @@ class MemberPolicyTest extends TestCase
         }
 
         return $cases;
-    }
-
-    /** Adding and editing a user is the plain right, or the right over one's own member held by a main user. */
-    #[DataProvider('usersOfAMember')]
-    public function test_users_are_added_and_edited_by_the_plain_right_or_by_a_main_user_of_the_member(
-        string $ability,
-        string $permission,
-    ): void {
-        $own = $this->member();
-        $foreign = $this->member();
-
-        $admin = User::factory()->createOne(['member_id' => $own->id, 'type' => UserKind::Other]);
-        $this->grant($admin, $permission);
-        $this->assertTrue($admin->can($ability, $foreign), 'The plain right is enough whoever holds it.');
-
-        $mainUser = $this->readerOf($own, $permission.'.own');
-        $this->assertTrue($mainUser->can($ability, $own));
-        $this->assertFalse($mainUser->can($ability, $foreign));
-
-        $other = User::factory()->createOne(['member_id' => $own->id, 'type' => UserKind::Other]);
-        $this->grant($other, $permission.'.own');
-        $this->assertFalse($other->can($ability, $own), 'Another user of the member is not its main user.');
-
-        $this->assertFalse($this->readerOf($own, 'members.view')->can($ability, $own));
-    }
-
-    /** @return array<string, array{string, string}> */
-    public static function usersOfAMember(): array
-    {
-        return ['createUsers' => ['createUsers', 'users.new'], 'editUsers' => ['editUsers', 'users.edit']];
     }
 
     /** Favourite pages are one's own, so no permission opens somebody else's. */
@@ -624,7 +589,6 @@ class MemberPolicyTest extends TestCase
             ...array_column(self::pairs(), 0),
             ...array_column(self::rightsAskedWithoutTheMember(), 0),
             ...array_column(self::states(), 0),
-            ...array_column(self::usersOfAMember(), 0),
             ...array_column(self::modules(), 0),
             ...array_column(self::partsOfTheListing(), 0),
         ]);

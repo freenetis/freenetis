@@ -17,6 +17,12 @@ use App\Http\Tables\Network\VlanActivityTable;
 use App\Http\Tables\Network\VlanDeviceTable;
 use App\Http\Tables\Network\VlanTable;
 use App\Http\Tables\Schema\Table;
+use App\Http\Tables\Users\UserActivityTable;
+use App\Http\Tables\Users\UserCommentTable;
+use App\Http\Tables\Users\UserContactTable;
+use App\Http\Tables\Users\UserDeviceTable;
+use App\Http\Tables\Users\UserPrivateContactTable;
+use App\Http\Tables\Users\UserSshKeyTable;
 use App\Http\Tables\Users\UserTable;
 use LogicException;
 use ReflectionProperty;
@@ -37,6 +43,12 @@ final class Tables
         MemberTicketTable::class,
         MemberUserTable::class,
         UserTable::class,
+        UserActivityTable::class,
+        UserCommentTable::class,
+        UserContactTable::class,
+        UserDeviceTable::class,
+        UserPrivateContactTable::class,
+        UserSshKeyTable::class,
         VlanTable::class,
         VlanDeviceTable::class,
         VlanActivityTable::class,

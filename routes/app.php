@@ -30,6 +30,7 @@ use App\Http\Controllers\Members\MemberController;
 use App\Http\Controllers\Members\MemberDeletionController;
 use App\Http\Controllers\Members\MemberInterruptController;
 use App\Http\Controllers\Members\MemberIpAddressController;
+use App\Http\Controllers\Members\MemberOptionController;
 use App\Http\Controllers\Members\MemberRestorationController;
 use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
@@ -48,8 +49,21 @@ use App\Http\Controllers\Network\VlanRestorationController;
 use App\Http\Controllers\Tables\TableColumnChoiceController;
 use App\Http\Controllers\Tables\TableViewController;
 use App\Http\Controllers\Tables\TableViewDefaultController;
+use App\Http\Controllers\Users\AdministeredDeviceController;
+use App\Http\Controllers\Users\ContactVerificationController;
+use App\Http\Controllers\Users\EngineeredDeviceController;
+use App\Http\Controllers\Users\UserActivityController;
+use App\Http\Controllers\Users\UserApplicationPasswordController;
+use App\Http\Controllers\Users\UserArchivalController;
+use App\Http\Controllers\Users\UserCommentController;
+use App\Http\Controllers\Users\UserContactController;
 use App\Http\Controllers\Users\UserController;
+use App\Http\Controllers\Users\UserDeletionController;
 use App\Http\Controllers\Users\UserOptionController;
+use App\Http\Controllers\Users\UserPasswordController;
+use App\Http\Controllers\Users\UserPrivateContactController;
+use App\Http\Controllers\Users\UserRestorationController;
+use App\Http\Controllers\Users\UserSshKeyController;
 use App\Http\Middleware\ThrottleLoginAttempts;
 use App\Http\Tables\Tables;
 use App\Models\Activity;
@@ -185,6 +199,10 @@ Route::middleware('auth')->group(function (): void {
         ->name('users.options.index')
         ->can('viewOptions', User::class);
 
+    Route::get('members/options', [MemberOptionController::class, 'index'])
+        ->name('members.options.index')
+        ->can('viewOptions', Member::class);
+
     Route::get('members/applicants', [MemberApplicantController::class, 'index'])
         ->name('members.applicants')
         ->can('viewAny', Member::class);
@@ -318,6 +336,13 @@ Route::middleware('auth')->group(function (): void {
         ->withTrashed()
         ->can('view', 'member');
 
+    Route::get('members/{member}/users/create', [MemberUserController::class, 'create'])
+        ->name('members.users.create')
+        ->can('createUsers', 'member');
+
+    Route::post('members/{member}/users', [MemberUserController::class, 'store'])
+        ->name('members.users.store');
+
     Route::get('members/{member}/contacts', [MemberContactController::class, 'index'])
         ->name('members.contacts.index')
         ->withTrashed()
@@ -342,6 +367,130 @@ Route::middleware('auth')->group(function (): void {
     Route::get('users', [UserController::class, 'index'])
         ->name('users.index')
         ->can('viewAny', User::class);
+
+    /** The page of a user, its base and each other part at an address of its own (docs/api/users.md). */
+    Route::get('users/{user}', [UserController::class, 'show'])
+        ->name('users.show')
+        ->withTrashed()
+        ->can('view', 'user');
+
+    Route::get('users/{user}/edit', [UserController::class, 'edit'])
+        ->name('users.edit')
+        ->can('update', 'user');
+
+    Route::put('users/{user}', [UserController::class, 'update'])
+        ->name('users.update');
+
+    Route::get('users/{user}/archival/create', [UserArchivalController::class, 'create'])
+        ->name('users.archival.create')
+        ->can('delete', 'user');
+
+    Route::delete('users/{user}', [UserController::class, 'destroy'])
+        ->name('users.destroy');
+
+    Route::put('users/{user}/restoration', [UserRestorationController::class, 'update'])
+        ->name('users.restoration.update')
+        ->withTrashed()
+        ->can('restore', 'user');
+
+    Route::delete('users/{user}/permanently', [UserDeletionController::class, 'destroy'])
+        ->name('users.permanently.destroy')
+        ->withTrashed()
+        ->can('forceDelete', 'user');
+
+    Route::get('users/{user}/password/edit', [UserPasswordController::class, 'edit'])
+        ->name('users.password.edit')
+        ->can('editPassword', 'user');
+
+    Route::put('users/{user}/password', [UserPasswordController::class, 'update'])
+        ->name('users.password.update');
+
+    Route::get('users/{user}/application-password', [UserApplicationPasswordController::class, 'show'])
+        ->name('users.application-password.show')
+        ->can('viewApplicationPassword', 'user');
+
+    Route::get('users/{user}/application-password/edit', [UserApplicationPasswordController::class, 'edit'])
+        ->name('users.application-password.edit')
+        ->can('editApplicationPassword', 'user');
+
+    Route::put('users/{user}/application-password', [UserApplicationPasswordController::class, 'update'])
+        ->name('users.application-password.update');
+
+    Route::get('users/{user}/contacts', [UserContactController::class, 'index'])
+        ->name('users.contacts.index')
+        ->can('viewContacts', 'user');
+
+    Route::get('users/{user}/contacts/create', [UserContactController::class, 'create'])
+        ->name('users.contacts.create')
+        ->can('createContact', 'user');
+
+    Route::post('users/{user}/contacts', [UserContactController::class, 'store'])
+        ->name('users.contacts.store');
+
+    Route::get('users/{user}/contacts/{contact}/edit', [UserContactController::class, 'edit'])
+        ->name('users.contacts.edit')
+        ->scopeBindings()
+        ->can('update', 'contact,user');
+
+    Route::put('users/{user}/contacts/{contact}', [UserContactController::class, 'update'])
+        ->name('users.contacts.update')
+        ->scopeBindings();
+
+    Route::delete('users/{user}/contacts/{contact}', [UserContactController::class, 'destroy'])
+        ->name('users.contacts.destroy')
+        ->scopeBindings()
+        ->can('delete', 'contact,user');
+
+    Route::put('users/{user}/contacts/{contact}/verification', [ContactVerificationController::class, 'update'])
+        ->name('users.contacts.verification.update')
+        ->scopeBindings()
+        ->can('verify', 'contact,user');
+
+    Route::get('users/{user}/private-contacts', [UserPrivateContactController::class, 'index'])
+        ->name('users.private-contacts.index')
+        ->can('viewPrivateContacts', 'user');
+
+    Route::get('users/{user}/ssh-keys', [UserSshKeyController::class, 'index'])
+        ->name('users.ssh-keys.index')
+        ->can('viewKeys', 'user');
+
+    Route::get('users/{user}/ssh-keys/create', [UserSshKeyController::class, 'create'])
+        ->name('users.ssh-keys.create')
+        ->can('createKey', 'user');
+
+    Route::post('users/{user}/ssh-keys', [UserSshKeyController::class, 'store'])
+        ->name('users.ssh-keys.store');
+
+    Route::get('users/{user}/ssh-keys/{sshKey}/edit', [UserSshKeyController::class, 'edit'])
+        ->name('users.ssh-keys.edit')
+        ->scopeBindings()
+        ->can('update', 'sshKey,user');
+
+    Route::put('users/{user}/ssh-keys/{sshKey}', [UserSshKeyController::class, 'update'])
+        ->name('users.ssh-keys.update')
+        ->scopeBindings();
+
+    Route::delete('users/{user}/ssh-keys/{sshKey}', [UserSshKeyController::class, 'destroy'])
+        ->name('users.ssh-keys.destroy')
+        ->scopeBindings()
+        ->can('delete', 'sshKey,user');
+
+    Route::get('users/{user}/comments', [UserCommentController::class, 'index'])
+        ->name('users.comments.index')
+        ->can('viewParts', 'user');
+
+    Route::get('users/{user}/administered-devices', [AdministeredDeviceController::class, 'index'])
+        ->name('users.administered-devices.index')
+        ->can('viewDevices', 'user');
+
+    Route::get('users/{user}/engineered-devices', [EngineeredDeviceController::class, 'index'])
+        ->name('users.engineered-devices.index')
+        ->can('viewDevices', 'user');
+
+    Route::get('users/{user}/activities', [UserActivityController::class, 'index'])
+        ->name('users.activities.index')
+        ->withTrashed()
+        ->can('viewHistory', 'user');
 
     Route::get('vlans', [VlanController::class, 'index'])
         ->name('vlans.index')

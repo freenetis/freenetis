@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Authorization;
 
 use App\Models\Contact;
+use App\Models\User;
 use App\Support\Modules\Module;
 use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,25 +27,64 @@ class ContactPolicyTest extends TestCase
         app(Settings::class)->set(Module::Sms->setting(), true);
     }
 
-    /** The catalogue has an `own` variant of each, and the old version never asks it for a contact. */
+    /** `own` is a contact of a user of the reader's member. */
     #[DataProvider('rights')]
-    public function test_a_contact_is_added_changed_and_deleted_by_the_plain_right(string $ability, string $permission): void
+    public function test_a_contact_is_changed_by_the_right_to_any_or_to_ones_own(string $ability, string $permission): void
     {
-        $subject = $ability === 'create' ? Contact::class : Contact::factory()->createOne(['type' => Contact::PHONE]);
+        $email = Contact::factory()->createOne(['type' => Contact::EMAIL, 'verify' => false]);
+        $own = $this->userWith($permission.'.own');
+        $relative = User::factory()->createOne(['member_id' => $own->member_id]);
+        $stranger = $this->userWith();
 
-        $this->assertTrue($this->userWith($permission)->can($ability, $subject));
-        $this->assertFalse($this->userWith($permission.'.own')->can($ability, $subject));
-        $this->assertFalse($this->userWith('members.view')->can($ability, $subject));
+        $this->assertTrue($this->userWith($permission)->can($ability, [$email, $stranger]));
+        $this->assertTrue($own->can($ability, [$email, $own]));
+        $this->assertTrue($own->can($ability, [$email, $relative]));
+        $this->assertFalse($own->can($ability, [$email, $stranger]));
+        $this->assertFalse($this->userWith('members.view')->can($ability, [$email, $stranger]));
+
+        $stranger->delete();
+        $this->assertFalse($this->userWith($permission)->can($ability, [$email, $stranger]), 'An archived user keeps the contacts as they are.');
+    }
+
+    /** A forgotten password is sent to an e-mail, never to a phone. */
+    #[DataProvider('rights')]
+    public function test_the_email_of_who_may_more_is_not_changed(string $ability, string $permission): void
+    {
+        $administrator = $this->userWith('aro_groups.aro_group.edit');
+        $phone = Contact::factory()->createOne(['type' => Contact::PHONE]);
+        $email = Contact::factory()->createOne(['type' => Contact::EMAIL, 'verify' => false]);
+        $reader = $this->userWith($permission);
+
+        $this->assertFalse($reader->can($ability, [$email, $administrator]));
+        $this->assertSame($ability !== 'verify', $reader->can($ability, [$phone, $administrator]));
     }
 
     /** @return array<string, array{string, string}> */
     public static function rights(): array
     {
         return [
-            'create' => ['create', 'users.additional_contacts.new'],
             'update' => ['update', 'users.additional_contacts.edit'],
             'delete' => ['delete', 'users.additional_contacts.delete'],
+            'verify' => ['verify', 'users.additional_contacts.edit'],
         ];
+    }
+
+    public function test_only_an_email_that_is_not_confirmed_yet_is_confirmed(): void
+    {
+        $owner = $this->userWith();
+        $reader = $this->userWith('users.additional_contacts.edit');
+
+        foreach ([[Contact::EMAIL, false, true], [Contact::EMAIL, true, false], [Contact::PHONE, false, false]] as [$type, $verified, $may]) {
+            $this->assertSame($may, $reader->can('verify', [Contact::factory()->createOne(['type' => $type, 'verify' => $verified]), $owner]));
+        }
+    }
+
+    public function test_the_last_contact_is_deleted_by_a_right_of_its_own(): void
+    {
+        $contact = Contact::factory()->createOne();
+
+        $this->assertTrue($this->userWith('users.additional_contacts_admin_delete.delete')->can('deleteLast', $contact));
+        $this->assertFalse($this->userWith('users.additional_contacts.delete')->can('deleteLast', $contact));
     }
 
     /** Writing to a contact is offered for the kind of contact that can be written to that way. */

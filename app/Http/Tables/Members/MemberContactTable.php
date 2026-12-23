@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Tables\Members;
 
 use App\Http\Resources\ContactResource;
-use App\Http\Tables\Schema\Column;
+use App\Http\Tables\Contacts\ContactSchema;
 use App\Http\Tables\Schema\Mobile;
 use App\Http\Tables\Schema\Table;
 use App\Models\Member;
 
 /**
- * The value is drawn by the frontend's own cell, which adds the country prefix.
+ * The contacts of a member are those of their main user, and are changed as such.
  *
  * @extends Table<Member>
  */
@@ -28,16 +28,16 @@ final class MemberContactTable extends Table
 
     protected function columns(): array
     {
-        return [
-            Column::number('id')->sortable(),
-            Column::text('type_name')->sortable(by: 'type')->hideable(),
-            Column::text('value')->sortable()->searchable(),
-            Column::text('comment')->hideable(),
-        ];
+        return ContactSchema::columns();
+    }
+
+    protected function actions(): array
+    {
+        return ContactSchema::actions($this->parent->mainUser);
     }
 
     protected function mobile(): Mobile
     {
-        return Mobile::card(title: 'value', identifier: 'id')->lines('type_name', 'comment');
+        return Mobile::card(title: 'value', identifier: 'id')->lines('type_name', 'verify', 'comment');
     }
 }

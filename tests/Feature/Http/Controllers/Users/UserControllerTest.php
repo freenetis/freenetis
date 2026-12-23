@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Users;
 
+use App\Domain\Users\Queries\UserTenants;
 use App\Models\Contact;
 use App\Models\Enums\UserKind;
 use App\Models\Member;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ContractSchema;
@@ -25,6 +28,16 @@ class UserControllerTest extends TestCase
     use UserWithPermissions;
 
     private ?User $reader = null;
+
+    public function test_every_row_says_which_actions_hold_for_it(): void
+    {
+        $uri = $this->listingWith(1);
+        $all = ['users.view', 'users.edit', 'users.delete', 'users.view_archived', 'users.restore', 'users.delete_permanently'];
+
+        $this->read($uri)->assertJsonPath('data.0.actions', ['show']);
+        $id = User::factory()->createOne(['member_id' => Member::factory(), 'type' => UserKind::Other])->id;
+        $this->read($uri, "filter[id][eq][0]={$id}", $this->userWith(...$all))->assertJsonPath('data.0.actions', ['show', 'edit', 'archive']);
+    }
 
     public function test_it_forbids_a_reader_who_may_not_list_users(): void
     {
@@ -151,6 +164,34 @@ class UserControllerTest extends TestCase
         $uri = $this->listingWith(2);
 
         ContractSchema::assertMatches('app/users', $this->read($uri)->getContent());
+    }
+
+    /** Who works here and is a member elsewhere is asked about with the others, not one by one. */
+    public function test_guests_do_not_cost_a_query_each(): void
+    {
+        $reader = $this->listingReader();
+        $firm = Tenant::factory()->createOne(['slug' => 'firma']);
+        $guests = function (int $count) use ($firm): void {
+            foreach (app(Tenancy::class)->within($firm, static fn () => User::factory()->count($count)->create(['member_id' => Member::factory()])) as $guest) {
+                $this->grant($guest, 'members.view');
+            }
+        };
+        $asked = function () use ($reader): int {
+            app()->forgetInstance(UserTenants::class);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->read('/app/v1/users', reader: $reader)->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $guests(1);
+        $one = $asked();
+        $guests(6);
+
+        $this->assertSame($one, $asked());
+        $this->assertContains(['show'], $this->column($this->read('/app/v1/users', reader: $reader), 'actions'));
     }
 
     protected function listingWith(int $rows): string

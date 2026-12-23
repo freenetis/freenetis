@@ -52,7 +52,8 @@ final class ContactResource extends JsonResource
 
                 return $country instanceof Country ? NationalNumbers::flagOf($country) : null;
             }),
-            'verify' => $this->verify,
+            // Only an e-mail is ever confirmed.
+            'verify' => $this->type === Contact::EMAIL ? $this->verify : null,
             'comment' => $this->whenPivotLoaded('users_contacts', fn (): mixed => $this->pivotComment()),
             'actions' => $this->actions(),
         ];

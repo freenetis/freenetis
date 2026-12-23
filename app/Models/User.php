@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Users\Queries\UserTenants;
 use App\Models\Concerns\Archives;
 use App\Models\Contracts\Archivable;
 use App\Models\Enums\UserKind;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\App;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -30,7 +35,7 @@ use Spatie\Permission\Traits\HasRoles;
  * The password has no `hashed` cast: legacy has its own hash format.
  *
  * `application_password` (services behind RADIUS) is stored in plain text and
- * must never leave in a response.
+ * leaves only by its own address, `users/{user}/application-password`.
  */
 class User extends Authenticatable implements Archivable
 {
@@ -219,6 +224,16 @@ class User extends Authenticatable implements Archivable
         return $this->hasMany(MembersWhitelist::class);
     }
 
+    /**
+     * The numbers of the user's private phone book.
+     *
+     * @return BelongsToMany<Contact, $this>
+     */
+    public function privateContacts(): BelongsToMany
+    {
+        return $this->belongsToMany(Contact::class, 'private_users_contacts')->withPivot('description');
+    }
+
     /** @return HasMany<PrivateUsersContact, $this> */
     public function privateUsersContacts(): HasMany
     {
@@ -367,6 +382,26 @@ class User extends Authenticatable implements Archivable
         return is_string($this->post_title) && $this->post_title !== ''
             ? $name.', '.$this->post_title
             : $name;
+    }
+
+    /**
+     * A user has no tenant of their own, so a route finds only one the tenants read know.
+     *
+     * @param  Builder<User>|Relation<User, Model, mixed>|User  $query
+     * @return Builder<User>|Relation<User, Model, mixed>
+     */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        /** @var Builder<User> $found */
+        $found = parent::resolveRouteBindingQuery($query, $value, $field);
+        App::make(UserTenants::class)->known($found);
+
+        return $found;
+    }
+
+    protected function childRouteBindingRelationshipName($childType)
+    {
+        return $childType === 'sshKey' ? 'usersKeys' : parent::childRouteBindingRelationshipName($childType);
     }
 
     /** The legacy table has no `remember_token` column. */

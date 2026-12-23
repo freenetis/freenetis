@@ -7,6 +7,7 @@ namespace App\Http\Forms\Schema;
 use App\Domain\Tenants\Queries\TenantsToChoose;
 use BackedEnum;
 use Closure;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Translation\PotentiallyTranslatedString;
@@ -306,6 +307,7 @@ abstract class Form
             $value = $record instanceof Model ? $field->storedBy($record) : $field->defaultValue();
             $values[$field->name] = match (true) {
                 $value instanceof BackedEnum => $value->value,
+                $value instanceof DateTimeInterface && $field->type === FieldType::Date => $value->format('Y-m-d'),
                 is_object($value) => json_decode((string) json_encode($value), true),
                 default => $value,
             };

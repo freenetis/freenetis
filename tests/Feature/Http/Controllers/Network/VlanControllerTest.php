@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Http\Controllers\Network;
 
 use App\Domain\Archive\Actions\ArchiveRecord;
+use App\Domain\Users\Queries\UserTenants;
 use App\Http\Tables\Network\VlanTable;
 use App\Models\Device;
 use App\Models\Iface;
@@ -171,6 +172,8 @@ class VlanControllerTest extends TestCase
         }
 
         $count = function () use ($archive): int {
+            // Kept for one request, and the requests of a test share the application.
+            app()->forgetInstance(UserTenants::class);
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->read('/app/v1/vlans', 'filter[archive][is][0]=archived', $archive)->assertOk();

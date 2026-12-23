@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\Activity;
 use App\Models\Affiliation;
+use App\Models\Contact;
 use App\Models\Device;
 use App\Models\Enums\SequenceKind;
 use App\Models\Enums\TransferKind;
@@ -23,10 +24,12 @@ use App\Models\MembershipTransfer;
 use App\Models\Operator;
 use App\Models\Sequence;
 use App\Models\Tenant;
+use App\Models\Ticket;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Models\VariableSymbol;
 use App\Support\Settings\Settings;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -519,6 +522,7 @@ class MembershipWorkflowTest extends TestCase
         $member = Member::query()->findOrFail($this->applicant()->member_id);
         $user = $member->mainUser()->firstOrFail();
         $device = Device::factory()->createOne(['user_id' => $user->id]);
+        $user->contacts()->attach($contact = Contact::factory()->createOne());
         $member->delete();
         $user->delete();
 
@@ -529,6 +533,22 @@ class MembershipWorkflowTest extends TestCase
         $this->deleteJson("/app/v1/members/{$member->id}/permanently")->assertOk();
         $this->assertModelMissing($member);
         $this->assertModelMissing($user);
+        $this->assertModelMissing($contact);
+    }
+
+    /** What another tenant has of them holds them too, without being named. */
+    public function test_a_member_with_a_ticket_in_another_tenant_is_not_deleted_for_good(): void
+    {
+        $member = Member::query()->findOrFail($this->applicant()->member_id);
+        $firm = Tenant::factory()->createOne(['slug' => 'firma']);
+        $author = User::factory()->createOne();
+        app(Tenancy::class)->within($firm, static fn () => Ticket::factory()->createOne(['member_id' => $member->id, 'user_id' => $author->id]));
+        $member->delete();
+
+        $this->actingAs($this->userWith('members.view', 'members.view_archived', 'members.delete_permanently'))
+            ->deleteJson("/app/v1/members/{$member->id}/permanently")->assertConflict()
+            ->assertJsonPath('message', 'Člena nejde trvale smazat, protože k němu patří: záznamy v jiné organizaci.');
+        $this->assertModelExists($member);
     }
 
     public function test_the_page_offers_what_may_be_done_with_the_membership(): void

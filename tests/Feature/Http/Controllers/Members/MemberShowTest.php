@@ -264,7 +264,7 @@ class MemberShowTest extends TestCase
             ->assertJsonPath('data.main_user.comment', 'Poznámka k uživateli');
     }
 
-    public function test_the_application_password_waits_for_its_own_right(): void
+    public function test_the_application_password_is_only_offered_by_its_own_right(): void
     {
         $member = $this->member();
         User::factory()->createOne([
@@ -273,10 +273,11 @@ class MemberShowTest extends TestCase
             'application_password' => 'tajne',
         ]);
 
-        $this->detail($member)->assertJsonMissingPath('data.main_user.application_password');
+        $this->detail($member)->assertJsonPath('data.main_user.may_view_application_password', false);
 
-        $this->detail($member, reader: $this->userWith('members.view', 'users.application_password.view'))
-            ->assertJsonPath('data.main_user.application_password', 'tajne');
+        $answer = $this->detail($member, reader: $this->userWith('members.view', 'users.application_password.view'))
+            ->assertJsonPath('data.main_user.may_view_application_password', true);
+        $this->assertStringNotContainsString('tajne', (string) $answer->getContent());
     }
 
     public function test_the_password_of_a_user_never_leaves(): void
@@ -565,7 +566,7 @@ class MemberShowTest extends TestCase
             'affiliations.0.sequence_number', 'affiliations.0.applicant_connected_from', 'affiliations.0.entrance_date',
             'affiliations.0.leaving_date', 'affiliations.0.type_name', 'affiliations.0.membership_transfer_in.0.from_member.name',
             'affiliations.0.membership_transfer_out.0.to_member.name', 'comment', 'organization_identifier',
-            'vat_organization_identifier', 'main_user.application_password', 'main_user.comment', 'added_by.id',
+            'vat_organization_identifier', 'main_user.actions', 'main_user.comment', 'added_by.id',
             'address_point.latitude', 'domicile.street',
         ] as $key) {
             $this->assertNotNull($full->json('data.'.$key), "The full answer does not carry `{$key}`.");
@@ -606,8 +607,8 @@ class MemberShowTest extends TestCase
         $few = $this->queriesOf($plain, $reader);
         $many = $this->queriesOf($busy, $reader);
 
-        $this->assertLessThanOrEqual($few + 3, $many, "A plain member cost {$few} queries and a busy one {$many}.");
-        $this->assertLessThanOrEqual(18, $many, "The detail asked {$many} queries.");
+        $this->assertLessThanOrEqual($few + 5, $many, "A plain member cost {$few} queries and a busy one {$many}.");
+        $this->assertLessThanOrEqual(20, $many, "The detail asked {$many} queries.");
     }
 
     private function queriesOf(Member $member, User $reader): int

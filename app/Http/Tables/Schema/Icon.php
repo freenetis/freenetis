@@ -19,4 +19,5 @@ enum Icon: string
     case Download = 'download';
     case Email = 'email';
     case Sms = 'sms';
+    case Password = 'password';
 }

@@ -13,6 +13,7 @@ final class ArchiveRights
     /** @var array<string, list<string>> the legacy right => what its holder gets with it */
     public const array FOLLOW = [
         'members.delete' => ['members.view_archived', 'members.restore'],
+        'users.delete' => ['users.view_archived', 'users.restore'],
         'vlans.vlan.delete' => ['vlans.vlan.view_archived', 'vlans.vlan.restore'],
     ];
 

@@ -138,7 +138,7 @@ class Member extends Model implements Archivable
      */
     public function mainUser(): HasOne
     {
-        return $this->hasOne(User::class)->where('type', UserKind::MainUser);
+        return $this->hasOne(User::class)->chaperone('member')->where('type', UserKind::MainUser);
     }
 
     /**
@@ -160,6 +160,11 @@ class Member extends Model implements Archivable
     }
 
     /** Both addresses with all the page and the form read of them, the coordinates included; an archived one is still the member's. */
+    public function choiceLabel(): string
+    {
+        return "{$this->name} ({$this->id})";
+    }
+
     public function loadAddresses(): static
     {
         return $this->load([

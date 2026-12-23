@@ -16,6 +16,8 @@ class EnumTypeName extends Model
     /** The group the types of a member belong to. */
     public const int MEMBER_TYPES = 1;
 
+    public const int CONTACT_TYPES = 4;
+
     public const string FEE_TYPES = 'Fees types';
 
     protected $table = 'enum_type_names';

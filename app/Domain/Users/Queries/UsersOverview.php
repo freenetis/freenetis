@@ -118,6 +118,6 @@ final readonly class UsersOverview
             ->selectRaw("concat_ws(' ', nullif(users.pre_title, ''), nullif(users.name, ''), nullif(users.middle_name, ''), nullif(users.surname, ''))"
                 ." || coalesce(', ' || nullif(users.post_title, ''), '') AS full_name")
             ->selectRaw("concat_ws(' ', nullif(users.surname, ''), nullif(users.name, ''), nullif(users.middle_name, '')) AS name_order")
-            ->selectRaw('members.name AS member_name');
+            ->selectRaw('members.name AS member_name, members.tenant_id AS member_tenant_id');
     }
 }

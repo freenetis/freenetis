@@ -24,6 +24,9 @@ final class MemberResource extends JsonResource
 {
     use DescribesArchive, ListsActions;
 
+    /** @var list<string> */
+    private array $mainUserActions = [];
+
     private bool $numbersMembers = false;
 
     /** @var array<int, array{tenant: int, member_id: int, name: string}> */
@@ -36,6 +39,14 @@ final class MemberResource extends JsonResource
     public function withAffiliationActions(array $actions): self
     {
         $this->affiliationActions = $actions;
+
+        return $this;
+    }
+
+    /** @param  list<string>  $names */
+    public function withMainUserActions(array $names): self
+    {
+        $this->mainUserActions = $names;
 
         return $this;
     }
@@ -114,8 +125,6 @@ final class MemberResource extends JsonResource
     }
 
     /**
-     * Both carry fields keyed on this member's rights, so they are told whose page they are on.
-     *
      * @return array<string, mixed>
      */
     private function people(Request $request): array
@@ -124,13 +133,13 @@ final class MemberResource extends JsonResource
             'main_user' => $this->whenLoaded(
                 'mainUser',
                 fn (): mixed => $this->mainUser instanceof User
-                    ? UserResource::make($this->mainUser)->forMember($this->resource)
+                    ? UserResource::make($this->mainUser)->withActions($this->mainUserActions)
                     : null,
             ),
             'added_by' => $this->whenLoaded(
                 'user',
                 fn (): mixed => $this->user instanceof User && $request->user()?->can('view', $this->user) === true
-                    ? UserResource::make($this->user)->forMember($this->resource)
+                    ? UserResource::make($this->user)
                     : null,
             ),
         ];

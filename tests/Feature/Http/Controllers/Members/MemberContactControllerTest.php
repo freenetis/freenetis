@@ -133,13 +133,14 @@ class MemberContactControllerTest extends TestCase
             ->assertJsonPath('meta.filters', [])
             ->assertJsonPath('meta.summary', [])
             ->assertJsonPath('meta.mobile', [
-                'title' => 'value', 'identifier' => 'id', 'badges' => [], 'lines' => ['type_name', 'comment'],
+                'title' => 'value', 'identifier' => 'id', 'badges' => [], 'lines' => ['type_name', 'verify', 'comment'],
             ]);
 
         $this->assertSame([
             ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
             ['name' => 'type_name', 'label' => 'Druh', 'type' => 'text', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true],
             ['name' => 'value', 'label' => 'Hodnota', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
+            ['name' => 'verify', 'label' => 'Ověřený', 'type' => 'boolean', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true],
             ['name' => 'comment', 'label' => 'Poznámka', 'type' => 'text', 'sortable' => false, 'searchable' => false, 'visible' => true, 'hideable' => true],
         ], $answer->json('meta.columns'));
     }
@@ -149,7 +150,7 @@ class MemberContactControllerTest extends TestCase
         $answer = $this->read($this->listingWith(1), 'lang=en');
 
         $this->assertSame(
-            ['ID', 'Kind', 'Value', 'Note'],
+            ['ID', 'Kind', 'Value', 'Verified', 'Note'],
             array_column((array) $answer->json('meta.columns'), 'label'),
         );
     }
@@ -218,7 +219,7 @@ class MemberContactControllerTest extends TestCase
 
     protected function queryCeiling(): int
     {
-        return 10;
+        return 11;
     }
 
     /** A type of its own for each row, so a translation read row by row would show in the number of queries. */

@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SetLocale::class);
+        $middleware->trimStrings(except: ['old_password', 'application_password', 'application_password_confirmation']);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenant::class);
         $middleware->appendToPriorityList(after: SubstituteBindings::class, append: NarrowTenants::class);
     })

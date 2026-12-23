@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Domain\Users\Queries\UserTenants;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Tenant;
 use App\Models\User;
@@ -29,7 +30,7 @@ final readonly class NarrowTenants
     /** The one tenant the answer is of - the record's, or the only one with the right - said only in "Vše" of several tenants. */
     public const string RECORD = 'X-Freenetis-Record-Tenant';
 
-    public function __construct(private Tenancy $tenancy) {}
+    public function __construct(private Tenancy $tenancy, private UserTenants $users) {}
 
     /** @param  Closure(Request): Response  $next */
     public function handle(Request $request, Closure $next): Response
@@ -71,7 +72,7 @@ final readonly class NarrowTenants
         return $response;
     }
 
-    /** The tenant of the records the route names; records of two tenants are not found together. */
+    /** The tenant of the records the route names; records of two tenants are not found together. A user of no member is of none. */
     private function tenantOf(Route $route): ?int
     {
         $tenants = [];
@@ -79,6 +80,8 @@ final readonly class NarrowTenants
             if ($parameter instanceof Model && isset(class_uses_recursive($parameter)[BelongsToTenant::class])) {
                 $tenant = $parameter->getAttribute('tenant_id');
                 $tenants[] = is_int($tenant) ? $tenant : null;
+            } elseif ($parameter instanceof User && $parameter->member_id !== null) {
+                $tenants[] = $this->users->answeredIn($parameter);
             }
         }
 

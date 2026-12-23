@@ -8,6 +8,7 @@ use App\Domain\Activity\Actions\ForgetPerson;
 use App\Domain\Activity\ActivityRequest;
 use App\Domain\Dashboard\WidgetRegistry;
 use App\Http\History\ReadableHistories;
+use App\Http\History\UserHistory;
 use App\Models\Member;
 use App\Models\User;
 use App\Support\Database\MorphMap;
@@ -32,7 +33,7 @@ use Illuminate\Support\ServiceProvider;
 final class AppServiceProvider extends ServiceProvider
 {
     /** The route parameters that name a record by its numeric id. */
-    private const array RECORD_KEYS = ['affiliation', 'member', 'operator', 'vlan', 'tableView'];
+    private const array RECORD_KEYS = ['affiliation', 'contact', 'member', 'operator', 'sshKey', 'tableView', 'user', 'vlan'];
 
     public function register(): void
     {
@@ -45,6 +46,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Modules::class);
         $this->app->scoped(ActivityRequest::class);
         $this->app->scoped(ReadableHistories::class);
+        $this->app->scoped(UserHistory::class);
         $this->app->singleton(WidgetRegistry::class, WidgetRegistry::standard(...));
         $this->app->bind(Locales::class, fn (): Locales => new Locales(
             array_values(array_filter(Config::array('freenetis.locales'), is_string(...))),
@@ -68,6 +70,8 @@ final class AppServiceProvider extends ServiceProvider
         });
         User::forceDeleting(static fn (User $user) => app(ForgetPerson::class)->handle($user));
         Member::forceDeleting(static fn (Member $member) => app(ForgetPerson::class)->handle($member));
+        User::forceDeleted(static fn (User $user) => app(ForgetPerson::class)->silenceDeletion($user));
+        Member::forceDeleted(static fn (Member $member) => app(ForgetPerson::class)->silenceDeletion($member));
 
         // A number longer than a bigint would reach the database and fail there instead of answering 404.
         Route::patterns(array_fill_keys(self::RECORD_KEYS, '[0-9]{1,18}'));

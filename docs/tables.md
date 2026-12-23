@@ -373,6 +373,9 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 - Akce, která míří na jiný záznam než řádek (`->on('account')`), se ptá
   Policy záznamu z té relace; výpis ji načítá s řádky (`with('account')`).
   Akce nad výpisem jmenuje, čeho se ptá: `->can('create', Ticket::class)`.
+- Když o řádku nejde rozhodnout bez dalšího záznamu (kontakt může mít víc
+  uživatelů, práva se ptají na toho, jehož stránka to je), dostane ho
+  metoda Policy druhým argumentem: `->can('update')->beside($user)`.
 - Kam se formulář akce odešle, říká popis formuláře (`meta.submit`).
 - Hodnotu, která patří k výpisu jako celku (člen je na bílé listině),
   nese `meta.summary` — seznam `{name, label, value, tone}`.

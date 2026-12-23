@@ -26,6 +26,35 @@
           "type_name": {
             "type": "string"
           },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "actions": {
             "type": "array",
             "items": {
@@ -39,6 +68,7 @@
           "login",
           "type",
           "type_name",
+          "archived",
           "actions"
         ],
         "additionalProperties": false

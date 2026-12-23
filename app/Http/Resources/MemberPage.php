@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Domain\Operators\Queries\OperatorsRead;
 use App\Http\Tables\Members\AffiliationActions;
+use App\Http\Tables\Members\MainUserActions;
 use App\Http\Tables\Members\MemberActions;
 use App\Models\Member;
 use App\Models\User;
@@ -33,14 +34,21 @@ final readonly class MemberPage
         ]);
 
         $actions = MemberActions::for($reader, $member);
+        $ofMainUser = $member->mainUser instanceof User ? MainUserActions::for($reader, $member->mainUser) : null;
         [$names, $offered] = $this->actionsOfAffiliations($member, $reader);
 
         return MemberResource::make($member)
             ->numbered($this->settings->bool('member_sequence_numbers_enabled'))
             ->among($this->operators->severalInATenant($member->tenant_id) ? $this->operators->all() : [])
             ->withActions($actions->names())
+            ->withMainUserActions($ofMainUser?->names() ?? [])
             ->withAffiliationActions($names)
-            ->additional(['meta' => [...$meta, 'actions' => $actions->meta(), 'affiliation_actions' => $offered]]);
+            ->additional(['meta' => [
+                ...$meta,
+                'actions' => $actions->meta(),
+                'affiliation_actions' => $offered,
+                'main_user_actions' => $ofMainUser?->meta() ?? [],
+            ]]);
     }
 
     /** @return array{array<int, list<string>>, list<array<string, mixed>>} the names by the affiliation, and each action once */

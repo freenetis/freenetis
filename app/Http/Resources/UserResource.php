@@ -4,31 +4,27 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Models\Member;
+use App\Http\Resources\Concerns\ListsActions;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Http\Resources\MissingValue;
 
 /**
- * The application password and the comment are asked with the member whose page this is, named by `forMember()`.
+ * A user on the page of a member. The application password is only offered, it has an address of its own.
  *
  * @mixin User
+ *
+ * @property User $resource
  */
 final class UserResource extends JsonResource
 {
-    private ?Member $forMember = null;
-
-    public function forMember(Member $member): self
-    {
-        $this->forMember = $member;
-
-        return $this;
-    }
+    use ListsActions;
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $reader = $request->user();
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -40,28 +36,9 @@ final class UserResource extends JsonResource
             'type' => $this->type,
             'member_id' => $this->member_id,
             'birthday' => $this->birthday?->toDateString(),
-            'application_password' => $this->whenAllowed(
-                $request,
-                'viewApplicationPassword',
-                fn (): mixed => $this->application_password,
-            ),
-            'comment' => $this->whenAllowed($request, 'viewUserComment', fn (): mixed => $this->comment),
+            'may_view_application_password' => $reader?->can('viewApplicationPassword', $this->resource) === true,
+            'comment' => $this->when($reader?->can('viewComment', $this->resource) === true, fn (): ?string => $this->comment),
+            'actions' => $this->actions(),
         ];
-    }
-
-    /**
-     * A field only the policy of the surrounding member may unlock.
-     *
-     * @param  callable(): mixed  $value
-     */
-    private function whenAllowed(Request $request, string $ability, callable $value): mixed
-    {
-        $member = $this->forMember;
-
-        if (! $member instanceof Member) {
-            return new MissingValue;
-        }
-
-        return $this->when($request->user()?->can($ability, $member) === true, $value);
     }
 }

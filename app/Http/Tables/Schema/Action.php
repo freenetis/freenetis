@@ -50,6 +50,9 @@ final class Action
 
     private ?string $relation = null;
 
+    /** @var list<Model> */
+    private array $beside = [];
+
     private function __construct(public readonly string $name) {}
 
     public static function make(string $name): self
@@ -220,6 +223,14 @@ final class Action
         return $this;
     }
 
+    /** What the Policy is asked about beside the row: whose the contact is that several people share. */
+    public function beside(?Model ...$others): self
+    {
+        $this->beside = array_values(array_filter($others));
+
+        return $this;
+    }
+
     /** Asks the Policy of a record the row has loaded, not of the row itself. */
     public function on(string $relation): self
     {
@@ -247,7 +258,7 @@ final class Action
 
         $subject = $this->subject ?? $this->subjectOf($row);
 
-        return $subject !== null && $user->can($this->ability, $subject);
+        return $subject !== null && $user->can($this->ability, $this->beside === [] ? $subject : [$subject, ...$this->beside]);
     }
 
     /** @return array<string, mixed> */

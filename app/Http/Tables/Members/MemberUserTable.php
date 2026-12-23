@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Tables\Members;
 
 use App\Http\Resources\UserRowResource;
+use App\Http\Tables\Schema\Action;
 use App\Http\Tables\Schema\Column;
 use App\Http\Tables\Schema\Mobile;
 use App\Http\Tables\Schema\Table;
@@ -30,9 +31,21 @@ final class MemberUserTable extends Table
     {
         return [
             Column::number('id')->sortable(),
-            Column::text('full_name')->sortable('name_order')->searchable(),
+            Column::link('full_name')->to('users', allowed: $this->user->can('viewUsers', $this->parent))->sortable('name_order')->searchable(),
             Column::text('login')->sortable()->searchable()->hideable(),
             Column::badge('type')->options(UserKind::class)->sortable()->hideable(),
+        ];
+    }
+
+    protected function actions(): array
+    {
+        return [
+            Action::create("members/{$this->parent->id}/users/create")->target('page')->can('createUsers', $this->parent),
+            Action::show('users')->can('view'),
+            Action::edit('users')->target('page')->can('update'),
+            Action::archive('users')->can('delete'),
+            Action::restore('users')->can('restore'),
+            Action::delete('users')->can('forceDelete'),
         ];
     }
 

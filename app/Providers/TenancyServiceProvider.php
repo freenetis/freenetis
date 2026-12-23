@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Users\Queries\UserTenants;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\User;
 use App\Support\Tenancy\Tenancy;
@@ -34,6 +35,7 @@ final class TenancyServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Tenancy::class);
         $this->app->scoped(TenantPermissions::class);
+        $this->app->scoped(UserTenants::class);
     }
 
     public function boot(): void

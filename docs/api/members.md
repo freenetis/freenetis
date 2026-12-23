@@ -135,7 +135,7 @@ který ji postaví pro čtenáře a člena:
 | výpis | tabulka | zvláštnost |
 | --- | --- | --- |
 | uživatelé | `MemberUserTable` | čte `UsersOverview`; celé jméno v jednom sloupci jako ve výpisu všech uživatelů, druh uživatele je štítek z výčtu `UserKind` |
-| kontakty | `MemberContactTable` | kontakty hlavního uživatele; hodnotu kreslí vlastní buňka frontendu (předvolba + číslo) |
+| kontakty | `MemberContactTable` | kontakty hlavního uživatele i s jejich akcemi (`ContactSchema`, `docs/api/users.md`); hodnotu kreslí vlastní buňka frontendu (předvolba + číslo) |
 | tikety | `MemberTicketTable` | filtry stavu (i záporný), priority a data založení |
 | přerušení | `MemberInterruptTable` | data jsou na poplatku, kterým je přerušení vedeno; podle nich se neřadí |
 | IP adresy | `MemberIpAddressTable` | přesměrování kreslí vlastní buňka; stav bílé listiny je v `meta.summary` |

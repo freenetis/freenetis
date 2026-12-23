@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Tables\Schema;
 
+use App\Domain\Users\Queries\UserTenants;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Http\Resources\Concerns\ListsColumns;
 use App\Models\User;
@@ -174,11 +175,18 @@ abstract class Table
         $listed = $merged instanceof Builder ? QueryBuilder::for($merged, $request) : $query;
         $listed->with($this->archive() === null ? $this->with : [...$this->with, 'archival.causer']);
 
-        return $listed
+        $page = $listed
             ->allowedSorts(...$this->allowedSorts())
             ->defaultSort(...$this->defaultSorts())
             ->paginate($this->pageSize($request))
             ->appends($request->query());
+
+        // What the reader may with a user, and whether they may see who archived a row, is asked of each of them.
+        if ($this->archive() !== null) {
+            app(UserTenants::class)->prepare([...$page->items(), ...$page->getCollection()->map(static fn (Model $row): mixed => data_get($row, 'archival.causer'))]);
+        }
+
+        return $page;
     }
 
     /**

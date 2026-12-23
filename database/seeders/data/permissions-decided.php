@@ -28,6 +28,10 @@ return [
     'members.restore',
     'members.delete_permanently',
 
+    'users.view_archived',
+    'users.restore',
+    'users.delete_permanently',
+
     'vlans.vlan.view_archived',
     'vlans.vlan.restore',
     'vlans.vlan.delete_permanently',

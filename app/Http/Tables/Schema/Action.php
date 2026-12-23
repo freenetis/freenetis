@@ -44,6 +44,10 @@ final class Action
 
     private ?string $tone = null;
 
+    private ?ActionSection $section = null;
+
+    private bool $prominent = false;
+
     private ?string $ability = null;
 
     private mixed $subject = null;
@@ -69,12 +73,12 @@ final class Action
 
     public static function show(string $resource): self
     {
-        return self::make('show')->icon(Icon::Show)->navigate($resource);
+        return self::make('show')->icon(Icon::Show)->section(ActionSection::Record)->navigate($resource);
     }
 
     public static function edit(string $resource): self
     {
-        return self::make('edit')->icon(Icon::Edit)
+        return self::make('edit')->icon(Icon::Edit)->section(ActionSection::Record)
             ->form($resource.'/{id}/edit')->target('dialog')->after('reload');
     }
 
@@ -84,20 +88,20 @@ final class Action
      */
     public static function archive(string $resource): self
     {
-        return self::make('archive')->icon(Icon::Archive)
+        return self::make('archive')->icon(Icon::Archive)->section(ActionSection::Archive)
             ->form($resource.'/{id}/archival/create')->target('dialog')->after('reload');
     }
 
     public static function restore(string $resource): self
     {
-        return self::make('restore')->icon(Icon::Restore)
+        return self::make('restore')->icon(Icon::Restore)->section(ActionSection::Archive)
             ->request('PUT', $resource.'/{id}/restoration')->confirm()->after('reload');
     }
 
     /** Deletes for good: a record of a model that archives is deleted from the archive only (docs/deleting.md). */
     public static function delete(string $resource, bool $archived = true): self
     {
-        return self::make('delete')->icon(Icon::Delete)
+        return self::make('delete')->icon(Icon::Delete)->section(ActionSection::Archive)
             ->request('DELETE', $resource.'/{id}'.($archived ? '/permanently' : ''))->confirm()->tone('danger')
             ->after('reload');
     }
@@ -214,6 +218,22 @@ final class Action
         return $this;
     }
 
+    /** The heading a record's action stands under in the menu of its page; every one of them has one. */
+    public function section(ActionSection $section): self
+    {
+        $this->section = $section;
+
+        return $this;
+    }
+
+    /** Has a button beside the menu of the record's page too, where the page is wide enough for it. */
+    public function prominent(): self
+    {
+        $this->prominent = true;
+
+        return $this;
+    }
+
     /** A row action asks the row unless a subject is given; any other action names its subject. */
     public function can(string $ability, mixed $subject = null): self
     {
@@ -282,7 +302,21 @@ final class Action
             'after' => $this->after,
             'confirm' => $this->confirm ? $confirmation : null,
             'tone' => $this->tone,
+            ...$this->scope === self::SCOPE_RECORD ? $this->placeInMenu() : [],
         ], static fn (mixed $value): bool => $value !== null);
+    }
+
+    /** @return array{section: array{name: string, label: string, order: int}, prominent: true|null} */
+    private function placeInMenu(): array
+    {
+        if (! $this->section instanceof ActionSection) {
+            throw new LogicException("Action {$this->name} of a record stands in no section.");
+        }
+
+        return [
+            'section' => $this->section->toMeta(),
+            'prominent' => $this->prominent ? true : null,
+        ];
     }
 
     public function asksConfirmation(): bool

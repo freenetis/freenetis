@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Tables\Users;
 
 use App\Http\Tables\Schema\Action;
+use App\Http\Tables\Schema\ActionSection;
 use App\Http\Tables\Schema\Icon;
 use App\Http\Tables\Schema\RecordActions;
 use App\Models\User;
@@ -33,10 +34,10 @@ final class UserActions extends RecordActions
     public static function account(): array
     {
         return [
-            Action::edit('users')->scope(Action::SCOPE_RECORD)->target('page')->can('update'),
-            Action::make('change_password')->icon(Icon::Password)->scope(Action::SCOPE_RECORD)
+            Action::edit('users')->scope(Action::SCOPE_RECORD)->target('page')->prominent()->can('update'),
+            Action::make('change_password')->icon(Icon::Password)->section(ActionSection::Access)->scope(Action::SCOPE_RECORD)
                 ->form('users/{id}/password/edit')->target('dialog')->can('editPassword'),
-            Action::make('change_application_password')->icon(Icon::Password)->scope(Action::SCOPE_RECORD)
+            Action::make('change_application_password')->icon(Icon::Password)->section(ActionSection::Access)->scope(Action::SCOPE_RECORD)
                 ->form('users/{id}/application-password/edit')->target('dialog')->after('reload')->can('editApplicationPassword'),
         ];
     }

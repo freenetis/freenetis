@@ -56,7 +56,7 @@ final class ApprovalForm extends Form
 
         return array_values(array_filter([
             Group::make('approval')->fields(
-                self::entranceDate($affiliation),
+                self::entranceDate($affiliation)->span(Span::Full),
                 ...app(Settings::class)->bool('member_sequence_numbers_enabled')
                     ? SequenceFields::of($affiliation, 'sequence_id', 'sequence_number', "affiliations/{$affiliation->id}/sequence-number") : [],
                 ...Gate::allows('assignSymbol', $affiliation) ? $this->symbol($affiliation) : [],
@@ -86,10 +86,10 @@ final class ApprovalForm extends Form
         ]);
 
         return app(GenerateSymbol::class)->generator() === null ? [$symbol] : [
-            $symbol->enabledWhen(When::field('generate_variable_symbol')->notEquals(true)),
             Field::checkbox('generate_variable_symbol')->texts('members.generate_variable_symbol')
                 ->stored($account === null || VariableSymbol::query()->where('account_id', $account->id)->doesntExist())
                 ->rules(['boolean']),
+            $symbol->enabledWhen(When::field('generate_variable_symbol')->notEquals(true)),
         ];
     }
 

@@ -11,6 +11,12 @@ return [
         'restore' => 'Restore',
         'delete' => 'Delete permanently',
     ],
+    'sections' => [
+        'record' => 'Data',
+        'access' => 'Login',
+        'membership' => 'Membership',
+        'archive' => 'Archive',
+    ],
     'confirm' => [
         'archive' => 'Archive this record? It leaves the listing until you restore it.',
         'restore' => 'Restore this record? It comes back to the listing.',

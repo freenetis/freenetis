@@ -11,6 +11,12 @@ return [
         'restore' => 'Obnovit',
         'delete' => 'Smazat trvale',
     ],
+    'sections' => [
+        'record' => 'Údaje',
+        'access' => 'Přihlášení',
+        'membership' => 'Členství',
+        'archive' => 'Archiv',
+    ],
     'confirm' => [
         'archive' => 'Chcete tento záznam archivovat? Z výpisu zmizí, dokud ho neobnovíte.',
         'restore' => 'Chcete tento záznam obnovit? Vrátí se do výpisu.',

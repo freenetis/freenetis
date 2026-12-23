@@ -562,6 +562,9 @@ class MemberPolicyTest extends TestCase
         $this->assertTrue($clerk->can('createAffiliation', $member->refresh()));
         $this->assertFalse($this->userWith('members.edit')->can('createAffiliation', $member));
         $this->assertFalse($clerk->can('createAffiliation', $this->association()));
+
+        $applicant = $this->member(['type' => Affiliation::APPLICANT]);
+        $this->assertFalse($clerk->can('createAffiliation', $applicant));
     }
 
     private function archivedMember(): Member

@@ -45,6 +45,13 @@ class AffiliationPolicy
         return $this->settings->bool('member_sequence_numbers_enabled') && $this->editType($user, $affiliation);
     }
 
+    /** A number is offered to who edits it and to who approves an applicant with one. */
+    public function readNextSequenceNumber(User $user, Affiliation $affiliation): bool
+    {
+        return $this->settings->bool('member_sequence_numbers_enabled')
+            && ($this->editSequence($user, $affiliation) || $this->approveApplicant($user, $affiliation));
+    }
+
     public function editEntranceDate(User $user, Affiliation $affiliation): bool
     {
         return ! $affiliation->isApplicant() && $this->isEdited($user, $affiliation)

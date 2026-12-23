@@ -72,10 +72,10 @@ class MemberPolicy
         return $this->archived($user, $member, $user->can('members.delete_permanently'));
     }
 
-    /** To another operator of the tenant; none is to itself. */
+    /** To another operator of the tenant; none is to itself. Who waits to be accepted is accepted or refused first. */
     public function createAffiliation(User $user, Member $member): bool
     {
-        return ! $member->trashed() && ! $member->isOperator() && $user->can('members.new')
+        return ! $member->trashed() && ! $member->isOperator() && ! $member->isApplicant() && $user->can('members.new')
             && $this->newMembers->offeredTo($member) !== [];
     }
 

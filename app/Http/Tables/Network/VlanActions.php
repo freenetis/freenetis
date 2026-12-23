@@ -21,7 +21,7 @@ final class VlanActions extends RecordActions
     protected function actions(): array
     {
         return [
-            Action::edit('vlans')->scope(Action::SCOPE_RECORD)->can('update'),
+            Action::edit('vlans')->scope(Action::SCOPE_RECORD)->prominent()->can('update'),
             Action::archive('vlans')->scope(Action::SCOPE_RECORD)->can('delete')
                 ->after(...$this->user->can('viewTrashed', Vlan::class) ? ['reload'] : ['open_listing', 'vlans']),
             Action::restore('vlans')->scope(Action::SCOPE_RECORD)->can('restore'),

@@ -72,6 +72,7 @@ return [
         'affiliated_now' => 'The relation to the operator has been added.',
         'gone' => 'This member no longer exists.',
         'not_applicant' => 'This is no longer an applicant, somebody has approved or refused them meanwhile.',
+        'still_applicant' => 'The applicant has to be accepted or refused first.',
         'not_member' => 'The membership is over already.',
         'not_locked' => 'Logging in stays allowed, as a user works in another organization too.',
         'not_ended' => 'The membership does not end, there is nothing to restore.',

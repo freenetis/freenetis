@@ -25,19 +25,28 @@ final readonly class NewAffiliationFields
 {
     public function __construct(private Affiliation $affiliation) {}
 
-    /** @return list<Field> */
-    public function basic(): array
+    /**
+     * The sequence and the number in it stand side by side, so the type before them fills its row.
+     *
+     * @param  int  $before  how many fields of one column the group has already
+     * @return list<Field>
+     */
+    public function basic(int $before = 0): array
     {
         $types = app(MemberTypes::class)->toChoose(App::getLocale());
         $default = app(Settings::class)->int('default_member_type');
 
+        $kind = $this->kind();
+        $type = Field::select('type')->options($types)->default(isset($types[$default]) ? $default : Affiliation::REGULAR)
+            ->rules(['required', Rule::in(array_keys($types))]);
+        $sequence = app(Settings::class)->bool('member_sequence_numbers_enabled')
+            ? SequenceFields::of($this->affiliation, 'sequence_id', 'sequence_number', "operators/{$this->affiliation->operator_id}/sequence-number")
+            : [];
+
         return [
-            ...$this->kind(),
-            Field::select('type')->options($types)->default(isset($types[$default]) ? $default : Affiliation::REGULAR)
-                ->rules(['required', Rule::in(array_keys($types))]),
-            ...app(Settings::class)->bool('member_sequence_numbers_enabled')
-                ? SequenceFields::of($this->affiliation, 'sequence_id', 'sequence_number', "operators/{$this->affiliation->operator_id}/sequence-number")
-                : [],
+            ...$kind,
+            $sequence !== [] && ($before + count($kind)) % 2 === 0 ? $type->span(Span::Full) : $type,
+            ...$sequence,
         ];
     }
 
@@ -88,8 +97,8 @@ final readonly class NewAffiliationFields
         ]);
 
         return app(GenerateSymbol::class)->generator() === null ? [$symbol] : [
-            $symbol->enabledWhen(When::field('generate_variable_symbol')->notEquals(true)),
             Field::checkbox('generate_variable_symbol')->default(true)->rules(['boolean']),
+            $symbol->enabledWhen(When::field('generate_variable_symbol')->notEquals(true)),
         ];
     }
 

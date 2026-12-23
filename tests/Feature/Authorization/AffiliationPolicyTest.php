@@ -122,6 +122,23 @@ class AffiliationPolicyTest extends TestCase
         ];
     }
 
+    /** Who approves an applicant numbers them, though nobody edits the number of an applicant. */
+    public function test_the_next_number_is_offered_to_who_edits_it_or_approves_with_it(): void
+    {
+        foreach (['member_sequence_numbers_enabled', 'self_registration_enable_approval_without_registration'] as $setting) {
+            app(Settings::class)->set($setting, true);
+        }
+
+        $editor = $this->userWith('members.edit', 'members.type.edit');
+        $clerk = $this->userWith(...self::APPROVING);
+
+        $this->assertSame([true, false], [$editor->can('readNextSequenceNumber', $this->affiliationIn('regular')), $editor->can('readNextSequenceNumber', $this->affiliationIn('applicant'))]);
+        $this->assertSame([false, true], [$clerk->can('readNextSequenceNumber', $this->affiliationIn('regular')), $clerk->can('readNextSequenceNumber', $this->affiliationIn('applicant'))]);
+
+        app(Settings::class)->set('member_sequence_numbers_enabled', false);
+        $this->assertFalse($clerk->can('readNextSequenceNumber', $this->affiliationIn('applicant')));
+    }
+
     public function test_the_number_is_edited_only_where_numbers_are_used(): void
     {
         app(Settings::class)->set('member_sequence_numbers_enabled', false);
@@ -373,6 +390,7 @@ class AffiliationPolicyTest extends TestCase
             'approveAmongOthers',
             'approveSeveral',
             'chooseRestoredType',
+            'readNextSequenceNumber',
             ...array_column(self::fields(), 0),
             ...array_column(self::pairs(), 0),
             ...array_column(self::states(), 0),

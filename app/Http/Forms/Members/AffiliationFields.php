@@ -23,9 +23,11 @@ final readonly class AffiliationFields
     /** @return list<Field> only those the reader may edit */
     public function fields(): array
     {
+        $sequence = $this->may('editSequence') ? $this->sequence() : [];
+
         return array_values(array_filter([
-            $this->may('editType') ? $this->type() : null,
-            ...$this->may('editSequence') ? $this->sequence() : [],
+            $this->may('editType') ? ($sequence === [] ? $this->type() : $this->type()->span(Span::Full)) : null,
+            ...$sequence,
             $this->may('editEntranceDate') ? $this->entranceDate() : null,
             $this->may('editEntranceFee') ? $this->money('entrance_fee') : null,
             $this->may('editInstalment') ? $this->money('debt_payment_rate') : null,

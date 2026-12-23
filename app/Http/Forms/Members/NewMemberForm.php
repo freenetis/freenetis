@@ -44,7 +44,7 @@ final class NewMemberForm extends Form
         $membership = $affiliation instanceof Affiliation ? new NewAffiliationFields($affiliation) : null;
 
         return array_values(array_filter([
-            Group::make('basic')->fields(...UserFields::name(), ...$membership?->basic() ?? [], ...$this->organization()),
+            Group::make('basic')->fields(...UserFields::name(), ...$membership?->basic(count(UserFields::name())) ?? [], ...$this->organization()),
             Group::make('login')->fields(...UserFields::login()),
             ...$this->addresses(),
             Group::make('contact')->fields(

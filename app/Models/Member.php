@@ -81,6 +81,12 @@ class Member extends Model implements Archivable
         return $this->relationLoaded('operator') ? $this->getRelation('operator') !== null : $this->operator()->exists();
     }
 
+    /** Waits for some operator to accept them. */
+    public function isApplicant(): bool
+    {
+        return $this->affiliations->contains(static fn (Affiliation $affiliation): bool => $affiliation->isApplicant());
+    }
+
     /** Whether the member was affiliated and no longer is with anyone; an operator goes on, whomever it left. */
     public function isFormer(): bool
     {

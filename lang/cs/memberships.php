@@ -72,6 +72,7 @@ return [
         'affiliated_now' => 'Vztah k provozovateli byl přidán.',
         'gone' => 'Tento člen už neexistuje.',
         'not_applicant' => 'Už to není žadatel, mezitím ho někdo přijal nebo odmítl.',
+        'still_applicant' => 'Žadatele je nejdřív potřeba přijmout, nebo odmítnout.',
         'not_member' => 'Členství už skončilo.',
         'not_locked' => 'Přihlášení zůstalo povolené, protože uživatel pracuje i v jiné organizaci.',
         'not_ended' => 'Členství nekončí, není co obnovit.',

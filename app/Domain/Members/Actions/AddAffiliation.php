@@ -42,6 +42,10 @@ final readonly class AddAffiliation
                 throw new Conflict((string) __('memberships.messages.affiliated'));
             }
 
+            if ($member->isApplicant()) {
+                throw new Conflict((string) __('memberships.messages.still_applicant'));
+            }
+
             $former = $member->isFormer();
             $affiliation = $this->affiliations->handle($member, $draft, $values);
 

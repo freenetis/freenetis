@@ -39,7 +39,7 @@ return [
         'domicile_use' => 'The domicile differs from the address of the connecting place',
         'kind' => 'Relation',
         'organization_name' => 'Name of the organization',
-        'generate_variable_symbol' => 'Generate the variable symbol',
+        'generate_variable_symbol' => 'Generate the symbol',
     ],
     'groups' => [
         'basic' => 'Basic data',

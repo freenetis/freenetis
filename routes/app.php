@@ -329,7 +329,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('affiliations/{affiliation}/sequence-number', [SequenceNumberController::class, 'show'])
         ->name('affiliations.sequence-number.show')
-        ->can('editSequence', 'affiliation');
+        ->can('readNextSequenceNumber', 'affiliation');
 
     Route::get('members/{member}/users', [MemberUserController::class, 'index'])
         ->name('members.users.index')

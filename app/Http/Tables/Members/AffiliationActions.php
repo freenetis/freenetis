@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Tables\Members;
 
 use App\Http\Tables\Schema\Action;
+use App\Http\Tables\Schema\ActionSection;
 use App\Http\Tables\Schema\Icon;
 use App\Http\Tables\Schema\RecordActions;
 use App\Models\Affiliation;
@@ -21,7 +22,7 @@ final class AffiliationActions extends RecordActions
 
     protected function actions(): array
     {
-        $dialog = static fn (string $name, string $part, Icon $icon): Action => Action::make($name)->icon($icon)
+        $dialog = static fn (string $name, string $part, Icon $icon): Action => Action::make($name)->icon($icon)->section(ActionSection::Membership)
             ->scope(Action::SCOPE_RECORD)->form("affiliations/{id}/{$part}/create")->target('dialog')->after('reload');
 
         $gone = $this->record->member instanceof Member && $this->record->member->affiliations->count() === 1

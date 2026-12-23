@@ -871,6 +871,30 @@
                   "primary",
                   "danger"
                 ]
+              },
+              "section": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "name",
+                  "label",
+                  "order"
+                ],
+                "additionalProperties": false
+              },
+              "prominent": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -1017,6 +1041,30 @@
                   "primary",
                   "danger"
                 ]
+              },
+              "section": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "name",
+                  "label",
+                  "order"
+                ],
+                "additionalProperties": false
+              },
+              "prominent": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -1163,6 +1211,30 @@
                   "primary",
                   "danger"
                 ]
+              },
+              "section": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "name",
+                  "label",
+                  "order"
+                ],
+                "additionalProperties": false
+              },
+              "prominent": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [

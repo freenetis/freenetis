@@ -358,6 +358,16 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 | `confirm` | přeložená otázka, na kterou se frontend zeptá před provedením |
 | `tone` | `primary` u hlavní akce výpisu, `danger` u akce, která ničí; pořadí akcí je pořadí deklarace |
 
+U akcí záznamu (`scope: record`) navíc:
+
+| klíč | význam |
+| --- | --- |
+| `section` | `{name, label, order}`: nadpis, pod kterým akce stojí v nabídce „Akce“; výčet `ActionSection`, `order` je pořadí ve výčtu a frontend podle něj sekce řadí. Bez sekce akce záznamu skončí výjimkou; hotové zápisy (`edit()`, `archive()` a další) ji mají, vlastní akce píše `->section(ActionSection::Membership)` |
+| `prominent` | `true` u akce, která má vedle nabídky i vlastní tlačítko (`->prominent()`); v nabídce zůstává a na telefonu a v nabídce karty je jen v ní |
+
+Detail záznamu má v hlavičce jednu nabídku „Akce“ se všemi akcemi
+(schváleno 23. 12. 2026). Nová sekce přibude, až když do ní patří akce.
+
 - **Akce se deklaruje, až když její cíl v tomhle backendu existuje.**
   Test každého výpisu ověřuje, že adresa každé akce vede na registrovanou
   routu. Rozhodnutí (metoda Policy) se při portu píše a testuje hned,

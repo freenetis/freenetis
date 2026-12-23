@@ -39,7 +39,7 @@ return [
         'domicile_use' => 'Bydliště je jiné než adresa přípojného místa',
         'kind' => 'Vztah',
         'organization_name' => 'Název organizace',
-        'generate_variable_symbol' => 'Vygenerovat variabilní symbol',
+        'generate_variable_symbol' => 'Vygenerovat symbol',
     ],
     'groups' => [
         'basic' => 'Základní údaje',

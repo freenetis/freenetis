@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Members;
 
+use App\Domain\Members\Actions\AddAffiliation;
 use App\Domain\Tenants\Actions\GiveRole;
+use App\Exceptions\Conflict;
 use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\Activity;
 use App\Models\Affiliation;
 use App\Models\Contact;
 use App\Models\Device;
+use App\Models\Enums\AffiliationKind;
 use App\Models\Enums\SequenceKind;
 use App\Models\Enums\TransferKind;
 use App\Models\Enums\UserKind;
@@ -98,6 +101,23 @@ class MembershipWorkflowTest extends TestCase
 
         $this->actingAs($this->userWith('members.view', 'members.edit'))
             ->getJson("/app/v1/affiliations/{$applicant->id}/approval/create")->assertForbidden();
+    }
+
+    public function test_who_approves_is_offered_the_next_number_and_chooses_the_symbol_beside_it(): void
+    {
+        $applicant = $this->applicant();
+        $sequence = Sequence::factory()->createOne(['operator_id' => $this->operator->id, 'type' => SequenceKind::Member, 'prefix' => 'A', 'starting_value' => 5, 'num_length' => 3]);
+
+        $number = "affiliations/{$applicant->id}/sequence-number";
+        $answer = $this->actingAs($this->clerk())->getJson("/app/v1/affiliations/{$applicant->id}/approval/create")->assertOk()
+            ->assertJsonPath('meta.groups.0.fields.2.derive_from.uri', $number);
+        $fields = (array) $answer->json('meta.groups.0.fields');
+        $this->assertSame(['entrance_date', 'sequence_id', 'sequence_number', 'generate_variable_symbol', 'variable_symbol'], array_slice(array_column($fields, 'name'), 0, 5));
+        $this->assertSame(['full', 1, 1, 1, 1], array_slice(array_column($fields, 'span'), 0, 5));
+
+        $this->getJson("/app/v1/{$number}?sequence={$sequence->id}")->assertOk()->assertExactJson(['value' => 'A005', 'notice' => null]);
+
+        $this->actingAs($this->userWith('members.view', 'members.edit'))->getJson("/app/v1/{$number}?sequence={$sequence->id}")->assertForbidden();
     }
 
     public function test_an_applicant_becomes_a_member_with_an_account_a_symbol_a_number_and_a_role(): void
@@ -487,6 +507,22 @@ class MembershipWorkflowTest extends TestCase
         $this->actingAs($this->userWith('members.view'))->putJson("/app/v1/registrations?affiliations={$ids}", ['registration' => '0'])->assertForbidden();
     }
 
+    public function test_the_sequence_and_its_number_stand_side_by_side_in_every_form(): void
+    {
+        $member = $this->payingMember($this->operator);
+        $sequence = static fn (int $operator): Sequence => Sequence::factory()->createOne(['operator_id' => $operator, 'type' => SequenceKind::Member]);
+        $sequence($this->operator->id);
+        $this->actingAs($this->userWith(...self::APPROVING, ...['members.type.edit', 'members.entrance_date.edit']));
+
+        $this->assertPaired('members/create');
+        $this->assertPaired("members/{$member->id}/edit");
+
+        $firm = $this->newOperator('Firma');
+        $sequence($firm->id);
+        $this->assertPaired("members/create?operator={$firm->id}");
+        $this->assertPaired("members/{$member->id}/affiliations/create?operator={$firm->id}");
+    }
+
     public function test_a_member_is_affiliated_with_another_operator(): void
     {
         $member = $this->payingMember($this->operator);
@@ -501,6 +537,29 @@ class MembershipWorkflowTest extends TestCase
         $added = $member->affiliations()->where('operator_id', $firm->id)->firstOrFail();
         $this->assertNotNull($added->creditAccount()->first());
         $this->postJson("/app/v1/members/{$member->id}/affiliations?operator={$firm->id}", ['type' => self::REGULAR, 'entrance_date' => '2026-06-20'])->assertStatus(Response::HTTP_FORBIDDEN);
+    }
+
+    public function test_an_applicant_is_accepted_before_they_are_affiliated_with_another_operator(): void
+    {
+        $affiliation = $this->applicant();
+        $member = Member::query()->findOrFail($affiliation->member_id);
+        $firm = $this->newOperator('Firma');
+        $clerk = $this->userWith(...self::APPROVING);
+        $values = ['kind' => 'customer', 'type' => self::REGULAR, 'entrance_date' => '2026-06-20'];
+
+        $this->actingAs($clerk)->getJson("/app/v1/members/{$member->id}/affiliations/create")->assertForbidden();
+        $this->postJson("/app/v1/members/{$member->id}/affiliations?operator={$firm->id}", $values)->assertForbidden();
+        $this->getJson("/app/v1/members/{$member->id}")->assertOk()->assertJsonMissing(['name' => 'add_affiliation']);
+
+        $draft = new Affiliation(['kind' => AffiliationKind::Customer, 'operator_id' => $firm->id]);
+
+        try {
+            app(AddAffiliation::class)->handle($member, $draft, $values, null, $clerk);
+            $this->fail('An applicant was affiliated.');
+        } catch (Conflict $conflict) {
+            $this->assertSame(__('memberships.messages.still_applicant'), $conflict->getMessage());
+            $this->assertSame(1, $member->affiliations()->count());
+        }
     }
 
     public function test_the_history_tells_of_the_member_and_of_the_membership(): void
@@ -648,5 +707,29 @@ class MembershipWorkflowTest extends TestCase
         $this->assertIsString($token);
 
         return $token;
+    }
+
+    /** Fields of one column fill rows of two, and one as wide as its group starts a row of its own. */
+    private function assertPaired(string $form): void
+    {
+        /** @var list<array{fields: list<array{name: string, span: int|string}>}> $groups */
+        $groups = $this->getJson("/app/v1/{$form}")->assertOk()->json('meta.groups');
+        $found = false;
+
+        foreach ($groups as $group) {
+            $column = 0;
+
+            foreach ($group['fields'] as $index => $field) {
+                if (str_ends_with($field['name'], 'sequence_id')) {
+                    $found = true;
+                    $this->assertSame(0, $column, $form);
+                    $this->assertStringEndsWith('sequence_number', $group['fields'][$index + 1]['name'] ?? '');
+                }
+
+                $column = $field['span'] === 'full' ? 0 : ($column + 1) % 2;
+            }
+        }
+
+        $this->assertTrue($found, "{$form} has no sequence.");
     }
 }

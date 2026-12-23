@@ -61,7 +61,7 @@ v transakci a jeho dopad na peníze jde přes souhlas (`docs/forms.md`).
 | odmítnutí | `RefuseApplicant` | archivuje člena, jeho uživatele a zařízení; kdo má jiný vztah, přijde jen o žádost |
 | ukončení | `EndMembership` | datum v minulosti ukončí hned; dnešní a pozdější jen zapíše a dokončí ho denní příkaz |
 | obnovení | `RestoreMembership` | otevře tentýž vztah, zruší datum odchodu i plánovaný převod členství a dostrhne příspěvky za mezeru |
-| druhý vztah | `AddAffiliation` | člen nebo zákazník dalšího provozovatele téže organizace |
+| druhý vztah | `AddAffiliation` | člen nebo zákazník dalšího provozovatele téže organizace; žadatele je nejdřív potřeba přijmout, nebo odmítnout, jinak by se přijetí obešlo (403, a 409, když se žadatelem stal až mezitím) |
 
 - Přihlášení se zamkne a zařízení se odeberou, až když skončí poslední
   aktivní vztah. Obnovení zase odemkne; odebraná zařízení a adresy nevrátí.

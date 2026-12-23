@@ -16,6 +16,7 @@ neshodí ostatní.
 | `GET members/create`, `POST members` | `MemberController@create`, `store` (`NewMemberForm`, `CreateMember`) | `create` |
 | `GET ares-subjects` | `AresSubjectController@show` | `lookUpSubject` |
 | `GET operators/{operator}/sequence-number` | `OperatorSequenceNumberController@show` | `create` |
+| `GET affiliations/{affiliation}/sequence-number` | `SequenceNumberController@show` | `AffiliationPolicy::readNextSequenceNumber`: kdo číslo mění, nebo s ním přijímá žadatele |
 | `GET members/{member}` | `MemberController@show` | `view` |
 | `GET affiliations/{affiliation}/account` | `AffiliationAccountController@show` | `AffiliationPolicy::viewAccount` — modul Finance |
 | `GET members/{member}/users` | `MemberUserController@index` | `view` |
@@ -116,7 +117,10 @@ první. Pravidla vztahů a kdy odpověď nese `operator`, říká
   nemohou rozejít.
 - `actions` a `meta.actions` nesou akce člena (`MemberActions`),
   `affiliations[].actions` a `meta.affiliation_actions` akce vztahu
-  (`AffiliationActions`). Akce se deklaruje, až když její cíl v tomhle
+  (`AffiliationActions`). Stránka je má v jedné nabídce „Akce“ se
+  sekcemi (`docs/tables.md`); u člena s více vztahy nese akce vztahu jméno
+  provozovatele. Kdo čeká na přijetí, má nahoře pruh s přijetím
+  a odmítnutím. Akce se deklaruje, až když její cíl v tomhle
   backendu existuje; rozhodnutí všech akcí staré stránky už jsou v Policy.
 - `archived` nese archivovaný člen. Tikety, přerušení, IP adresy a účet
   jeho stránka do obnovení nemá, adresy jeho vztahů odpoví 404.

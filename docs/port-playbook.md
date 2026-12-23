@@ -29,7 +29,8 @@ Projdi starou verzi (`../Freenetis`, větev `develop-frontend`) a sepiš tabulku
 nahrazuje ji … · patří do fáze … · čeká na agendu … · zahozeno rozhodnutím ….
 
 Soupis a návrh leží v `docs/porting/proposals/{ID}.md`, aby je našla i další
-relace.
+relace. Řádek nese soubor a číslo řádku, kde funkce dnes je (stará verze,
+produkční frontend nebo `enterprise`).
 
 Kde všude funkce jsou:
 
@@ -46,9 +47,13 @@ Kde všude funkce jsou:
 - odeslané zprávy a přepočty (`docs/events.md`, Kdy událost vzniká);
 - stránky produkčního frontendu (větev `main` repozitáře frontendu)
   včetně tlačítek vedle polí a oken, která otevírají; stránka bez vlastní
-  složky se kreslí obecnou `[...shared]` z pohledu staré verze;
+  složky se kreslí obecnou `[...shared]` z pohledu staré verze. Funkce
+  těchto stránek mají v soupisu vlastní tabulku; co umí navíc proti staré verzi
+  (přepnutí a zkopírování GPS, galerie na telefonu), by se jinak ztratilo;
 - co přidává `enterprise` (`git grep … origin/enterprise -- application`);
-- co na agendu čeká: `docs/porting/deferred.md`, `docs/deleting.md`.
+- co na agendu čeká: `docs/porting/deferred.md`, `docs/deleting.md`;
+- **každé místo v jiných agendách, které záznam zakládá, mění nebo maže**. Co se
+  převede až s jinou agendou, dostane v kroku 9 řádek v `deferred.md`.
 
 Podmínku, na které něco závisí, **spusť** (oddíl Data k porovnání): některé
 nikdy nenastanou.
@@ -58,7 +63,7 @@ nikdy nenastanou.
 > chybělo, protože bylo jen tlačítkem vedle pole.
 
 **Hotovo:** každá metoda, akce, pole, sloupec, filtr, tlačítko a kontrola práva
-má řádek a cíl.
+má řádek a cíl, stejně tak každá funkce stránek produkčního frontendu.
 
 ## 2. Návrh
 
@@ -69,6 +74,9 @@ Zadavateli česky a stručně: co uvidí uživatel, co se mění a kde, na jaké
   zdůvodněním. Funkce staré verze bez plné náhrady odchylka není, ta v nové
   verzi musí být;
 - rozhodnutí, každé s doporučením;
+- události, které akce ohlásí, a stránky, na kterých bude historie změn;
+- co se stane se záznamy, které na měněném visí: úprava ulice ji ve staré verzi
+  přesunula do jiné obce, ale její adresní body nechala v té původní;
 - co agenda potřebuje a co ještě nemá dohodnutý tvar (`CLAUDE.md`, Co pravidla
   zatím neřeší; `docs/forms.md` a `docs/tables.md`, co zatím neumí).
 
@@ -153,6 +161,7 @@ a smazaný, nebo má nový cíl; co odložila tahle agenda, tam přibylo.
 - Všechny kontroly obou repozitářů, ne jen testy agendy.
 - V prohlížeči: počítač i telefon; čtenář se všemi právy, s vlastními a skoro
   bez práv; jedna organizace i „Všechny organizace“; první klik po načtení.
+- Na simulátoru iPhonu a iPadu, když to žádá `AGENTS.md` frontendu.
 - **Stará a nová verze vedle sebe nad stejnými daty**: tytéž záznamy, čísla,
   pořadí a dokumenty.
 

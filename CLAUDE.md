@@ -381,6 +381,8 @@ Hlídá to Pint, Larastan na `max`, Rector a `tools/check-conventions.php`;
 3. **Schválení zadavatelem.** Teprve pak se píše kód.
 4. **Revize hotového a ověřeného kódu** čerstvým agentem, nejvýš ve dvou
    kolech. Skutečné nálezy se opraví.
+   Co patří k ověření UI a kdy je potřeba simulátor iPhonu a iPadu, říká
+   `AGENTS.md` frontendu.
 5. **Ukázka** v prohlížeči proti tomuhle backendu: co zkusit a co je proti
    staré verzi nové nebo jinak.
 6. **Commit po souhlasu zadavatele**, jeden za každou samostatnou část.

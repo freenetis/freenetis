@@ -7,7 +7,8 @@ kterou se v `app/` ani v `routes/` nikdo neptá, je odložená akce a má tu ř�
 Výjimkou jsou třídní varianty (`editAny…`), na které se ptají jiné Policy.
 
 Seznam doplňuje soupis agendy (`docs/port-playbook.md`, krok 1), nenahrazuje
-ho: je tu jen to, co chybí v **už převedených** stránkách.
+ho: je tu jen to, co chybí v **už převedených** stránkách, a co má jiná agenda
+udělat kvůli záznamu, který už převedený je.
 
 Co rozhodnout o archivaci a mazání, říká u každého modelu
 `docs/deleting.md` (poslední sloupec tabulky Modely a oddíl Nálezy). Co přidává

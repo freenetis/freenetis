@@ -9,14 +9,15 @@ use App\Http\Resources\ApplicantRowResource;
 use App\Http\Tables\Schema\Action;
 use App\Http\Tables\Schema\Column;
 use App\Http\Tables\Schema\Filter;
+use App\Http\Tables\Schema\Icon;
 use App\Http\Tables\Schema\Mobile;
 use App\Http\Tables\Schema\Table;
 use App\Models\Member;
 use Illuminate\Support\Facades\App;
 
 /**
- * The applicants for membership, read from `ApplicantsOverview`. Approving, refusing and registering an applicant
- * are declared once their addresses are ported.
+ * The applicants for membership, read from `ApplicantsOverview`; each is approved or refused as what they are to one
+ * operator.
  *
  * @extends Table<null>
  */
@@ -29,6 +30,8 @@ final class MemberApplicantTable extends Table
     protected string $translations = 'applicants';
 
     protected string $resource = ApplicantRowResource::class;
+
+    protected array $with = ['listedAffiliation'];
 
     public static function listing(): string
     {
@@ -78,6 +81,16 @@ final class MemberApplicantTable extends Table
     {
         return [
             Action::show('members')->can('view'),
+            Action::make('approve')->icon(Icon::Approve)->form('affiliations/{affiliation_id}/approval/create')
+                ->target('dialog')->after('reload')->on('listedAffiliation')->can('approveApplicant'),
+            Action::make('refuse')->icon(Icon::Cancel)->form('affiliations/{affiliation_id}/refusal/create')
+                ->target('dialog')->after('reload')->tone('danger')->on('listedAffiliation')->can('refuseApplicant'),
+            Action::make('approve_selected')->icon(Icon::Approve)->ofSelected('affiliation_id')
+                ->form('approvals/create?affiliations={selected}')->target('dialog')->after('reload')->tone('primary')
+                ->on('listedAffiliation')->can('approveAmongOthers'),
+            Action::make('mark_registration')->icon(Icon::Edit)->ofSelected('affiliation_id')
+                ->form('registrations/edit?affiliations={selected}')->target('dialog')->after('reload')
+                ->on('listedAffiliation')->can('markRegistration'),
         ];
     }
 

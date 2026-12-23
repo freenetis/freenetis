@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'entrance' => 'Vstupní příspěvek',
+    'additional' => 'Doplatek členských příspěvků za dobu před členstvím',
     'regular' => 'Členský příspěvek',
     'would_change' => 'Uložením se přepočítají už stržené příspěvky a změní se stav účtu člena.',
     'balance' => 'Stav účtu',

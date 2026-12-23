@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Domain\Members\Queries\NewMembers;
+use App\Models\Activity;
 use App\Models\Affiliation;
 use App\Models\Enums\UserKind;
 use App\Models\IpAddress;
@@ -29,6 +31,7 @@ class MemberPolicy
     public function __construct(
         private readonly Modules $modules,
         private readonly Settings $settings,
+        private readonly NewMembers $newMembers,
     ) {}
 
     public function viewAny(User $user): bool
@@ -36,9 +39,45 @@ class MemberPolicy
         return $user->can('members.view');
     }
 
-    public function view(User $user, Member $member): bool
+    public function view(User $user, Member $member): Response
     {
-        return $this->allows($user, 'members.view', 'members.view.own', $member);
+        if (! $this->allows($user, 'members.view', 'members.view.own', $member)) {
+            return Response::deny();
+        }
+
+        return $member->trashed() && ! $user->can('members.view_archived') ? Response::denyAsNotFound() : Response::allow();
+    }
+
+    /** The history of the member and of what they are to each operator. */
+    public function viewHistory(User $user, Member $member): Response
+    {
+        $answer = $this->view($user, $member);
+
+        return $answer->allowed() && ! $user->can('viewAny', Activity::class) ? Response::deny() : $answer;
+    }
+
+    /** Only a refused applicant is archived; who left stays among the members (`AffiliationPolicy::refuseApplicant`). */
+    public function viewTrashed(User $user): bool
+    {
+        return $user->can('members.view') && $user->can('members.view_archived');
+    }
+
+    public function restore(User $user, Member $member): Response
+    {
+        return $this->archived($user, $member, $user->can('members.restore'));
+    }
+
+    /** Deletes for good, from the archive only. */
+    public function forceDelete(User $user, Member $member): Response
+    {
+        return $this->archived($user, $member, $user->can('members.delete_permanently'));
+    }
+
+    /** To another operator of the tenant; none is to itself. */
+    public function createAffiliation(User $user, Member $member): bool
+    {
+        return ! $member->trashed() && ! $member->isOperator() && $user->can('members.new')
+            && $this->newMembers->offeredTo($member) !== [];
     }
 
     public function create(User $user): bool
@@ -176,14 +215,14 @@ class MemberPolicy
     {
         return $this->behind(
             Module::TicketSystem,
-            $this->view($user, $member) && $user->can('ticket_system.ticket.view'),
+            $this->visitsParts($user, $member) && $user->can('ticket_system.ticket.view'),
         );
     }
 
     /** An applicant has no membership to interrupt, so the old version draws no such grid; nor has one affiliated with nobody. */
     public function viewMembershipInterrupts(User $user, Member $member): Response
     {
-        if (! $this->view($user, $member)) {
+        if (! $this->visitsParts($user, $member)) {
             return Response::deny();
         }
 
@@ -196,7 +235,7 @@ class MemberPolicy
 
     public function viewIpAddresses(User $user, Member $member): Response
     {
-        return $this->behind(Module::Redirection, $this->view($user, $member));
+        return $this->behind(Module::Redirection, $this->visitsParts($user, $member));
     }
 
     public function viewComment(User $user, Member $member): bool
@@ -337,7 +376,7 @@ class MemberPolicy
     /** The catalogue has no `members.notification_settings.edit.own`, so there is no `own` branch. */
     public function editNotificationSettings(User $user, Member $member): bool
     {
-        return ! $this->isAssociation($member) && $user->can('members.notification_settings.edit');
+        return ! $member->trashed() && ! $this->isAssociation($member) && $user->can('members.notification_settings.edit');
     }
 
     public function viewUsers(User $user, Member $member): bool
@@ -451,7 +490,22 @@ class MemberPolicy
 
     private function isEdited(User $user, Member $member): bool
     {
-        return ! $member->isFormer() && $this->allows($user, 'members.edit', 'members.edit.own', $member);
+        return ! $member->trashed() && ! $member->isFormer() && $this->allows($user, 'members.edit', 'members.edit.own', $member);
+    }
+
+    /** Of an archived member only the base, the people and the history are read. */
+    private function visitsParts(User $user, Member $member): bool
+    {
+        return ! $member->trashed() && $this->allows($user, 'members.view', 'members.view.own', $member);
+    }
+
+    private function archived(User $user, Member $member, bool $may): Response
+    {
+        if (! $may || ! $this->viewTrashed($user)) {
+            return Response::deny();
+        }
+
+        return $member->trashed() ? Response::allow() : Response::denyAsNotFound();
     }
 
     /** The organization itself: what it owes to its own members is not offered on it. */

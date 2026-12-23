@@ -431,8 +431,12 @@
                 "enum": [
                   "table",
                   "row",
-                  "record"
+                  "record",
+                  "selection"
                 ]
+              },
+              "selects": {
+                "type": "string"
               },
               "kind": {
                 "type": "string",

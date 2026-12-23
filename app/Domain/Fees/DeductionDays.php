@@ -24,7 +24,8 @@ final readonly class DeductionDays
         return $this->in($day->startOfMonth()->addMonth());
     }
 
-    private function in(CarbonImmutable $month): CarbonImmutable
+    /** The day in the month of another. */
+    public function in(CarbonImmutable $month): CarbonImmutable
     {
         return $month->startOfMonth()->addDays(max(1, min($this->day, $month->daysInMonth)) - 1);
     }

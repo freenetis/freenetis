@@ -9,6 +9,8 @@ final class Histories
 {
     /** @var array<string, class-string<History>> */
     private const array OF = [
+        'affiliations' => AffiliationHistory::class,
+        'members' => MemberHistory::class,
         'vlans' => VlanHistory::class,
     ];
 

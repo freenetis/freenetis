@@ -6,8 +6,6 @@ namespace App\Domain\Members\Actions;
 
 use App\Domain\Members\VariableSymbols\GenerateSymbol;
 use App\Domain\Members\VariableSymbols\SymbolGenerator;
-use App\Models\Account;
-use App\Models\AccountAttribute;
 use App\Models\Affiliation;
 use App\Models\Member;
 use App\Support\Modules\Module;
@@ -21,7 +19,7 @@ final readonly class OpenAffiliation
         'kind', 'type', 'sequence_id', 'sequence_number', 'entrance_date', 'entrance_fee', 'debt_payment_rate', 'registration',
     ];
 
-    public function __construct(private GenerateSymbol $symbols, private Modules $modules) {}
+    public function __construct(private GenerateSymbol $symbols, private OpenCreditAccount $accounts, private Modules $modules) {}
 
     /**
      * @param  Affiliation  $affiliation  not saved yet, says the operator
@@ -38,14 +36,10 @@ final readonly class OpenAffiliation
 
         $surname = $values['surname'] ?? null;
         $name = $values['name'] ?? null;
-        $account = Account::query()->create([
-            'operator_id' => $affiliation->operator_id,
-            'affiliation_id' => $affiliation->id,
-            'member_id' => $member->id,
-            'account_attribute_id' => AccountAttribute::CREDIT,
-            'name' => ($values['organization_name'] ?? null) === null && is_string($surname) && is_string($name) ? "{$surname} {$name}" : $member->name,
-            'balance' => 0,
-        ]);
+        $account = $this->accounts->handle(
+            $affiliation,
+            ($values['organization_name'] ?? null) === null && is_string($surname) && is_string($name) ? "{$surname} {$name}" : $member->name,
+        );
 
         if ($this->modules->enabled(Module::Finance)) {
             $account->variableSymbols()->create(['variable_symbol' => $this->symbol($member, $affiliation, $values)]);

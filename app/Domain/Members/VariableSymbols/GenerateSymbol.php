@@ -21,12 +21,19 @@ final readonly class GenerateSymbol
         return SymbolGenerator::tryFrom($this->settings->string('variable_key_generator_id'));
     }
 
-    /** @throws Conflict when somebody of the operator has the symbol already */
-    public function handle(SymbolGenerator $generator, Member $member, int $operator): string
+    /**
+     * @param  int|null  $account  the account that may have the symbol already
+     *
+     * @throws Conflict when somebody else of the operator has it
+     */
+    public function handle(SymbolGenerator $generator, Member $member, int $operator, ?int $account = null): string
     {
         $symbol = $generator->make($member->id, $generator === SymbolGenerator::Checksum ? $this->seed() : 0);
 
-        if (VariableSymbol::query()->where('operator_id', $operator)->where('variable_symbol', $symbol)->exists()) {
+        $taken = VariableSymbol::query()->where('operator_id', $operator)->where('variable_symbol', $symbol)
+            ->when($account !== null, static fn ($symbols) => $symbols->where('account_id', '<>', $account));
+
+        if ($taken->exists()) {
             throw new Conflict((string) __('members.generated_symbol_taken', ['symbol' => $symbol]));
         }
 

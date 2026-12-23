@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Models\Member;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,9 @@ final class ModelRelations
         'tickets_users',
         'users_contacts',
     ];
+
+    /** @var list<string> relations over a column the query of a listing adds to the rows */
+    public const array OF_A_LISTING = [Member::class.'::listedAffiliation'];
 
     /** @var list<class-string<Model>>|null */
     private static ?array $classes = null;

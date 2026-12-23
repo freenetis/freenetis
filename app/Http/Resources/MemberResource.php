@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\DescribesArchive;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Affiliation;
 use App\Models\Member;
@@ -21,12 +22,23 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class MemberResource extends JsonResource
 {
-    use ListsActions;
+    use DescribesArchive, ListsActions;
 
     private bool $numbersMembers = false;
 
     /** @var array<int, array{tenant: int, member_id: int, name: string}> */
     private array $operators = [];
+
+    /** @var array<int, list<string>> */
+    private array $affiliationActions = [];
+
+    /** @param  array<int, list<string>>  $actions  the affiliation => the names of what may be done with it */
+    public function withAffiliationActions(array $actions): self
+    {
+        $this->affiliationActions = $actions;
+
+        return $this;
+    }
 
     /** Whether this installation numbers its members at all. */
     public function numbered(bool $numbersMembers): self
@@ -64,9 +76,12 @@ final class MemberResource extends JsonResource
             // Of no longer anyone's member; the leading affiliation says the rest.
             'is_former' => $this->isFormer(),
             'locked' => $this->locked,
+            'archived' => $this->archived($this->resource, $request),
             'affiliations' => $this->rankedAffiliations()->map(fn (Affiliation $affiliation): AffiliationResource => AffiliationResource::make($affiliation)
                 ->numbered($this->numbersMembers)
-                ->among($this->operators))->all(),
+                ->among($this->operators)
+                ->ofArchived($this->resource->trashed())
+                ->withActions($this->affiliationActions[$affiliation->id] ?? []))->all(),
             ...$this->restricted($reader),
             ...$this->people($request),
             ...$this->places(),
@@ -141,6 +156,7 @@ final class MemberResource extends JsonResource
             'tickets' => $may('viewTickets'),
             'membership_interrupts' => $may('viewMembershipInterrupts'),
             'ip_addresses' => $may('viewIpAddresses'),
+            'activities' => $may('viewHistory'),
         ];
     }
 }

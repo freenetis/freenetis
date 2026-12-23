@@ -15,4 +15,10 @@ return [
         'registration' => 'Application',
         'comment' => 'Comment',
     ],
+    'actions' => [
+        'approve' => 'Approve',
+        'refuse' => 'Refuse',
+        'approve_selected' => 'Approve the selected',
+        'mark_registration' => 'Mark the application',
+    ],
 ];

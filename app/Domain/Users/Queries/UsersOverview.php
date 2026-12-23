@@ -44,10 +44,10 @@ final readonly class UsersOverview
         return User::query()->fromSub($this->flattened(), 'users');
     }
 
-    /** @return Builder<User> */
+    /** @return Builder<User> of an archived member those archived too */
     public function ofMember(Member $member): Builder
     {
-        return $this->query()->where('users.member_id', $member->id);
+        return $this->query()->when($member->trashed(), static fn (Builder $users) => $users->withTrashed())->where('users.member_id', $member->id);
     }
 
     /** @return Collection<int, User> */

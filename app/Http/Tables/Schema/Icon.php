@@ -13,7 +13,9 @@ enum Icon: string
     case Delete = 'delete';
     case Archive = 'archive';
     case Restore = 'restore';
+    case Approve = 'approve';
     case Cancel = 'cancel';
+    case Notifications = 'notifications';
     case Download = 'download';
     case Email = 'email';
     case Sms = 'sms';

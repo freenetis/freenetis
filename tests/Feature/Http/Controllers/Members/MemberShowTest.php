@@ -347,6 +347,7 @@ class MemberShowTest extends TestCase
             'tickets' => false,
             'membership_interrupts' => true,
             'ip_addresses' => true,
+            'activities' => false,
         ])->assertJsonPath('data.affiliations.0.sections', ['account' => true]);
 
         $this->detail($member, reader: $this->userWith('members.view', 'ticket_system.ticket.view'))

@@ -222,7 +222,7 @@ def readme(entries, dropped, guessed, live, default, widget):
             "Patří modulům, které se ruší, nebo jsou provozním stavem, který "
             "si nová verze vede jinak. Zdroj: %s." % rules.DROPPED_SOURCE, "",
             ", ".join("`%s`" % key for key in sorted(dropped)), "",
-            "Jeden klíč by prefix zahodil, ale zůstat musí:", "",
+            "Klíče, které by prefix zahodil, ale zůstat musí:", "",
             "| klíč | proč zůstává |", "| --- | --- |"]
     for key, why in sorted(rules.KEPT_DESPITE_PREFIX.items()):
         out.append("| `%s` | %s |" % (key, why))

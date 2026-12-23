@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Archives;
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Contracts\Archivable;
 use App\Models\Enums\DeviceLinkTarget;
 use Database\Factories\DeviceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Device extends Model
+class Device extends Model implements Archivable
 {
     /** @use HasFactory<DeviceFactory> */
-    use BelongsToTenant, HasFactory, SoftDeletes;
+    use Archives, BelongsToTenant, HasFactory;
 
     protected $table = 'devices';
 

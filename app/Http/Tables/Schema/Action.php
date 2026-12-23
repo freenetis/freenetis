@@ -17,6 +17,9 @@ final class Action
 
     public const string SCOPE_RECORD = 'record';
 
+    /** Over the rows picked in the listing. */
+    public const string SCOPE_SELECTION = 'selection';
+
     private ?Icon $icon = null;
 
     private string $scope = self::SCOPE_ROW;
@@ -35,6 +38,9 @@ final class Action
     private string $after = 'none';
 
     private bool $confirm = false;
+
+    /** The key of the row a selection is sent by. */
+    private ?string $selects = null;
 
     private ?string $tone = null;
 
@@ -105,6 +111,17 @@ final class Action
         $this->scope = $scope;
 
         return $this;
+    }
+
+    /**
+     * Done with several rows at once: `{selected}` in the address holds what each of them has under the key. A row is
+     * offered to be picked where its `actions` name the action, so `can` is asked of it.
+     */
+    public function ofSelected(string $key): self
+    {
+        $this->selects = $key;
+
+        return $this->scope(self::SCOPE_SELECTION);
     }
 
     /**
@@ -211,6 +228,12 @@ final class Action
         return $this;
     }
 
+    /** Whether each row says if the action holds for it. */
+    public function isAskedOfRows(): bool
+    {
+        return in_array($this->scope, [self::SCOPE_ROW, self::SCOPE_SELECTION], true);
+    }
+
     public function isFor(string $scope): bool
     {
         return $this->scope === $scope;
@@ -239,6 +262,7 @@ final class Action
             'label' => $label,
             'icon' => $this->icon?->value,
             'scope' => $this->scope,
+            'selects' => $this->selects,
             'kind' => $this->kind,
             'to' => $this->to,
             'uri' => $this->uri,

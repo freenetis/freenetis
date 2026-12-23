@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Domain\Members\VariableSymbols\GenerateSymbol;
+use App\Domain\Members\VariableSymbols\SymbolGenerator;
+use App\Models\Activity;
 use App\Models\Affiliation;
 use App\Models\User;
 use App\Policies\Concerns\AnswersForModules;
@@ -17,7 +20,7 @@ class AffiliationPolicy
 {
     use AnswersForModules;
 
-    public function __construct(private readonly Modules $modules, private readonly Settings $settings) {}
+    public function __construct(private readonly Modules $modules, private readonly Settings $settings, private readonly GenerateSymbol $symbols) {}
 
     /** Whether the reader has any field of it to edit. */
     public function update(User $user, Affiliation $affiliation): bool
@@ -69,6 +72,12 @@ class AffiliationPolicy
     public function viewAccount(User $user, Affiliation $affiliation): Response
     {
         return $this->behind(Module::Finance, $this->allows($user, 'members.view', 'members.view.own', $affiliation));
+    }
+
+    /** Asked by the listing of the whole audit log; the page of the member asks the member (`MemberPolicy`). */
+    public function viewHistory(User $user, Affiliation $affiliation): bool
+    {
+        return $this->allows($user, 'members.view', 'members.view.own', $affiliation) && $user->can('viewAny', Activity::class);
     }
 
     public function viewEntranceDate(User $user, Affiliation $affiliation): bool
@@ -193,12 +202,57 @@ class AffiliationPolicy
             );
     }
 
-    /** Only an applicant who filed the application is approved. */
+    /** Who filed no application is approved only where the settings let them be. */
     public function approveApplicant(User $user, Affiliation $affiliation): bool
     {
         return $affiliation->isApplicant()
-            && (bool) $affiliation->registration
-            && $this->mayEdit($user, $affiliation);
+            && ($affiliation->registration || $this->settings->bool('self_registration_enable_approval_without_registration'))
+            && $this->approves($user);
+    }
+
+    /** Several at once get their symbols generated, so there has to be a generator where the tenant keeps money. */
+    public function approveSeveral(User $user): bool
+    {
+        return $this->approves($user)
+            && $user->can('variable_symbols.edit')
+            && $user->can('members.qos_ceil.edit')
+            && $user->can('members.qos_rate.edit')
+            && (! $this->modules->enabled(Module::Finance) || $this->symbols->generator() instanceof SymbolGenerator);
+    }
+
+    public function approveAmongOthers(User $user, Affiliation $affiliation): bool
+    {
+        return $this->approveApplicant($user, $affiliation) && $this->approveSeveral($user);
+    }
+
+    public function assignSymbol(User $user, Affiliation $affiliation): Response
+    {
+        return $this->behind(Module::Finance, $this->allows($user, 'variable_symbols.edit', 'variable_symbols.edit.own', $affiliation));
+    }
+
+    /** The payment for the time before the membership is a transfer. */
+    public function chargeAdditionalPayment(User $user, Affiliation $affiliation): Response
+    {
+        return $this->behind(Module::Finance, $this->approveApplicant($user, $affiliation)
+            && $this->settings->bool('self_registration_enable_additional_payment'));
+    }
+
+    public function refuseApplicant(User $user, Affiliation $affiliation): bool
+    {
+        return $affiliation->isApplicant() && $user->can('members.delete');
+    }
+
+    /** Whether several memberships are marked at once as with or without an application, a former one too. */
+    public function markRegistration(User $user, Affiliation $affiliation): bool
+    {
+        return $user->can('members.registration.edit');
+    }
+
+    /** What a former member comes back as; without the right it is the default type. */
+    public function chooseRestoredType(User $user, Affiliation $affiliation): bool
+    {
+        return $affiliation->isFormer() && $this->restoreMembership($user, $affiliation)
+            && $this->allows($user, 'members.type.edit', 'members.type.edit.own', $affiliation);
     }
 
     public function newMembershipInterrupt(User $user, Affiliation $affiliation): Response
@@ -209,6 +263,14 @@ class AffiliationPolicy
             'members.membership_interrupts.new.own',
             $affiliation,
         ));
+    }
+
+    private function approves(User $user): bool
+    {
+        return $user->can('members.edit')
+            && $user->can('members.new')
+            && $user->can('members.entrance_date.edit')
+            && $user->can('accounts.transfers.new');
     }
 
     private function isEdited(User $user, Affiliation $affiliation): bool

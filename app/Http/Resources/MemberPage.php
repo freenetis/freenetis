@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Domain\Operators\Queries\OperatorsRead;
+use App\Http\Tables\Members\AffiliationActions;
 use App\Http\Tables\Members\MemberActions;
 use App\Models\Member;
 use App\Models\User;
@@ -20,7 +21,8 @@ final readonly class MemberPage
     {
         $member->loadAddresses()->load([
             'operator',
-            'mainUser',
+            ...$member->trashed() ? ['archival.causer'] : [],
+            'mainUser' => static fn ($user) => $member->trashed() ? $user->withTrashed() : $user,
             'user',
             'affiliations' => fn ($query) => $query->with([
                 'memberType.translations',
@@ -31,11 +33,28 @@ final readonly class MemberPage
         ]);
 
         $actions = MemberActions::for($reader, $member);
+        [$names, $offered] = $this->actionsOfAffiliations($member, $reader);
 
         return MemberResource::make($member)
             ->numbered($this->settings->bool('member_sequence_numbers_enabled'))
             ->among($this->operators->severalInATenant($member->tenant_id) ? $this->operators->all() : [])
             ->withActions($actions->names())
-            ->additional(['meta' => [...$meta, 'actions' => $actions->meta()]]);
+            ->withAffiliationActions($names)
+            ->additional(['meta' => [...$meta, 'actions' => $actions->meta(), 'affiliation_actions' => $offered]]);
+    }
+
+    /** @return array{array<int, list<string>>, list<array<string, mixed>>} the names by the affiliation, and each action once */
+    private function actionsOfAffiliations(Member $member, User $reader): array
+    {
+        $names = [];
+        $offered = [];
+
+        foreach ($member->trashed() ? [] : $member->affiliations as $affiliation) {
+            $actions = AffiliationActions::for($reader, $affiliation->setRelation('member', $member));
+            $names[$affiliation->id] = $actions->names();
+            $offered += array_column($actions->meta(), null, 'name');
+        }
+
+        return [$names, array_values($offered)];
     }
 }

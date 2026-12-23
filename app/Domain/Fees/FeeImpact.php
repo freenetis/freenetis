@@ -41,14 +41,16 @@ final readonly class FeeImpact
     }
 
     /**
-     * Says the same for the same impact and another for any other, so what was agreed to is what is written.
+     * Says the same for the same impact and another for any other, so what was agreed to is what is written. The account
+     * may be opened in the same write, so it is named by whose it is.
      *
      * @param  list<self>  $impacts
      */
     public static function fingerprint(array $impacts): string
     {
         return substr(hash('sha256', json_encode(array_map(static fn (self $impact): array => [
-            $impact->account->id,
+            $impact->affiliation->member_id,
+            $impact->affiliation->operator_id,
             $impact->before,
             $impact->after,
             array_map(static fn (FeeChange $change): array => [

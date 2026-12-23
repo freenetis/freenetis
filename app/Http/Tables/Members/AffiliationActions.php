@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Tables\Members;
+
+use App\Http\Tables\Schema\Action;
+use App\Http\Tables\Schema\Icon;
+use App\Http\Tables\Schema\RecordActions;
+use App\Models\Affiliation;
+use App\Models\Member;
+
+/**
+ * What is done with one membership on the member's page.
+ *
+ * @extends RecordActions<Affiliation>
+ */
+final class AffiliationActions extends RecordActions
+{
+    protected string $translations = 'memberships';
+
+    protected function actions(): array
+    {
+        $dialog = static fn (string $name, string $part, Icon $icon): Action => Action::make($name)->icon($icon)
+            ->scope(Action::SCOPE_RECORD)->form("affiliations/{id}/{$part}/create")->target('dialog')->after('reload');
+
+        $gone = $this->record->member instanceof Member && $this->record->member->affiliations->count() === 1
+            && ! $this->user->can('viewTrashed', Member::class);
+
+        return [
+            $dialog('approve', 'approval', Icon::Approve)->tone('primary')->can('approveApplicant'),
+            $dialog('refuse', 'refusal', Icon::Cancel)->tone('danger')->can('refuseApplicant')
+                ->after(...$gone ? ['open_listing', 'applicants'] : ['reload']),
+            $dialog('end', 'termination', Icon::Cancel)->tone('danger')->can('endMembership'),
+            $dialog('restore', 'reinstatement', Icon::Restore)->can('restoreMembership'),
+        ];
+    }
+}

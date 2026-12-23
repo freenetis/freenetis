@@ -29,6 +29,8 @@ class AffiliationPolicyTest extends TestCase
     use RefreshDatabase;
     use UserWithPermissions;
 
+    private const array APPROVING = ['members.edit', 'members.new', 'members.entrance_date.edit', 'accounts.transfers.new'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -36,6 +38,9 @@ class AffiliationPolicyTest extends TestCase
         foreach (Module::cases() as $module) {
             app(Settings::class)->set($module->setting(), true);
         }
+
+        app(Settings::class)->set('self_registration_enable_approval_without_registration', false);
+        app(Settings::class)->set('self_registration_enable_additional_payment', true);
     }
 
     #[DataProvider('pairs')]
@@ -76,7 +81,7 @@ class AffiliationPolicyTest extends TestCase
             'deleteMembershipTransfer' => [
                 'deleteMembershipTransfer', 'membership_transfers.membership_transfer.delete', 'former, transferred',
             ],
-            'approveApplicant' => ['approveApplicant', 'members.edit', 'applicant who applied'],
+            'assignSymbol' => ['assignSymbol', 'variable_symbols.edit'],
             'newMembershipInterrupt' => ['newMembershipInterrupt', 'members.membership_interrupts.new'],
             'viewAccount' => ['viewAccount', 'members.view'],
         ];
@@ -185,20 +190,74 @@ class AffiliationPolicyTest extends TestCase
                 'leaving, transferred' => false,
             ]],
             // An applicant is approved once they filed the application.
-            ['approveApplicant', 'members.edit', [
+            ['approveApplicant', self::APPROVING, [
                 'applicant who applied' => true, 'applicant' => false, 'regular who applied' => false, 'former' => false,
             ]],
+            ['chargeAdditionalPayment', self::APPROVING, ['applicant who applied' => true, 'regular who applied' => false]],
+            ['refuseApplicant', 'members.delete', ['applicant' => true, 'regular' => false, 'former' => false]],
+            ['markRegistration', 'members.registration.edit', ['applicant' => true, 'regular' => true, 'former' => true]],
         ];
 
         $cases = [];
 
         foreach ($rules as [$ability, $permission, $states]) {
             foreach ($states as $state => $allowed) {
-                $cases["{$ability}: {$state}"] = [$ability, [$permission], $state, $allowed];
+                $cases["{$ability}: {$state}"] = [$ability, (array) $permission, $state, $allowed];
             }
         }
 
         return $cases;
+    }
+
+    public function test_approving_takes_every_right_the_old_version_asks(): void
+    {
+        $applicant = $this->affiliationIn('applicant who applied');
+
+        foreach (self::APPROVING as $missing) {
+            $this->assertFalse($this->userWith(...array_diff(self::APPROVING, [$missing]))->can('approveApplicant', $applicant), $missing);
+        }
+
+        app(Settings::class)->set('self_registration_enable_approval_without_registration', true);
+        $this->assertTrue($this->userWith(...self::APPROVING)->can('approveApplicant', $this->affiliationIn('applicant')));
+    }
+
+    /** The symbols of several are generated, so without a generator there is nothing to give them. */
+    public function test_several_at_once_need_more_rights_and_a_generator_where_money_is_kept(): void
+    {
+        $applicant = $this->affiliationIn('applicant who applied');
+        $clerk = $this->userWith(...self::APPROVING, ...['variable_symbols.edit', 'members.qos_ceil.edit', 'members.qos_rate.edit']);
+
+        app(Settings::class)->set('variable_key_generator_id', '');
+        $this->assertFalse($clerk->can('approveAmongOthers', $applicant));
+
+        app(Settings::class)->set('variable_key_generator_id', 'member_id');
+        $this->assertTrue($clerk->can('approveAmongOthers', $applicant));
+        $this->assertTrue($clerk->can('approveSeveral', Affiliation::class));
+        $this->assertFalse($this->userWith(...self::APPROVING)->can('approveAmongOthers', $applicant));
+        $this->assertFalse($this->userWith(...self::APPROVING)->can('approveSeveral', Affiliation::class));
+
+        app(Settings::class)->set('variable_key_generator_id', '');
+        app(Settings::class)->set(Module::Finance->setting(), false);
+        $this->assertTrue($clerk->can('approveAmongOthers', $applicant));
+    }
+
+    public function test_the_type_of_who_comes_back_is_chosen_by_who_may_change_types(): void
+    {
+        $former = $this->affiliationIn('former');
+
+        $this->assertTrue($this->userWith('members.edit', 'members.type.edit')->can('chooseRestoredType', $former));
+        $this->assertFalse($this->userWith('members.edit')->can('chooseRestoredType', $former));
+        $this->assertFalse($this->userWith('members.type.edit')->can('chooseRestoredType', $former));
+        $this->assertFalse($this->userWith('members.edit', 'members.type.edit')->can('chooseRestoredType', $this->affiliationIn('leaving')));
+    }
+
+    public function test_the_history_is_read_by_who_reads_the_audit_log(): void
+    {
+        $own = $this->affiliationIn('regular');
+
+        $this->assertTrue($this->userWith('members.view', 'logs.view')->can('viewHistory', $own));
+        $this->assertFalse($this->userWith('members.view')->can('viewHistory', $own));
+        $this->assertFalse($this->userWith('logs.view')->can('viewHistory', $own));
     }
 
     /** What one operator ended does not end what the member has with another. */
@@ -288,6 +347,8 @@ class AffiliationPolicyTest extends TestCase
             'usePaymentCalculator' => ['usePaymentCalculator', ['accounts.transfers.view'], Module::Finance, 'with an account'],
             'createAccountComment' => ['createAccountComment', ['members.comment.view'], Module::Finance, 'with an account'],
             'viewFees' => ['viewFees', ['members.fees.view'], Module::Finance],
+            'assignSymbol' => ['assignSymbol', ['variable_symbols.edit'], Module::Finance],
+            'chargeAdditionalPayment' => ['chargeAdditionalPayment', self::APPROVING, Module::Finance, 'applicant who applied'],
             'newMembershipInterrupt' => ['newMembershipInterrupt', ['members.membership_interrupts.new'], Module::MembershipInterrupt],
         ];
     }
@@ -308,6 +369,10 @@ class AffiliationPolicyTest extends TestCase
     {
         $covered = [
             'update',
+            'viewHistory',
+            'approveAmongOthers',
+            'approveSeveral',
+            'chooseRestoredType',
             ...array_column(self::fields(), 0),
             ...array_column(self::pairs(), 0),
             ...array_column(self::states(), 0),

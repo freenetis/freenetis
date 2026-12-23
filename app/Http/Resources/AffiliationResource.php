@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Affiliation;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -18,7 +19,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class AffiliationResource extends JsonResource
 {
+    use ListsActions;
+
     private bool $numbersMembers = false;
+
+    private bool $ofArchived = false;
 
     /** @var array<int, array{tenant: int, member_id: int, name: string}> */
     private array $operators = [];
@@ -27,6 +32,14 @@ final class AffiliationResource extends JsonResource
     public function numbered(bool $numbersMembers): self
     {
         $this->numbersMembers = $numbersMembers;
+
+        return $this;
+    }
+
+    /** What hangs on an archived member has no address until they are restored (`Affiliation::resolveRouteBindingQuery()`). */
+    public function ofArchived(bool $archived): self
+    {
+        $this->ofArchived = $archived;
 
         return $this;
     }
@@ -63,7 +76,8 @@ final class AffiliationResource extends JsonResource
             ...$this->kept(),
             ...$this->dates($reader),
             ...$this->membership($reader),
-            'sections' => ['account' => $reader?->can('viewAccount', $this->resource) === true],
+            'sections' => ['account' => ! $this->ofArchived && $reader?->can('viewAccount', $this->resource) === true],
+            'actions' => $this->actions(),
         ];
     }
 

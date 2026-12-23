@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Members\Actions;
 
+use App\Domain\Fees\Actions\AgreeOnFees;
 use App\Domain\Fees\Actions\RecalculateFees;
-use App\Domain\Fees\FeeImpact;
 use App\Exceptions\FeesWouldChange;
 use App\Models\Affiliation;
 use App\Models\Enums\TransferKind;
@@ -21,7 +21,7 @@ final readonly class UpdateAffiliations
         'type', 'sequence_id', 'sequence_number', 'entrance_date', 'entrance_fee', 'debt_payment_rate', 'registration',
     ];
 
-    public function __construct(private RecalculateFees $fees, private Modules $modules) {}
+    public function __construct(private RecalculateFees $fees, private AgreeOnFees $agreement, private Modules $modules) {}
 
     /**
      * @param  array<int, array<string, mixed>>  $changes  the affiliation => what the form held of it
@@ -37,22 +37,10 @@ final readonly class UpdateAffiliations
             $affiliation->fill(array_intersect_key($changes[$affiliation->id], array_flip(self::COLUMNS)));
             $kinds = $this->touched($affiliation);
             $affiliation->save();
-            $impact = $kinds === [] ? null : $this->fees->plan($affiliation, ...$kinds);
-
-            if ($impact instanceof FeeImpact) {
-                $impacts[] = $impact;
-            }
+            $impacts[] = $kinds === [] ? null : $this->fees->plan($affiliation, ...$kinds);
         }
 
-        if ($impacts === []) {
-            return;
-        }
-
-        if ($agreed !== FeeImpact::fingerprint($impacts)) {
-            throw new FeesWouldChange($impacts);
-        }
-
-        $this->fees->write($impacts, $author);
+        $this->agreement->handle($impacts, $agreed, $author);
     }
 
     /** @return list<TransferKind> the deductions that hang on what changed */

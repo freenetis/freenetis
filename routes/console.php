@@ -21,3 +21,6 @@ foreach (BackupSchedule::cases() as $schedule) {
 }
 
 Schedule::command('freenetis:activity:prune')->daily()->onOneServer()->withoutOverlapping();
+
+// After midnight, so a membership ends the day after its last one; a night that was missed is caught up by the next.
+Schedule::command('freenetis:memberships:end')->dailyAt('00:05')->onOneServer()->withoutOverlapping();

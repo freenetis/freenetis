@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 final class FeesWouldChange extends HttpException
 {
     /** @param  non-empty-list<FeeImpact>  $impacts */
-    public function __construct(private readonly array $impacts)
+    public function __construct(public readonly array $impacts)
     {
         parent::__construct(409);
     }

@@ -66,6 +66,11 @@ KEPT_DESPITE_PREFIX = {
     "sms_enabled": "modul SMS se portuje (8.1), jen se po převodu vypíná "
                    "a jeho nastavení driverů je odložené (kapitola 12) — "
                    "přepínač sám ale existovat musí",
+    "self_registration_enable_approval_without_registration":
+        "rozhoduje, jestli jde přijmout žadatel bez odevzdané přihlášky; "
+        "žadatele přijímá i verze bez samoregistrace (F4.5)",
+    "self_registration_enable_additional_payment":
+        "zapíná doplatek za připojení před členstvím při přijetí žadatele (F4.5)",
 }
 
 DROPPED_KEYS = {

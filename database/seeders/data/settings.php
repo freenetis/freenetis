@@ -135,6 +135,8 @@ return [
     'security_password_length' => ['type' => 'int', 'default' => 8, 'secret' => false],
     'security_password_level' => ['type' => 'string', 'default' => '3', 'secret' => false],
     'self_cancel_text' => ['type' => 'string', 'default' => 'OK, I am aware', 'secret' => false],
+    'self_registration_enable_additional_payment' => ['type' => 'bool', 'default' => true, 'secret' => false],
+    'self_registration_enable_approval_without_registration' => ['type' => 'bool', 'default' => true, 'secret' => false],
     'sms_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
     'snmp_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
     'suffix' => ['type' => 'string', 'default' => '', 'secret' => false],

@@ -6,6 +6,7 @@
     "value": {
       "type": [
         "string",
+        "number",
         "null"
       ]
     },

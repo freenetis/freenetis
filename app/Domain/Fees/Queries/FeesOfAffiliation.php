@@ -25,6 +25,11 @@ final readonly class FeesOfAffiliation
         );
     }
 
+    public function ofOperator(int $operator): RegularFees
+    {
+        return new RegularFees([], $this->periods(OperatorDefaultFee::query()->where('operator_id', $operator)));
+    }
+
     /**
      * @param  Builder<MembersFee>|Builder<OperatorDefaultFee>  $query
      * @return list<FeePeriod>

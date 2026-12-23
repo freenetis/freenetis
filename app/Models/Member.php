@@ -89,6 +89,17 @@ class Member extends Model implements Archivable
             && $this->affiliations->every(static fn (Affiliation $affiliation): bool => $affiliation->isFormer());
     }
 
+    /**
+     * Which of the affiliations a row of a listing is of (`affiliation_id`, `MembersOverview` and `ApplicantsOverview`);
+     * one of an archived member is not there.
+     *
+     * @return BelongsTo<Affiliation, $this>
+     */
+    public function listedAffiliation(): BelongsTo
+    {
+        return $this->belongsTo(Affiliation::class, 'affiliation_id')->whereHas('member');
+    }
+
     /** @return BelongsTo<AddressPoint, $this> */
     public function addressPoint(): BelongsTo
     {

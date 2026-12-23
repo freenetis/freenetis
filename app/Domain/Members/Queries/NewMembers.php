@@ -43,10 +43,37 @@ final readonly class NewMembers
     {
         $tenant = $this->tenancy->writing();
 
-        return $tenant === null ? [] : array_intersect_key(
+        return $tenant === null ? [] : $this->ofTenant($tenant);
+    }
+
+    /** @return array<int, string> */
+    public function ofTenant(int $tenant): array
+    {
+        return array_intersect_key(
             $this->operators->names(),
             array_filter($this->operators->all(), static fn (array $operator): bool => $operator['tenant'] === $tenant),
         );
+    }
+
+    /**
+     * A member already stored, with the operators they are not affiliated with yet.
+     *
+     * @return array<int, string>
+     */
+    public function offeredTo(Member $member): array
+    {
+        return array_diff_key($this->ofTenant($member->tenant_id), $member->affiliations->keyBy('operator_id')->all());
+    }
+
+    /** What a member is to become to one of those operators, not saved yet; null while there is a choice to make. */
+    public function another(Member $member, ?int $operator): ?Affiliation
+    {
+        $offered = $this->offeredTo($member);
+        $chosen = count($offered) === 1 ? array_key_first($offered) : $operator;
+
+        return $chosen === null || ! isset($offered[$chosen])
+            ? null
+            : new Affiliation(['operator_id' => $chosen, 'kind' => $this->prevailing($chosen)])->setRelation('member', $member);
     }
 
     private function prevailing(int $operator): AffiliationKind

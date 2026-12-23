@@ -30,11 +30,15 @@ final class ActivityOverview
             ->leftJoin('members AS causer_members', 'causer_members.id', '=', 'causers.member_id');
     }
 
-    /** @return Builder<Activity> */
-    public function of(Model $subject): Builder
+    /** @return Builder<Activity> of the record, and of those whose history belongs to its */
+    public function of(Model $subject, Model ...$others): Builder
     {
-        return $this->query()
-            ->where('activity_log.subject_type', $subject->getMorphClass())
-            ->where('activity_log.subject_id', $subject->getKey());
+        return $this->query()->where(static function (Builder $any) use ($subject, $others): void {
+            foreach ([$subject, ...$others] as $one) {
+                $any->orWhere(static fn (Builder $of): Builder => $of
+                    ->where('activity_log.subject_type', $one->getMorphClass())
+                    ->where('activity_log.subject_id', $one->getKey()));
+            }
+        });
     }
 }

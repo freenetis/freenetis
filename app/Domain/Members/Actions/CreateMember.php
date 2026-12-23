@@ -8,7 +8,6 @@ use App\Domain\Addresses\Actions\ResolveAddressPoint;
 use App\Domain\Addresses\AddressInput;
 use App\Domain\Contacts\Actions\GiveContact;
 use App\Domain\Members\NewMember;
-use App\Domain\Tenants\Actions\GiveRole;
 use App\Domain\Users\RandomPassword;
 use App\Models\Affiliation;
 use App\Models\AllowedSubnetsCount;
@@ -19,7 +18,6 @@ use App\Models\User;
 use App\Support\Settings\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 
 /**
  * A new member with all legacy `members/add` gave them: the addresses, the main user with their contacts and role, and
@@ -34,7 +32,7 @@ final readonly class CreateMember
         private ResolveAddressPoint $points,
         private OpenAffiliation $affiliations,
         private GiveContact $contacts,
-        private GiveRole $roles,
+        private GiveMemberRole $roles,
         private Settings $settings,
     ) {}
 
@@ -51,7 +49,7 @@ final readonly class CreateMember
 
             if ($affiliation instanceof Affiliation) {
                 $this->affiliations->handle($member, $affiliation, $values);
-                $given = $this->give($user, $member);
+                $given = $this->roles->handle($user, $member->tenant_id);
             }
 
             return new NewMember($member, $generated, $given ?? false);
@@ -102,19 +100,6 @@ final readonly class CreateMember
         }
 
         return $user;
-    }
-
-    private function give(User $user, Member $member): bool
-    {
-        $role = Role::query()->find($this->settings->int('member_role_id'));
-
-        if (! $role instanceof Role) {
-            return false;
-        }
-
-        $this->roles->handle($user, $role, $member->tenant_id);
-
-        return true;
     }
 
     /** @param  array<string, mixed>  $values */

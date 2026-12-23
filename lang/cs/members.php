@@ -50,6 +50,7 @@ return [
             'customer' => 'Zákazník',
         ],
         'comment' => 'Komentář',
+        'membership' => 'Členství',
         'login' => 'Přihlášení',
         'contact' => 'Kontakt',
         'account' => 'Účet',
@@ -87,10 +88,20 @@ return [
     'messages' => [
         'saved' => 'Člen byl úspěšně uložen.',
         'added' => 'Člen byl úspěšně přidán.',
+        'restored' => 'Člen byl obnoven.',
+        'deleted' => 'Člen byl trvale smazán.',
+        'held' => 'Člena nejde trvale smazat, protože k němu patří: :what.',
         'without_role' => 'Hlavní uživatel nedostal žádnou roli, takže po přihlášení nic neuvidí. Roli nových členů určuje nastavení organizace.',
     ],
     'actions' => [
         'create' => 'Přidat člena',
+        'notification_settings' => 'Nastavení oznámení',
+        'add_affiliation' => 'Přidat vztah k provozovateli',
+        'mark_registration' => 'Označit přihlášku',
+    ],
+    'confirm' => [
+        'restore' => 'Chcete člena obnovit? Vrátí se i uživatelé a zařízení archivovaní s ním. Jejich IP adresy ne.',
+        'delete' => 'Chcete člena smazat trvale? Zmizí i jeho uživatelé s kontakty a smazání nejde vrátit.',
     ],
     'choose_operator' => 'Nejdřív vyberte, ke komu nový člen patří.',
     'generated_symbol_taken' => 'Vygenerovaný variabilní symbol :symbol už má někdo jiný. Zadejte ho ručně.',

@@ -13,6 +13,7 @@ return [
         'subject_id' => 'Record',
         'fields' => 'Changed fields',
         'changes' => 'Changes',
+        'subject' => 'Concerns',
     ],
     'events' => [
         'created' => 'Added',

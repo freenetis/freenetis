@@ -10,6 +10,7 @@ use App\Http\Resources\MemberRowResource;
 use App\Http\Tables\Schema\Action;
 use App\Http\Tables\Schema\Column;
 use App\Http\Tables\Schema\Filter;
+use App\Http\Tables\Schema\Icon;
 use App\Http\Tables\Schema\Mobile;
 use App\Http\Tables\Schema\Table;
 use App\Models\Affiliation;
@@ -40,7 +41,14 @@ final class MemberTable extends Table
 
     protected string $resource = MemberRowResource::class;
 
+    protected array $with = ['listedAffiliation'];
+
     public static function listing(): string
+    {
+        return Member::class;
+    }
+
+    protected function archive(): string
     {
         return Member::class;
     }
@@ -126,6 +134,11 @@ final class MemberTable extends Table
         return [
             Action::create('members/create')->target('page')->can('create', Member::class),
             Action::show('members')->can('view'),
+            Action::make('mark_registration')->icon(Icon::Edit)->ofSelected('affiliation_id')
+                ->form('registrations/edit?affiliations={selected}')->target('dialog')->after('reload')
+                ->on('listedAffiliation')->can('markRegistration'),
+            Action::restore('members')->can('restore'),
+            Action::delete('members')->can('forceDelete'),
         ];
     }
 

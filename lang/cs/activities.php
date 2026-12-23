@@ -13,6 +13,7 @@ return [
         'subject_id' => 'Záznam',
         'fields' => 'Změněná pole',
         'changes' => 'Změny',
+        'subject' => 'Čeho se týká',
     ],
     'events' => [
         'created' => 'Přidáno',

@@ -33,6 +33,35 @@
             "null"
           ]
         },
+        "archived": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "by": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "note"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "affiliations": {
           "type": "array",
           "items": {
@@ -246,6 +275,12 @@
                   "account"
                 ],
                 "additionalProperties": false
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -257,7 +292,8 @@
               "registration",
               "interrupted",
               "ending_after_interrupt",
-              "sections"
+              "sections",
+              "actions"
             ],
             "additionalProperties": false
           }
@@ -643,6 +679,9 @@
             },
             "ip_addresses": {
               "type": "boolean"
+            },
+            "activities": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -650,7 +689,8 @@
             "contacts",
             "tickets",
             "membership_interrupts",
-            "ip_addresses"
+            "ip_addresses",
+            "activities"
           ],
           "additionalProperties": false
         },
@@ -667,6 +707,7 @@
         "is_operator",
         "is_former",
         "locked",
+        "archived",
         "affiliations",
         "main_user",
         "added_by",
@@ -708,8 +749,158 @@
                 "enum": [
                   "table",
                   "row",
-                  "record"
+                  "record",
+                  "selection"
                 ]
+              },
+              "selects": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "navigate",
+                  "form",
+                  "request",
+                  "download"
+                ]
+              },
+              "to": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "resource": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "resource",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "resource": {
+                        "type": "string"
+                      },
+                      "query": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "resource",
+                      "query"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "resource": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "resource"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "uri": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "POST",
+                  "PUT",
+                  "DELETE"
+                ]
+              },
+              "target": {
+                "type": "string",
+                "enum": [
+                  "page",
+                  "dialog",
+                  "new_tab"
+                ]
+              },
+              "after": {
+                "type": "string",
+                "enum": [
+                  "reload",
+                  "open_record",
+                  "open_listing",
+                  "none"
+                ]
+              },
+              "confirm": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "primary",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "label",
+              "scope",
+              "kind",
+              "target",
+              "after"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "affiliation_actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "table",
+                  "row",
+                  "record",
+                  "selection"
+                ]
+              },
+              "selects": {
+                "type": "string"
               },
               "kind": {
                 "type": "string",
@@ -834,7 +1025,8 @@
       },
       "required": [
         "message",
-        "actions"
+        "actions",
+        "affiliation_actions"
       ],
       "additionalProperties": false
     }

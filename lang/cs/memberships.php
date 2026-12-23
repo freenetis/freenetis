@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'fields' => [
+        'allow_additional_payment' => 'Strhnout doplatek za připojení před členstvím',
+        'additional_payment' => 'Částka doplatku',
+        'leaving_date' => 'Poslední den členství',
+        'registration' => 'Přihláška',
+        'notification_by_redirection' => 'Přesměrováním',
+        'notification_by_email' => 'E-mailem',
+        'notification_by_sms' => 'SMS zprávou',
+    ],
+    'groups' => [
+        'approval' => 'Přijetí za člena',
+        'additional_payment' => 'Doplatek',
+        'additional_payment_description' => 'Žadatel byl připojený dřív, než se stal členem. Doplatek je součet členských příspěvků za tu dobu.',
+        'refusal' => 'Odmítnutí žadatele',
+        'refusal_description' => 'Žadatel se svými uživateli a zařízeními se archivuje a už se nepřihlásí. Jeho IP adresy se uvolní a obnovení je nevrátí.',
+        'withdrawal' => 'Odmítnutí žadatele',
+        'withdrawal_description' => 'Smaže se jen tato přihláška. Vztah k jinému provozovateli zůstane beze změny.',
+        'termination' => 'Ukončení členství',
+        'termination_description' => 'Datum v minulosti ukončí členství hned. Dnešní nebo pozdější datum ho ukončí až den po něm. Kdo už není členem u žádného provozovatele, nepřihlásí se.',
+        'reinstatement' => 'Obnovení členství',
+        'notifications' => 'Oznámení členovi',
+        'notifications_description' => 'Kterými způsoby smí člen dostávat oznámení.',
+        'registrations' => 'Přihláška',
+    ],
+    'reinstatement' => [
+        'former' => 'Členství skončilo :date. Bude pokračovat, jako by neskončilo: za dobu od té doby se strhnou členské příspěvky. Člen se zase přihlásí. Odebraná zařízení a IP adresy se samy nevrátí.',
+        'planned' => 'Členství má skončit :date. Tento konec se zruší a členství poběží dál.',
+    ],
+    'registrations' => [
+        'yes' => 'Odevzdaná',
+        'no' => 'Neodevzdaná',
+    ],
+    'bulk' => [
+        'selected' => 'Vybraní žadatelé (:count): :names.',
+        'symbols' => 'Variabilní symbol se každému vygeneruje.',
+        'payment' => 'Doplatek za připojení před členstvím se hromadně nestrhává. Týká se: :names. Přijměte je jednotlivě, pokud ho chcete strhnout.',
+        'registrations' => 'Vybraní (:count): :names.',
+        'missing' => '{1} Jeden z vybraných už neexistuje.|[2,4] :count vybraní už neexistují.|[5,*] :count vybraných už neexistuje.',
+    ],
+    'actions' => [
+        'approve' => 'Přijmout za člena',
+        'refuse' => 'Odmítnout',
+        'end' => 'Ukončit členství',
+        'restore' => 'Obnovit členství',
+    ],
+    'validation' => [
+        'leaving_date' => [
+            'after_or_equal' => 'Členství nemůže skončit dřív, než začalo.',
+            'before' => 'Takhle vzdálené datum nejde zadat.',
+        ],
+        'entrance_date' => ['before_or_equal' => 'Datum vstupu nemůže být v budoucnosti.'],
+        'variable_symbol' => [
+            'regex' => 'Variabilní symbol je nejvýš 10 číslic.',
+            'unique' => 'Tento variabilní symbol už má někdo jiný.',
+        ],
+    ],
+    'messages' => [
+        'approved' => 'Žadatel byl přijat za člena.',
+        'approved_several' => 'Přijato žadatelů: :approved z :selected.',
+        'refused' => 'Žadatel byl odmítnut a archivován.',
+        'withdrawn' => 'Přihláška byla odmítnuta.',
+        'ended' => 'Členství bylo ukončeno.',
+        'end_planned' => 'Posledním dnem členství bude :date.',
+        'restored' => 'Členství bylo obnoveno.',
+        'notifications_saved' => 'Nastavení oznámení bylo uloženo.',
+        'registrations_saved' => 'Přihláška byla upravena. Počet: :count.',
+        'affiliated_now' => 'Vztah k provozovateli byl přidán.',
+        'gone' => 'Tento člen už neexistuje.',
+        'not_applicant' => 'Už to není žadatel, mezitím ho někdo přijal nebo odmítl.',
+        'not_member' => 'Členství už skončilo.',
+        'not_locked' => 'Přihlášení zůstalo povolené, protože uživatel pracuje i v jiné organizaci.',
+        'not_ended' => 'Členství nekončí, není co obnovit.',
+        'no_main_user' => 'Žadatel nemá hlavního uživatele, proto ho nejde přijmout.',
+        'role_elsewhere' => 'Uživatel žadatele pracuje i v jiné organizaci, proto ho nejde archivovat. Nejdřív mu tam odeberte roli.',
+        'has_transfers' => 'Na účtu žadatele už jsou převody, proto přihlášku nejde smazat.',
+        'affiliated' => 'Člen už k tomuto provozovateli patří.',
+        'several_operators' => 'Vybraní patří k různým provozovatelům. Vyberte jen řádky jednoho z nich.',
+        'fees_moved' => 'částky k stržení se mezitím změnily, zkuste to znovu.',
+        'taken_meanwhile' => 'číslo nebo variabilní symbol mezitím dostal někdo jiný, zkuste to znovu.',
+    ],
+    'payment_unknown' => 'Není známo, odkdy je žadatel připojený. Má-li za dobu před členstvím něco doplatit, zapište částku sami.',
+    'devices_note' => 'Odebráno po skončení členství.',
+];

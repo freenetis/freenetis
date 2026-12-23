@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\DescribesArchive;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Http\Resources\Concerns\ListsColumns;
 use App\Models\Member;
@@ -19,6 +20,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class MemberRowResource extends JsonResource
 {
+    use DescribesArchive;
     use ListsActions;
     use ListsColumns;
 
@@ -57,6 +59,8 @@ final class MemberRowResource extends JsonResource
                 fn () => $this->vat_organization_identifier,
             ),
             'variable_symbol' => $this->when($this->declares('variable_symbol'), fn (): ?string => $this->text('variable_symbol')),
+            'affiliation_id' => $this->resource->getAttribute('affiliation_id'),
+            'archived' => $this->archived($this->resource, $request),
             'actions' => $this->actions(),
         ];
     }

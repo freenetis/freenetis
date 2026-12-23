@@ -94,6 +94,9 @@ zůstane prázdný.
   hodnoty); `Histories` ji najde podle typu. Pole, které čtenář na
   detailu nevidí, do ní nepatří.
 - Detail říká v `sections.activities`, zda čtenář historii smí otevřít.
+- Historie člena (`members/{member}/activities`) obsahuje i změny jeho
+  vztahů k provozovatelům; sloupec `subject` říká, čeho se změna týká
+  (`ActivityOverview::of($member, ...$affiliations)`).
 - Vzorem je VLAN: `VlanHistory`, `VlanActivityTable`,
   `VlanActivityController`.
 

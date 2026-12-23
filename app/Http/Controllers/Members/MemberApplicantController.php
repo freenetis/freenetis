@@ -12,7 +12,7 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/** Legacy `Members_Controller::applicants`, without the approval it writes. */
+/** Legacy `Members_Controller::applicants`. */
 final class MemberApplicantController extends Controller
 {
     public function index(Request $request, ApplicantsOverview $applicants, #[CurrentUser] User $user): AnonymousResourceCollection

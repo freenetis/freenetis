@@ -24,6 +24,10 @@ return [
     'files.edit',
     'files.delete',
 
+    'members.view_archived',
+    'members.restore',
+    'members.delete_permanently',
+
     'vlans.vlan.view_archived',
     'vlans.vlan.restore',
     'vlans.vlan.delete_permanently',

@@ -347,7 +347,8 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 | `name` | jméno akce, `snake_case` |
 | `label` | přeložený text, z `{agenda}.actions.{name}` (společné akce z `tables.actions.{name}`) |
 | `icon` | klíč z výčtu `Icon`; frontend má ke každému klíči ikonu a pro neznámý klíč náhradní |
-| `scope` | `table` (tlačítko nad výpisem), `row` (u řádku), `record` (na detailu) |
+| `scope` | `table` (tlačítko nad výpisem), `row` (u řádku), `record` (na detailu), `selection` (nad vybranými řádky) |
+| `selects` | jen u `selection`: klíč řádku, jehož hodnoty se spojené čárkou dosadí do `uri` za `{selected}` |
 | `kind` | `navigate` — přejít na stránku · `form` — otevřít formulář popsaný na `uri` · `request` — poslat `method` na `uri` · `download` — stáhnout z `uri` |
 | `to` | u `navigate` kam vede: `{resource, id}` pro stránku záznamu, nebo `{resource, query}` pro výpis jiné agendy s filtrem (`{"resource": "devices", "query": {"filter[user_id]": "{id}"}}`). U jiné akce kam po úspěchu: `{resource, id}` s `after: open_record`, kde `{id}` doplní frontend z `data.id` odpovědi zápisu, nebo `{resource}` s `after: open_listing`. Kterou stránkou frontend zdroj kreslí, ví frontend. |
 | `uri` | adresa pod `/app/v1`. Hodnoty nadřazeného záznamu doplní backend; z řádku se doplní `{klíč}`, vnořená hodnota `{redirection.message_id}`, vždy zakódovaně pro adresu |
@@ -397,6 +398,29 @@ Action::make('cancel_redirection')->icon(Icon::Cancel)
   proto v odpovědích není; co není akce (které záložky stránka má), říká
   `sections`.
 - Frontend z oprávnění ani ze stavu záznamu nic neodvozuje.
+
+### Akce nad vybranými řádky
+
+Navrženo a použito ve F4.5 (žadatelé, přihlášky), čeká na schválení
+zadavatele.
+
+```php
+Action::make('approve_selected')->icon(Icon::Approve)
+    ->form('approvals/create?affiliations={selected}')->ofSelected('affiliation_id')
+    ->can('approveAmongOthers')->on('listedAffiliation'),
+```
+
+- Zaškrtávátko má jen řádek, který akci jmenuje v `actions`; o tom
+  rozhoduje Policy jako u každé jiné akce řádku.
+- Výběr platí pro zobrazenou stránku. Zruší se po provedení akce a při změně
+  stránky, řazení, hledání nebo filtru.
+- Request výběr čte přes `PicksAffiliations`: nejvýš 200 záznamů, všechny
+  u jednoho provozovatele. Právo na akci samotnou se ptá vždy, i když žádný
+  z vybraných pro ni už není; pak se Policy ptá na každý záznam. Ten, na
+  který akce mezitím přestala platit nebo který zmizel, ostatní nezastaví
+  a odpověď ho uvede ve `meta.warnings`.
+- Výsledek s upozorněními zůstane nad výpisem, dokud ho čtenář nezavře.
+- Odpověď nese jen `meta` (`membershipsChanged`), `data` nemá.
 
 ## Archiv
 
@@ -561,7 +585,6 @@ použije:
 | export výpisu (CSV) | členové, finance |
 | součty pod sloupci | finance |
 | seskupování řádků | monitoring |
-| hromadné akce nad vybranými řádky | členové (hromadné schválení) |
 | upravitelné buňky (`form_field`, 29 použití) | porty, práce |
 
 ## Testy výpisu

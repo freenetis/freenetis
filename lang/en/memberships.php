@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'fields' => [
+        'allow_additional_payment' => 'Charge the connection before the membership',
+        'additional_payment' => 'Amount to charge',
+        'leaving_date' => 'Last day of the membership',
+        'registration' => 'Application',
+        'notification_by_redirection' => 'By redirection',
+        'notification_by_email' => 'By e-mail',
+        'notification_by_sms' => 'By SMS',
+    ],
+    'groups' => [
+        'approval' => 'Approval of the applicant',
+        'additional_payment' => 'Additional payment',
+        'additional_payment_description' => 'The applicant was connected before becoming a member. The payment is the sum of the member fees for that time.',
+        'refusal' => 'Refusal of the applicant',
+        'refusal_description' => 'The applicant is archived with their users and devices and cannot log in. Their IP addresses are set free and restoring them does not bring those back.',
+        'withdrawal' => 'Refusal of the applicant',
+        'withdrawal_description' => 'Only this application is deleted. The relation to the other operator stays as it is.',
+        'termination' => 'End of the membership',
+        'termination_description' => 'A day in the past ends the membership at once. Today or a later day ends it the day after. Someone who is no longer a member of any operator cannot log in.',
+        'reinstatement' => 'Restoring the membership',
+        'notifications' => 'Notifications of the member',
+        'notifications_description' => 'Which ways the member may be notified.',
+        'registrations' => 'Application',
+    ],
+    'reinstatement' => [
+        'former' => 'The membership ended on :date. It goes on as if it had not: the member fees for the time since are deducted. The member can log in again. Devices and IP addresses taken away do not come back by themselves.',
+        'planned' => 'The membership is to end on :date. That end is called off and the membership goes on.',
+    ],
+    'registrations' => [
+        'yes' => 'Handed in',
+        'no' => 'Not handed in',
+    ],
+    'bulk' => [
+        'selected' => 'Selected applicants (:count): :names.',
+        'symbols' => 'A variable symbol is generated for each of them.',
+        'payment' => 'The connection before the membership is not charged in bulk. It concerns: :names. Approve them one by one to charge it.',
+        'registrations' => 'Selected (:count): :names.',
+        'missing' => '{1} One of the selected no longer exists.|[2,*] :count of the selected no longer exist.',
+    ],
+    'actions' => [
+        'approve' => 'Approve',
+        'refuse' => 'Refuse',
+        'end' => 'End the membership',
+        'restore' => 'Restore the membership',
+    ],
+    'validation' => [
+        'leaving_date' => [
+            'after_or_equal' => 'The membership cannot end before it began.',
+            'before' => 'A day this far away cannot be entered.',
+        ],
+        'entrance_date' => ['before_or_equal' => 'The entrance date cannot be in the future.'],
+        'variable_symbol' => [
+            'regex' => 'A variable symbol has at most 10 digits.',
+            'unique' => 'Somebody else has this variable symbol already.',
+        ],
+    ],
+    'messages' => [
+        'approved' => 'The applicant has become a member.',
+        'approved_several' => 'Applicants approved: :approved of :selected.',
+        'refused' => 'The applicant has been refused and archived.',
+        'withdrawn' => 'The application has been refused.',
+        'ended' => 'The membership has ended.',
+        'end_planned' => 'The last day of the membership will be :date.',
+        'restored' => 'The membership has been restored.',
+        'notifications_saved' => 'The notification settings have been saved.',
+        'registrations_saved' => 'The application has been changed. Count: :count.',
+        'affiliated_now' => 'The relation to the operator has been added.',
+        'gone' => 'This member no longer exists.',
+        'not_applicant' => 'This is no longer an applicant, somebody has approved or refused them meanwhile.',
+        'not_member' => 'The membership is over already.',
+        'not_locked' => 'Logging in stays allowed, as a user works in another organization too.',
+        'not_ended' => 'The membership does not end, there is nothing to restore.',
+        'no_main_user' => 'The applicant has no main user and cannot be approved.',
+        'role_elsewhere' => 'A user of the applicant works in another organization too and cannot be archived. Take their role there away first.',
+        'has_transfers' => 'The account of the applicant has transfers already, so the application cannot be deleted.',
+        'affiliated' => 'The member belongs to this operator already.',
+        'several_operators' => 'The selected belong to different operators. Select the rows of one of them only.',
+        'fees_moved' => 'the amounts to deduct have changed meanwhile, try again.',
+        'taken_meanwhile' => 'somebody else has got the number or the variable symbol meanwhile, try again.',
+    ],
+    'payment_unknown' => 'It is not known since when the applicant has been connected. If they owe anything for the time before the membership, write the amount yourself.',
+    'devices_note' => 'Taken away after the membership ended.',
+];

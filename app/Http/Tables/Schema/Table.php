@@ -50,6 +50,9 @@ abstract class Table
     /** @var list<string> ends with a column that tells every two rows apart */
     protected array $defaultSort = ['id'];
 
+    /** @var list<string> the relations of the rows the resource or an action reads */
+    protected array $with = [];
+
     protected int $perPage = 25;
 
     /** @var list<int> */
@@ -164,15 +167,14 @@ abstract class Table
 
         $query = QueryBuilder::for($source, $request);
 
-        if ($this->archive() !== null) {
-            $query->with('archival.causer');
-        }
-
         $query->allowedFilters(...$this->allowedFilters());
         /** @var Builder<TModel>|null $merged */
         $merged = $this->merged($query->getEloquentBuilder());
 
-        return ($merged instanceof Builder ? QueryBuilder::for($merged, $request) : $query)
+        $listed = $merged instanceof Builder ? QueryBuilder::for($merged, $request) : $query;
+        $listed->with($this->archive() === null ? $this->with : [...$this->with, 'archival.causer']);
+
+        return $listed
             ->allowedSorts(...$this->allowedSorts())
             ->defaultSort(...$this->defaultSorts())
             ->paginate($this->pageSize($request))
@@ -219,7 +221,7 @@ abstract class Table
     {
         $rowActions = array_values(array_filter(
             $this->actions(),
-            static fn (Action $action): bool => $action->isFor(Action::SCOPE_ROW),
+            static fn (Action $action): bool => $action->isAskedOfRows(),
         ));
         $offered = [];
 
@@ -535,7 +537,7 @@ abstract class Table
      */
     private function actionsMeta(array $offeredRowActions): array
     {
-        $shown = array_filter($this->actions(), fn (Action $action): bool => $action->isFor(Action::SCOPE_ROW)
+        $shown = array_filter($this->actions(), fn (Action $action): bool => $action->isAskedOfRows()
             ? in_array($action->name, $offeredRowActions, true)
             : app(Tenancy::class)->inAny(fn (): bool => $action->allows($this->user)));
 

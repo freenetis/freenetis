@@ -23,8 +23,6 @@ use Illuminate\Validation\Rule;
 /** What a new member is to their operator. Legacy asks the right to add a member only, but for the registration. */
 final readonly class NewAffiliationFields
 {
-    private const int REGULAR = 2;
-
     public function __construct(private Affiliation $affiliation) {}
 
     /** @return list<Field> */
@@ -35,7 +33,7 @@ final readonly class NewAffiliationFields
 
         return [
             ...$this->kind(),
-            Field::select('type')->options($types)->default(isset($types[$default]) ? $default : self::REGULAR)
+            Field::select('type')->options($types)->default(isset($types[$default]) ? $default : Affiliation::REGULAR)
                 ->rules(['required', Rule::in(array_keys($types))]),
             ...app(Settings::class)->bool('member_sequence_numbers_enabled')
                 ? SequenceFields::of($this->affiliation, 'sequence_id', 'sequence_number', "operators/{$this->affiliation->operator_id}/sequence-number")

@@ -37,6 +37,9 @@
               }
             ]
           },
+          "subject": {
+            "type": "string"
+          },
           "changes": {
             "type": [
               "string",
@@ -459,8 +462,12 @@
                 "enum": [
                   "table",
                   "row",
-                  "record"
+                  "record",
+                  "selection"
                 ]
+              },
+              "selects": {
+                "type": "string"
               },
               "kind": {
                 "type": "string",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Fees\Actions;
 
+use App\Domain\Fees\Balances;
 use App\Domain\Fees\Deduction;
 use App\Domain\Fees\DeductionDays;
 use App\Domain\Fees\DeductionSchedule;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final readonly class RecalculateFees
 {
-    public function __construct(private FeesOfAffiliation $fees, private Settings $settings, private LogRecalculation $log) {}
+    public function __construct(private FeesOfAffiliation $fees, private Settings $settings, private LogRecalculation $log, private Balances $balances) {}
 
     /**
      * What the affiliation as it is now, saved or not, does to its deductions of the kinds; null when nothing
@@ -59,10 +60,10 @@ final readonly class RecalculateFees
         $after = array_reduce(
             $changes,
             static fn (string $balance, FeeChange $change): string => bcsub(bcadd($balance, $change->removedAmount(), 2), $change->addedAmount(), 2),
-            $this->balance($account->id),
+            $this->balances->of($account->id),
         );
 
-        return new FeeImpact($affiliation, $account, $changes, $this->money($account->balance), $after);
+        return new FeeImpact($affiliation, $account, $changes, $this->balances->money($account->balance), $after);
     }
 
     /**
@@ -87,7 +88,7 @@ final readonly class RecalculateFees
         }
 
         foreach ($accounts as $account) {
-            $account->update(['balance' => $this->balance($account->id)]);
+            $account->update(['balance' => $this->balances->of($account->id)]);
         }
     }
 
@@ -134,7 +135,7 @@ final readonly class RecalculateFees
         $last = $this->lastDeducted($affiliation->operator_id, $kind);
 
         return $kind === TransferKind::EntranceFee
-            ? $schedule->entrance($entered, $this->money($affiliation->entrance_fee), $this->money($affiliation->debt_payment_rate), $last)
+            ? $schedule->entrance($entered, $this->balances->money($affiliation->entrance_fee), $this->balances->money($affiliation->debt_payment_rate), $last)
             : $schedule->regular($entered, $this->leaving($affiliation), $this->fees->of($affiliation), $last);
     }
 
@@ -180,7 +181,7 @@ final readonly class RecalculateFees
         $removed = [];
 
         foreach ($stored as $transfer) {
-            $key = "{$transfer->datetime?->toDateString()}|{$this->money($transfer->amount)}|{$transfer->destination_id}";
+            $key = "{$transfer->datetime?->toDateString()}|{$this->balances->money($transfer->amount)}|{$transfer->destination_id}";
 
             if (($missing[$key] ?? []) === []) {
                 $removed[] = $transfer;
@@ -190,21 +191,5 @@ final readonly class RecalculateFees
         }
 
         return [$removed, array_merge(...array_values($missing))];
-    }
-
-    /** @return numeric-string what came to the account less what left it */
-    private function balance(int $account): string
-    {
-        return bcsub(
-            $this->money(Transfer::query()->where('destination_id', $account)->sum('amount')),
-            $this->money(Transfer::query()->where('origin_id', $account)->sum('amount')),
-            2,
-        );
-    }
-
-    /** @return numeric-string */
-    private function money(mixed $amount): string
-    {
-        return bcadd(is_numeric($amount) ? (string) $amount : '0', '0', 2);
     }
 }

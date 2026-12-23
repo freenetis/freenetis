@@ -230,7 +230,7 @@ class MemberEditTest extends TestCase
     public function test_a_country_switched_off_stays_with_who_has_it(): void
     {
         $point = $this->point();
-        $abroad = Country::factory()->createOne(['country_name' => 'Rakousko', 'enabled' => false]);
+        $abroad = Country::factory()->createOne(['country_name' => 'Rakousko', 'country_iso' => 'AUT', 'enabled' => false]);
         $point->update(['country_id' => $abroad->id]);
 
         $member = $this->member(['address_point_id' => $point->id]);

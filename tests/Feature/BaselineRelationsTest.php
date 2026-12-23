@@ -270,6 +270,10 @@ final class BaselineRelationsTest extends TestCase
                 continue;
             }
 
+            if (in_array($class.'::'.$name, ModelRelations::OF_A_LISTING, true)) {
+                continue;
+            }
+
             if ($relation instanceof BelongsTo && ! Schema::hasColumn($table, $relation->getForeignKeyName())) {
                 $wrong[] = $name.': sloupec '.$table.'.'.$relation->getForeignKeyName();
 

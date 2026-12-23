@@ -15,4 +15,10 @@ return [
         'registration' => 'Přihláška',
         'comment' => 'Komentář',
     ],
+    'actions' => [
+        'approve' => 'Přijmout za člena',
+        'refuse' => 'Odmítnout',
+        'approve_selected' => 'Přijmout vybrané',
+        'mark_registration' => 'Označit přihlášku',
+    ],
 ];

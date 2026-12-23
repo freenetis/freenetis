@@ -20,6 +20,16 @@ neshodí ostatní.
 | `GET affiliations/{affiliation}/account` | `AffiliationAccountController@show` | `AffiliationPolicy::viewAccount` — modul Finance |
 | `GET members/{member}/users` | `MemberUserController@index` | `view` |
 | `GET members/{member}/contacts` | `MemberContactController@index` | `view` |
+| `GET members/{member}/activities` | `MemberActivityController@index` | `viewHistory` — historie člena i jeho vztahů |
+| `GET members/{member}/notification-settings/edit`, `PUT …/notification-settings` | `NotificationSettingsController` | `editNotificationSettings` |
+| `GET members/{member}/affiliations/create`, `POST …/affiliations` | `MemberAffiliationController` | `createAffiliation` |
+| `PUT members/{member}/restoration`, `DELETE members/{member}/permanently` | `MemberRestorationController`, `MemberDeletionController` | `restore`, `forceDelete` |
+| `GET affiliations/{affiliation}/approval/create`, `POST …/approval` | `AffiliationApprovalController` | `AffiliationPolicy::approveApplicant` |
+| `GET affiliations/{affiliation}/refusal/create`, `POST …/refusal` | `AffiliationRefusalController` | `AffiliationPolicy::refuseApplicant` |
+| `GET affiliations/{affiliation}/termination/create`, `POST …/termination` | `AffiliationTerminationController` | `AffiliationPolicy::endMembership` |
+| `GET affiliations/{affiliation}/reinstatement/create`, `POST …/reinstatement` | `AffiliationReinstatementController` | `AffiliationPolicy::restoreMembership` |
+| `GET approvals/create`, `POST approvals` | `ApprovalController` | `approveSeveral`, pak `approveAmongOthers` u každého, kdo je ještě žadatel |
+| `GET registrations/edit`, `PUT registrations` | `RegistrationController` | `markRegistration` u každého vybraného |
 | `GET members/{member}/tickets` | `MemberTicketController@index` | `viewTickets` — právo na tikety a modul |
 | `GET members/{member}/membership-interrupts` | `MemberInterruptController@index` | `viewMembershipInterrupts` — modul; zájemce přerušení nemá |
 | `GET members/{member}/ip-addresses` | `MemberIpAddressController@index` | `viewIpAddresses` — modul Přesměrování |
@@ -59,9 +69,9 @@ bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
 - U zůstatku jde `account_comment` (komentáře k účtu); odkaz na přidání
   komentáře přibude s jeho cílem.
 - Nepřenáší se: skrytí tabulky při prvním otevření, filtr a tlačítko
-  samoregistrace, režim úprav přihlášek, export, hromadná upozornění,
-  a řádkové akce „převody" a „smazat člena" — akce a tlačítka
-  přibudou se svými cíli.
+  samoregistrace, export, hromadná upozornění a řádková akce „převody" —
+  přibudou se svými cíli. Režim úprav přihlášek nahradila akce nad
+  vybranými řádky.
 
 ## Registrovaní žadatelé (`GET members/applicants`)
 
@@ -69,9 +79,8 @@ bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
 zájemce uvnitř odvozené tabulky, takže ho žádný filtr ani pohled
 nerozšíří. Kreslí ho stránka frontendu `members/applicants`. Sloupce
 a filtry jako ve staré verzi; čas registrace jde ven jako okamžik ISO 8601,
-komentář celý. Nepřenáší se registrace nového zájemce, schválení
-(jednotlivé i hromadné) a smazání zájemce ani dva řádky nad výpisem, které
-je popisují — přibudou se svými cíli.
+komentář celý. Přijetí (jednotlivé i hromadné) a odmítnutí popisuje
+`docs/operators.md`. Nepřenáší se samoregistrace nového zájemce.
 
 ## Přidání člena (`GET members/create`, `POST members`)
 
@@ -105,10 +114,12 @@ první. Pravidla vztahů a kdy odpověď nese `operator`, říká
   `sections` svého vztahu. Každý klíč
   odpovídá týmž voláním Policy, které hlídá adresu té části, takže se
   nemohou rozejít.
-- `actions` a `meta.actions` nesou akce (`MemberActions`). **Zatím žádnou:**
-  akce se deklaruje, až když její cíl v tomhle backendu existuje.
-  Rozhodnutí všech akcí staré stránky už jsou v `MemberPolicy` a mají
-  testy; port cíle přidá do `MemberActions` jeden řádek.
+- `actions` a `meta.actions` nesou akce člena (`MemberActions`),
+  `affiliations[].actions` a `meta.affiliation_actions` akce vztahu
+  (`AffiliationActions`). Akce se deklaruje, až když její cíl v tomhle
+  backendu existuje; rozhodnutí všech akcí staré stránky už jsou v Policy.
+- `archived` nese archivovaný člen. Tikety, přerušení, IP adresy a účet
+  jeho stránka do obnovení nemá, adresy jeho vztahů odpoví 404.
 
 ## Finance
 
@@ -146,9 +157,8 @@ modelů: `ContactPolicy`, `TicketPolicy`, `MembershipInterruptPolicy`,
   kvůli převodu rolí ze staré verze a žádná Policy se na ně neptá.
 - Platební kalkulačku Policy nabídne jen tomu, kdo smí vidět převody účtu
   (to žádá její cíl); stará stránka odkaz kreslila každému a cíl pak odmítl.
-- Smazání člena Policy dovolí jen u bývalého člena, který je bývalý déle
-  než `member_former_limit_years`; bývalý člen bez data ukončení se bere
-  jako dávno odešlý, protože tak vychází porovnání staré verze.
+- Smazání bývalého člena se nenabízí: ve staré verzi skončilo chybou
+  a jeho pravidlo zůstává v `MemberPolicy::delete`.
 
 ## Než něco zahodíš
 

@@ -17,6 +17,41 @@
           "id": {
             "type": "number"
           },
+          "affiliation_id": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "type": [
               "string",
@@ -181,6 +216,8 @@
         },
         "required": [
           "id",
+          "affiliation_id",
+          "archived",
           "name",
           "type",
           "type_name",
@@ -552,8 +589,12 @@
                 "enum": [
                   "table",
                   "row",
-                  "record"
+                  "record",
+                  "selection"
                 ]
+              },
+              "selects": {
+                "type": "string"
               },
               "kind": {
                 "type": "string",

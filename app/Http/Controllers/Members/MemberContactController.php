@@ -37,7 +37,7 @@ final class MemberContactController extends Controller
      */
     private function contactsOf(Member $member): BelongsToMany|Builder
     {
-        $owner = $member->mainUser()->first();
+        $owner = $member->mainUser()->when($member->trashed(), static fn ($user) => $user->withTrashed())->first();
 
         return $owner instanceof User ? $owner->contacts() : Contact::query()->whereKey([]);
     }

@@ -15,15 +15,27 @@ use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
+use App\Http\Controllers\Members\AdditionalPaymentController;
+use App\Http\Controllers\Members\AffiliationApprovalController;
+use App\Http\Controllers\Members\AffiliationRefusalController;
+use App\Http\Controllers\Members\AffiliationReinstatementController;
+use App\Http\Controllers\Members\AffiliationTerminationController;
+use App\Http\Controllers\Members\ApprovalController;
 use App\Http\Controllers\Members\AresSubjectController;
+use App\Http\Controllers\Members\MemberActivityController;
+use App\Http\Controllers\Members\MemberAffiliationController;
 use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberContactController;
 use App\Http\Controllers\Members\MemberController;
+use App\Http\Controllers\Members\MemberDeletionController;
 use App\Http\Controllers\Members\MemberInterruptController;
 use App\Http\Controllers\Members\MemberIpAddressController;
+use App\Http\Controllers\Members\MemberRestorationController;
 use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
+use App\Http\Controllers\Members\NotificationSettingsController;
 use App\Http\Controllers\Members\OperatorSequenceNumberController;
+use App\Http\Controllers\Members\RegistrationController;
 use App\Http\Controllers\Members\SequenceNumberController;
 use App\Http\Controllers\Navigation\NavigationCountController;
 use App\Http\Controllers\Network\VlanActivityController;
@@ -206,6 +218,7 @@ Route::middleware('auth')->group(function (): void {
      */
     Route::get('members/{member}', [MemberController::class, 'show'])
         ->name('members.show')
+        ->withTrashed()
         ->can('view', 'member');
 
     Route::get('members/{member}/edit', [MemberController::class, 'edit'])
@@ -215,6 +228,81 @@ Route::middleware('auth')->group(function (): void {
 
     Route::put('members/{member}', [MemberController::class, 'update'])
         ->name('members.update');
+
+    Route::get('members/{member}/activities', [MemberActivityController::class, 'index'])
+        ->name('members.activities.index')
+        ->withTrashed()
+        ->can('viewHistory', 'member');
+
+    Route::get('members/{member}/notification-settings/edit', [NotificationSettingsController::class, 'edit'])
+        ->name('members.notification-settings.edit')
+        ->can('editNotificationSettings', 'member');
+
+    Route::put('members/{member}/notification-settings', [NotificationSettingsController::class, 'update'])
+        ->name('members.notification-settings.update');
+
+    Route::get('members/{member}/affiliations/create', [MemberAffiliationController::class, 'create'])
+        ->name('members.affiliations.create')
+        ->can('createAffiliation', 'member');
+
+    Route::post('members/{member}/affiliations', [MemberAffiliationController::class, 'store'])
+        ->name('members.affiliations.store');
+
+    Route::put('members/{member}/restoration', [MemberRestorationController::class, 'update'])
+        ->name('members.restoration.update')
+        ->withTrashed()
+        ->can('restore', 'member');
+
+    Route::delete('members/{member}/permanently', [MemberDeletionController::class, 'destroy'])
+        ->name('members.permanently.destroy')
+        ->withTrashed()
+        ->can('forceDelete', 'member');
+
+    /** An application, its approval or refusal, and the end of a membership and its return. */
+    Route::get('affiliations/{affiliation}/approval/create', [AffiliationApprovalController::class, 'create'])
+        ->name('affiliations.approval.create')
+        ->can('approveApplicant', 'affiliation');
+
+    Route::post('affiliations/{affiliation}/approval', [AffiliationApprovalController::class, 'store'])
+        ->name('affiliations.approval.store');
+
+    Route::get('affiliations/{affiliation}/additional-payment', [AdditionalPaymentController::class, 'show'])
+        ->name('affiliations.additional-payment.show')
+        ->can('chargeAdditionalPayment', 'affiliation');
+
+    Route::get('affiliations/{affiliation}/refusal/create', [AffiliationRefusalController::class, 'create'])
+        ->name('affiliations.refusal.create')
+        ->can('refuseApplicant', 'affiliation');
+
+    Route::post('affiliations/{affiliation}/refusal', [AffiliationRefusalController::class, 'store'])
+        ->name('affiliations.refusal.store');
+
+    Route::get('affiliations/{affiliation}/termination/create', [AffiliationTerminationController::class, 'create'])
+        ->name('affiliations.termination.create')
+        ->can('endMembership', 'affiliation');
+
+    Route::post('affiliations/{affiliation}/termination', [AffiliationTerminationController::class, 'store'])
+        ->name('affiliations.termination.store');
+
+    Route::get('affiliations/{affiliation}/reinstatement/create', [AffiliationReinstatementController::class, 'create'])
+        ->name('affiliations.reinstatement.create')
+        ->can('restoreMembership', 'affiliation');
+
+    Route::post('affiliations/{affiliation}/reinstatement', [AffiliationReinstatementController::class, 'store'])
+        ->name('affiliations.reinstatement.store');
+
+    /** Over the rows picked in a listing, `?affiliations=1,2`. */
+    Route::get('approvals/create', [ApprovalController::class, 'create'])
+        ->name('approvals.create');
+
+    Route::post('approvals', [ApprovalController::class, 'store'])
+        ->name('approvals.store');
+
+    Route::get('registrations/edit', [RegistrationController::class, 'edit'])
+        ->name('registrations.edit');
+
+    Route::put('registrations', [RegistrationController::class, 'update'])
+        ->name('registrations.update');
 
     /** The money of a member lies on what they are to one operator. */
     Route::get('affiliations/{affiliation}/account', [AffiliationAccountController::class, 'show'])
@@ -227,10 +315,12 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('members/{member}/users', [MemberUserController::class, 'index'])
         ->name('members.users.index')
+        ->withTrashed()
         ->can('view', 'member');
 
     Route::get('members/{member}/contacts', [MemberContactController::class, 'index'])
         ->name('members.contacts.index')
+        ->withTrashed()
         ->can('view', 'member');
 
     Route::get('members/{member}/tickets', [MemberTicketController::class, 'index'])

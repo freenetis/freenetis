@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Tables;
 
 use App\Http\Tables\Activity\ActivityTable;
+use App\Http\Tables\Members\MemberActivityTable;
 use App\Http\Tables\Members\MemberApplicantTable;
 use App\Http\Tables\Members\MemberContactTable;
 use App\Http\Tables\Members\MemberInterruptTable;
@@ -28,6 +29,7 @@ final class Tables
     /** @var list<class-string<Table<*>>> */
     public const array ALL = [
         MemberTable::class,
+        MemberActivityTable::class,
         MemberApplicantTable::class,
         MemberContactTable::class,
         MemberInterruptTable::class,

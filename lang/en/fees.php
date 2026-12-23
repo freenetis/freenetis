@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'entrance' => 'Entrance fee',
+    'additional' => 'Additional payment of the member fees before the membership',
     'regular' => 'Member fee',
     'would_change' => "Saving recalculates the fees already deducted and changes the balance of the member's account.",
     'balance' => 'Account balance',

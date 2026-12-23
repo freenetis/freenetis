@@ -50,6 +50,30 @@ F4.19.
   nový odkazuje (`operatorFrom()`: účet, poplatek, vztah). Záznam bez
   takového odkazu ho musí říct sám.
 
+## Životní cyklus členství
+
+Každý krok je akce v `app/Domain/Members/Actions/`, zapisuje se
+v transakci a jeho dopad na peníze jde přes souhlas (`docs/forms.md`).
+
+| krok | akce | co udělá |
+| --- | --- | --- |
+| přijetí | `ApproveApplicant`, `ApproveApplicants` | typ podle nastavení, datum vstupu, kreditní účet, variabilní symbol, role `member_role_id` místo `applicant_role_id`, odemčení, doplatek za připojení před členstvím |
+| odmítnutí | `RefuseApplicant` | archivuje člena, jeho uživatele a zařízení; kdo má jiný vztah, přijde jen o žádost |
+| ukončení | `EndMembership` | datum v minulosti ukončí hned; dnešní a pozdější jen zapíše a dokončí ho denní příkaz |
+| obnovení | `RestoreMembership` | otevře tentýž vztah, zruší datum odchodu i plánovaný převod členství a dostrhne příspěvky za mezeru |
+| druhý vztah | `AddAffiliation` | člen nebo zákazník dalšího provozovatele téže organizace |
+
+- Přihlášení se zamkne a zařízení se odeberou, až když skončí poslední
+  aktivní vztah. Obnovení zase odemkne; odebraná zařízení a adresy nevrátí.
+- Zámek platí ve všech organizacích, proto se nezamkne ten, jehož uživatel má
+  roli i v jiné; odpověď to řekne ve `meta.warnings`.
+- `freenetis:memberships:end` běží denně v 00:05: ukončí členství, kterým
+  prošel poslední den, a bývalým členům odebere zařízení
+  `former_member_auto_device_remove_delay` měsíců po odchodu, když to
+  `former_member_auto_device_remove` dovolí. Do auditního záznamu píše bez
+  autora.
+- Hromadné přijetí doplatek nestrhává; formulář vyjmenuje, koho se týká.
+
 ## Co vidí uživatel
 
 - **Jedna osoba je ve výpisu členů jeden řádek**, i s několika vztahy.

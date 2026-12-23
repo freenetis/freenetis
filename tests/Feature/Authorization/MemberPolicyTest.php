@@ -547,6 +547,66 @@ class MemberPolicyTest extends TestCase
         $this->assertFalse($author->can('createAccount', Member::class));
     }
 
+    public function test_an_archived_member_is_seen_by_who_may_see_the_archive_only(): void
+    {
+        $member = $this->archivedMember();
+        $reader = $this->userWith('members.view', 'members.edit', 'members.name.edit', 'members.notification_settings.edit', 'logs.view');
+        $archivist = $this->userWith('members.view', 'members.view_archived', 'members.edit', 'members.name.edit', 'members.notification_settings.edit', 'logs.view');
+
+        $this->assertSame(404, Gate::forUser($reader)->inspect('view', $member)->status());
+        $this->assertSame(404, Gate::forUser($reader)->inspect('viewHistory', $member)->status());
+        $this->assertFalse($reader->can('viewTrashed', Member::class));
+        $this->assertTrue($archivist->can('viewTrashed', Member::class));
+        $this->assertTrue($archivist->can('view', $member));
+        $this->assertTrue($archivist->can('viewHistory', $member));
+
+        foreach (['update', 'editNotificationSettings', 'viewTickets', 'viewMembershipInterrupts', 'viewIpAddresses', 'createAffiliation'] as $ability) {
+            $this->assertFalse($archivist->can($ability, $member), $ability);
+        }
+    }
+
+    public function test_the_archive_is_restored_and_emptied_by_rights_of_their_own(): void
+    {
+        $member = $this->archivedMember();
+        $sees = ['members.view', 'members.view_archived'];
+
+        foreach (['restore' => 'members.restore', 'forceDelete' => 'members.delete_permanently'] as $ability => $right) {
+            $this->assertTrue($this->userWith($right, ...$sees)->can($ability, $member));
+            $this->assertFalse($this->userWith($right)->can($ability, $member));
+            $this->assertFalse($this->userWith('members.delete', ...$sees)->can($ability, $member));
+            $this->assertSame(404, Gate::forUser($this->userWith($right, ...$sees))->inspect($ability, $this->member())->status());
+        }
+    }
+
+    public function test_the_history_takes_the_right_to_the_audit_log(): void
+    {
+        $member = $this->member();
+
+        $this->assertTrue($this->userWith('members.view', 'logs.view')->can('viewHistory', $member));
+        $this->assertFalse($this->userWith('members.view')->can('viewHistory', $member));
+        $this->assertFalse($this->userWith('logs.view')->can('viewHistory', $member));
+    }
+
+    public function test_a_member_is_affiliated_where_there_is_another_operator(): void
+    {
+        $member = $this->member();
+        $clerk = $this->userWith('members.new');
+        $this->assertFalse($clerk->can('createAffiliation', $member));
+
+        Operator::factory()->createOne();
+        $this->assertTrue($clerk->can('createAffiliation', $member->refresh()));
+        $this->assertFalse($this->userWith('members.edit')->can('createAffiliation', $member));
+        $this->assertFalse($clerk->can('createAffiliation', $this->association()));
+    }
+
+    private function archivedMember(): Member
+    {
+        $member = $this->member(['type' => Affiliation::APPLICANT]);
+        $member->delete();
+
+        return $member;
+    }
+
     public function test_every_method_of_the_policy_has_a_case_here(): void
     {
         $covered = array_unique([
@@ -555,6 +615,11 @@ class MemberPolicyTest extends TestCase
             'editFoundedOn',
             'editAddedBy',
             'createAccount',
+            'viewHistory',
+            'viewTrashed',
+            'restore',
+            'forceDelete',
+            'createAffiliation',
             ...array_column(self::rightsWithoutAMember(), 0),
             ...array_column(self::pairs(), 0),
             ...array_column(self::rightsAskedWithoutTheMember(), 0),

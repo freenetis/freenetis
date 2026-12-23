@@ -46,10 +46,13 @@ class Affiliation extends Model
 
     /**
      * `type` stays an integer: it references `enum_types`, where an administrator
-     * adds types, and the data hold values no constant names. Only the two the
+     * adds types, and the data hold values no constant names. Only those the
      * code decides by are named.
      */
     public const int APPLICANT = 1;
+
+    /** What an applicant becomes. */
+    public const int REGULAR = 2;
 
     public const int FORMER = 15;
 

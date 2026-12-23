@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Members\Actions;
 
+use App\Domain\Members\Events\MemberRestored;
 use App\Models\Device;
 use App\Models\Member;
 use App\Models\User;
@@ -23,6 +24,7 @@ final class RestoreMember
             $archived->restore();
             $users->each(static fn (User $user): bool => $user->restore());
             $devices->each(static fn (Device $device): bool => $device->restore());
+            MemberRestored::dispatch($archived);
 
             return $archived;
         });

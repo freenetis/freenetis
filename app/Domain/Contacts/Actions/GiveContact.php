@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Contacts\Actions;
 
+use App\Domain\Contacts\Events\ContactGiven;
 use App\Domain\Contacts\Queries\ContactHolders;
 use App\Models\Contact;
 use App\Models\User;
@@ -31,10 +32,14 @@ final readonly class GiveContact
             $contact->countries()->syncWithoutDetaching([$country]);
         }
 
-        $user->contacts()->syncWithoutDetaching([$contact->id => [
+        $given = $user->contacts()->syncWithoutDetaching([$contact->id => [
             ...$comment === null ? [] : ['comment' => $comment],
             ...$redirected ? ['mail_redirection' => true] : [],
         ]]);
+
+        if ($given['attached'] !== []) {
+            ContactGiven::dispatch($contact, $user);
+        }
 
         return $contact;
     }

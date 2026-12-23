@@ -7,6 +7,7 @@ namespace App\Domain\Members\Actions;
 use App\Domain\Fees\Actions\AgreeOnFees;
 use App\Domain\Fees\Actions\ChargeAdditionalPayment;
 use App\Domain\Fees\Actions\RecalculateFees;
+use App\Domain\Members\Events\ApplicantApproved;
 use App\Domain\Members\VariableSymbols\GenerateSymbol;
 use App\Domain\Members\VariableSymbols\SymbolGenerator;
 use App\Exceptions\Conflict;
@@ -20,7 +21,7 @@ use App\Support\Modules\Module;
 use App\Support\Modules\Modules;
 use Illuminate\Support\Facades\DB;
 
-/** Legacy `members/approve_applicant`. The notice of the approval waits for the messages (phase 5.5). */
+/** Legacy `members/approve_applicant`. */
 final readonly class ApproveApplicant
 {
     /** @var list<string> */
@@ -59,6 +60,8 @@ final readonly class ApproveApplicant
             if ($this->modules->enabled(Module::Finance)) {
                 $this->settle($member, $affiliation, $values, $agreed, $author);
             }
+
+            ApplicantApproved::dispatch($affiliation);
 
             return $this->roles->handle($user, $member->tenant_id);
         });

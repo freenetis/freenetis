@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Members\Actions;
 
+use App\Domain\Members\Events\MembershipEnded;
 use App\Domain\Members\Queries\MembersDevices;
 use App\Models\Affiliation;
 use App\Models\Member;
@@ -21,6 +22,7 @@ final readonly class CloseMembership
     {
         $affiliation->type = Affiliation::FORMER;
         $affiliation->save();
+        MembershipEnded::dispatch($affiliation);
 
         if (! $member->isFormer()) {
             return;

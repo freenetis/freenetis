@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Users\Actions;
 
+use App\Domain\Users\Events\UserRestored;
 use App\Exceptions\Conflict;
 use App\Models\Member;
 use App\Models\User;
@@ -21,6 +22,7 @@ final class RestoreUser
             }
 
             $archived->restore();
+            UserRestored::dispatch($archived);
 
             return $archived;
         });

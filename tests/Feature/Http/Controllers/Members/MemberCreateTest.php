@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Members;
 
+use App\Domain\Contacts\Events\ContactGiven;
+use App\Domain\Members\Events\MemberCreated;
 use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\Activity;
@@ -26,6 +28,7 @@ use App\Support\Settings\Settings;
 use App\Support\Tenancy\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -113,6 +116,8 @@ class MemberCreateTest extends TestCase
         app(Settings::class)->set('member_role_id', (int) $role->id);
         app(Settings::class)->set('allowed_subnets_default_count', 3);
 
+        Event::fake([MemberCreated::class, ContactGiven::class]);
+
         $answer = $this->store()->assertCreated()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('meta.message', 'Člen byl úspěšně přidán.')
@@ -120,6 +125,9 @@ class MemberCreateTest extends TestCase
         ContractSchema::assertMatches('app/createdWithPassword', (string) $answer->getContent());
 
         $member = $this->added($answer->json('data.id'));
+        Event::assertDispatchedOnce(MemberCreated::class);
+        Event::assertDispatched(static fn (MemberCreated $event): bool => $event->subjectId === $member->id);
+        Event::assertDispatched(ContactGiven::class);
         $this->assertSame(['Jan Nový', $this->author->id, null], [$member->name, $member->user_id, $member->domicile]);
         $this->assertSame(3, $member->allowedSubnetsCount?->count);
 

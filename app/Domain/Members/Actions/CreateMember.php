@@ -7,6 +7,7 @@ namespace App\Domain\Members\Actions;
 use App\Domain\Addresses\Actions\ResolveAddressPoint;
 use App\Domain\Addresses\AddressInput;
 use App\Domain\Contacts\Actions\GiveContact;
+use App\Domain\Members\Events\MemberCreated;
 use App\Domain\Members\NewMember;
 use App\Domain\Users\RandomPassword;
 use App\Models\Affiliation;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * A new member with all legacy `members/add` gave them: the addresses, the main user with their contacts and role, and
- * the affiliation with its account. The welcome message waits for the messages (phase 5.5).
+ * the affiliation with its account.
  */
 final readonly class CreateMember
 {
@@ -51,6 +52,8 @@ final readonly class CreateMember
                 $this->affiliations->handle($member, $affiliation, $values);
                 $given = $this->roles->handle($user, $member->tenant_id);
             }
+
+            MemberCreated::dispatch($member);
 
             return new NewMember($member, $generated, $given ?? false);
         });

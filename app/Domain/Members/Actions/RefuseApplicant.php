@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Members\Actions;
 
 use App\Domain\Archive\Actions\ArchiveRecord;
+use App\Domain\Members\Events\ApplicantRefused;
 use App\Domain\Users\Queries\RolesElsewhere;
 use App\Exceptions\Conflict;
 use App\Models\Account;
@@ -17,8 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Legacy `members/delete_applicant` deletes the applicant with their users, devices and accounts; here they are
- * archived together. Who is something to another operator too loses the application only. The notice of the refusal
- * waits for the messages (phase 5.5).
+ * archived together. Who is something to another operator too loses the application only.
  */
 final readonly class RefuseApplicant
 {
@@ -42,11 +42,13 @@ final readonly class RefuseApplicant
 
             if ($member->affiliations->count() > 1 || $member->isOperator()) {
                 $this->withdraw($member, $affiliation);
+                ApplicantRefused::dispatch($affiliation, false);
 
                 return false;
             }
 
             $this->archive($member, $note, $by);
+            ApplicantRefused::dispatch($affiliation, true);
 
             return true;
         });

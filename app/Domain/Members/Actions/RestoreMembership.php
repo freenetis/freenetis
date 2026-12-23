@@ -6,6 +6,8 @@ namespace App\Domain\Members\Actions;
 
 use App\Domain\Fees\Actions\AgreeOnFees;
 use App\Domain\Fees\Actions\RecalculateFees;
+use App\Domain\Members\Events\MembershipEndCalledOff;
+use App\Domain\Members\Events\MembershipRestored;
 use App\Exceptions\Conflict;
 use App\Exceptions\FeesWouldChange;
 use App\Models\Affiliation;
@@ -48,12 +50,14 @@ final readonly class RestoreMembership
 
             if (! $affiliation->isFormer()) {
                 $affiliation->update(['leaving_date' => null]);
+                MembershipEndCalledOff::dispatch($affiliation);
 
                 return;
             }
 
             $affiliation->update(['leaving_date' => null, 'type' => $type]);
             $member->update(['locked' => false]);
+            MembershipRestored::dispatch($affiliation);
 
             if ($this->modules->enabled(Module::Finance)) {
                 $this->agreement->handle([$this->fees->plan($affiliation, TransferKind::MemberFee)], $agreed, $author);

@@ -6,6 +6,7 @@ namespace App\Domain\Members\Actions;
 
 use App\Domain\Addresses\Actions\ResolveAddressPoint;
 use App\Domain\Addresses\AddressInput;
+use App\Domain\Members\Events\MemberUpdated;
 use App\Models\AddressPoint;
 use App\Models\Member;
 use App\Models\MembersDomicile;
@@ -45,6 +46,7 @@ final readonly class UpdateMember
             }
 
             $this->affiliations->handle($member, $affiliations, $agreed, $author);
+            MemberUpdated::dispatch($member);
 
             return $member;
         });

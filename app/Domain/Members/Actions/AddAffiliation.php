@@ -6,6 +6,7 @@ namespace App\Domain\Members\Actions;
 
 use App\Domain\Fees\Actions\AgreeOnFees;
 use App\Domain\Fees\Actions\RecalculateFees;
+use App\Domain\Members\Events\AffiliationOpened;
 use App\Exceptions\Conflict;
 use App\Exceptions\FeesWouldChange;
 use App\Models\Affiliation;
@@ -62,6 +63,8 @@ final readonly class AddAffiliation
             if ($main instanceof User) {
                 $this->roles->handle($main, $member->tenant_id);
             }
+
+            AffiliationOpened::dispatch($affiliation);
 
             return $affiliation;
         });

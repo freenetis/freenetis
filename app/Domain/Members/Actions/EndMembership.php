@@ -6,6 +6,7 @@ namespace App\Domain\Members\Actions;
 
 use App\Domain\Fees\Actions\AgreeOnFees;
 use App\Domain\Fees\Actions\RecalculateFees;
+use App\Domain\Members\Events\MembershipEndPlanned;
 use App\Exceptions\Conflict;
 use App\Exceptions\FeesWouldChange;
 use App\Models\Affiliation;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Legacy `members/end_membership`: a last day in the past ends the membership at once, any other the day after it
- * ({@see EndMemberships}). The notice and the redirection of who left wait for the messages (phase 5.5).
+ * ({@see EndMemberships}).
  */
 final readonly class EndMembership
 {
@@ -44,6 +45,10 @@ final readonly class EndMembership
 
             if (! $leaving->lessThan($today)) {
                 $affiliation->save();
+
+                if ($affiliation->wasChanged('leaving_date')) {
+                    MembershipEndPlanned::dispatch($affiliation, $leaving->toDateString());
+                }
 
                 return;
             }

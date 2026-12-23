@@ -6,6 +6,7 @@ namespace App\Domain\Users\Actions;
 
 use App\Domain\Archive\Actions\ArchiveRecord;
 use App\Domain\Auth\Actions\EndSessions;
+use App\Domain\Users\Events\UserArchived;
 use App\Domain\Users\Queries\RolesElsewhere;
 use App\Domain\Users\Queries\WhatHoldsUsers;
 use App\Exceptions\Conflict;
@@ -43,6 +44,7 @@ final readonly class ArchiveUser
 
             $this->archive->handle($user, $by, $note);
             $this->sessions->handle($user);
+            UserArchived::dispatch($user);
         });
     }
 }

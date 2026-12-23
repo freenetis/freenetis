@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Users\Actions;
 
 use App\Domain\Members\Actions\GiveMemberRole;
+use App\Domain\Users\Events\UserAdded;
 use App\Domain\Users\NewUser;
 use App\Domain\Users\RandomPassword;
 use App\Models\Enums\UserKind;
@@ -14,7 +15,7 @@ use App\Support\Settings\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-/** Another user of a member, with the role of a member. The welcome message waits for the messages (phase 5.5). */
+/** Another user of a member, with the role of a member. */
 final readonly class AddUser
 {
     public function __construct(private GiveMemberRole $roles, private Settings $settings) {}
@@ -35,6 +36,8 @@ final readonly class AddUser
                 'application_password' => RandomPassword::make(),
                 'settings' => [],
             ]);
+
+            UserAdded::dispatch($user);
 
             return new NewUser($user, $generated, $this->roles->handle($user, $member->tenant_id));
         });

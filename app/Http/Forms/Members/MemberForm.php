@@ -53,7 +53,7 @@ final class MemberForm extends Form
         return array_values(array_filter([
             $this->may('editName') ? Field::text('name')->span(Span::Full)->rules(['required', 'string', 'max:100']) : null,
             $this->may('editOrganizationIdentifier')
-                ? Field::text('organization_identifier')->rules(['nullable', 'string', 'min:3', 'max:20']) : null,
+                ? $this->fromRegister(Field::text('organization_identifier')->withoutSpaces()->rules(['nullable', 'string', 'min:3', 'max:20'])) : null,
             $this->may('editVatOrganizationIdentifier')
                 ? Field::text('vat_organization_identifier')->rules(['nullable', 'string', 'min:3', 'max:30']) : null,
             $this->may('editFoundedOn') ? Field::date('founded_on')
@@ -61,6 +61,24 @@ final class MemberForm extends Form
             $this->may('editAddedBy') ? $this->addedBy() : null,
             $this->may('editLocked') ? Field::checkbox('locked')->rules(['boolean']) : null,
         ]));
+    }
+
+    /** The register of businesses fills what the reader may edit; it is asked by the name with the town of the address. */
+    private function fromRegister(Field $identifier): Field
+    {
+        $address = $this->may('editAddress');
+        $named = $this->may('editName');
+
+        return $identifier->fillFrom('ares-subjects', (string) __('members.ares.button'), [
+            'organization_identifier' => 'organization_identifier',
+            ...$named ? ['name' => 'name'] : [],
+            ...$address ? ['town_id' => 'town_id'] : [],
+        ], [['organization_identifier'], ...$named && $address ? [['name', 'town_id']] : []], [
+            ...$named ? ['organization_name' => 'name'] : [],
+            'organization_identifier' => 'organization_identifier',
+            ...$this->may('editVatOrganizationIdentifier') ? ['vat_organization_identifier' => 'vat_organization_identifier'] : [],
+            ...$address ? new AddressFields(null, Gate::allows('createIncomplete', AddressPoint::class))->fills() : [],
+        ]);
     }
 
     private function addedBy(): Field
@@ -79,18 +97,8 @@ final class MemberForm extends Form
         $differs = When::field('domicile_use')->equals(true);
         $point = new AddressFields($this->member()->addressPoint, $incomplete, beside: $this->member()->domicile);
         $domicile = new AddressFields($this->member()->domicile, $incomplete, self::DOMICILE, $differs, $this->member()->addressPoint);
-        $pairs = array_combine(array_values($point->fills()), array_values($domicile->fills()));
 
-        return [
-            Group::make('address')->lookup('address-lookup', (string) __('addresses.lookup'), $point->fills())->fields(...$point->fields()),
-            Group::make('domicile')
-                ->lookup('address-lookup', (string) __('addresses.lookup'), $domicile->fills(), $differs)
-                ->swap((string) __('members.swap_addresses'), $pairs, $differs)
-                ->fields(
-                    Field::checkbox('domicile_use')->span(Span::Full)->stored($this->member()->domicile instanceof AddressPoint)->rules(['boolean']),
-                    ...$domicile->fields(),
-                ),
-        ];
+        return MemberAddresses::groups($point, $domicile, $differs, $this->member()->domicile instanceof AddressPoint);
     }
 
     /** @return list<Group> one for what the member is to each operator; who left has nothing to edit */

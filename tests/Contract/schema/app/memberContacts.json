@@ -32,6 +32,12 @@
               "null"
             ]
           },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "verify": {
             "type": [
               "boolean",
@@ -57,6 +63,7 @@
           "type_name",
           "value",
           "country_code",
+          "country",
           "verify",
           "comment",
           "actions"

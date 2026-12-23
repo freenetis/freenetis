@@ -427,14 +427,14 @@ class MemberShowTest extends TestCase
             'town_id' => $town->id,
             'street_id' => Street::factory()->createOne(['town_id' => $town->id, 'street' => 'Osvobození'])->id,
             'street_number' => '123',
-            'country_id' => Country::factory()->createOne(['country_name' => 'Česko'])->id,
+            'country_id' => Country::factory()->createOne(['country_name' => 'Czech Republic', 'country_iso' => 'CZE'])->id,
         ]);
 
         $this->detail($this->member(['address_point_id' => $point->id]))
             ->assertJsonPath('data.address_point.street', 'Osvobození')
             ->assertJsonPath('data.address_point.street_number', '123')
             ->assertJsonPath('data.address_point.town', 'Slavičín')
-            ->assertJsonPath('data.address_point.country', 'Česko')
+            ->assertJsonPath('data.address_point.country', 'Czechia')
             ->assertJsonPath('data.address_point.latitude', null);
     }
 
@@ -529,7 +529,7 @@ class MemberShowTest extends TestCase
             'town_id' => $town->id,
             'street_id' => Street::factory()->createOne(['town_id' => $town->id, 'street' => 'Osvobození'])->id,
             'street_number' => '123',
-            'country_id' => Country::factory()->createOne(['country_name' => 'Česko'])->id,
+            'country_id' => Country::factory()->createOne(['country_name' => 'Czech Republic', 'country_iso' => 'CZE'])->id,
         ]);
         DB::table('address_points')->where('id', $point->id)->update([
             'gps' => DB::raw('ST_SetSRID(ST_MakePoint(17.8733, 49.2619), 4326)'),

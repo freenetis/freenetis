@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Addresses\Queries;
 
 use App\Domain\Addresses\Coordinates;
+use App\Domain\Addresses\CountryName;
 use App\Domain\Addresses\FoundAddress;
 use App\Domain\Addresses\FoundTown;
 use App\Domain\Addresses\HouseNumber;
@@ -43,7 +44,7 @@ final readonly class AddressLookup
                 'town_id' => ['value' => $point->town_id, 'label' => $town],
                 'street_id' => $point->street instanceof Street ? ['value' => $point->street->id, 'label' => $point->street->street] : ['value' => null],
                 'street_number' => ['value' => $point->street_number],
-                'country_id' => ['value' => $point->country_id, 'label' => (string) $point->country?->country_name],
+                'country_id' => ['value' => $point->country_id, 'label' => $point->country instanceof Country ? CountryName::of($point->country) : ''],
                 'gps' => ['value' => Coordinates::of($point)?->toText()],
                 'allow_invalid' => ['value' => $point->street_id === null || ! HouseNumber::isComplete($point->street_number)],
             ]);
@@ -74,7 +75,7 @@ final readonly class AddressLookup
             'town_id' => ['value' => $town instanceof Town ? $town->id : $this->offers->town($address->town), 'label' => $named->label()],
             'street_id' => ['value' => $street instanceof Street ? $street->id : $this->offers->street($address->street, $named), 'label' => $address->street],
             'street_number' => ['value' => $address->streetNumber],
-            'country_id' => ['value' => $country->id, 'label' => $country->country_name],
+            'country_id' => ['value' => $country->id, 'label' => CountryName::of($country)],
             'gps' => ['value' => $address->coordinates?->toText()],
             'allow_invalid' => ['value' => false],
         ]);

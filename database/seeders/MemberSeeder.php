@@ -23,6 +23,7 @@ use App\Models\Sequence;
 use App\Models\Street;
 use App\Models\Town;
 use App\Models\User;
+use App\Support\Settings\Settings;
 use Database\Factories\Support\Czech;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -103,11 +104,14 @@ class MemberSeeder extends Seeder
 
     public function run(): void
     {
-        Role::findOrCreate(self::MEMBER_ROLE)->syncPermissions(
+        $role = Role::findOrCreate(self::MEMBER_ROLE)->syncPermissions(
             Permission::query()->where('name', 'like', '%.view.own')->get()->filter(
                 static fn (Permission $permission): bool => Str::startsWith($permission->name, self::OWN_AREAS),
             ),
         );
+
+        app(Settings::class)->set('member_role_id', (int) $role->id);
+        app(Settings::class)->set('default_country', (string) Country::query()->where('country_iso', 'CZE')->firstOrFail()->id);
 
         $this->operator = Operator::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();
         $affiliations = [];

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\ContactFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Contact extends Model
 {
     /** @use HasFactory<ContactFactory> */
-    use BelongsToTenant, HasFactory;
+    use Audited, BelongsToTenant, HasFactory;
 
     /**
      * `type` stays an integer: it references `enum_types`, where an administrator
@@ -36,6 +39,20 @@ class Contact extends Model
         'value',
         'verify',
     ];
+
+    /**
+     * The same number after another prefix is another number; one with no country kept is taken for the same.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function same(Builder $query, int $type, string $value, ?int $country): void
+    {
+        $query->where('type', $type)->where('value', $value)
+            ->when($country !== null, static fn (Builder $same): Builder => $same->where(static fn (Builder $any): Builder => $any
+                ->whereRelation('countries', 'countries.id', $country)
+                ->orWhereDoesntHave('countries')));
+    }
 
     /** @return HasMany<PrivateUsersContact, $this> */
     public function privateUsersContacts(): HasMany

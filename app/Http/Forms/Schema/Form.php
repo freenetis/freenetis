@@ -68,7 +68,7 @@ abstract class Form
 
         foreach ($this->placed() as [, $field]) {
             if (array_key_exists($field->name, $input)) {
-                $tidied[$field->name] = $field->tidied($input[$field->name]);
+                $tidied[$field->name] = $field->tidied($input[$field->name], $input);
             }
         }
 
@@ -129,12 +129,13 @@ abstract class Form
     /**
      * `choose_tenant` lists where a new record of a tenant may go when it has nowhere yet (`TenantsToChoose`).
      *
-     * @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT'|'DELETE', uri: string}, version?: string, choose_tenant?: list<array{slug: string, name: string}>}
+     * @return array{groups: list<array<string, mixed>>, submit: array{method: 'POST'|'PUT'|'DELETE', uri: string}, version?: string, choose_tenant?: list<array{slug: string, name: string}>, choose_operator?: list<array{id: int, name: string}>}
      */
     public function describe(): array
     {
         $version = $this->version();
         $chooseTenant = app(TenantsToChoose::class)->for($this->model);
+        $operators = $chooseTenant === [] ? $this->chooseOperator() : [];
 
         return [
             'groups' => array_map(fn (Group $group): array => $group->toMeta(
@@ -145,7 +146,23 @@ abstract class Form
             'submit' => $this->submit(),
             ...($version !== null ? ['version' => $version] : []),
             ...($chooseTenant !== [] ? ['choose_tenant' => $chooseTenant] : []),
+            ...($operators !== [] ? ['choose_operator' => array_map(
+                static fn (int $id, string $name): array => ['id' => $id, 'name' => $name],
+                array_keys($operators),
+                $operators,
+            )] : []),
         ];
+    }
+
+    /**
+     * The operators a new record has to be told one of before its form means anything; the form is then asked for with
+     * `?operator=`.
+     *
+     * @return array<int, string>
+     */
+    protected function chooseOperator(): array
+    {
+        return [];
     }
 
     /**

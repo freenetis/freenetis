@@ -111,6 +111,9 @@ PINNED_KEYS = {
     "registration_document": (STRING, "''", "cesta k PDF, které se přikládá za stránky exportované "
                                             "přihlášky; soubor sám se převádí zvlášť",
                               "`controllers/members.php:4267`"),
+    "variable_symbol_checksum_generator_seed": (INT, "0", "číslo, kterým generátor symbolů s kontrolním součtem "
+                                                          "posouvá pořadí; vznikne s prvním symbolem",
+                                                "`variable_key_generators/Checksum_Variable_Key_Generator.php:41`"),
     "office_enabled": (STRING, "''", "přepínač modulu, který přechází do klíčů; zůstává do portu klíčů, "
                                      "i když ho produkce nemá nastavený",
                        "`controllers/settings.php:88`"),
@@ -122,6 +125,12 @@ PINNED_KEYS = {
 NEW_KEYS = {
     "ipv6_enabled": (BOOL, "false", "nový modul IPv6 (kapitola 5.18)",
                      "kapitola 5.18, " + DECIDED),
+    "member_role_id": (INT, "0", "role, kterou v organizaci dostane hlavní uživatel nového nebo přijatého "
+                                 "člena; 0 = žádná. Ve staré verzi pevná skupina 22",
+                       "`models/aro_group.php:31`, F4.4"),
+    "applicant_role_id": (INT, "0", "role hlavního uživatele žadatele o členství; přijetím se mění na "
+                                    "`member_role_id`. Ve staré verzi pevná skupina 23",
+                          "`models/aro_group.php:32`, F4.5"),
     "activity_log_keep_days": (INT, "365", "kolik dní se drží auditní záznam; 0 = "
                                            "nemazat. Poslední archivace záznamu, který "
                                            "je dosud v archivu, zůstává vždy",

@@ -14,9 +14,12 @@ enum FieldType: string
     case Checkbox = 'checkbox';
     case Date = 'date';
     case Coordinates = 'coordinates';
+    case Email = 'email';
+    case Phone = 'phone';
+    case Password = 'password';
 
     public function isTextual(): bool
     {
-        return $this === self::Text || $this === self::Textarea;
+        return in_array($this, [self::Text, self::Textarea, self::Email, self::Password], true);
     }
 }

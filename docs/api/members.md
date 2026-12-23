@@ -13,6 +13,9 @@ neshodí ostatní.
 | --- | --- | --- |
 | `GET members` | `MemberController@index` (`MemberTable`) | `viewAny` |
 | `GET members/applicants` | `MemberApplicantController@index` (`MemberApplicantTable`) | `viewAny` |
+| `GET members/create`, `POST members` | `MemberController@create`, `store` (`NewMemberForm`, `CreateMember`) | `create` |
+| `GET ares-subjects` | `AresSubjectController@show` | `lookUpSubject` |
+| `GET operators/{operator}/sequence-number` | `OperatorSequenceNumberController@show` | `create` |
 | `GET members/{member}` | `MemberController@show` | `view` |
 | `GET affiliations/{affiliation}/account` | `AffiliationAccountController@show` | `AffiliationPolicy::viewAccount` — modul Finance |
 | `GET members/{member}/users` | `MemberUserController@index` | `view` |
@@ -57,7 +60,7 @@ bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
   komentáře přibude s jeho cílem.
 - Nepřenáší se: skrytí tabulky při prvním otevření, filtr a tlačítko
   samoregistrace, režim úprav přihlášek, export, hromadná upozornění,
-  přidání člena a řádkové akce „převody" a „smazat člena" — akce a tlačítka
+  a řádkové akce „převody" a „smazat člena" — akce a tlačítka
   přibudou se svými cíli.
 
 ## Registrovaní žadatelé (`GET members/applicants`)
@@ -69,6 +72,23 @@ a filtry jako ve staré verzi; čas registrace jde ven jako okamžik ISO 8601,
 komentář celý. Nepřenáší se registrace nového zájemce, schválení
 (jednotlivé i hromadné) a smazání zájemce ani dva řádky nad výpisem, které
 je popisují — přibudou se svými cíli.
+
+## Přidání člena (`GET members/create`, `POST members`)
+
+`NewMemberForm` skládá pole z tříd, které používá i úprava
+(`MemberAddresses`, `SequenceFields`) a uživatelé (`UserFields`,
+`ContactFields`). `CreateMember` v jedné transakci založí adresy, člena,
+hlavního uživatele s kontakty a rolí a vztah k provozovateli s kreditním
+účtem (`OpenAffiliation`).
+
+- Organizace bez provozovatele nemá vztah, účet ani roli; víc
+  provozovatelů se nejdřív vybírá (`docs/forms.md`, Komu nový záznam patří).
+- Role nového člena je nastavení `member_role_id`; stará verze dávala pevně
+  skupinu 22 a převod ji do nastavení přenese. Nula nebo smazaná role
+  znamená člena bez role.
+- Kreditní účet vzniká i bez modulu Finance, variabilní symbol jen s ním.
+- Vygenerované heslo je v odpovědi jednou (`meta.one_time_password`).
+- Datum narození se nepředvyplňuje; stará verze dávala dnešek.
 
 ## Základ stránky
 

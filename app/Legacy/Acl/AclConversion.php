@@ -7,6 +7,7 @@ namespace App\Legacy\Acl;
 use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\StepResult;
 use App\Models\User;
+use App\Support\Settings\Settings;
 use App\Support\Tenancy\Tenancy;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -43,10 +44,14 @@ final readonly class AclConversion
 
     private const int BATCH = 1000;
 
+    /** @var array<string, int> setting => the group the legacy code gives by its number (`Aro_group_Model`) */
+    private const array GIVEN_GROUPS = ['member_role_id' => 22, 'applicant_role_id' => 23];
+
     public function __construct(
         private LegacyRules $rules,
         private Tenancy $tenancy,
         private InstallationAdmins $installationAdmins,
+        private Settings $settings,
     ) {}
 
     public function run(): StepResult
@@ -69,6 +74,7 @@ final readonly class AclConversion
         [$permissions, $added] = $this->permissions($wanted);
         [$granted, $withoutGroup] = $this->grant($wanted, $roles, $permissions);
         [$assigned, $withoutUser, $users] = $this->assign($roles, $assignments);
+        $this->keepGivenRoles($roles);
         $installation = $this->installationAdmins->grant($wanted, $roles, $users, $permissions);
 
         $changes = $this->protocol([
@@ -85,9 +91,7 @@ final readonly class AclConversion
             'acl.assignments without a user' => $withoutUser,
         ]);
 
-        $read = count($grants) + $fileRows + count($assignments);
-
-        return new StepResult(self::STEP, $read, count($roles) + $granted + $assigned, $changes, microtime(true) - $started);
+        return new StepResult(self::STEP, count($grants) + $fileRows + count($assignments), count($roles) + $granted + $assigned, $changes, microtime(true) - $started);
     }
 
     /**
@@ -100,6 +104,16 @@ final readonly class AclConversion
     private function protocol(array $always, array $whenAny): array
     {
         return [...$always, ...array_filter($whenAny, static fn (int $count): bool => $count > 0)];
+    }
+
+    /** @param  array<int, int>  $roles  group => role */
+    private function keepGivenRoles(array $roles): void
+    {
+        foreach (self::GIVEN_GROUPS as $setting => $group) {
+            if (isset($roles[$group])) {
+                $this->settings->set($setting, $roles[$group]);
+            }
+        }
     }
 
     private function refuseIfRolesExist(): void

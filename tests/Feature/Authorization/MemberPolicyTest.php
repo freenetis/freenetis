@@ -12,6 +12,7 @@ use App\Models\Operator;
 use App\Models\User;
 use App\Policies\MemberPolicy;
 use App\Support\Modules\Module;
+use App\Support\Modules\Modules;
 use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -186,6 +187,12 @@ class MemberPolicyTest extends TestCase
             'viewAny' => ['viewAny', ['members.view']],
             'create' => ['create', ['members.new']],
             'deleteAny' => ['deleteAny', ['members.delete']],
+            'createOrganizationIdentifier' => ['createOrganizationIdentifier', ['members.new', 'members.organization_id.new']],
+            'createVatOrganizationIdentifier' => ['createVatOrganizationIdentifier', ['members.new', 'members.vat_organization_identifier.new']],
+            'createRegistration' => ['createRegistration', ['members.new', 'members.registration.edit']],
+            'lookUpSubject while adding' => ['lookUpSubject', ['members.new']],
+            'lookUpSubject while editing' => ['lookUpSubject', ['members.edit', 'members.organization_id.edit']],
+            'lookUpSubject for oneself' => ['lookUpSubject', ['members.edit.own', 'members.organization_id.edit.own']],
             'viewAnyEntranceDate' => ['viewAnyEntranceDate', ['members.entrance_date.view']],
             'viewAnyLeavingDate' => ['viewAnyLeavingDate', ['members.leaving_date.view']],
             'viewAnyComment' => ['viewAnyComment', ['members.comment.view']],
@@ -527,6 +534,19 @@ class MemberPolicyTest extends TestCase
         ];
     }
 
+    public function test_an_account_is_opened_with_a_new_member_where_there_are_finances(): void
+    {
+        $author = $this->userWith('members.new');
+
+        app(Settings::class)->set('finance_enabled', true);
+        $this->assertTrue($author->can('createAccount', Member::class));
+        $this->assertFalse($this->userWith('members.view')->can('createAccount', Member::class));
+
+        app(Settings::class)->set('finance_enabled', false);
+        app()->forgetInstance(Modules::class);
+        $this->assertFalse($author->can('createAccount', Member::class));
+    }
+
     public function test_every_method_of_the_policy_has_a_case_here(): void
     {
         $covered = array_unique([
@@ -534,6 +554,7 @@ class MemberPolicyTest extends TestCase
             'delete',
             'editFoundedOn',
             'editAddedBy',
+            'createAccount',
             ...array_column(self::rightsWithoutAMember(), 0),
             ...array_column(self::pairs(), 0),
             ...array_column(self::rightsAskedWithoutTheMember(), 0),

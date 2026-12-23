@@ -124,6 +124,7 @@ final class MemberTable extends Table
     protected function actions(): array
     {
         return [
+            Action::create('members/create')->target('page')->can('create', Member::class),
             Action::show('members')->can('view'),
         ];
     }

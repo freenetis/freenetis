@@ -7,11 +7,7 @@ namespace App\Http\Forms\Members;
 use App\Domain\Members\Queries\MemberTypes;
 use App\Http\Forms\Schema\Field;
 use App\Http\Forms\Schema\Span;
-use App\Http\Forms\Schema\When;
 use App\Models\Affiliation;
-use App\Models\Enums\SequenceKind;
-use App\Models\Sequence;
-use App\Rules\FreeSequenceNumber;
 use App\Rules\SinceFounded;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Gate;
@@ -64,33 +60,15 @@ final readonly class AffiliationFields
         return $this->field(Field::select($this->name('type')), 'type')->options($types)->rules(['required', Rule::in(array_keys($types))]);
     }
 
-    /** @return list<Field> none where the operator has no sequence to choose */
+    /** @return list<Field> */
     private function sequence(): array
     {
-        /** @var array<int, string> $sequences */
-        $sequences = Sequence::query()
-            ->where('operator_id', $this->affiliation->operator_id)
-            ->where('type', SequenceKind::Member)
-            ->where(fn ($query) => $query->where('active', true)->orWhere('id', $this->affiliation->sequence_id))
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
-
-        if ($sequences === []) {
-            return [];
-        }
-
-        [$sequence, $number] = [$this->name('sequence_id'), $this->name('sequence_number')];
-
-        return [
-            $this->field(Field::select($sequence), 'sequence_id')->options($sequences)
-                ->rules(['nullable', Rule::in(array_keys($sequences))])
-                ->rulesWhen(['required'], When::field($number)->empty(false)),
-            $this->field(Field::text($number), 'sequence_number')
-                ->deriveFrom("affiliations/{$this->affiliation->id}/sequence-number", ['sequence' => $sequence])
-                ->rules(['nullable', 'string', 'max:255', new FreeSequenceNumber($this->affiliation, $sequence)])
-                ->rulesWhen(['required'], When::field($sequence)->empty(false)),
-        ];
+        return SequenceFields::of(
+            $this->affiliation,
+            $this->name('sequence_id'),
+            $this->name('sequence_number'),
+            "affiliations/{$this->affiliation->id}/sequence-number",
+        );
     }
 
     private function entranceDate(): Field

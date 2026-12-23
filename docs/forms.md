@@ -164,6 +164,19 @@ Stará verze tohle nehlídá; je to nové chování.
   ostatní 1. Jinou šířku nastaví `->span(2)` nebo `->span(Span::Full)`.
 - Na úzké obrazovce je vždy jeden sloupec; to řeší frontend.
 
+## Komu nový záznam patří
+
+Nový záznam, který musí patřit jedné organizaci, provozovateli, se nejdřív
+zeptá a formulář se načte znovu:
+
+- `meta.choose_tenant: [{slug, name}]`: pohled „Všechny organizace“;
+  formulář se načte s předponou organizace.
+- `meta.choose_operator: [{id, name}]` (`Form::chooseOperator()`): organizace
+  má víc provozovatelů; formulář se načte s `?operator=` a `meta.submit.uri`
+  ho nese dál. Zápis bez volby odpoví 409.
+
+Organizace se volí první. Kde je na výběr jeden, volba není.
+
 ## Popisky a nápověda
 
 Texty překládá backend. Pole je nemá v deklaraci; berou se z překladů
@@ -193,9 +206,28 @@ Chybějící popisek pole nebo nadpis skupiny shodí test formuláře.
 | `checkbox` | `checkbox` | `true` / `false` |
 | `date` | `date` | den `2026-03-01` |
 | `coordinates` | `coordinates` | zeměpisná šířka a délka jedním řetězcem `49.0880, 17.8735` |
+| `email` | `email` | řetězec |
+| `phone($name, $countryField)` | `phone` | národní číslo bez předvolby, jen číslice |
+| `password` (volitelně `->strength($level)`) | `password` | řetězec, v `data` vždy `null` |
 
 `withoutSpaces()` je pro hodnoty, které lidé píší po skupinách (PSČ
 `763 21`): backend mezery odebere dřív, než hodnotu ověří a uloží.
+
+**Telefon** jsou dvě pole: výběr předvolby (`select` s
+`->countries($countries, dialled: true)`) a číslo (`phone`), jehož
+`dialled_by` na výběr ukazuje. Možnost výběru nese
+`country` (kód vlajky, `cz`) a `phone: {code, trunk, pattern}`: předvolbu,
+číslici, která se doma vytáčí před číslem (`0` na Slovensku), a výraz, kterému
+národní číslo odpovídá. Frontend podle něj číslo ověří, vložené `+421…` nebo
+`00421…` přepne na předvolbu. Backend číslo uklidí (`NationalNumbers::tidy`)
+a ověří týmž výrazem (`PhoneOfCountry`). Výběr státu, který předvolbu
+neznamená, píše `->countries($countries)` a dostane jen vlajky.
+
+**Heslo**: hodnota se nikdy neposílá ven ani nevstupuje do verze formuláře.
+`->strength($level)` (`strength: 3`) nechá frontend sílu hesla ukazovat při
+psaní a slabší než požadovaná odmítne; backend ji hlídá týmž hodnocením
+(`StrongPassword`). Heslo, které vygeneruje backend, přijde jednou v `meta.one_time_password`
+odpovědi zápisu (`app/createdWithPassword`) s `Cache-Control: no-store`.
 
 Tyhle typy stojí. Ostatní z tabulky níž, `->multiple()` a `Repeater`
 přibudou s prvním formulářem, který je potřebuje (podle plánu F4.4 až
@@ -203,9 +235,8 @@ F4.6):
 
 | `Field::…` | `type` | hodnota |
 | --- | --- | --- |
-| `email`, `phone`, `url` | stejnojmenný | řetězec |
+| `url` | `url` | řetězec |
 | `ipAddress`, `macAddress` | `ip_address`, `mac_address` | řetězec |
-| `password` (volitelně `->strength()`) | `password` | řetězec, v `data` vždy `null` |
 | `richText` | `rich_text` | HTML |
 | `select` s `->multiple()` | `select` | seznam hodnot |
 | `radio` | `radio` | hodnota |
@@ -309,6 +340,7 @@ se nejdřív zeptá.
 | zápis | klíč v popisu | co dělá |
 | --- | --- | --- |
 | `Field::…->deriveFrom('address-coordinates', ['town' => 'town_id', …])` | `derive_from: {uri, params}` | hodnotu pole řekne backend podle jiných polí |
+| `Field::…->fillFrom($uri, $label, $params, $anyOf, $fills)` | `fill_from: {uri, label, params, any_of, fills}` | tlačítko u pole, které načte hodnoty víc polí (ARES) |
 | `Group::…->lookup($uri, $label, $fills, $when)` | `lookup: {uri, label, fills, visible_if?}` | hledání nad skupinou, které vyplní víc polí najednou |
 | `Group::…->swap($label, $pairs, $when)` | `swap: {label, fields, visible_if?}` | tlačítko, které prohodí hodnoty dvojic polí |
 
@@ -321,6 +353,12 @@ se nejdřív zeptá.
   parametrů se neptá. Co čtenář mezitím napíše do pole sám, má přednost.
   Uložení na běžící dotaz počká (nejvýš 10 s, pole jsou zatím zamčená); když hodnota nepřijde, jednou
   se zastaví a řekne to, další uložení projde bez ní.
+- **`fill_from`**: na stisk tlačítka `GET {uri}?{parametr}={hodnota}`
+  s vyplněnými poli z `params` odpoví `{values, notice}`
+  (`app/filledValues`); `values` je klíč => `{value, label?}`, `fills` říká,
+  do kterého pole klíč patří. Tlačítko je dostupné, když je vyplněná některá
+  ze sad parametrů v `any_of`. Vyplní se jen klíče, které odpověď nese; bez
+  nálezu je `values` `null` a `notice` řekne proč.
 - **`lookup`**: `GET {uri}?search=…` od tří znaků odpoví
   `{data: [{label, source, source_label, values}], meta: {notice}}`
   (`app/fieldLookup`). `values` je klíč => `{value, label?}`; `fills`
@@ -490,8 +528,6 @@ nad prvním formulářem, který je potřebuje:
 | `Form_Group::row()` | pojmenované podřádky ve skupině | zařízení |
 | `wysiwyg_simple` vedle `wysiwyg`, `qr_payment` | druhý editor, QR platba | zprávy, platby |
 | formáty `ttl`, `domain_name`, `cidr`, `ipv6`, `var_sym`, `byte_size`, `speed_size`, `azimuth`, `digits` | kontrola formátu ve frontendu (`validation/legacyClasses.ts`) | síť, finance |
-| `password_strength` s délkou a úrovní | parametry síly hesla | uživatelé |
-| `phone` | normalizace telefonního čísla | kontakty |
 
 Postup, když na některou narazíš: přečti její docblock
 v `../Freenetis/application/libraries/forge/Form_Input.php` a komponentu,

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Forms\Schema;
 
+use App\Domain\Addresses\CountryName;
+use App\Domain\Contacts\NationalNumbers;
 use App\Http\Tables\Schema\Options;
+use App\Models\Country;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
@@ -19,7 +22,7 @@ final class Field
     /** @var list<array{rules: list<mixed>, when: When}> */
     private array $rulesWhen = [];
 
-    /** @var list<array{value: int|string, label: string, tone?: string}>|null */
+    /** @var list<array{value: int|string, label: string, tone?: string, country?: string, phone?: array{code: string, trunk: string|null, pattern: string}}>|null */
     private ?array $options = null;
 
     private int|Span|null $span = null;
@@ -44,6 +47,13 @@ final class Field
 
     /** @var array{uri: string, params: array<string, string>}|null */
     private ?array $derivedFrom = null;
+
+    /** @var array{uri: string, label: string, params: array<string, string>, any_of: list<list<string>>, fills: array<string, string>}|null */
+    private ?array $filledFrom = null;
+
+    private ?string $dialledBy = null;
+
+    private ?int $strength = null;
 
     /** @var array{mixed}|null */
     private ?array $stored = null;
@@ -97,6 +107,29 @@ final class Field
         return new self($name, FieldType::Coordinates);
     }
 
+    public static function email(string $name): self
+    {
+        return new self($name, FieldType::Email);
+    }
+
+    /**
+     * A national number; the country whose prefix stands before it is chosen in another field, one of `countries()`
+     * with the prefixes.
+     */
+    public static function phone(string $name, string $country): self
+    {
+        $field = new self($name, FieldType::Phone);
+        $field->dialledBy = $country;
+
+        return $field;
+    }
+
+    /** Never sent out: `data` holds null for it. */
+    public static function password(string $name): self
+    {
+        return new self($name, FieldType::Password);
+    }
+
     /** @param  list<mixed>  $rules  the field's only rules: the request adds none of its own */
     public function rules(array $rules): self
     {
@@ -117,6 +150,28 @@ final class Field
     public function options(string|array $source): self
     {
         $this->options = Options::from($source);
+
+        return $this;
+    }
+
+    /**
+     * Countries drawn with their flags, and with the prefix of a phone number where one is chosen by them.
+     *
+     * @param  iterable<Country>  $countries
+     */
+    public function countries(iterable $countries, bool $dialled = false): self
+    {
+        $this->options = [];
+
+        foreach ($countries as $country) {
+            $flag = NationalNumbers::flagOf($country);
+            $this->options[] = [
+                'value' => $country->id,
+                'label' => CountryName::of($country),
+                ...$flag === null ? [] : ['country' => $flag],
+                ...$dialled ? ['phone' => NationalNumbers::describe($country)] : [],
+            ];
+        }
 
         return $this;
     }
@@ -152,6 +207,28 @@ final class Field
     public function deriveFrom(string $uri, array $params): self
     {
         $this->derivedFrom = ['uri' => $uri, 'params' => $params];
+
+        return $this;
+    }
+
+    /**
+     * A button beside the field that fills several fields with what `GET {uri}` finds for others.
+     *
+     * @param  array<string, string>  $params  parameter of the question => the field it is read from
+     * @param  list<list<string>>  $anyOf  the sets of parameters one of which has to be filled in before it is asked
+     * @param  array<string, string>  $fills  key of a found value => the field it goes to
+     */
+    public function fillFrom(string $uri, string $label, array $params, array $anyOf, array $fills): self
+    {
+        $this->filledFrom = ['uri' => $uri, 'label' => $label, 'params' => $params, 'any_of' => $anyOf, 'fills' => $fills];
+
+        return $this;
+    }
+
+    /** The frontend rates the password while it is typed and refuses one below the level (`StrongPassword`). */
+    public function strength(int $level): self
+    {
+        $this->strength = $level;
 
         return $this;
     }
@@ -199,8 +276,13 @@ final class Field
         return $this;
     }
 
-    public function tidied(mixed $value): mixed
+    /** @param  array<array-key, mixed>  $input */
+    public function tidied(mixed $value, array $input): mixed
     {
+        if ($this->type === FieldType::Phone && is_scalar($value)) {
+            return NationalNumbers::tidy((string) $value, $input[(string) $this->dialledBy] ?? null);
+        }
+
         return $this->withoutSpaces && is_string($value) ? preg_replace('/\s+/u', '', $value) : $value;
     }
 
@@ -249,6 +331,10 @@ final class Field
 
     public function storedBy(Model $record): mixed
     {
+        if ($this->type === FieldType::Password) {
+            return null;
+        }
+
         return $this->stored === null ? $record->getAttribute($this->name) : $this->stored[0];
     }
 
@@ -265,13 +351,19 @@ final class Field
     }
 
     /**
-     * The fields the search and the derived value read.
+     * The other fields the search, the derived value, the phone and the button that fills several name.
      *
      * @return list<string>
      */
     public function sources(): array
     {
-        return array_values([...$this->searchedWith, ...$this->derivedFrom['params'] ?? []]);
+        return array_values([
+            ...$this->searchedWith,
+            ...$this->derivedFrom['params'] ?? [],
+            ...$this->filledFrom['params'] ?? [],
+            ...$this->filledFrom['fills'] ?? [],
+            ...array_filter(['dialled_by' => $this->dialledBy]),
+        ]);
     }
 
     public function defaultValue(): mixed
@@ -372,6 +464,9 @@ final class Field
             'create_via' => $this->createdVia,
             'selected' => $this->searchedVia === null ? null : $this->selected,
             'derive_from' => $this->derivedFrom,
+            'fill_from' => $this->filledFrom,
+            'dialled_by' => $this->dialledBy,
+            'strength' => $this->strength,
             'readonly' => $this->readonly ?: null,
             'visible_if' => $this->visibleWhen?->toMeta(),
             'enabled_if' => $this->enabledWhen?->toMeta(),

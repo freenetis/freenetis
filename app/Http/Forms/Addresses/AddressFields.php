@@ -6,6 +6,7 @@ namespace App\Http\Forms\Addresses;
 
 use App\Domain\Addresses\AddressInput;
 use App\Domain\Addresses\Coordinates;
+use App\Domain\Addresses\CountryName;
 use App\Domain\Addresses\FoundTown;
 use App\Domain\Addresses\HouseNumber;
 use App\Domain\Addresses\Queries\Places;
@@ -156,17 +157,12 @@ final readonly class AddressFields
         $default = app(Settings::class)->string('default_country');
         $countries = Country::query()->where('enabled', true)
             ->orWhereIn('id', array_filter([$this->point?->country_id, $this->beside?->country_id]))
-            ->orderBy('country_name')->get();
+            ->get();
         $chosen = $this->point->country_id ?? $this->beside->country_id ?? $countries->firstWhere('id', (int) $default)->id ?? null;
-        $options = [];
-
-        foreach ($countries as $country) {
-            $options[$country->id] = $country->country_name;
-        }
 
         return $this->field(Field::select($this->name('country_id')), 'country_id')
-            ->options($options)->stored($chosen)->default($chosen)
-            ->rules(['required', 'in:'.implode(',', array_keys($options))]);
+            ->countries(CountryName::sort($countries))->stored($chosen)->default($chosen)
+            ->rules(['required', 'in:'.$countries->pluck('id')->implode(',')]);
     }
 
     /** @return list<array{string, string}> the town and the street of both addresses */

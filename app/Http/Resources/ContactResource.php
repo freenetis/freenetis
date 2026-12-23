@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Contacts\NationalNumbers;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Contact;
+use App\Models\Country;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -45,6 +47,11 @@ final class ContactResource extends JsonResource
                 'countries',
                 fn (): ?string => $this->countries->first()?->country_code,
             ),
+            'country' => $this->whenLoaded('countries', function (): ?string {
+                $country = $this->countries->first();
+
+                return $country instanceof Country ? NationalNumbers::flagOf($country) : null;
+            }),
             'verify' => $this->verify,
             'comment' => $this->whenPivotLoaded('users_contacts', fn (): mixed => $this->pivotComment()),
             'actions' => $this->actions(),

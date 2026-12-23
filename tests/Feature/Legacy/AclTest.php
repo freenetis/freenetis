@@ -10,11 +10,13 @@ use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\Step;
 use App\Legacy\Preflight\Report;
 use App\Models\User;
+use App\Support\Settings\Settings;
 use App\Support\Tenancy\TenantPermissions;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 use Tests\Support\LegacyTestDatabase;
 use Tests\Support\RunsAsMaintenance;
 use Tests\TestCase;
@@ -187,6 +189,23 @@ class AclTest extends TestCase
 
         $this->assertTrue($user->fresh()?->hasRole('admins'));
         $this->assertSame(1, $result->changes['acl.users (groups_aro_map)'] ?? null);
+    }
+
+    /** The legacy code gives new members the group 22 and applicants the group 23, whatever they are called. */
+    public function test_the_groups_given_to_new_people_become_a_setting(): void
+    {
+        $this->legacyAcl();
+        $this->legacyRows('aro_groups', [
+            ['id' => 22, 'parent_id' => 1, 'name' => 'Řádní členové', 'value' => 'regular_members'],
+            ['id' => 23, 'parent_id' => 1, 'name' => 'Registrovaní zájemci', 'value' => 'registered_applicants'],
+        ]);
+
+        app(AclConversion::class)->run();
+
+        $this->assertSame(
+            [Role::findByName('regular_members')->getKey(), Role::findByName('registered_applicants')->getKey()],
+            [app(Settings::class)->int('member_role_id'), app(Settings::class)->int('applicant_role_id')],
+        );
     }
 
     public function test_the_roles_are_given_in_the_tenant_the_data_go_to(): void

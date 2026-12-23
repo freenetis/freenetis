@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\Archives;
+use App\Models\Contracts\Archivable;
 use App\Models\Enums\UserKind;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,7 +13,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -31,10 +32,10 @@ use Spatie\Permission\Traits\HasRoles;
  * `application_password` (services behind RADIUS) is stored in plain text and
  * must never leave in a response.
  */
-class User extends Authenticatable
+class User extends Authenticatable implements Archivable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, SoftDeletes;
+    use Archives, HasFactory, HasRoles;
 
     public $timestamps = false;
 

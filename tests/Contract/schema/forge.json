@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.23.0/forge.json",
+  "$id": "https://freenetis.org/contract/0.24.0/forge.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

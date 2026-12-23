@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Addresses\CountryName;
 use App\Models\AddressPoint;
+use App\Models\Country;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,7 +29,7 @@ final class AddressPointResource extends JsonResource
             'town' => $this->whenLoaded('town', fn (): ?string => $this->town?->town),
             'quarter' => $this->whenLoaded('town', fn (): ?string => $this->town?->quarter),
             'zip_code' => $this->whenLoaded('town', fn (): ?string => $this->town?->zip_code),
-            'country' => $this->whenLoaded('country', fn (): ?string => $this->country?->country_name),
+            'country' => $this->whenLoaded('country', fn (): ?string => $this->country instanceof Country ? CountryName::of($this->country) : null),
             ...$this->coordinates(),
         ];
     }

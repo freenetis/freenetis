@@ -6,7 +6,7 @@
 python3 docs/settings/build.py
 ```
 
-Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nová má typovanou třídu nad tabulkou (kapitola 5.5), takže každý klíč potřebuje typ, výchozí hodnotu a informaci, jestli je tajemství. Katalog je v `database/seeders/data/settings.php` — **153 klíčů**.
+Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nová má typovanou třídu nad tabulkou (kapitola 5.5), takže každý klíč potřebuje typ, výchozí hodnotu a informaci, jestli je tajemství. Katalog je v `database/seeders/data/settings.php` — **156 klíčů**.
 
 ## Typ se nedá uhodnout z hodnoty
 
@@ -19,15 +19,17 @@ Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nov
 | výchozí odhad | 25 |
 | registr modulů `controllers/settings.php:34` | 18 |
 | kapitola 5.15, rozhodnuto 2026-10-21 | 9 |
-| rozhodnuto 2026-12-22 (F4.20) | 4 |
+| rozhodnuto 2026-12-22 (F4.20) | 5 |
 | rozhodnuto 2026-12-21 (F4.17) | 1 |
+| `models/aro_group.php:32`, F4.5 | 1 |
 | kapitola 5.18, rozhodnuto 2026-10-20 | 1 |
+| `models/aro_group.php:31`, F4.4 | 1 |
 
 | typ | klíčů |
 | --- | ---: |
 | `string` | 87 |
 | `bool` | 35 |
-| `int` | 31 |
+| `int` | 34 |
 
 ## Co o sobě zdroje nevědí
 
@@ -47,7 +49,7 @@ Nejsou ve formuláři a nemají výchozí hodnotu v kódu — berou se jako `str
 
 `address_point_url`, `allowed_subnets_update_state`, `connection_request_info`, `default_ticket_address_point`, `default_ticket_device`, `default_ticket_fast_add`, `default_ticket_member`, `logging_state`, `monitoring_notification_update_last`, `monitoring_state`, `qos_state`, `redirection_logo_url`, `redirection_state`, `registration_form_info`, `registration_info`, `registration_license`, `registration_logo`, `ticket_notification_technicians`, `ticket_technicians_autowatch`, `ticket_watching_add`, `ticket_watching_aro_group_id`, `ticket_watching_comments`, `ticket_watching_edit`, `ticket_watching_enabled`, `upgrade_midpoint_error`
 
-## Připnuté klíče (4)
+## Připnuté klíče (5)
 
 Klíče staré verze, které by zdroje výš neurčily nebo vynechaly; typ a výchozí hodnotu mají v `rules.py`. Zdroj: rozhodnuto 2026-12-22 (F4.20).
 
@@ -57,12 +59,14 @@ Klíče staré verze, které by zdroje výš neurčily nebo vynechaly; typ a vý
 | `former_member_auto_device_remove_delay` | `int` | za kolik měsíců po odchodu se bývalému členovi smažou zařízení; 0 = hned | `libraries/Settings.php:142` |
 | `office_enabled` | `string` | přepínač modulu, který přechází do klíčů; zůstává do portu klíčů, i když ho produkce nemá nastavený | `controllers/settings.php:88` |
 | `registration_document` | `string` | cesta k PDF, které se přikládá za stránky exportované přihlášky; soubor sám se převádí zvlášť | `controllers/members.php:4267` |
+| `variable_symbol_checksum_generator_seed` | `int` | číslo, kterým generátor symbolů s kontrolním součtem posouvá pořadí; vznikne s prvním symbolem | `variable_key_generators/Checksum_Variable_Key_Generator.php:41` |
 
-## Klíče, které stará verze nemá (11)
+## Klíče, které stará verze nemá (13)
 
 | klíč | typ | proč | zdroj |
 | --- | --- | --- | --- |
 | `activity_log_keep_days` | `int` | kolik dní se drží auditní záznam; 0 = nemazat. Poslední archivace záznamu, který je dosud v archivu, zůstává vždy | rozhodnuto 2026-12-21 (F4.17) |
+| `applicant_role_id` | `int` | role hlavního uživatele žadatele o členství; přijetím se mění na `member_role_id`. Ve staré verzi pevná skupina 23 | `models/aro_group.php:32`, F4.5 |
 | `backup_disks` | `string` | cíle oddělené čárkou; disk z `config/filesystems.php`, takže místní cesta, SFTP i S3 jsou konfigurace, ne kód | kapitola 5.15, rozhodnuto 2026-10-21 |
 | `backup_enabled` | `bool` | zapnutí plánované zálohy | kapitola 5.15, rozhodnuto 2026-10-21 |
 | `backup_encrypt` | `bool` | šifrování archivu; při odesílání mimo server doporučené | kapitola 5.15, rozhodnuto 2026-10-21 |
@@ -73,6 +77,7 @@ Klíče staré verze, které by zdroje výš neurčily nebo vynechaly; typ a vý
 | `backup_path` | `string` | složka na cíli, do které archivy padají | kapitola 5.15, rozhodnuto 2026-10-21 |
 | `backup_schedule` | `string` | jak často plánovaná záloha běží | kapitola 5.15, rozhodnuto 2026-10-21 |
 | `ipv6_enabled` | `bool` | nový modul IPv6 (kapitola 5.18) | kapitola 5.18, rozhodnuto 2026-10-20 |
+| `member_role_id` | `int` | role, kterou v organizaci dostane hlavní uživatel nového nebo přijatého člena; 0 = žádná. Ve staré verzi pevná skupina 22 | `models/aro_group.php:31`, F4.4 |
 
 ## Tajemství (4)
 

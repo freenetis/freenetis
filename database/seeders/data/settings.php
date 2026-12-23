@@ -19,6 +19,7 @@ return [
     'api_auth_type' => ['type' => 'string', 'default' => 'basic', 'secret' => false],
     'api_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
     'applicant_connection_test_duration' => ['type' => 'int', 'default' => 14, 'secret' => false],
+    'applicant_role_id' => ['type' => 'int', 'default' => 0, 'secret' => false],
     'approval_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
     'backup_disks' => ['type' => 'string', 'default' => 'local', 'secret' => false],
     'backup_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
@@ -93,6 +94,7 @@ return [
     'logging_state' => ['type' => 'string', 'default' => '', 'secret' => false],
     'mapycz_token' => ['type' => 'string', 'default' => '', 'secret' => true],
     'member_former_limit_years' => ['type' => 'int', 'default' => 5, 'secret' => false],
+    'member_role_id' => ['type' => 'int', 'default' => 0, 'secret' => false],
     'member_sequence_numbers_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
     'members_age_min_limit' => ['type' => 'string', 'default' => '', 'secret' => false],
     'membership_interrupt_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
@@ -160,5 +162,6 @@ return [
     'username_regex' => ['type' => 'string', 'default' => '/^[a-z][a-z0-9_]{4,}$/', 'secret' => false],
     'users_birthday_empty_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
     'variable_key_generator_id' => ['type' => 'string', 'default' => '', 'secret' => false],
+    'variable_symbol_checksum_generator_seed' => ['type' => 'int', 'default' => 0, 'secret' => false],
     'works_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
 ];

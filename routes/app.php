@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
+use App\Http\Controllers\Members\AresSubjectController;
 use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberContactController;
 use App\Http\Controllers\Members\MemberController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Members\MemberInterruptController;
 use App\Http\Controllers\Members\MemberIpAddressController;
 use App\Http\Controllers\Members\MemberTicketController;
 use App\Http\Controllers\Members\MemberUserController;
+use App\Http\Controllers\Members\OperatorSequenceNumberController;
 use App\Http\Controllers\Members\SequenceNumberController;
 use App\Http\Controllers\Navigation\NavigationCountController;
 use App\Http\Controllers\Network\VlanActivityController;
@@ -178,6 +180,23 @@ Route::middleware('auth')->group(function (): void {
     Route::get('members', [MemberController::class, 'index'])
         ->name('members.index')
         ->can('viewAny', Member::class);
+
+    Route::get('members/create', [MemberController::class, 'create'])
+        ->name('members.create')
+        ->can('create', Member::class);
+
+    Route::post('members', [MemberController::class, 'store'])
+        ->name('members.store')
+        ->can('create', Member::class);
+
+    Route::get('ares-subjects', [AresSubjectController::class, 'show'])
+        ->name('ares-subjects.show')
+        ->middleware('throttle:30,1,ares-subjects')
+        ->can('lookUpSubject', Member::class);
+
+    Route::get('operators/{operator}/sequence-number', [OperatorSequenceNumberController::class, 'show'])
+        ->name('operators.sequence-number.show')
+        ->can('create', Member::class);
 
     /*
      * The member's page. Its base and every other part of it has an address

@@ -30,6 +30,7 @@ final class RuleDescription
 
             match ($name) {
                 'required' => $described['required'] = true,
+                'confirmed' => $described['confirmed'] = true,
                 'min' => $described[$lower] = $bounds[0],
                 'max' => $described[$upper] = $bounds[0],
                 'size' => $described = [...$described, $lower => $bounds[0], $upper => $bounds[0]],

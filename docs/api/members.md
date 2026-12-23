@@ -28,6 +28,7 @@ neshodí ostatní.
 | `GET affiliations/{affiliation}/approval/create`, `POST …/approval` | `AffiliationApprovalController` | `AffiliationPolicy::approveApplicant` |
 | `GET affiliations/{affiliation}/refusal/create`, `POST …/refusal` | `AffiliationRefusalController` | `AffiliationPolicy::refuseApplicant` |
 | `GET affiliations/{affiliation}/termination/create`, `POST …/termination` | `AffiliationTerminationController` | `AffiliationPolicy::endMembership` |
+| `GET affiliations/{affiliation}/registration-export?format=pdf\|html` | `RegistrationExportController@show` | `AffiliationPolicy::viewRegistrationExport` — soubor, ne JSON (`docs/documents.md`) |
 | `GET affiliations/{affiliation}/reinstatement/create`, `POST …/reinstatement` | `AffiliationReinstatementController` | `AffiliationPolicy::restoreMembership` |
 | `GET approvals/create`, `POST approvals` | `ApprovalController` | `approveSeveral`, pak `approveAmongOthers` u každého, kdo je ještě žadatel |
 | `GET registrations/edit`, `PUT registrations` | `RegistrationController` | `markRegistration` u každého vybraného |
@@ -135,6 +136,9 @@ první. Pravidla vztahů a kdy odpověď nese `operator`, říká
   naplánovaný poslední den, jen s právem na datum vystoupení.
 - U zákazníka se akce vztahu jmenují „Ukončit vztah" a „Obnovit vztah"
   (`end_relation`, `restore_relation`).
+- Export přihlášky je dokument vztahu: hlavička, účet a variabilní symboly jsou
+  toho provozovatele, ke kterému přihláška patří. Má ho i žadatel a bývalý
+  člen, zákazník ne.
 - Záložka „Zařízení" člena staré verze přijde s agendou zařízení.
 
 ## Finance
@@ -173,6 +177,11 @@ modelů: `ContactPolicy`, `TicketPolicy`, `MembershipInterruptPolicy`,
   kvůli převodu rolí ze staré verze a žádná Policy se na ně neptá.
 - Platební kalkulačku Policy nabídne jen tomu, kdo smí vidět převody účtu
   (to žádá její cíl); stará stránka odkaz kreslila každému a cíl pak odmítl.
+- Export přihlášky jsou dvě akce (PDF a HTML) místo okna s volbou formátu.
+  Vypíše všechny podsítě člena (stará verze jednu náhodnou), první e-mail
+  hlavního uživatele (stará ho od roku 2020 nechávala prázdný) a přiloží PDF
+  z nastavení (stará skončila chybou). Obrázky vložené do textů z nastavení
+  v dokumentu nejsou, logo má vlastní nastavení.
 - Smazání bývalého člena se nenabízí: ve staré verzi skončilo chybou
   a jeho pravidlo zůstává v `MemberPolicy::delete`.
 

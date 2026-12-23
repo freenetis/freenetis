@@ -56,6 +56,8 @@ return [
         'end_relation' => 'Ukončit vztah',
         'restore' => 'Obnovit členství',
         'restore_relation' => 'Obnovit vztah',
+        'export_pdf' => 'Export přihlášky (PDF)',
+        'export_html' => 'Export přihlášky (HTML)',
     ],
     'validation' => [
         'leaving_date' => [

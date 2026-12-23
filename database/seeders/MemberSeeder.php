@@ -111,6 +111,8 @@ class MemberSeeder extends Seeder
         );
 
         app(Settings::class)->set('member_role_id', (int) $role->id);
+        app(Settings::class)->set('registration_info', '<p>Žádám o přijetí za <strong>řádného člena</strong> sdružení.</p>');
+        app(Settings::class)->set('registration_license', '<p style="text-align: justify;">Prohlašuji, že jsem se seznámil(a) se stanovami sdružení, souhlasím s nimi a zavazuji se je dodržovat.</p>');
         app(Settings::class)->set('default_country', (string) Country::query()->where('country_iso', 'CZE')->firstOrFail()->id);
 
         $this->operator = Operator::query()->where('member_id', OperatorSeeder::ASSOCIATION)->firstOrFail();

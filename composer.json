@@ -10,9 +10,15 @@
     "license": "GPL-3.0-or-later",
     "require": {
         "php": "^8.4",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
         "ext-intl": "*",
+        "dompdf/dompdf": "^3.1",
+        "ezyang/htmlpurifier": "^4.19",
         "laravel/framework": "^13.32",
         "laravel/tinker": "^3.0",
+        "setasign/fpdf": "^1.9",
+        "setasign/fpdi": "^2.6",
         "spatie/laravel-activitylog": "^5.1",
         "spatie/laravel-permission": "^8.3",
         "spatie/laravel-query-builder": "^7.3"

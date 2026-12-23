@@ -97,6 +97,13 @@ class AffiliationPolicy
         return $this->allows($user, 'members.leaving_date.view', 'members.leaving_date.view.own', $affiliation);
     }
 
+    /** The application is for a membership, and a customer has a contract instead. */
+    public function viewRegistrationExport(User $user, Affiliation $affiliation): bool
+    {
+        return ! $affiliation->isCustomer()
+            && $this->allows($user, 'members.registration_export.view', 'members.registration_export.view.own', $affiliation);
+    }
+
     public function viewMembershipTransfers(User $user, Affiliation $affiliation): bool
     {
         return $this->allows(

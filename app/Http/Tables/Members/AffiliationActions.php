@@ -30,12 +30,18 @@ final class AffiliationActions extends RecordActions
 
         $isMembership = ! $this->record->isCustomer();
 
+        $export = static fn (string $format): Action => Action::make("export_{$format}")->icon(Icon::Download)
+            ->section(ActionSection::Membership)->scope(Action::SCOPE_RECORD)
+            ->download("affiliations/{id}/registration-export?format={$format}")->target('new_tab')->can('viewRegistrationExport');
+
         return [
             $dialog('approve', 'approval', Icon::Approve)->tone('primary')->can('approveApplicant'),
             $dialog('refuse', 'refusal', Icon::Cancel)->tone('danger')->can('refuseApplicant')
                 ->after(...$gone ? ['open_listing', 'applicants'] : ['reload']),
             $dialog($isMembership ? 'end' : 'end_relation', 'termination', Icon::Cancel)->tone('danger')->can('endMembership'),
             $dialog($isMembership ? 'restore' : 'restore_relation', 'reinstatement', Icon::Restore)->can('restoreMembership'),
+            $export('pdf'),
+            $export('html'),
         ];
     }
 }

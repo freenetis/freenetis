@@ -56,6 +56,8 @@ return [
         'end_relation' => 'End the relation',
         'restore' => 'Restore the membership',
         'restore_relation' => 'Restore the relation',
+        'export_pdf' => 'Export of registration (PDF)',
+        'export_html' => 'Export of registration (HTML)',
     ],
     'validation' => [
         'leaving_date' => [

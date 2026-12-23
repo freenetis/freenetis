@@ -152,6 +152,7 @@ class RecordActionsTest extends TestCase
             ]],
             'affiliation' => [AffiliationActions::class, Affiliation::class, [
                 'approve' => 'membership', 'refuse' => 'membership', 'end' => 'membership', 'restore' => 'membership',
+                'export_pdf' => 'membership', 'export_html' => 'membership',
             ]],
             'main user' => [MainUserActions::class, User::class, ['show' => 'record', ...$account]],
             'user' => [UserActions::class, User::class, [...$account, ...$archive]],

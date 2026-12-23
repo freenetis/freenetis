@@ -346,16 +346,6 @@ class MemberPolicy
         return ! $this->isAssociation($member) && $user->can('members.view');
     }
 
-    public function viewRegistrationExport(User $user, Member $member): bool
-    {
-        return ! $this->isAssociation($member) && $this->allows(
-            $user,
-            'members.registration_export.view',
-            'members.registration_export.view.own',
-            $member,
-        );
-    }
-
     /** The catalogue has no `members.notification_settings.edit.own`, so there is no `own` branch. */
     public function editNotificationSettings(User $user, Member $member): bool
     {

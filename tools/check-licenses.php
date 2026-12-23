@@ -26,6 +26,9 @@ const COMPATIBLE = [
     'Zlib',
     'Apache-2.0',
     'MPL-2.0',
+    // Its section 3 lets a copy be taken under any later version of the GPL.
+    'LGPL-2.1',
+    'LGPL-2.1-only',
     'LGPL-2.1-or-later',
     'LGPL-3.0-only',
     'LGPL-3.0-or-later',

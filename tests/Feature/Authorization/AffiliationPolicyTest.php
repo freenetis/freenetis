@@ -68,6 +68,7 @@ class AffiliationPolicyTest extends TestCase
             'viewEntranceDate' => ['viewEntranceDate', 'members.entrance_date.view'],
             'viewLeavingDate' => ['viewLeavingDate', 'members.leaving_date.view'],
             'viewMembershipTransfers' => ['viewMembershipTransfers', 'membership_transfers.membership_transfer.view'],
+            'viewRegistrationExport' => ['viewRegistrationExport', 'members.registration_export.view'],
             'viewTransfers' => ['viewTransfers', 'accounts.transfers.view', 'with an account'],
             'usePaymentCalculator' => ['usePaymentCalculator', 'accounts.transfers.view', 'with an account'],
             'createAccountComment' => ['createAccountComment', 'members.comment.view', 'with an account'],
@@ -172,6 +173,7 @@ class AffiliationPolicyTest extends TestCase
     public static function states(): array
     {
         $rules = [
+            ['viewRegistrationExport', 'members.registration_export.view', ['regular' => true, 'applicant' => true, 'former' => true]],
             ['viewAccount', 'members.view', ['regular' => true, 'applicant' => true]],
             ['viewTransfers', 'accounts.transfers.view', [
                 'with an account' => true, 'regular' => false,

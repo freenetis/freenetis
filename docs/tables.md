@@ -355,7 +355,7 @@ na Resource detailu) a frontend ji jen nakreslí a provede.
 | `icon` | klíč z výčtu `Icon`; frontend má ke každému klíči ikonu a pro neznámý klíč náhradní |
 | `scope` | `table` (tlačítko nad výpisem), `row` (u řádku), `record` (na detailu), `selection` (nad vybranými řádky) |
 | `selects` | jen u `selection`: klíč řádku, jehož hodnoty se spojené čárkou dosadí do `uri` za `{selected}` |
-| `kind` | `navigate` — přejít na stránku · `form` — otevřít formulář popsaný na `uri` · `request` — poslat `method` na `uri` · `download` — stáhnout z `uri` |
+| `kind` | `navigate` — přejít na stránku · `form` — otevřít formulář popsaný na `uri` · `request` — poslat `method` na `uri` · `download` — stáhnout z `uri`, s `new_tab` ukázat dokument v nové záložce (`docs/documents.md`) |
 | `to` | u `navigate` kam vede: `{resource, id}` pro stránku záznamu, nebo `{resource, query}` pro výpis jiné agendy s filtrem (`{"resource": "devices", "query": {"filter[user_id]": "{id}"}}`). U jiné akce kam po úspěchu: `{resource, id}` s `after: open_record`, kde `{id}` doplní frontend z `data.id` odpovědi zápisu, nebo `{resource}` s `after: open_listing`. Kterou stránkou frontend zdroj kreslí, ví frontend. |
 | `uri` | adresa pod `/app/v1`. Hodnoty nadřazeného záznamu doplní backend; z řádku se doplní `{klíč}`, vnořená hodnota `{redirection.message_id}`, vždy zakódovaně pro adresu |
 | `method` | jen `request`: `POST`, `PUT` nebo `DELETE` |

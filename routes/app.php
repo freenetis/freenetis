@@ -10,6 +10,7 @@ use App\Http\Controllers\Addresses\StreetOptionController;
 use App\Http\Controllers\Addresses\TownController;
 use App\Http\Controllers\Addresses\TownOptionController;
 use App\Http\Controllers\Affiliations\AffiliationAccountController;
+use App\Http\Controllers\Affiliations\RegistrationExportController;
 use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
@@ -333,6 +334,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('affiliations/{affiliation}/account', [AffiliationAccountController::class, 'show'])
         ->name('affiliations.account.show')
         ->can('viewAccount', 'affiliation');
+
+    /** The document itself, not JSON: `?format=pdf` or `html`. */
+    Route::get('affiliations/{affiliation}/registration-export', [RegistrationExportController::class, 'show'])
+        ->name('affiliations.registration-export.show')
+        ->can('viewRegistrationExport', 'affiliation');
 
     Route::get('affiliations/{affiliation}/sequence-number', [SequenceNumberController::class, 'show'])
         ->name('affiliations.sequence-number.show')

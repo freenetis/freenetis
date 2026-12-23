@@ -31,6 +31,10 @@ class Contact extends Model
 
     public const int PHONE = 21;
 
+    public const int SKYPE = 22;
+
+    public const int MSN = 23;
+
     protected $table = 'contacts';
 
     /** @var list<string> */

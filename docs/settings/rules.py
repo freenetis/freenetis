@@ -113,7 +113,7 @@ PINNED_KEYS = {
     "former_member_auto_device_remove_delay": (INT, "0", "za kolik měsíců po odchodu se bývalému členovi "
                                                          "smažou zařízení; 0 = hned",
                                                "`libraries/Settings.php:142`"),
-    "registration_document": (STRING, "''", "cesta k PDF, které se přikládá za stránky exportované "
+    "registration_document": (STRING, "''", "klíč PDF na disku `files`, které se přikládá za stránky exportované "
                                             "přihlášky; soubor sám se převádí zvlášť",
                               "`controllers/members.php:4267`"),
     "variable_symbol_checksum_generator_seed": (INT, "0", "číslo, kterým generátor symbolů s kontrolním součtem "

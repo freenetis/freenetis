@@ -58,6 +58,11 @@ class LicenceCheckTest extends TestCase
         ], expected: 0);
     }
 
+    public function test_the_lgpl_2_1_may_be_taken_as_a_later_gpl(): void
+    {
+        $this->check(['packages' => [['name' => 'něco/lgpl', 'license' => ['LGPL-2.1']]]], expected: 0);
+    }
+
     public function test_a_package_without_a_licence_is_a_decision_too(): void
     {
         $output = $this->check(['packages' => [['name' => 'něco/bez', 'license' => []]]], expected: 1);

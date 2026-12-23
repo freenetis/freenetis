@@ -328,9 +328,14 @@ Klient cizí služby je jedna třída v `app/Services/{Služba}/`, postavená na
 dané nasazením jsou v `config/services.php`; co mění správce za běhu, je
 v `Settings`.
 
+## Dokumenty a PDF
+
+**Než napíšeš nebo změníš dokument k tisku, PDF nebo cokoli, co vkládá HTML
+z nastavení, přečti `docs/documents.md`.**
+
 ## Co pravidla zatím neřeší
 
-Export a PDF, součty a seskupování ve výpisech, události a pošta,
+Export výpisů, součty a seskupování ve výpisech, události a pošta,
 `/api/v1` a `/machine/v1`. Když na některé narazíš, navrhni řešení
 zadavateli a zapiš ho sem nebo do `docs/` **dřív, než ho napíšeš**.
 
@@ -443,8 +448,8 @@ přepisuje. Kde se rozchází s pravidly nahoře, platí pravidla nahoře:
 - **„Prefer PHPDoc blocks over inline comments."** Platí oddíl Čistota
   kódu.
 - **„Don't create new base folders without approval."** `app/Domain/`,
-  `app/Http/Forms/`, `app/Http/Tables/`, `app/Services/`, `app/Legacy/` a `app/Support/` jsou
-  schválené.
+  `app/Http/Forms/`, `app/Http/Tables/`, `app/Http/Documents/`, `app/Services/`, `app/Legacy/`
+  a `app/Support/` jsou schválené.
 - **„Only create documentation files if explicitly requested."** Soubory
   v `docs/`, na které odkazuje tenhle soubor nebo plán, jsou vyžádané.
 

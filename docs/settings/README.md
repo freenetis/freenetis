@@ -58,7 +58,7 @@ Klíče staré verze, které by zdroje výš neurčily nebo vynechaly; typ a vý
 | `default_member_type` | `int` | typ, který předvyplní formulář nového člena; 2 je řádný člen | `libraries/Settings.php:99` |
 | `former_member_auto_device_remove_delay` | `int` | za kolik měsíců po odchodu se bývalému členovi smažou zařízení; 0 = hned | `libraries/Settings.php:142` |
 | `office_enabled` | `string` | přepínač modulu, který přechází do klíčů; zůstává do portu klíčů, i když ho produkce nemá nastavený | `controllers/settings.php:88` |
-| `registration_document` | `string` | cesta k PDF, které se přikládá za stránky exportované přihlášky; soubor sám se převádí zvlášť | `controllers/members.php:4267` |
+| `registration_document` | `string` | klíč PDF na disku `files`, které se přikládá za stránky exportované přihlášky; soubor sám se převádí zvlášť | `controllers/members.php:4267` |
 | `variable_symbol_checksum_generator_seed` | `int` | číslo, kterým generátor symbolů s kontrolním součtem posouvá pořadí; vznikne s prvním symbolem | `variable_key_generators/Checksum_Variable_Key_Generator.php:41` |
 
 ## Klíče, které stará verze nemá (13)

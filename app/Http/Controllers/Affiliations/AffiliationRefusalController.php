@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Members;
+namespace App\Http\Controllers\Affiliations;
 
 use App\Domain\Members\Actions\RefuseApplicant;
 use App\Http\Controllers\Controller;

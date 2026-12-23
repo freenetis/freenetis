@@ -69,12 +69,11 @@ bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
   nehledí na velikost písmen, ale na diakritiku ano.
 - Ulice je textový filtr a město výběr z názvů měst, ve kterých členové
   bydlí.
-- U zůstatku jde `account_comment` (komentáře k účtu); odkaz na přidání
-  komentáře přibude s jeho cílem.
-- Nepřenáší se: skrytí tabulky při prvním otevření, filtr a tlačítko
-  samoregistrace, export, hromadná upozornění a řádková akce „převody" —
-  přibudou se svými cíli. Režim úprav přihlášek nahradila akce nad
-  vybranými řádky.
+- U zůstatku jde `account_comment` (komentáře k účtu).
+- Nepřenáší se skrytí tabulky při prvním otevření a filtr a tlačítko
+  samoregistrace. Režim úprav přihlášek nahradila akce nad vybranými
+  řádky. Export, hromadná upozornění, přidání komentáře k účtu a řádková
+  akce „převody" jsou v `docs/porting/deferred.md`.
 
 ## Registrovaní žadatelé (`GET members/applicants`)
 
@@ -139,7 +138,6 @@ první. Pravidla vztahů a kdy odpověď nese `operator`, říká
 - Export přihlášky je dokument vztahu: hlavička, účet a variabilní symboly jsou
   toho provozovatele, ke kterému přihláška patří. Má ho i žadatel a bývalý
   člen, zákazník ne.
-- Záložka „Zařízení" člena staré verze přijde s agendou zařízení.
 
 ## Finance
 
@@ -171,7 +169,8 @@ modelů: `ContactPolicy`, `TicketPolicy`, `MembershipInterruptPolicy`,
 - Přerušení členství se nenabízí u zájemce (stará verze mřížku taky skrývá).
 - Úpravu člena Policy odmítne u bývalého člena; stará verze jen skryla
   odkaz a formulář pustila.
-- Tlačítka a odkazy stránky se vrátí s porty svých cílů.
+- Tlačítka a odkazy, jejichž cíl ještě není, jsou
+  v `docs/porting/deferred.md`.
 - Odkazy na provoz člena (`ulogd`) nejsou: modul `ulogd` se s přepisem
   ruší a v `Module` není; oprávnění `ulogd.*` v katalogu zůstala jen
   kvůli převodu rolí ze staré verze a žádná Policy se na ně neptá.

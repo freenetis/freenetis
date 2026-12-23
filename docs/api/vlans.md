@@ -9,7 +9,7 @@
 | `GET vlans/{vlan}/devices` | `VlanDeviceController@index` (`VlanDeviceTable`) | `view` |
 | `GET vlans/{vlan}/edit` | `VlanController@edit` (`VlanForm`) | `update` |
 | `PUT vlans/{vlan}` | `VlanController@update` | `update` v `UpdateVlanRequest` |
-| `DELETE vlans/{vlan}` | `VlanController@destroy` | `forceDelete` |
+| `DELETE vlans/{vlan}` | `VlanController@destroy` | `delete` v `ArchiveRequest` (archivuje) |
 | `GET vlans/{vlan}/activities` | `VlanActivityController@index` (`VlanActivityTable`) | `viewHistory` |
 
 Každá adresa stojí za modulem sítí: čtenář bez práva dostane 403, čtenář
@@ -37,7 +37,7 @@ tu nic nedávají. Formulář VLAN je předlohou formulářové vrstvy
 
 ## Detail
 
-`GET vlans/{vlan}` nese název, tag, komentář a akce upravit a smazat.
+`GET vlans/{vlan}` nese název, tag, komentář a akce upravit a archivovat.
 Zařízení jsou vlastní výpis `VlanDeviceTable` (`DevicesOnVlan`):
 
 - Zařízení s aspoň jedním rozhraním na VLAN, bez archivovaných rozhraní
@@ -116,6 +116,5 @@ smazání se na něj ptají taky. VLAN si pamatuje, kdo ho archivoval a proč
 
 ## Co se nepřenáší
 
-- `vlans/remove_from_port` patří rozhraním: odebere VLAN z portu
-  a odmítne odebrat portu jeho výchozí VLAN. Přijde s rozhraními jako
-  `DELETE ifaces/{iface}/vlans/{vlan}`.
+- `vlans/remove_from_port` patří rozhraním (`docs/porting/deferred.md`):
+  odebere VLAN z portu a odmítne odebrat portu jeho výchozí VLAN.

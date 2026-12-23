@@ -233,12 +233,14 @@ o členství, visí na `affiliation_id`; co je o osobě a síti, na `member_id`.
   udělalo 403. Pravidla, hlášky i jména polí čte z třídy formuláře trait
   `ReadsForm`; controller ukládá `$request->values()`.
 - Chyba validace je standardní 422 Laravelu, zprávy z `lang/`.
-- `store` vrací Resource nového záznamu (201), `update` Resource
-  změněného, `destroy` Resource archivovaného. Kam stránka přejde dál,
-  rozhoduje frontend.
-- Hlášku pro uživatele posílá backend: úspěšný zápis nese
-  `meta.message` (přeložený text) a případně `meta.warnings` (seznam
-  textů), když se část operace nepovedla.
+- **Každý zápis odpovídá `App\Http\Resources\WriteAnswer`**: `data.id`
+  záznamu (`store` 201), `meta.message` s přeloženou hláškou a
+  `meta.warnings`, když se část operace nepovedla. Záznam sám se čte na
+  své adrese s jejími právy; kam stránka přejde dál, rozhoduje frontend.
+  Víc vrací jen zápis, jehož výsledek frontend hned kreslí: uložený pohled
+  (`TableViewResource`) a nová volba výběru (`CreatedOption`). Bez hlášky
+  je jen tiché nastavení čtenáře samého: výběr sloupců a výchozí pohled
+  (204) a rozložení nástěnky (vrací ho). Přihlášení má svou obálku.
 - `destroy` archivuje (maže měkce) každý model se `SoftDeletes`;
   skutečné smazání má vlastní adresu a právo (viz „Archivace a mazání“).
   Co archivaci a smazání brání a co odejde s nimi, říká pro každý model
@@ -305,21 +307,34 @@ přejmenovaný klíč bez úpravy schématu test shodí.
 
 ## Port ze staré verze
 
-- Čti controller, pohled i jeho JavaScript (`views/js/`). Pravidla
-  formuláře a podmínky zobrazení jsou často jen v JavaScriptu.
-- Podmínku staré verze **spusť**, nečti ji jen: některé nikdy nenastanou
-  (oprávnění, které není v katalogu).
-- Pravidla validace odpovídají staré verzi. Odchylka je vědomá a stojí
-  v commitu.
+**Než začneš převádět agendu nebo navrhovat její převod, přečti
+`docs/port-playbook.md`** a jeď podle něj. Vždy platí:
+
+- **Žádná funkce staré verze se neztratí.** Co nemá plnou náhradu, je
+  i v nové verzi, včetně tlačítek vedle polí. Co čeká na jinou agendu, se
+  zapíše do `docs/porting/deferred.md`.
+- **Odchylka se nejdřív probere se zadavatelem** — od staré verze i od
+  hotového vzoru nového frontendu. Pravidla validace odpovídají staré verzi.
+- **Jméno klíče řádku je kontrakt**: ručně psaná stránka ho čte podle jména
+  a přejmenovaný nebo chybějící klíč spadne tiše.
+- Podmínku staré verze **spusť**, nečti ji jen: některé nikdy nenastanou.
 - Než zahodíš pole nebo sloupec, ověř ho i ve větvích `enterprise`
   a `develop` staré verze:
   `git -C ../Freenetis grep -n '<jméno>' origin/enterprise -- application`.
-- Soustavná odchylka od staré verze: kde stará verze jen schovala odkaz,
-  nová Policy odmítne i požadavek.
+- Soustavná, schválená odchylka: kde stará verze jen schovala odkaz, nová
+  Policy odmítne i požadavek. Jak převést kontrolu práva, je
+  v `docs/porting/permissions.md`.
 - Text z databáze je prostý, HTML nese jen pár sloupců. **Než vypíšeš text
   převedené agendy, přečti `docs/porting/plain-text.md`.**
 - `db_upgrades/` se nepřehrává; jeho `before`/`after` callbacky se čtou
   kvůli backfill logice.
+
+## Události a zprávy
+
+Doménová akce ohlásí, co se stalo, událostí z `app/Domain/{Agenda}/Events/`;
+zprávu, e-mail ani přepočet přesměrování sama nespouští. **Než napíšeš akci,
+která mění stav záznamu, nebo cokoli, co někoho upozorní, přečti
+`docs/events.md`.**
 
 ## Volání cizích služeb
 
@@ -335,7 +350,8 @@ z nastavení, přečti `docs/documents.md`.**
 
 ## Co pravidla zatím neřeší
 
-Export výpisů, součty a seskupování ve výpisech, události a pošta,
+Export výpisů, součty a seskupování ve výpisech, komentáře a přílohy,
+notifikace a jejich pravidla (co je rozhodnuto, je v `docs/events.md`),
 `/api/v1` a `/machine/v1`. Když na některé narazíš, navrhni řešení
 zadavateli a zapiš ho sem nebo do `docs/` **dřív, než ho napíšeš**.
 
@@ -353,28 +369,33 @@ zadavateli a zapiš ho sem nebo do `docs/` **dřív, než ho napíšeš**.
 Hlídá to Pint, Larastan na `max`, Rector a `tools/check-conventions.php`;
 `composer check` spustí všechno.
 
-## Commity a revize
+## Postup práce, revize a commity
 
-- `ÚKOL-ID: anglická věta o tom, co je nově pravda a proč` — `F4.10: the
-  member's listings ask the policy, not a permission name`. ID je úkol
-  z plánu; práce bez úkolu v plánu si ho tam nejdřív založí.
-- Párový commit ve frontendu nese stejné ID.
+Úkol jde těmito kroky, žádný se nepřeskakuje:
+
+1. **Návrh** bez změny kódu: co se mění a kde, co uvidí uživatel, co je
+   k rozhodnutí.
+2. **Revize návrhu** čerstvým agentem s čistým kontextem: zadání slovy
+   zadavatele, návrh a soubory, bez závěrů autora. Skutečné nálezy se
+   zapracují, u ostatních se řekne, proč ne.
+3. **Schválení zadavatelem.** Teprve pak se píše kód.
+4. **Revize hotového a ověřeného kódu** čerstvým agentem, nejvýš ve dvou
+   kolech. Skutečné nálezy se opraví.
+5. **Ukázka** v prohlížeči proti tomuhle backendu: co zkusit a co je proti
+   staré verzi nové nebo jinak.
+6. **Commit po souhlasu zadavatele**, jeden za každou samostatnou část.
+
+- Zpráva je `ÚKOL-ID: anglická věta o tom, co je nově pravda a proč` —
+  `F4.10: the member's listings ask the policy, not a permission name`. ID je
+  úkol z plánu, u dílčí agendy podle `docs/port-playbook.md`, krok 0; párový
+  commit ve frontendu nese stejné. Práce mimo plán má větu bez ID.
 - Bez `Co-Authored-By` a bez jiných stop po nástroji.
-- Commituje se průběžně: jedna doména, jedna vrstva, jeden opravený nález.
-- Větev `develop-backend-laravel`. **Push dělá zadavatel.**
+- Větev úkolu se zakládá z `develop-backend-laravel` a vrací se do ní
+  `--ff-only` na slovo zadavatele. **Push dělá zadavatel.**
 - Těsně před pushem, o který zadavatel požádá, projde `composer
   security-audit`: nová zranitelnost shodí CI, i když se závislosti
   neměnily.
-- Hotový úkol přečte nezávislý agent s čistým kontextem (zadání, změněné
-  soubory, tahle pravidla; bez závěrů autora), nejvýš ve dvou kolech.
-  Skutečné nálezy se opraví samostatným commitem pod stejným ID; teprve
-  pak je úkol hotový.
 - Nález mimo úkol se zapíše a opraví zvlášť.
-- **Převedená stránka se ukazuje zadavateli.** Jakmile je stránka
-  (výpis, detail, formulář) převedená a prošla revizí, otevři ji
-  v prohlížeči proti tomuhle backendu, řekni, co je na ní proti staré
-  verzi nové nebo jinak, a nech zadavatele ji zkontrolovat. Commit, který
-  stránku uzavírá, přichází až po jeho souhlasu.
 
 ## Kde se vědomě neřídíme obecnými zvyklostmi
 
@@ -392,11 +413,13 @@ Hlídá to Pint, Larastan na `max`, Rector a `tools/check-conventions.php`;
 ## Stav přechodu — co ještě není v tomhle tvaru
 
 Tyhle části jsou starší než pravidla výše. **Nový kód je nekopíruje**;
-zanikají v dalších úkolech plánu.
+zanikají v dalších úkolech plánu. Funkce, které čekají na jinou agendu, jsou
+v `docs/porting/deferred.md`.
 
 ### Předloha pro převod další agendy
 
-Nová stránka se píše podle členské stránky, chování se bere ze staré verze.
+Postup je v `docs/port-playbook.md`; nová stránka se píše podle členské
+stránky, chování se bere ze staré verze.
 
 | co hledáš | kde je předloha |
 | --- | --- |
@@ -419,11 +442,7 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 | české komentáře a vyprávěcí docblocky | napříč `app/` | průběžně |
 | schémata staré obálky | `tests/Contract/schema/*.json` mimo `app/`; číslo kontraktu `App\Support\Version\AppContract` kryje obě vrstvy | s koncem obálky |
 | menu z backendu (`GET navigation`) | zatím neexistuje; menu drží frontend. `navigation/counts` už existuje (`NavigationCounts`) a počítá jen portované agendy: počet přibývá s portem své agendy | F4.15, fáze 5 |
-| akce členské stránky | rozhodnutí jsou v Policy, deklarace čeká na port cíle každé akce; úprava člena už stojí (`MemberForm`) | F4.4, fáze 5 |
-| úprava člena nepřepočítá přesměrování (stará verze volala `reactivate_messages`): zámek přístupu, změna adresy a typu členství se v síti projeví až s ním | `app/Domain/Members/Actions/UpdateMember.php` | port přesměrování, fáze 5 |
-| přijetí, odmítnutí, ukončení a obnovení členství neposílá oznámení a nepřepočítá přesměrování (stará verze volala `activate_notification` a `reactivate_messages`) | `app/Domain/Members/Actions/` | zprávy (fáze 5.5) a přesměrování (fáze 5) |
-| nový člen ani uživatel nedostane uvítací zprávu, nový e-mail ověřovací zprávu a adresy nového člena se nepřesměrují (stará verze to při `members/add`, `users/add` a `contacts/add` udělala) | `CreateMember`, `AddUser`, `GiveContact` | zprávy (fáze 5.5) a přesměrování (fáze 5) |
-| `Api\V1\`, `Machine\V1\`, `app/Services/`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
+| `Api\V1\`, `Machine\V1\`, routy `/api` a `/machine` | zatím neexistují | fáze 7 a první klient |
 
 ## Vývojová databáze
 
@@ -431,11 +450,17 @@ Smazaný kód staré vrstvy se sem nevrací; je v historii větve před commity
 docker compose -f compose.dev.yaml up -d
 ```
 
-PostgreSQL na portu **5433**, databáze `freenetis` (vývoj) a
+PostgreSQL na portu **5433** (podle `compose.dev.yaml` a `.env`; na stroji
+zadavatele ho drží jiný projekt a naše běží na **5440**), databáze `freenetis` (vývoj) a
 `freenetis_test` (testy). Rozšíření zapínají migrace. Celou vývojovou
 databázi naplní jeden příkaz (`php artisan db:seed`); každý model má data
 a test hlídá, že žádná tabulka nezůstala prázdná. Testy převodu ze staré
 verze smí jen do databází `*_test`.
+
+**Než spustíš testy, migraci nebo seed, ověř, čí databáze na portu běží**
+(`docker ps --filter publish=5433`). Není-li to
+`freenetis-laravel-postgres-1`, spouštěj příkazy s `DB_PORT` toho
+kontejneru: `DB_PORT=5440 vendor/bin/phpunit …`.
 
 Stará verze běží v `../Freenetis` na `localhost:1515`, její databáze na
 3306.
@@ -450,6 +475,8 @@ přepisuje. Kde se rozchází s pravidly nahoře, platí pravidla nahoře:
 - **„Don't create new base folders without approval."** `app/Domain/`,
   `app/Http/Forms/`, `app/Http/Tables/`, `app/Http/Documents/`, `app/Services/`, `app/Legacy/`
   a `app/Support/` jsou schválené.
+- **„Run the minimum number of tests".** Platí při práci; před revizí běží
+  všechny kontroly (`composer check`, testy jsou v něm).
 - **„Only create documentation files if explicitly requested."** Soubory
   v `docs/`, na které odkazuje tenhle soubor nebo plán, jsou vyžádané.
 

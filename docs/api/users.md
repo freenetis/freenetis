@@ -82,14 +82,10 @@ i v jiné organizaci; zpráva takové záznamy nejmenuje.
 
 ## Co přijde s jinou agendou
 
-- Zvláštní právo jen na poznámku kontaktu (`User_contacts_Controller`) se
-  nepřenáší: v kopii produkce ho nemá žádná skupina a není ani v katalogu.
-- Odkazy na oblíbené stránky, zařízení, práce, výkazy, žádosti a přihlášení
-  uživatele, odkaz role na `aro_groups/show`, úprava rolí
-  (`aro_groups/edit_user`) a přidávání a odebírání
-  správy zařízení.
-- Úprava a mazání komentářů, odeslání e-mailu a SMS, ověřovací a uvítací
-  zpráva.
+Odkazy na práce, zařízení a role, úprava komentářů a zprávy uživateli jsou
+v `docs/porting/deferred.md`. Zvláštní právo jen na poznámku kontaktu
+(`User_contacts_Controller`) se nepřenáší: v kopii produkce ho nemá žádná
+skupina a není ani v katalogu.
 
 ## Výpis všech uživatelů
 
@@ -109,6 +105,6 @@ i v jiné organizaci; zpráva takové záznamy nejmenuje.
   a „je prázdné" ponechají uživatele, který kontakt nemá.
 - Filtry našeptávají hodnoty jako stará verze, kontakty také.
 - Výpis se ukáže hned, bez skrytí do prvního filtru.
-- Nepřenáší se export kontaktů (vCard) a řádkové akce „zařízení"
-  a „práce" — přibudou se svými cíli.
+- Export kontaktů (vCard) a řádkové akce „zařízení" a „práce" jsou
+  v `docs/porting/deferred.md`.
 - Heslo ani aplikační heslo výpis neposílá (stará verze četla `SELECT u.*`).

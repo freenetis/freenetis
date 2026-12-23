@@ -10,6 +10,7 @@ use App\Http\Forms\Members\RegistrationsForm;
 use App\Http\Requests\Members\EditRegistrationsRequest;
 use App\Http\Requests\Members\UpdateRegistrationsRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use Illuminate\Http\JsonResponse;
 
 /** Whether the picked members have handed their application in. */
@@ -20,16 +21,12 @@ final class RegistrationController extends Controller
         return $request->inTheirTenant(static fn (): JsonResponse => FormResource::make(RegistrationsForm::for($request->picked()))->response());
     }
 
-    public function update(UpdateRegistrationsRequest $request, MarkRegistrations $mark): JsonResponse
+    public function update(UpdateRegistrationsRequest $request, MarkRegistrations $mark): WriteAnswer
     {
         $picked = $request->picked()->affiliations;
         $request->inTheirTenant(static fn () => $mark->handle($picked, $request->boolean('registration')));
 
-        $warnings = $request->goneMeanwhile();
-
-        return new JsonResponse(['meta' => [
-            'message' => __('memberships.messages.registrations_saved', ['count' => $picked->count()]),
-            ...$warnings === [] ? [] : ['warnings' => $warnings],
-        ]]);
+        return WriteAnswer::withoutRecord((string) __('memberships.messages.registrations_saved', ['count' => $picked->count()]))
+            ->warnings($request->goneMeanwhile());
     }
 }

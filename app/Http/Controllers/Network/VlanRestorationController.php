@@ -6,15 +6,14 @@ namespace App\Http\Controllers\Network;
 
 use App\Domain\Network\Actions\RestoreVlan;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\VlanResource;
+use App\Http\Resources\WriteAnswer;
 use App\Models\Vlan;
 
 /** Brings an archived VLAN back, to every port that carried it. */
 final class VlanRestorationController extends Controller
 {
-    public function update(Vlan $vlan, RestoreVlan $restore): VlanResource
+    public function update(Vlan $vlan, RestoreVlan $restore): WriteAnswer
     {
-        return VlanResource::make($restore->handle($vlan))
-            ->additional(['meta' => ['message' => __('vlans.messages.restored')]]);
+        return WriteAnswer::of($restore->handle($vlan), (string) __('vlans.messages.restored'));
     }
 }

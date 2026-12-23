@@ -18,11 +18,11 @@ use App\Http\Requests\Members\UpdateMemberRequest;
 use App\Http\Resources\FormResource;
 use App\Http\Resources\MemberPage;
 use App\Http\Resources\MemberResource;
+use App\Http\Resources\WriteAnswer;
 use App\Http\Tables\Members\MemberTable;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\App;
@@ -53,8 +53,7 @@ final class MemberController extends Controller
         return FormResource::make(NewMemberForm::for($members->draft($request->query('operator') === null ? null : $request->integer('operator'))));
     }
 
-    /** The one-time password is in this answer only, which nobody may keep. */
-    public function store(StoreMemberRequest $request, CreateMember $create, #[CurrentUser] User $user): JsonResponse
+    public function store(StoreMemberRequest $request, CreateMember $create, #[CurrentUser] User $user): WriteAnswer
     {
         $values = $request->values();
         $created = $create->handle(
@@ -65,14 +64,10 @@ final class MemberController extends Controller
             $user,
         );
 
-        return new JsonResponse([
-            'data' => ['id' => $created->member->id],
-            'meta' => [
-                'message' => __('members.messages.added'),
-                ...$created->hasRole ? [] : ['warnings' => [__('members.messages.without_role')]],
-                ...$created->oneTimePassword === null ? [] : ['one_time_password' => $created->oneTimePassword],
-            ],
-        ], 201, ['Cache-Control' => 'no-store']);
+        return WriteAnswer::of($created->member, (string) __('members.messages.added'))
+            ->warnings($created->hasRole ? [] : [(string) __('members.messages.without_role')])
+            ->oneTimePassword($created->oneTimePassword)
+            ->created();
     }
 
     public function edit(Member $member): FormResource
@@ -80,7 +75,7 @@ final class MemberController extends Controller
         return FormResource::make(MemberForm::for($member->loadAddresses()));
     }
 
-    public function update(UpdateMemberRequest $request, Member $member, UpdateMember $update, MemberPage $page, #[CurrentUser] User $user): MemberResource
+    public function update(UpdateMemberRequest $request, Member $member, UpdateMember $update, #[CurrentUser] User $user): WriteAnswer
     {
         $values = $request->values();
         $update->handle(
@@ -93,6 +88,6 @@ final class MemberController extends Controller
             $user->id,
         );
 
-        return $page->of($member->refresh(), $user, ['message' => __('members.messages.saved')]);
+        return WriteAnswer::of($member, (string) __('members.messages.saved'));
     }
 }

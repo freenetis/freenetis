@@ -10,11 +10,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Forms\Users\NewUserForm;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Http\Tables\Members\MemberUserTable;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -35,18 +35,13 @@ final class MemberUserController extends Controller
         return FormResource::make(NewUserForm::of($member));
     }
 
-    /** The one-time password is in this answer only, which nobody may keep. */
-    public function store(StoreUserRequest $request, Member $member, AddUser $add): JsonResponse
+    public function store(StoreUserRequest $request, Member $member, AddUser $add): WriteAnswer
     {
         $added = $add->handle($member, $request->values());
 
-        return new JsonResponse([
-            'data' => ['id' => $added->user->id],
-            'meta' => [
-                'message' => __('users.messages.added'),
-                ...$added->hasRole ? [] : ['warnings' => [__('members.messages.without_role')]],
-                ...$added->oneTimePassword === null ? [] : ['one_time_password' => $added->oneTimePassword],
-            ],
-        ], 201, ['Cache-Control' => 'no-store']);
+        return WriteAnswer::of($added->user, (string) __('users.messages.added'))
+            ->warnings($added->hasRole ? [] : [(string) __('members.messages.without_role')])
+            ->oneTimePassword($added->oneTimePassword)
+            ->created();
     }
 }

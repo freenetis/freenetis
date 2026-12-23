@@ -141,7 +141,7 @@ class VlanRecordTest extends TestCase
         $vlan = Vlan::factory()->createOne(['name' => 'Kamery', 'tag_802_1q' => 47, 'comment' => 'Na sloupech']);
 
         $this->actingAs($this->userWith('vlans.vlan.edit'))->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery sever', 'tag_802_1q' => 47], $this->opened($vlan))
-            ->assertOk()->assertJsonPath('data.comment', 'Na sloupech');
+            ->assertOk();
 
         $this->assertSame(['Kamery sever', 'Na sloupech'], [$vlan->refresh()->name, $vlan->comment]);
     }
@@ -191,7 +191,6 @@ class VlanRecordTest extends TestCase
         $answer = $this->actingAs($this->userWith('vlans.vlan.new'))
             ->postJson('/app/v1/vlans', ['name' => 'Optika', 'tag_802_1q' => 300, 'comment' => 'Páteř'])
             ->assertCreated()
-            ->assertJsonPath('data.name', 'Optika')
             ->assertJsonPath('meta.message', 'VLAN byl úspěšně uložen.');
 
         $vlan = Vlan::query()->whereKey($answer->json('data.id'))->sole();
@@ -225,7 +224,7 @@ class VlanRecordTest extends TestCase
         $editor = $this->userWith('vlans.vlan.edit');
 
         $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery venku', 'tag_802_1q' => 47, 'comment' => null], $this->opened($vlan))
-            ->assertOk()->assertJsonPath('data.name', 'Kamery venku')->assertJsonPath('meta.message', 'VLAN byl úspěšně uložen.');
+            ->assertOk()->assertJsonPath('meta.message', 'VLAN byl úspěšně uložen.');
         $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery', 'tag_802_1q' => 48], $this->opened($vlan))
             ->assertUnprocessable()->assertJsonValidationErrors(['tag_802_1q']);
         $this->actingAs($editor)->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Kamery', 'tag_802_1q' => null], $this->opened($vlan))
@@ -242,14 +241,14 @@ class VlanRecordTest extends TestCase
         ContractSchema::assertMatches('app/vlan', $all->getJson("/app/v1/vlans/{$vlan->id}")->getContent());
         ContractSchema::assertMatches('app/vlanForm', $all->getJson('/app/v1/vlans/create')->getContent());
         ContractSchema::assertMatches('app/vlanForm', $all->getJson("/app/v1/vlans/{$vlan->id}/edit")->getContent());
-        ContractSchema::assertMatches('app/vlanSaved', $all->postJson('/app/v1/vlans', ['name' => 'Nový', 'tag_802_1q' => 5])->assertCreated()->getContent());
-        ContractSchema::assertMatches('app/vlanSaved', $all->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Jiný', 'tag_802_1q' => 6], $this->opened($vlan))->assertOk()->getContent());
+        ContractSchema::assertMatches('app/written', $all->postJson('/app/v1/vlans', ['name' => 'Nový', 'tag_802_1q' => 5])->assertCreated()->getContent());
+        ContractSchema::assertMatches('app/written', $all->putJson("/app/v1/vlans/{$vlan->id}", ['name' => 'Jiný', 'tag_802_1q' => 6], $this->opened($vlan))->assertOk()->getContent());
         ContractSchema::assertMatches('app/formMeta', (string) json_encode($all->getJson("/app/v1/vlans/{$vlan->id}/archival/create")->assertOk()->json('meta')));
-        ContractSchema::assertMatches('app/vlanArchived', $all->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => 'Nahrazen'])->assertOk()->getContent());
+        ContractSchema::assertMatches('app/written', $all->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => 'Nahrazen'])->assertOk()->getContent());
         ContractSchema::assertMatches('app/vlan', $all->getJson("/app/v1/vlans/{$vlan->id}")->getContent());
-        ContractSchema::assertMatches('app/vlanRestored', $all->putJson("/app/v1/vlans/{$vlan->id}/restoration")->assertOk()->getContent());
+        ContractSchema::assertMatches('app/written', $all->putJson("/app/v1/vlans/{$vlan->id}/restoration")->assertOk()->getContent());
         $all->deleteJson("/app/v1/vlans/{$vlan->id}")->assertOk();
-        ContractSchema::assertMatches('app/vlanDeleted', $all->deleteJson("/app/v1/vlans/{$vlan->id}/permanently")->assertOk()->getContent());
+        ContractSchema::assertMatches('app/writtenWithoutRecord', $all->deleteJson("/app/v1/vlans/{$vlan->id}/permanently")->assertOk()->getContent());
     }
 
     /** The archive keeps the VLAN on its ports, so restoring it puts it back where it was. */
@@ -264,7 +263,6 @@ class VlanRecordTest extends TestCase
         $this->assertModelExists($carried);
 
         $all->putJson("/app/v1/vlans/{$vlan->id}/restoration")->assertOk()
-            ->assertJsonPath('data.archived', null)
             ->assertJsonPath('meta.message', 'VLAN byl obnoven.');
         $this->assertNotSoftDeleted($vlan);
         $this->assertModelExists($carried);
@@ -299,13 +297,15 @@ class VlanRecordTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['deleted_note']);
         $this->assertNotSoftDeleted($vlan);
 
-        $this->actingAs($archivist)->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => 'Nahrazen VLANem 40'])->assertOk()
+        $this->actingAs($archivist)->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => 'Nahrazen VLANem 40'])->assertOk();
+        $this->getJson("/app/v1/vlans/{$vlan->id}")->assertOk()
             ->assertJsonPath('data.archived.by', 'Jan Novák')
             ->assertJsonPath('data.archived.note', 'Nahrazen VLANem 40');
         $archival = $vlan->archival()->sole();
         $this->assertSame([$archivist->id, 'Nahrazen VLANem 40'], [$archival->causer_id, $archival->getProperty('note')]);
 
-        $this->actingAs($archivist)->putJson("/app/v1/vlans/{$vlan->id}/restoration")->assertOk()->assertJsonPath('data.archived', null);
+        $this->actingAs($archivist)->putJson("/app/v1/vlans/{$vlan->id}/restoration")->assertOk();
+        $this->getJson("/app/v1/vlans/{$vlan->id}")->assertOk()->assertJsonPath('data.archived', null);
         $this->assertSame(['archived', 'restored'], Activity::query()->forSubject($vlan)->orderBy('id')->pluck('event')->all());
     }
 
@@ -317,10 +317,11 @@ class VlanRecordTest extends TestCase
         $this->actingAs($archivist)->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => ['x']])
             ->assertUnprocessable()->assertJsonValidationErrors(['deleted_note']);
 
-        $answer = $this->actingAs($archivist)->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => '   '])->assertOk()
+        $answer = $this->actingAs($archivist)->deleteJson("/app/v1/vlans/{$vlan->id}", ['deleted_note' => '   '])->assertOk();
+        ContractSchema::assertMatches('app/written', (string) $answer->getContent());
+        $this->getJson("/app/v1/vlans/{$vlan->id}")->assertOk()
             ->assertJsonPath('data.archived.note', null)
             ->assertJsonPath('data.archived.by', $archivist->fullName());
-        ContractSchema::assertMatches('app/vlanArchived', (string) $answer->getContent());
         $this->assertNull($vlan->archival()->sole()->getProperty('note'));
 
         $archivist->forceDelete();

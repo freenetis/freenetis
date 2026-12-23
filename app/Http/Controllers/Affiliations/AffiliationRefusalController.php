@@ -9,10 +9,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Forms\Members\RefusalForm;
 use App\Http\Requests\Members\RefuseApplicantRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Models\Affiliation;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 
 /** An applicant is refused. */
 final class AffiliationRefusalController extends Controller
@@ -22,10 +22,10 @@ final class AffiliationRefusalController extends Controller
         return FormResource::make(RefusalForm::for($affiliation));
     }
 
-    public function store(RefuseApplicantRequest $request, Affiliation $affiliation, RefuseApplicant $refuse, #[CurrentUser] User $user): JsonResponse
+    public function store(RefuseApplicantRequest $request, Affiliation $affiliation, RefuseApplicant $refuse, #[CurrentUser] User $user): WriteAnswer
     {
         $archived = $refuse->handle($affiliation, $request->note(), $user);
 
-        return new JsonResponse(['meta' => ['message' => __($archived ? 'memberships.messages.refused' : 'memberships.messages.withdrawn')]]);
+        return WriteAnswer::withoutRecord((string) __($archived ? 'memberships.messages.refused' : 'memberships.messages.withdrawn'));
     }
 }

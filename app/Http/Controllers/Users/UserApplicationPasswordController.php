@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Forms\Users\ApplicationPasswordForm;
 use App\Http\Requests\Users\UpdateApplicationPasswordRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
@@ -24,10 +25,10 @@ final class UserApplicationPasswordController extends Controller
         return FormResource::make(ApplicationPasswordForm::for($user));
     }
 
-    public function update(UpdateApplicationPasswordRequest $request, User $user): JsonResponse
+    public function update(UpdateApplicationPasswordRequest $request, User $user): WriteAnswer
     {
         $user->update($request->values());
 
-        return new JsonResponse(['data' => ['id' => $user->id], 'meta' => ['message' => __('users.messages.application_password_changed')]]);
+        return WriteAnswer::of($user, (string) __('users.messages.application_password_changed'));
     }
 }

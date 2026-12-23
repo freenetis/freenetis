@@ -13,10 +13,10 @@ use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Resources\FormResource;
 use App\Http\Resources\UserPage;
 use App\Http\Resources\UserPageResource;
+use App\Http\Resources\WriteAnswer;
 use App\Http\Tables\Users\UserTable;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -43,17 +43,17 @@ final class UserController extends Controller
         return FormResource::make(UserForm::for($user));
     }
 
-    public function update(UpdateUserRequest $request, User $user): JsonResponse
+    public function update(UpdateUserRequest $request, User $user): WriteAnswer
     {
         $user->update($request->values());
 
-        return new JsonResponse(['data' => ['id' => $user->id], 'meta' => ['message' => __('users.messages.saved')]]);
+        return WriteAnswer::of($user, (string) __('users.messages.saved'));
     }
 
-    public function destroy(ArchiveRequest $request, User $user, ArchiveUser $archive, #[CurrentUser] User $by): JsonResponse
+    public function destroy(ArchiveRequest $request, User $user, ArchiveUser $archive, #[CurrentUser] User $by): WriteAnswer
     {
         $archive->handle($user, $by, $request->note());
 
-        return new JsonResponse(['data' => ['id' => $user->id], 'meta' => ['message' => __('users.messages.archived')]]);
+        return WriteAnswer::of($user, (string) __('users.messages.archived'));
     }
 }

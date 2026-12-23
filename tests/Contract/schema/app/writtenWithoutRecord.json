@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/app/vlanDeleted.json",
+  "$id": "https://freenetis.org/contract/app/writtenWithoutRecord.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

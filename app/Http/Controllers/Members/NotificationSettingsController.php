@@ -8,8 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Forms\Members\NotificationSettingsForm;
 use App\Http\Requests\Members\UpdateNotificationSettingsRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Models\Member;
-use Illuminate\Http\JsonResponse;
 
 /** Which ways a member is notified. */
 final class NotificationSettingsController extends Controller
@@ -19,10 +19,10 @@ final class NotificationSettingsController extends Controller
         return FormResource::make(NotificationSettingsForm::for($member));
     }
 
-    public function update(UpdateNotificationSettingsRequest $request, Member $member): JsonResponse
+    public function update(UpdateNotificationSettingsRequest $request, Member $member): WriteAnswer
     {
         $member->update($request->values());
 
-        return new JsonResponse(['data' => ['id' => $member->id], 'meta' => ['message' => __('memberships.messages.notifications_saved')]]);
+        return WriteAnswer::of($member, (string) __('memberships.messages.notifications_saved'));
     }
 }

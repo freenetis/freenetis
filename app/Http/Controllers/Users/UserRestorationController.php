@@ -6,15 +6,15 @@ namespace App\Http\Controllers\Users;
 
 use App\Domain\Users\Actions\RestoreUser;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\WriteAnswer;
 use App\Models\User;
-use Illuminate\Http\JsonResponse;
 
 final class UserRestorationController extends Controller
 {
-    public function update(User $user, RestoreUser $restore): JsonResponse
+    public function update(User $user, RestoreUser $restore): WriteAnswer
     {
         $restore->handle($user);
 
-        return new JsonResponse(['data' => ['id' => $user->id], 'meta' => ['message' => __('users.messages.restored')]]);
+        return WriteAnswer::of($user, (string) __('users.messages.restored'));
     }
 }

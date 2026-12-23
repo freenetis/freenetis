@@ -6,16 +6,16 @@ namespace App\Http\Controllers\Members;
 
 use App\Domain\Members\Actions\DeleteMember;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\WriteAnswer;
 use App\Models\Member;
-use Illuminate\Http\JsonResponse;
 
 /** Deletes an archived member for good. */
 final class MemberDeletionController extends Controller
 {
-    public function destroy(Member $member, DeleteMember $delete): JsonResponse
+    public function destroy(Member $member, DeleteMember $delete): WriteAnswer
     {
         $delete->handle($member);
 
-        return new JsonResponse(['meta' => ['message' => __('members.messages.deleted')]]);
+        return WriteAnswer::withoutRecord((string) __('members.messages.deleted'));
     }
 }

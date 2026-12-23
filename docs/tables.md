@@ -439,7 +439,7 @@ Action::make('approve_selected')->icon(Icon::Approve)
   který akce mezitím přestala platit nebo který zmizel, ostatní nezastaví
   a odpověď ho uvede ve `meta.warnings`.
 - Výsledek s upozorněními zůstane nad výpisem, dokud ho čtenář nezavře.
-- Odpověď nese jen `meta` (`membershipsChanged`), `data` nemá.
+- Odpověď nese jen `meta` (`writtenWithoutRecord`), `data` nemá.
 
 ## Archiv
 
@@ -469,7 +469,7 @@ Které modely se archivují a co s tím souvisí, říká `docs/deleting.md`.
 - Archivace je akce `form`: dialog `GET {zdroj}/{id}/archival/create`
   (`{Model}ArchivalController@create`, `ArchiveForm`) odešle
   `DELETE {zdroj}/{id}` s nepovinnou poznámkou; `destroy` odpoví
-  Resource záznamu s `meta.message` jako jiný zápis.
+  `WriteAnswer` jako jiný zápis.
 - Obnovení je `PUT {zdroj}/{id}/restoration` s potvrzením → Policy `restore`,
   `{Model}RestorationController@update`; obnovení záznamu, jehož
   jedinečnou hodnotu mezitím dostal jiný, odpoví 409.

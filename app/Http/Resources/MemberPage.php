@@ -14,7 +14,7 @@ use App\Models\Member;
 use App\Models\User;
 use App\Support\Settings\Settings;
 
-/** The base of a member's page with all it reads, answered to who opens it and to who saves the member. */
+/** The base of a member's page with all it reads. */
 final readonly class MemberPage
 {
     public function __construct(
@@ -24,8 +24,7 @@ final readonly class MemberPage
         private LastChange $changes,
     ) {}
 
-    /** @param  array<string, mixed>  $meta */
-    public function of(Member $member, User $reader, array $meta = []): MemberResource
+    public function of(Member $member, User $reader): MemberResource
     {
         $member->loadAddresses()->load([
             'operator',
@@ -53,7 +52,6 @@ final readonly class MemberPage
             ->withMainUserActions($ofMainUser?->names() ?? [])
             ->withAffiliationActions($names)
             ->additional(['meta' => [
-                ...$meta,
                 'actions' => $actions->meta(),
                 'affiliation_actions' => $offered,
                 'main_user_actions' => $ofMainUser?->meta() ?? [],

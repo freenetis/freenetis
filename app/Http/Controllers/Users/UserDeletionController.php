@@ -6,15 +6,15 @@ namespace App\Http\Controllers\Users;
 
 use App\Domain\Users\Actions\DeleteUser;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\WriteAnswer;
 use App\Models\User;
-use Illuminate\Http\JsonResponse;
 
 final class UserDeletionController extends Controller
 {
-    public function destroy(User $user, DeleteUser $delete): JsonResponse
+    public function destroy(User $user, DeleteUser $delete): WriteAnswer
     {
         $delete->handle($user);
 
-        return new JsonResponse(['meta' => ['message' => __('users.messages.deleted')]]);
+        return WriteAnswer::withoutRecord((string) __('users.messages.deleted'));
     }
 }

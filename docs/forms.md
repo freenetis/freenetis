@@ -59,13 +59,14 @@ Routy se píšou po jedné (viz `CLAUDE.md`, Routy a controllery).
 | adresa | akce | autorizace | odpověď |
 | --- | --- | --- | --- |
 | `GET vlans/create` | `create` | `->can('create', Vlan::class)` | popis, `data` = výchozí hodnoty |
-| `POST vlans` | `store` | `StoreVlanRequest` | 201, `VlanResource` |
+| `POST vlans` | `store` | `StoreVlanRequest` | 201, `WriteAnswer` |
 | `GET vlans/{vlan}/edit` | `edit` | `->can('update', 'vlan')` | popis, `data` = hodnoty záznamu |
-| `PUT vlans/{vlan}` | `update` | `UpdateVlanRequest`, `If-Match` | 200, `VlanResource` |
-| `DELETE vlans/{vlan}` | `destroy` | `->can('forceDelete', 'vlan')` | 200, `{meta: {message}}` |
+| `PUT vlans/{vlan}` | `update` | `UpdateVlanRequest`, `If-Match` | 200, `WriteAnswer` |
+| `DELETE vlans/{vlan}` | `destroy` | `ArchiveRequest` (`delete`) | 200, `WriteAnswer` |
 
-Úspěšný zápis nese přeloženou hlášku v `meta.message`; když se část
-operace nepovedla, i seznam textů v `meta.warnings`. Frontend ukáže
+Úspěšný zápis odpoví `WriteAnswer`: `data.id` zapsaného záznamu (u členství
+id člena, na jehož stránce je), přeložená hláška v `meta.message` a když se
+část operace nepovedla, i seznam textů v `meta.warnings`. Frontend ukáže
 obojí. Chyba validace je 422 Laravelu, `errors` pod jmény polí; jméno
 pole v textu chyby je jeho popisek a vlastní text pravidla je
 `{agenda}.validation.{pole}.{pravidlo}`.

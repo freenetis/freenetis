@@ -131,7 +131,7 @@ class MembershipWorkflowTest extends TestCase
             'entrance_date' => '2026-06-20', 'sequence_id' => $sequence->id, 'sequence_number' => 'A005', 'registration' => true,
             'comment' => 'Doporučil soused', 'generate_variable_symbol' => true, 'allow_additional_payment' => true, 'additional_payment' => 1050,
         ])->assertOk()->assertJsonPath('data.id', $applicant->member_id)->assertJsonPath('meta.message', 'Žadatel byl přijat za člena.');
-        ContractSchema::assertMatches('app/membershipChanged', (string) $answer->getContent());
+        ContractSchema::assertMatches('app/written', (string) $answer->getContent());
 
         $applicant->refresh();
         $member = Member::query()->findOrFail($applicant->member_id);
@@ -229,7 +229,7 @@ class MembershipWorkflowTest extends TestCase
         $already->update(['type' => self::REGULAR]);
         $answer = $this->bulk($ids, ['entrance_date' => '2026-06-20', 'sequence_id' => $sequence->id])->assertOk()
             ->assertJsonPath('meta.message', 'Přijato žadatelů: 2 z 3.');
-        ContractSchema::assertMatches('app/membershipsChanged', (string) $answer->getContent());
+        ContractSchema::assertMatches('app/writtenWithoutRecord', (string) $answer->getContent());
 
         $this->assertStringContainsString('Už to není žadatel', (string) json_encode($answer->json('meta.warnings'), JSON_UNESCAPED_UNICODE));
         $this->assertSame(['A005', 'A006'], [$first->refresh()->sequence_number, $second->refresh()->sequence_number]);

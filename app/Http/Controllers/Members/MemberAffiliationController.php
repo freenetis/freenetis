@@ -10,10 +10,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Forms\Members\NewAffiliationForm;
 use App\Http\Requests\Members\StoreAffiliationRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /** A member is affiliated with another operator of their tenant. */
@@ -26,10 +26,10 @@ final class MemberAffiliationController extends Controller
         return FormResource::make(NewAffiliationForm::for($draft ?? $member));
     }
 
-    public function store(StoreAffiliationRequest $request, Member $member, AddAffiliation $add, #[CurrentUser] User $user): JsonResponse
+    public function store(StoreAffiliationRequest $request, Member $member, AddAffiliation $add, #[CurrentUser] User $user): WriteAnswer
     {
         $add->handle($member, $request->draft(), $request->values(), $request->header('X-Confirm'), $user);
 
-        return new JsonResponse(['data' => ['id' => $member->id], 'meta' => ['message' => __('memberships.messages.affiliated_now')]], 201);
+        return WriteAnswer::of($member, (string) __('memberships.messages.affiliated_now'))->created();
     }
 }

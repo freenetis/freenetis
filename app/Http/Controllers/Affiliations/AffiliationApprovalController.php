@@ -9,10 +9,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Forms\Members\ApprovalForm;
 use App\Http\Requests\Members\ApproveApplicantRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Models\Affiliation;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 
 /** An applicant becomes a member. */
 final class AffiliationApprovalController extends Controller
@@ -22,13 +22,11 @@ final class AffiliationApprovalController extends Controller
         return FormResource::make(ApprovalForm::for($affiliation));
     }
 
-    public function store(ApproveApplicantRequest $request, Affiliation $affiliation, ApproveApplicant $approve, #[CurrentUser] User $user): JsonResponse
+    public function store(ApproveApplicantRequest $request, Affiliation $affiliation, ApproveApplicant $approve, #[CurrentUser] User $user): WriteAnswer
     {
         $hasRole = $approve->handle($affiliation, $request->values(), $request->header('X-Confirm'), $user);
 
-        return new JsonResponse(['data' => ['id' => $affiliation->member_id], 'meta' => [
-            'message' => __('memberships.messages.approved'),
-            ...$hasRole ? [] : ['warnings' => [__('members.messages.without_role')]],
-        ]]);
+        return WriteAnswer::ofMember($affiliation, (string) __('memberships.messages.approved'))
+            ->warnings($hasRole ? [] : [(string) __('members.messages.without_role')]);
     }
 }

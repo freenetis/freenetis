@@ -370,7 +370,8 @@ class UserWorkflowTest extends TestCase
         $user = $this->subject();
         $this->signedIn($user, 'prihlaseny');
 
-        $answer = $this->asReader('users.password.edit')->putJson("/app/v1/users/{$user->id}/password", ['generate_password' => true])->assertOk();
+        $answer = $this->asReader('users.password.edit')->putJson("/app/v1/users/{$user->id}/password", ['generate_password' => true])->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
         $user->refresh();
         $this->assertTrue(Hash::check($this->text($answer, 'meta.one_time_password'), (string) $user->password));
         $this->assertTrue((bool) $user->password_is_onetime);

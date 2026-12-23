@@ -17,7 +17,7 @@ final class UpdateMemberRequest extends FormRequest
 
     private ?MemberForm $form = null;
 
-    /** Who saves the member is answered with their page. */
+    /** Who may not see the member does not edit them either. */
     public function authorize(): Response
     {
         $view = Gate::inspect('view', $this->member());

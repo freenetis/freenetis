@@ -14,11 +14,11 @@ use App\Http\Forms\Contacts\ContactForm;
 use App\Http\Requests\Contacts\StoreContactRequest;
 use App\Http\Requests\Contacts\UpdateContactRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Http\Tables\Users\UserContactTable;
 use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -38,13 +38,13 @@ final class UserContactController extends Controller
         return FormResource::make(ContactForm::of(new Contact, $user));
     }
 
-    public function store(StoreContactRequest $request, User $user, GiveContact $give): JsonResponse
+    public function store(StoreContactRequest $request, User $user, GiveContact $give): WriteAnswer
     {
         ['type' => $type, 'value' => $value, 'country' => $country, 'comment' => $comment, 'redirected' => $redirected]
             = $request->form()->read($request->values());
         $contact = $give->handle($user, $type, $value, $country, $comment, $redirected);
 
-        return new JsonResponse(['data' => ['id' => $contact->id], 'meta' => ['message' => __('contacts.messages.added')]], 201);
+        return WriteAnswer::of($contact, (string) __('contacts.messages.added'))->created();
     }
 
     public function edit(User $user, Contact $contact): FormResource
@@ -52,16 +52,16 @@ final class UserContactController extends Controller
         return FormResource::make(ContactForm::of($contact, $user));
     }
 
-    public function update(UpdateContactRequest $request, User $user, Contact $contact, ChangeContact $change): JsonResponse
+    public function update(UpdateContactRequest $request, User $user, Contact $contact, ChangeContact $change): WriteAnswer
     {
         ['value' => $value, 'country' => $country, 'comment' => $comment, 'redirected' => $redirected]
             = $request->form()->read($request->values());
         $contact = $change->handle($user, $contact, $value, $country, $comment, $redirected);
 
-        return new JsonResponse(['data' => ['id' => $contact->id], 'meta' => ['message' => __('contacts.messages.saved')]]);
+        return WriteAnswer::of($contact, (string) __('contacts.messages.saved'));
     }
 
-    public function destroy(User $user, Contact $contact, TakeContact $take, ContactHolders $holders): JsonResponse
+    public function destroy(User $user, Contact $contact, TakeContact $take, ContactHolders $holders): WriteAnswer
     {
         if ($holders->isLast($user, $contact) && ! Gate::allows('deleteLast', $contact)) {
             throw new Conflict((string) __('contacts.messages.last'));
@@ -69,6 +69,6 @@ final class UserContactController extends Controller
 
         $take->handle($user, $contact);
 
-        return new JsonResponse(['meta' => ['message' => __('contacts.messages.deleted')]]);
+        return WriteAnswer::withoutRecord((string) __('contacts.messages.deleted'));
     }
 }

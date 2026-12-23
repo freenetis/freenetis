@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tables\StoreTableViewRequest;
 use App\Http\Requests\Tables\UpdateTableViewRequest;
 use App\Http\Resources\TableViewResource;
+use App\Http\Resources\WriteAnswer;
 use App\Http\Tables\Schema\ViewCheck;
 use App\Http\Tables\Tables;
 use App\Models\TableView;
@@ -72,11 +73,11 @@ final class TableViewController extends Controller
             ->additional(['meta' => ['message' => __('table_views.updated')]]);
     }
 
-    public function destroy(string $table, TableView $tableView, DeleteRecord $delete): JsonResponse
+    public function destroy(string $table, TableView $tableView, DeleteRecord $delete): WriteAnswer
     {
         $delete->handle($tableView);
 
-        return response()->json(['meta' => ['message' => __('table_views.deleted')]]);
+        return WriteAnswer::withoutRecord((string) __('table_views.deleted'));
     }
 
     private function check(string $table, User $user): ViewCheck

@@ -11,6 +11,7 @@ use App\Http\Forms\Members\BulkApprovalForm;
 use App\Http\Requests\Members\ApproveApplicantsRequest;
 use App\Http\Requests\Members\CreateApprovalsRequest;
 use App\Http\Resources\FormResource;
+use App\Http\Resources\WriteAnswer;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,7 @@ final class ApprovalController extends Controller
         return $request->inTheirTenant(static fn (): JsonResponse => FormResource::make(BulkApprovalForm::for($request->applicants()))->response());
     }
 
-    public function store(ApproveApplicantsRequest $request, ApproveApplicants $approve, #[CurrentUser] User $user): JsonResponse
+    public function store(ApproveApplicantsRequest $request, ApproveApplicants $approve, #[CurrentUser] User $user): WriteAnswer
     {
         $done = $request->inTheirTenant(static fn (): BulkApproval => $approve->handle(
             $request->picked()->affiliations,
@@ -32,11 +33,7 @@ final class ApprovalController extends Controller
             $user,
         ));
 
-        $warnings = [...$done->warnings, ...$request->goneMeanwhile()];
-
-        return new JsonResponse(['meta' => [
-            'message' => __('memberships.messages.approved_several', ['approved' => $done->approved, 'selected' => $done->selected]),
-            ...$warnings === [] ? [] : ['warnings' => $warnings],
-        ]]);
+        return WriteAnswer::withoutRecord((string) __('memberships.messages.approved_several', ['approved' => $done->approved, 'selected' => $done->selected]))
+            ->warnings([...$done->warnings, ...$request->goneMeanwhile()]);
     }
 }

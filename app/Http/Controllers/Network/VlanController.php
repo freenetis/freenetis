@@ -14,12 +14,12 @@ use App\Http\Requests\Network\StoreVlanRequest;
 use App\Http\Requests\Network\UpdateVlanRequest;
 use App\Http\Resources\FormResource;
 use App\Http\Resources\VlanResource;
+use App\Http\Resources\WriteAnswer;
 use App\Http\Tables\Network\VlanActions;
 use App\Http\Tables\Network\VlanTable;
 use App\Models\User;
 use App\Models\Vlan;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -41,14 +41,11 @@ final class VlanController extends Controller
         return FormResource::make(VlanForm::for(new Vlan));
     }
 
-    public function store(StoreVlanRequest $request, SaveVlan $save): JsonResponse
+    public function store(StoreVlanRequest $request, SaveVlan $save): WriteAnswer
     {
         $vlan = $save->handle(new Vlan, $request->values());
 
-        return VlanResource::make($vlan)
-            ->additional(['meta' => ['message' => __('vlans.messages.saved')]])
-            ->response()
-            ->setStatusCode(201);
+        return WriteAnswer::of($vlan, (string) __('vlans.messages.saved'))->created();
     }
 
     public function show(Vlan $vlan, #[CurrentUser] User $user): VlanResource
@@ -66,17 +63,17 @@ final class VlanController extends Controller
         return FormResource::make(VlanForm::for($vlan));
     }
 
-    public function update(UpdateVlanRequest $request, Vlan $vlan, SaveVlan $save): VlanResource
+    public function update(UpdateVlanRequest $request, Vlan $vlan, SaveVlan $save): WriteAnswer
     {
         $save->handle($vlan, $request->values());
 
-        return VlanResource::make($vlan)->additional(['meta' => ['message' => __('vlans.messages.saved')]]);
+        return WriteAnswer::of($vlan, (string) __('vlans.messages.saved'));
     }
 
-    public function destroy(ArchiveRequest $request, Vlan $vlan, ArchiveRecord $archive, #[CurrentUser] User $user): VlanResource
+    public function destroy(ArchiveRequest $request, Vlan $vlan, ArchiveRecord $archive, #[CurrentUser] User $user): WriteAnswer
     {
         $archive->handle($vlan, $user, $request->note());
 
-        return VlanResource::make($vlan->load('archival.causer'))->additional(['meta' => ['message' => __('vlans.messages.archived')]]);
+        return WriteAnswer::of($vlan, (string) __('vlans.messages.archived'));
     }
 }

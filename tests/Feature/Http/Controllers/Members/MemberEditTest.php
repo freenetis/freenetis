@@ -125,7 +125,7 @@ class MemberEditTest extends TestCase
             ->assertJsonPath('meta.actions.0.uri', 'members/{id}/edit');
     }
 
-    public function test_it_saves_the_member_and_answers_with_the_page(): void
+    public function test_it_saves_the_member_and_answers_with_whom_it_saved(): void
     {
         $member = $this->member(['address_point_id' => $this->point()->id]);
         $adder = User::factory()->createOne(['member_id' => $member->id]);
@@ -133,8 +133,8 @@ class MemberEditTest extends TestCase
         $answer = $this->save($member, [
             'name' => 'Dub a synové', 'organization_identifier' => '12345678', 'vat_organization_identifier' => 'CZ12345678',
             'locked' => true, 'user_id' => $adder->id, 'comment' => null,
-        ])->assertOk()->assertJsonPath('data.name', 'Dub a synové')->assertJsonPath('meta.message', 'Člen byl úspěšně uložen.');
-        ContractSchema::assertMatches('app/memberSaved', (string) $answer->getContent());
+        ])->assertOk()->assertJsonPath('data', ['id' => $member->id])->assertJsonPath('meta.message', 'Člen byl úspěšně uložen.');
+        ContractSchema::assertMatches('app/written', (string) $answer->getContent());
 
         $member->refresh();
         $this->assertSame(['12345678', 'CZ12345678', true, $adder->id, null], [
@@ -238,7 +238,8 @@ class MemberEditTest extends TestCase
 
         $home = $this->point('12');
         $this->save($member, ['domicile_use' => true, 'domicile_town_id' => $home->town_id, 'domicile_street_id' => $home->street_id, 'domicile_street_number' => '12'])
-            ->assertOk()->assertJsonPath('data.domicile.country', 'Rakousko');
+            ->assertOk();
+        $this->read($member)->assertJsonPath('data.domicile.country', 'Rakousko');
     }
 
     /** What is archived stays with who has it: a corrected name must take neither address nor the user from the member. */
@@ -284,7 +285,8 @@ class MemberEditTest extends TestCase
         $this->save($member, [...$address, 'name' => ''])->assertUnprocessable();
         $this->assertDatabaseMissing('towns', ['town' => 'Haluzice']);
 
-        $this->save($member, $address)->assertOk()->assertJsonPath('data.address_point.town', 'Haluzice')->assertJsonPath('data.address_point.latitude', 49.15);
+        $this->save($member, $address)->assertOk();
+        $this->read($member)->assertJsonPath('data.address_point.town', 'Haluzice')->assertJsonPath('data.address_point.latitude', 49.15);
         $this->assertDatabaseHas('activity_log', ['subject_type' => 'towns', 'event' => 'created']);
     }
 
@@ -297,13 +299,17 @@ class MemberEditTest extends TestCase
             'domicile_street_number' => '12', 'domicile_country_id' => $home->country_id,
         ];
 
-        $this->save($member, $fields)->assertOk()->assertJsonPath('data.domicile.id', $home->id);
-        $this->save($member, ['domicile_street_number' => '13'])->assertOk()->assertJsonPath('data.domicile.street_number', '13');
+        $this->save($member, $fields)->assertOk();
+        $this->read($member)->assertJsonPath('data.domicile.id', $home->id);
+        $this->save($member, ['domicile_street_number' => '13'])->assertOk();
+        $this->read($member)->assertJsonPath('data.domicile.street_number', '13');
         $this->assertSame(1, MembersDomicile::query()->where('member_id', $member->id)->count());
 
-        $this->save($member, ['domicile_street_number' => '367/5'])->assertOk()->assertJsonPath('data.domicile', null);
+        $this->save($member, ['domicile_street_number' => '367/5'])->assertOk();
+        $this->read($member)->assertJsonPath('data.domicile', null);
         $this->save($member, $fields)->assertOk();
-        $this->save($member, ['domicile_use' => false])->assertOk()->assertJsonPath('data.domicile', null);
+        $this->save($member, ['domicile_use' => false])->assertOk();
+        $this->read($member)->assertJsonPath('data.domicile', null);
         $this->assertDatabaseHas('address_points', ['id' => $home->id, 'deleted_at' => null]);
     }
 
@@ -319,7 +325,8 @@ class MemberEditTest extends TestCase
         $this->assertArrayNotHasKey('locked', $data);
 
         $this->save($operator, ['founded_on' => null], $user)->assertUnprocessable()->assertJsonValidationErrorFor('founded_on');
-        $this->save($operator, ['founded_on' => '2003-05-01'], $user)->assertOk()->assertJsonPath('data.founded_on', '2003-05-01');
+        $this->save($operator, ['founded_on' => '2003-05-01'], $user)->assertOk();
+        $this->read($operator, $user)->assertJsonPath('data.founded_on', '2003-05-01');
         $this->assertSame('2003-05-01', Operator::query()->where('member_id', $operator->id)->sole()->founded_on?->toDateString());
         $this->assertArrayNotHasKey('founded_on', (array) $this->open($this->member(), $user)->json('data'));
     }
@@ -368,6 +375,12 @@ class MemberEditTest extends TestCase
 
         return $this->actingAs($user)->withHeader('If-Match', '"'.(is_string($version) ? $version : '').'"')
             ->putJson("/app/v1/members/{$member->id}", [...(array) $form->json('data'), ...$changes]);
+    }
+
+    /** @return TestResponse<Response> */
+    private function read(Member $member, ?User $user = null): TestResponse
+    {
+        return $this->actingAs($user ?? $this->userWith(...self::ALL))->getJson("/app/v1/members/{$member->id}")->assertOk();
     }
 
     private function version(Member $member): string

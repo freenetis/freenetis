@@ -9,7 +9,6 @@ use App\Http\Tables\Schema\Column;
 use App\Http\Tables\Schema\Filter;
 use App\Http\Tables\Schema\Mobile;
 use App\Http\Tables\Schema\Table;
-use App\Models\Member;
 use App\Models\User;
 
 /**
@@ -33,7 +32,7 @@ final class UserCommentTable extends Table
         return [
             Column::number('id')->sortable()->hiddenByDefault(),
             Column::datetime('datetime')->sortable(),
-            Column::link('target')->to('members', 'member_id', $this->user->can('viewAny', Member::class)),
+            Column::text('target'),
             Column::text('text')->searchable('comments.text'),
         ];
     }

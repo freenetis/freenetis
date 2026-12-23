@@ -63,10 +63,11 @@ bez kreditního účtu —, prostým odmítnutím: odkaz se jen nenabídne.
   — totéž, co počítá `navigation/counts` jako `former_members`).
 - Filtry se skládají z podmínek jako ve staré verzi (pole, operace,
   hodnota; totéž pole vícekrát; vše platí zároveň). Proti ní chybí
-  vypnutí podmínky bez jejího smazání a našeptávání hodnot; „je" u textu
+  vypnutí podmínky bez jejího smazání a našeptávání variabilního symbolu
+  a přihlašovacího jména (jeden řádek jich má víc); „je" u textu
   nehledí na velikost písmen, ale na diakritiku ano.
 - Ulice je textový filtr a město výběr z názvů měst, ve kterých členové
-  bydlí; našeptávání adres zatím nemá adresu.
+  bydlí.
 - U zůstatku jde `account_comment` (komentáře k účtu); odkaz na přidání
   komentáře přibude s jeho cílem.
 - Nepřenáší se: skrytí tabulky při prvním otevření, filtr a tlačítko
@@ -124,6 +125,17 @@ první. Pravidla vztahů a kdy odpověď nese `operator`, říká
   backendu existuje; rozhodnutí všech akcí staré stránky už jsou v Policy.
 - `archived` nese archivovaný člen. Tikety, přerušení, IP adresy a účet
   jeho stránka do obnovení nemá, adresy jeho vztahů odpoví 404.
+
+- `contacts` je telefon a e-mail, na kterých je člen k zastižení
+  (`MainContacts`): nejstarší kontakt hlavního uživatele, a když ho nemá,
+  kohokoli dalšího; `others` je počet zbylých kontaktů hlavního uživatele.
+  Vidí je každý, kdo smí stránku otevřít; stará verze ukazovala jen
+  kontakty hlavního uživatele.
+- `last_changed_at` popisuje `docs/activity.md`; `affiliations[].ends_on` je
+  naplánovaný poslední den, jen s právem na datum vystoupení.
+- U zákazníka se akce vztahu jmenují „Ukončit vztah" a „Obnovit vztah"
+  (`end_relation`, `restore_relation`).
+- Záložka „Zařízení" člena staré verze přijde s agendou zařízení.
 
 ## Finance
 

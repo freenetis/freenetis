@@ -154,10 +154,10 @@ class MemberUserControllerTest extends TestCase
         $this->assertSame([
             ['name' => 'id', 'label' => 'ID', 'type' => 'number', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => false],
             ['name' => 'full_name', 'label' => 'Celé jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => false],
-            ['name' => 'login', 'label' => 'Uživatelské jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => true],
+            ['name' => 'login', 'label' => 'Přihlašovací jméno', 'type' => 'text', 'sortable' => true, 'searchable' => true, 'visible' => true, 'hideable' => true],
             [
                 'name' => 'type', 'label' => 'Typ', 'type' => 'badge', 'sortable' => true, 'searchable' => false, 'visible' => true, 'hideable' => true,
-                'options' => [['value' => 1, 'label' => 'hlavní'], ['value' => 2, 'label' => 'další']],
+                'options' => [['value' => 1, 'label' => 'Hlavní'], ['value' => 2, 'label' => 'Vedlejší']],
             ],
         ], $answer->json('meta.columns'));
     }
@@ -168,7 +168,7 @@ class MemberUserControllerTest extends TestCase
 
         $this->assertSame('Full name', $this->described($answer, 'columns', 'full_name')['label']);
         $this->assertSame(
-            [['value' => 1, 'label' => 'main'], ['value' => 2, 'label' => 'other']],
+            [['value' => 1, 'label' => 'Main'], ['value' => 2, 'label' => 'Collateral']],
             $this->described($answer, 'columns', 'type')['options'],
         );
     }
@@ -180,7 +180,7 @@ class MemberUserControllerTest extends TestCase
 
         $this->read('/app/v1/members/'.$member->id.'/users', 'lang=cs')
             ->assertJsonPath('data.0.type', 2)
-            ->assertJsonPath('data.0.type_name', 'další');
+            ->assertJsonPath('data.0.type_name', 'Vedlejší');
     }
 
     /** The application password belongs to the member's own page, where the right to it is asked with the member. */
@@ -209,6 +209,12 @@ class MemberUserControllerTest extends TestCase
         $answer = $this->read('/app/v1/members/'.$member->id.'/users')->assertJsonCount(2, 'data');
 
         ContractSchema::assertMatches('app/memberUsers', $answer->getContent());
+    }
+
+    /** @return list<int> */
+    protected function pageSizes(): array
+    {
+        return [200, 400, 600, 800, 1000];
     }
 
     protected function listingWith(int $rows): string

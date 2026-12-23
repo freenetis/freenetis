@@ -10,6 +10,7 @@ use App\Http\Resources\Concerns\ListsColumns;
 use App\Models\User;
 use App\Support\Database\TextMatch;
 use App\Support\Tenancy\Tenancy;
+use App\Support\Tenancy\TenantPermissions;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -184,6 +185,7 @@ abstract class Table
         // What the reader may with a user, and whether they may see who archived a row, is asked of each of them.
         if ($this->archive() !== null) {
             app(UserTenants::class)->prepare([...$page->items(), ...$page->getCollection()->map(static fn (Model $row): mixed => data_get($row, 'archival.causer'))]);
+            app(TenantPermissions::class)->prepare(array_filter($page->items(), static fn (Model $row): bool => $row instanceof User));
         }
 
         return $page;
@@ -210,11 +212,12 @@ abstract class Table
         $query = QueryBuilder::for($source, $asked)->allowedFilters(...$this->allowedFilters())->getEloquentBuilder();
         $narrowed = $request->query('q');
 
-        if (is_string($narrowed) && trim($narrowed) !== '') {
-            TextMatch::like($query, $filter->target($query), trim($narrowed));
-        }
-
-        $values = $filter->valuesAmong($query, self::MOST_VALUES + 1, $this->merged($query) instanceof Builder);
+        $values = $filter->valuesOffered(
+            $query,
+            is_string($narrowed) ? trim($narrowed) : '',
+            self::MOST_VALUES + 1,
+            $this->merged($query) instanceof Builder,
+        );
 
         return [
             'data' => array_slice($values, 0, self::MOST_VALUES),
@@ -298,8 +301,10 @@ abstract class Table
     /** A filter offers the values of its column only to a reader who has that column. */
     private function offersValuesOf(Filter $filter): bool
     {
+        $shownBy = $filter->shownBy();
+
         return $filter->isOfferingValues()
-            && array_find($this->declaredColumns(), static fn (Column $column): bool => $column->name === $filter->name) instanceof Column;
+            && ($shownBy === null || array_find($this->declaredColumns(), static fn (Column $column): bool => $column->name === $shownBy) instanceof Column);
     }
 
     /**

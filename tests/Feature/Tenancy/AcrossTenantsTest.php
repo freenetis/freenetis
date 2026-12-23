@@ -215,7 +215,7 @@ class AcrossTenantsTest extends TestCase
         $publisher = $this->userWith('members.view', 'filter_queries.edit');
         $this->in($this->other, fn (): User => $this->grant($publisher, 'members.view', 'filter_queries.edit'));
         $asked = ['name' => 'Pro všechny', 'is_public' => true, 'definition' => [
-            'sort' => '-id', 'search' => '', 'filters' => [], 'columns' => ['shown' => [], 'hidden' => []], 'per_page' => 50,
+            'sort' => '-id', 'search' => '', 'filters' => [], 'columns' => ['shown' => [], 'hidden' => []], 'per_page' => 80,
         ]];
 
         $this->actingAs($publisher)->postJson('/app/v1/table-views/members', $asked)->assertConflict();

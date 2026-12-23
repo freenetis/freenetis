@@ -38,6 +38,17 @@ class VlanControllerTest extends TestCase
         $this->enable(Module::Networks);
     }
 
+    /** @return list<int> */
+    protected function pageSizes(): array
+    {
+        return [10, 20, 30, 40, 50];
+    }
+
+    protected function pageSize(): int
+    {
+        return 50;
+    }
+
     public function test_it_forbids_a_reader_who_may_not_list_vlans(): void
     {
         $this->read('/app/v1/vlans', reader: $this->userWith('members.view'))->assertForbidden();

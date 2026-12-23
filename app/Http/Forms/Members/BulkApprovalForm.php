@@ -49,8 +49,15 @@ final class BulkApprovalForm extends Form
             ->where('operator_id', $this->operator()->id)->where('type', SequenceKind::Member)->where('active', true)
             ->orderBy('name')->pluck('name', 'id')->all() : [];
 
+        $without = $this->operator()->affiliations->reject(static fn (Affiliation $one): bool => $one->registration);
+        $group = Group::make('approval');
+
+        if ($without->isNotEmpty()) {
+            $group->notice((string) __('memberships.bulk.without_registration', ['names' => $this->names($without->all())]));
+        }
+
         return [
-            Group::make('approval')->fields(
+            $group->fields(
                 ApprovalForm::entranceDate($first),
                 ...$sequences === [] ? [] : [
                     Field::select('sequence_id')->texts('members.sequence_id')->stored(null)->options($sequences)

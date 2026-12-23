@@ -27,6 +27,6 @@ final class AffiliationReinstatementController extends Controller
         $type = $request->values()['type'] ?? null;
         $restore->handle($affiliation, is_numeric($type) ? (int) $type : ReinstatementForm::defaultType(), $request->header('X-Confirm'), $user->id);
 
-        return new JsonResponse(['data' => ['id' => $affiliation->member_id], 'meta' => ['message' => __('memberships.messages.restored')]]);
+        return new JsonResponse(['data' => ['id' => $affiliation->member_id], 'meta' => ['message' => __($affiliation->isCustomer() ? 'memberships.messages.relation_restored' : 'memberships.messages.restored')]]);
     }
 }

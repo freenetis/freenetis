@@ -30,6 +30,7 @@ final class CommentResource extends JsonResource
             'user' => $this->whenLoaded('user', fn (): mixed => $this->user === null ? null : [
                 'id' => $this->user->id,
                 'name' => trim(($this->user->name ?? '').' '.($this->user->surname ?? '')),
+                'may_open' => $request->user()?->can('view', $this->user) === true,
             ]),
         ];
     }

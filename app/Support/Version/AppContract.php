@@ -11,5 +11,5 @@ namespace App\Support\Version;
  */
 final class AppContract
 {
-    public const string VERSION = '0.24.0';
+    public const string VERSION = '0.26.0';
 }

@@ -41,6 +41,7 @@ final readonly class AddressLookup
             $address = implode(', ', array_filter([$line, $town]));
 
             return new FoundAddress((string) $point->name === '' ? $address : "{$point->name} ({$address})", FoundAddress::OURS, [
+                'point_name' => ['value' => $point->name],
                 'town_id' => ['value' => $point->town_id, 'label' => $town],
                 'street_id' => $point->street instanceof Street ? ['value' => $point->street->id, 'label' => $point->street->street] : ['value' => null],
                 'street_number' => ['value' => $point->street_number],
@@ -72,6 +73,7 @@ final readonly class AddressLookup
         $named = $town instanceof Town ? FoundTown::of($town) : $address->town;
 
         return new FoundAddress("{$address->street} {$address->streetNumber}, {$named->label()}", FoundAddress::REGISTER, [
+            'point_name' => ['value' => null],
             'town_id' => ['value' => $town instanceof Town ? $town->id : $this->offers->town($address->town), 'label' => $named->label()],
             'street_id' => ['value' => $street instanceof Street ? $street->id : $this->offers->street($address->street, $named), 'label' => $address->street],
             'street_number' => ['value' => $address->streetNumber],

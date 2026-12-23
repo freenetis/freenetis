@@ -63,7 +63,8 @@ podobě (čte ho RADIUS), takže ho žádná odpověď nenese kromě
   jiný. Poznámka a přeposílání pošty zůstanou.
 - Poslední telefon nebo e-mail smaže jen čtenář
   s `users.additional_contacts_admin_delete.delete`, jinak 409.
-- Ručně jde ověřit jen neověřený e-mail.
+- Ručně jde ověřit jen neověřený e-mail, jen cizí a jen s plným právem
+  (ne `.own`): vlastní ověří odkaz v e-mailu.
 - Soukromé kontakty (`private_users_contacts`) se jen čtou a stránka je
   nabídne, jen když nějaké jsou; jejich editor odešel s telefonními fakturami.
   Stará verze je ukázala tomu, kdo je směl přidávat, a jen se zapnutými
@@ -71,6 +72,8 @@ podobě (čte ho RADIUS), takže ho žádná odpověď nenese kromě
 
 ## Archivace
 
+Archivovat jde jen uživatele, který nemá vyšší oprávnění než čtenář
+(`TenantPermissions::covers`).
 Hlavní uživatel se archivuje, vrací a maže jen se svým členem. Archivaci
 zastaví zařízení, jejich správa a servis, práce a role v jiné organizaci;
 kontakty ne (stará verze kvůli nim mazání odmítla). Přihlašovací jméno
@@ -79,6 +82,8 @@ i v jiné organizaci; zpráva takové záznamy nejmenuje.
 
 ## Co přijde s jinou agendou
 
+- Zvláštní právo jen na poznámku kontaktu (`User_contacts_Controller`) se
+  nepřenáší: v kopii produkce ho nemá žádná skupina a není ani v katalogu.
 - Odkazy na oblíbené stránky, zařízení, práce, výkazy, žádosti a přihlášení
   uživatele, odkaz role na `aro_groups/show`, úprava rolí
   (`aro_groups/edit_user`) a přidávání a odebírání
@@ -102,6 +107,7 @@ i v jiné organizaci; zpráva takové záznamy nejmenuje.
   bez sloupce, jako ve staré verzi. Kontakt se porovnává s každým kontaktem
   uživatele zvlášť (`EXISTS`): „je" najde jednu adresu celou, zápor
   a „je prázdné" ponechají uživatele, který kontakt nemá.
+- Filtry našeptávají hodnoty jako stará verze, kontakty také.
 - Výpis se ukáže hned, bez skrytí do prvního filtru.
 - Nepřenáší se export kontaktů (vCard) a řádkové akce „zařízení"
   a „práce" — přibudou se svými cíli.

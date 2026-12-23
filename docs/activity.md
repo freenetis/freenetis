@@ -103,14 +103,21 @@ zůstane prázdný.
 - Vzorem je VLAN: `VlanHistory`, `VlanActivityTable`,
   `VlanActivityController`.
 
+## Čas poslední změny
+
+Hlavička detailu člena a uživatele říká každému, kdo detail otevře, kdy se
+záznam naposled změnil (`last_changed_at`, `App\Domain\Activity\Queries\LastChange`);
+kdo změnu udělal a co, vidí jen čtenář historie. Změna starší než 30 dní
+je `null`, protože déle stará verze log nedržela. Ke členovi patří i změny
+jeho vztahů k provozovatelům.
+
 ## Co zatím není
 
 - Vypnutí zápisu pro jednotlivé agendy: zatím se zapisuje vše, vypínání
   může přijít později.
-- Čas poslední změny na detailu pro každého, kdo detail vidí (kdo jen
-  s `logs.view`): stará verze ho má u zařízení, člena, podsítě,
-  uživatele, IP adresy a rozhraní a přijde s jejich portem. VLAN ho
-  neměl; jeho historie začíná poslední změnou.
+- Čas poslední změny u zařízení, podsítě, IP adresy a rozhraní: stará
+  verze ho má a přijde s jejich portem. VLAN ho neměl; jeho historie
+  začíná poslední změnou.
 - Co uživatel sám udělal: `users/{user}/activities` ukazuje, co se stalo
   s ním a jeho SSH klíči, ne jeho činnost; tu najde filtr výpisu
   `activities`.

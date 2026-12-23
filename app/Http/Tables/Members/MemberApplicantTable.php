@@ -31,6 +31,10 @@ final class MemberApplicantTable extends Table
 
     protected string $resource = ApplicantRowResource::class;
 
+    protected int $perPage = 40;
+
+    protected array $perPageOptions = MemberTable::PAGES;
+
     protected array $with = ['listedAffiliation'];
 
     public static function listing(): string
@@ -55,7 +59,7 @@ final class MemberApplicantTable extends Table
             Column::text('town')->sortable()->searchable()->hideable(),
             Column::datetime('applicant_registration_datetime')->sortable()->hideable(),
             Column::date('applicant_connected_from')->sortable()->hideable(),
-            Column::boolean('registration')->sortable()->hideable(),
+            Column::badge('registration')->options(RegistrationState::class)->sortable()->hideable(),
             Column::text('comment')->searchable()->sortable()->hideable(),
         ];
     }
@@ -82,7 +86,7 @@ final class MemberApplicantTable extends Table
         return [
             Action::show('members')->can('view'),
             Action::make('approve')->icon(Icon::Approve)->form('affiliations/{affiliation_id}/approval/create')
-                ->target('dialog')->after('reload')->on('listedAffiliation')->can('approveApplicant'),
+                ->target('dialog')->after('open_record', 'members')->on('listedAffiliation')->can('approveApplicant'),
             Action::make('refuse')->icon(Icon::Cancel)->form('affiliations/{affiliation_id}/refusal/create')
                 ->target('dialog')->after('reload')->tone('danger')->on('listedAffiliation')->can('refuseApplicant'),
             Action::make('approve_selected')->icon(Icon::Approve)->ofSelected('affiliation_id')

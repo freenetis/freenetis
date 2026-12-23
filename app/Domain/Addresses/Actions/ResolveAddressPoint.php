@@ -18,16 +18,20 @@ use InvalidArgumentException;
 
 /**
  * The point an address stands for: one we have, or a new one. Points are shared by members, devices and tenants, so
- * none is renamed, moved or left without its coordinates here; a complete address lacking them only gets them.
+ * none is moved or left without its coordinates here; a complete address lacking them only gets them. A name told is
+ * given to the point this address has now or to one with no name yet, never in place of another's.
  */
 final readonly class ResolveAddressPoint
 {
     public function __construct(private AddressPoints $points, private Places $places, private CreatePlace $create) {}
 
-    /** @param  AddressPoint|null  ...$held  the points the record has now, archived ones too, kept wherever one still fits */
-    public function handle(AddressInput $address, ?AddressPoint ...$held): AddressPoint
+    /**
+     * @param  AddressPoint|null  $own  the point this address has now, archived one too, the only one renamed
+     * @param  AddressPoint|null  ...$beside  the other points of the record; one that still fits is kept before a new one
+     */
+    public function handle(AddressInput $address, ?AddressPoint $own = null, ?AddressPoint ...$beside): AddressPoint
     {
-        $held = $this->points->read(...array_map(static fn (AddressPoint $point): int => $point->id, array_filter($held)));
+        $held = $this->points->read(...array_map(static fn (AddressPoint $point): int => $point->id, array_filter([$own, ...$beside])));
         $this->places->lock();
         $town = $this->town($address);
         $street = $this->street($address, $town, $held);
@@ -36,12 +40,28 @@ final readonly class ResolveAddressPoint
             ->merge($this->points->at($address->countryId, $town->id, $street?->id, $number))
             ->unique('id')->values();
         $complete = $street instanceof Street && HouseNumber::isComplete($number);
+
+        return $this->named(
+            $this->among($this->byName($same, $own, $address->name, $complete), $held, $address, $complete) ?? $this->created($address, $town, $street, $number),
+            $own,
+            $address->name,
+        );
+    }
+
+    /**
+     * @param  Collection<int, AddressPoint>  $same  the points of the address, those of the name told first
+     * @param  Collection<int, AddressPoint>  $held
+     */
+    private function among(Collection $same, Collection $held, AddressInput $address, bool $complete): ?AddressPoint
+    {
         $place = $address->coordinates;
 
         if (! $place instanceof Coordinates) {
-            $kept = $same->first(static fn (AddressPoint $point): bool => $held->contains('id', $point->id));
+            // A bare town says too little to leave the point one has for another of no name.
+            $called = $address->name === null || ($address->name === '' && ! $complete) ? new Collection : $same->filter(static fn (AddressPoint $point): bool => (string) $point->name === $address->name);
+            $same = $called->isEmpty() ? $same : $called;
 
-            return $kept ?? $this->unlocated($same, $complete) ?? $this->created($address, $town, $street, $number);
+            return $same->first(static fn (AddressPoint $point): bool => $held->contains('id', $point->id)) ?? $this->unlocated($same, $complete);
         }
 
         $near = $same->first(static fn (AddressPoint $point): bool => Coordinates::of($point)?->isNear($place) === true);
@@ -53,7 +73,7 @@ final readonly class ResolveAddressPoint
         $bare = $complete ? $same->first(static fn (AddressPoint $point): bool => ! Coordinates::of($point) instanceof Coordinates) : null;
 
         if (! $bare instanceof AddressPoint) {
-            return $this->created($address, $town, $street, $number);
+            return null;
         }
 
         // Without the two numbers `withCoordinates()` read beside the row, which are no columns.
@@ -61,6 +81,36 @@ final readonly class ResolveAddressPoint
         $located->update(['gps' => $place->toEwkt()]);
 
         return $located;
+    }
+
+    /**
+     * With a name told, a point of another name is left to those who have it, and so is a bare town with none.
+     *
+     * @param  Collection<int, AddressPoint>  $same
+     * @return Collection<int, AddressPoint>
+     */
+    private function byName(Collection $same, ?AddressPoint $own, ?string $name, bool $complete): Collection
+    {
+        if ($name === null) {
+            return $same;
+        }
+
+        return $same
+            ->filter(static fn (AddressPoint $point): bool => $name === '' || (string) $point->name === $name
+                || $point->id === $own?->id || ($complete && (string) $point->name === ''))
+            ->sortBy(static fn (AddressPoint $point): int => (string) $point->name === $name ? 0 : 1)
+            ->values();
+    }
+
+    private function named(AddressPoint $point, ?AddressPoint $own, ?string $name): AddressPoint
+    {
+        $current = (string) $point->name;
+
+        if ($name !== null && $current !== $name && ($point->id === $own?->id || $current === '')) {
+            $point->update(['name' => $name === '' ? null : $name]);
+        }
+
+        return $point;
     }
 
     /**
@@ -80,6 +130,7 @@ final readonly class ResolveAddressPoint
     private function created(AddressInput $address, Town $town, ?Street $street, ?string $number): AddressPoint
     {
         return AddressPoint::query()->create([
+            'name' => (string) $address->name === '' ? null : $address->name,
             'country_id' => $address->countryId,
             'town_id' => $town->id,
             'street_id' => $street?->id,

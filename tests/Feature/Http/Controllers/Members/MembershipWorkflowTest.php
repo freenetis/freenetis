@@ -308,6 +308,19 @@ class MembershipWorkflowTest extends TestCase
         $this->assertSame(['2026-05-15 350.00', '2026-06-15 350.00'], $this->deductions($second));
     }
 
+    public function test_the_form_for_several_says_who_has_no_application(): void
+    {
+        $without = $this->applicant(['name' => 'Bez Přihlášky']);
+        $with = $this->applicant(['name' => 'Má Přihlášku', 'registration' => true]);
+
+        $form = $this->actingAs($this->clerk())->getJson("/app/v1/approvals/create?lang=cs&affiliations={$without->id},{$with->id}")->assertOk();
+        ContractSchema::assertMatches('app/form', (string) $form->getContent());
+        $form->assertJsonPath('meta.groups.0.notices', [['tone' => 'warning', 'text' => 'Přihlášku nemá: Bez Přihlášky.']]);
+        $this->assertStringNotContainsString('Přihlášku nemá', (string) json_encode($form->json('meta.groups.0.description'), JSON_UNESCAPED_UNICODE));
+
+        $this->getJson("/app/v1/approvals/create?lang=cs&affiliations={$with->id}")->assertOk()->assertJsonMissingPath('meta.groups.0.notices');
+    }
+
     public function test_what_is_picked_has_to_be_of_one_operator_and_be_there(): void
     {
         $here = $this->applicant();
@@ -318,7 +331,7 @@ class MembershipWorkflowTest extends TestCase
         $this->bulk('1;drop', ['entrance_date' => '2026-06-20'])->assertNotFound();
         $this->bulk('', ['entrance_date' => '2026-06-20'])->assertNotFound();
         $this->getJson('/app/v1/approvals/create?affiliations[]=1')->assertNotFound();
-        $this->bulk(implode(',', range(1, 201)), ['entrance_date' => '2026-06-20'])->assertNotFound();
+        $this->bulk(implode(',', range(1, 201)), ['entrance_date' => '2026-06-20'])->assertConflict();
 
         $this->actingAs($this->userWith('members.view'))->postJson("/app/v1/approvals?affiliations={$here->id}", ['entrance_date' => '2026-06-20'])->assertForbidden();
     }
@@ -619,6 +632,28 @@ class MembershipWorkflowTest extends TestCase
         $this->assertSame(['end'], $names($this->affiliationOf($this->payingMember($this->operator))));
         $this->assertSame(['end', 'restore'], $names($this->affiliationOf($this->member(['type' => self::REGULAR, 'leaving_date' => '2026-07-31'], $this->operator))));
         $this->assertSame(['restore'], $names($this->affiliationOf($this->member(['type' => Affiliation::FORMER, 'leaving_date' => '2026-01-31'], $this->operator))));
+    }
+
+    public function test_what_a_customer_ends_and_restores_is_called_a_relation(): void
+    {
+        $customer = $this->affiliationOf($this->payingMember($this->operator));
+        $customer->update(['kind' => AffiliationKind::Customer]);
+        $as = $this->actingAs($this->clerk());
+
+        $as->getJson("/app/v1/members/{$customer->member_id}?lang=cs")->assertJsonPath('data.affiliations.0.actions', ['end_relation'])
+            ->assertJsonPath('meta.affiliation_actions.0.label', 'Ukončit vztah');
+        $form = (string) json_encode($as->getJson("/app/v1/affiliations/{$customer->id}/termination/create?lang=cs")->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('Poslední den vztahu', $form);
+        $this->assertStringNotContainsString('členství', $form);
+
+        $as->postJson("/app/v1/affiliations/{$customer->id}/termination?lang=cs", ['leaving_date' => '1990-01-01'])
+            ->assertJsonPath('errors.leaving_date.0', 'Vztah nemůže skončit dřív, než začal.');
+        $as->postJson("/app/v1/affiliations/{$customer->id}/termination?lang=cs", ['leaving_date' => '2026-12-31'])->assertOk()
+            ->assertJsonPath('meta.message', fn (mixed $said): bool => is_string($said) && str_starts_with($said, 'Posledním dnem vztahu bude'));
+        $as->getJson("/app/v1/members/{$customer->member_id}")->assertJsonPath('data.affiliations.0.actions', ['end_relation', 'restore_relation']);
+        $form = (string) json_encode($as->getJson("/app/v1/affiliations/{$customer->id}/reinstatement/create?lang=cs")->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('lenství', $form);
+        $as->postJson("/app/v1/affiliations/{$customer->id}/reinstatement?lang=cs", [])->assertOk()->assertJsonPath('meta.message', 'Vztah byl obnoven.');
     }
 
     public function test_the_listing_of_applicants_offers_to_approve_the_picked(): void

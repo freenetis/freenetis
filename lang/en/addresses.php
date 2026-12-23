@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'fields' => [
+        'point_name' => 'Address point name',
         'town_id' => 'Town',
         'street_id' => 'Street',
         'street_number' => 'House number',
@@ -20,13 +21,14 @@ return [
         'street' => 'The street',
     ],
     'help' => [
+        'point_name' => 'For example Transmitter Javorník. You find the point by its name next time. The name is shared by everybody at this point.',
         'street_id' => 'A town without streets has its own name for one.',
         'street_number' => 'For example 367/5 or ev.č.12.',
         'gps' => 'The latitude and the longitude, for example 49.0880, 17.8735.',
         'allow_invalid' => 'An address without a street or a complete number.',
         'quarter' => 'Leave it empty if the town has no quarters.',
     ],
-    'lookup' => 'Find an address',
+    'lookup' => 'Find an address or a named address point',
     'sources' => [
         'ours' => 'In the system',
         'register' => 'Register of addresses',

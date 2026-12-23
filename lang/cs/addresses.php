@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'fields' => [
+        'point_name' => 'Jméno adresního bodu',
         'town_id' => 'Obec',
         'street_id' => 'Ulice',
         'street_number' => 'Číslo domu',
@@ -20,13 +21,14 @@ return [
         'street' => 'Údaje ulice',
     ],
     'help' => [
+        'point_name' => 'Například Vysílač Javorník. Podle jména bod příště najdete. Jméno je společné všem, kdo mají tento bod.',
         'street_id' => 'Obec bez ulic má místo ulice své jméno.',
         'street_number' => 'Například 367/5 nebo ev.č.12.',
         'gps' => 'Zeměpisná šířka a délka, například 49.0880, 17.8735.',
         'allow_invalid' => 'Adresa bez ulice nebo bez úplného čísla.',
         'quarter' => 'Nechte prázdné, pokud obec části nemá.',
     ],
-    'lookup' => 'Najít adresu',
+    'lookup' => 'Najít adresu nebo pojmenovaný adresní bod',
     'sources' => [
         'ours' => 'V systému',
         'register' => 'Registr adres',

@@ -193,6 +193,13 @@ Skupina, která se ve formuláři opakuje pro každý z několika záznamů
 (členství u každého provozovatele), má nadpis v deklaraci:
 `Group::make('affiliation_2')->label('Členství – Sdružení')`.
 
+Nápovědu, která závisí na nastavení, dá pole samo: `->help($text)`
+(nejkratší délka hesla) — nahradí tu z překladu.
+
+Co čtenář nesmí přehlédnout, než uloží, řekne skupina upozorněním:
+`Group::…->notice($text, $tone)` (`notices: [{tone, text}]`, tón výchozí
+`warning`). Frontend ho nakreslí jako barevný rámeček s ikonou nad poli.
+
 Chybějící popisek pole nebo nadpis skupiny shodí test formuláře.
 
 ## Typy polí

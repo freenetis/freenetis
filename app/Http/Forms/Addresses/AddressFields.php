@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Gate;
 final readonly class AddressFields
 {
     /** @var list<string> */
-    private const array PARTS = ['town_id', 'street_id', 'street_number', 'country_id', 'gps'];
+    private const array PARTS = ['point_name', 'town_id', 'street_id', 'street_number', 'country_id', 'gps'];
 
     /**
      * @param  AddressPoint|null  $point  read by `withCoordinates()`
@@ -53,6 +53,8 @@ final readonly class AddressFields
         $street = $this->name('street_id');
         $places = app(Places::class);
         $fields = [
+            $this->field(Field::text($this->name('point_name')), 'point_name')->stored($this->point?->name)
+                ->rules(['nullable', 'string', 'max:250'])->span(Span::Full),
             $this->field($this->addable(Field::select($town), 'towns', Town::class), 'town_id')->stored($this->point?->town_id)
                 ->searchVia('towns', selected: $this->selectedTown())
                 ->rules(['required', app(TownChoice::class)]),
@@ -110,6 +112,7 @@ final readonly class AddressFields
             $text('street_id'),
             $text('street_number'),
             Coordinates::parse((string) $text('gps')),
+            array_key_exists($prefix.'point_name', $values) ? trim((string) $text('point_name')) : null,
         );
     }
 

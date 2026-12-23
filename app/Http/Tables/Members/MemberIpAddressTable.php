@@ -23,6 +23,10 @@ final class MemberIpAddressTable extends Table
 
     protected string $resource = IpAddressResource::class;
 
+    protected int $perPage = 20;
+
+    protected array $perPageOptions = [20, 40, 60, 80, 100];
+
     protected array $defaultSort = ['ip_address', 'id'];
 
     protected function columns(): array

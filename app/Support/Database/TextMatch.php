@@ -23,6 +23,21 @@ final class TextMatch
         'whole' => ['', ''],
     ];
 
+    /** What Laravel's TrimStrings takes off the ends of a value (`Str::trim`), as a class of a PostgreSQL pattern. */
+    private const string TRIMMED = '[\u0009-\u000D\u0020\u0085\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5'
+        .'\u180E\u2000-\u200F\u2028\u2029\u202F\u205F\u2060-\u2065\u206A-\u206F\u2800\u3000\u3164\uFEFF'
+        .'\uFFA0\U0001D159\U0001D173-\U0001D17A\U000E0020]';
+
+    /** The text of the column without what Laravel trims off a value the reader sends. */
+    public static function trimmed(string $column): ColumnExpression
+    {
+        // An escape string reads the same whatever `standard_conforming_strings` says.
+        /** @var literal-string $class */
+        $class = str_replace('\\', '\\\\', self::TRIMMED);
+
+        return new ColumnExpression("regexp_replace(%s::text, E'^{$class}+|{$class}+\$', '', 'g')", $column);
+    }
+
     /**
      * @template TBuilder of Builder<covariant Model>
      *

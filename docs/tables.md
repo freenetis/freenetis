@@ -260,7 +260,13 @@ výše.
   `text` nebo `number` vlastního sloupce (jinak `LogicException`)
   a jen pro sloupec, který Resource ukazuje vždy, jak je v databázi.
   Hodnoty dostane jen čtenář, kterému je deklarovaný sloupec stejného
-  jména jako filtr.
+  jména jako filtr. Když se hodnoty čtou v jiném sloupci (jméno
+  v celém jménu), řekne to `->offersValues(shownBy: 'full_name')`.
+- `->offersValuesFrom($hodnoty)` nabídne hodnoty filtru, který vlastní
+  sloupec nemá (`via` — telefon uživatele). Uzávěra dostane dotaz
+  výpisu, hledanou část a nejvyšší počet a vrátí
+  `list<array{value, count}>`; vybrané hodnoty dostane `via` najednou
+  pod `one_of` a `not_one_of`.
 - Hodnoty vrací `GET {zdroj}/filters/{filtr}/values` (route
   `->can('viewAny', …)`, controller `{Model}FilterValueController`,
   `Table::values()`) s parametry výpisu a nepovinným `q`:
@@ -334,7 +340,7 @@ výše.
 ## Stránkování
 
 Velikost stránky a nabízené možnosti určuje tabulka (`$perPage`,
-`$perPageOptions`). `?per_page=` mimo nabídku odpoví 400. Výchozí řazení
+`$perPageOptions`) stejně jako výpis ve staré verzi. `?per_page=` mimo nabídku odpoví 400. Výchozí řazení
 (`$defaultSort`) končí jednoznačným sloupcem.
 
 ## Akce

@@ -266,12 +266,6 @@
                             "boolean",
                             "null"
                           ]
-                        },
-                        "comment": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
                         }
                       },
                       "required": [
@@ -280,8 +274,7 @@
                         "value",
                         "country_code",
                         "country",
-                        "verify",
-                        "comment"
+                        "verify"
                       ],
                       "additionalProperties": false
                     },
@@ -324,12 +317,6 @@
                             "boolean",
                             "null"
                           ]
-                        },
-                        "comment": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
                         }
                       },
                       "required": [
@@ -338,8 +325,7 @@
                         "value",
                         "country_code",
                         "country",
-                        "verify",
-                        "comment"
+                        "verify"
                       ],
                       "additionalProperties": false
                     },
@@ -394,6 +380,12 @@
             }
           ]
         },
+        "last_changed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "sections": {
           "type": "object",
           "properties": {
@@ -446,6 +438,7 @@
         "guest",
         "member",
         "archived",
+        "last_changed_at",
         "sections",
         "actions"
       ],

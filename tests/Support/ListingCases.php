@@ -30,6 +30,18 @@ trait ListingCases
     /** How many queries one answer may cost, however many rows it carries. */
     abstract protected function queryCeiling(): int;
 
+    /** @return list<int> the sizes of a page the listing offers */
+    protected function pageSizes(): array
+    {
+        return [25, 50, 100];
+    }
+
+    /** The one it begins with. */
+    protected function pageSize(): int
+    {
+        return $this->pageSizes()[0];
+    }
+
     public function test_a_guest_is_asked_to_sign_in(): void
     {
         $this->getJson($this->listingWith(1))->assertUnauthorized();
@@ -55,18 +67,18 @@ trait ListingCases
         $uri = $this->listingWith(1);
 
         $this->read($uri, 'per_page=2')->assertStatus(400);
-        $this->read($uri, 'per_page=1000')->assertStatus(400);
+        $this->read($uri, 'per_page=5000')->assertStatus(400);
         $this->read($uri, 'per_page=many')->assertStatus(400);
     }
 
     public function test_it_takes_every_page_size_and_column_it_offers(): void
     {
         $uri = $this->listingWith(1);
-        $meta = $this->read($uri)->assertJsonPath('meta.per_page', 25)->json('meta');
+        $meta = $this->read($uri)->assertJsonPath('meta.per_page', $this->pageSize())->json('meta');
         $this->assertIsArray($meta);
-        $this->assertSame([25, 50, 100], $meta['per_page_options']);
+        $this->assertSame($this->pageSizes(), $meta['per_page_options']);
 
-        foreach ([25, 50, 100] as $size) {
+        foreach ($this->pageSizes() as $size) {
             $this->read($uri, 'per_page='.$size)->assertOk()->assertJsonPath('meta.per_page', $size);
         }
 
@@ -96,10 +108,11 @@ trait ListingCases
 
     public function test_it_pages_the_rows_and_says_how_many_there_are(): void
     {
-        $uri = $this->listingWith(27);
+        $size = $this->pageSize();
+        $uri = $this->listingWith($size + 2);
 
-        $this->read($uri)->assertJsonCount(25, 'data')
-            ->assertJsonPath('meta.total', 27)
+        $this->read($uri)->assertJsonCount($size, 'data')
+            ->assertJsonPath('meta.total', $size + 2)
             ->assertJsonPath('meta.last_page', 2);
 
         $second = $this->read($uri, 'page=2')->assertJsonCount(2, 'data')->assertJsonPath('meta.current_page', 2);

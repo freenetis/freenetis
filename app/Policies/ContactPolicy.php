@@ -41,10 +41,11 @@ class ContactPolicy
         return $user->can('users.additional_contacts_admin_delete.delete');
     }
 
-    /** Says that the contact holds, without the message the owner would confirm it from. */
+    /** Says that the contact holds, without the message the owner would confirm it from; so never of one's own. */
     public function verify(User $user, Contact $contact, User $owner): bool
     {
-        return $contact->type === Contact::EMAIL && ! $contact->verify && $this->update($user, $contact, $owner);
+        return $contact->type === Contact::EMAIL && ! $contact->verify && ! $user->is($owner)
+            && $user->can('users.additional_contacts.edit') && $this->update($user, $contact, $owner);
     }
 
     public function sendEmail(User $user, Contact $contact): Response

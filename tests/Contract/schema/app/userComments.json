@@ -26,6 +26,12 @@
               "null"
             ]
           },
+          "user_id": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "text": {
             "type": "string"
           },
@@ -41,6 +47,7 @@
           "datetime",
           "target",
           "member_id",
+          "user_id",
           "text",
           "actions"
         ],

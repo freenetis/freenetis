@@ -67,27 +67,63 @@ final readonly class UsersOverview
 
     /**
      * Each contact of the user is compared on its own, where legacy kept an arbitrary one per user: `is` matches
-     * one of them whole, a negation and `empty` keep a user who has none, and a blank contact counts as none.
+     * one of them whole, a negation and `empty` keep a user who has none, and a blank contact counts as none. So does
+     * one of a guest, whose contacts this tenant does not see.
      *
      * @param  Builder<Model>  $query
+     * @param  list<string>  $values  several only of those picked
      */
-    public function reachedBy(Builder $query, string $filter, string $operation, string $value): void
+    public function reachedBy(Builder $query, string $filter, string $operation, array $values): void
     {
         $contacts = Contact::query()
             ->join('users_contacts', 'users_contacts.contact_id', '=', 'contacts.id')
             ->whereColumn('users_contacts.user_id', 'users.id')
+            ->when($this->tenancy->visible() !== null, fn (Builder $seen): Builder => $seen->whereIn('users.member_tenant_id', $this->tenancy->visible() ?? []))
             ->where('contacts.type', self::CONTACT_TYPES[$filter]);
 
-        if ($operation === 'empty' || $operation === 'not_empty') {
-            $contacts->where('contacts.value', '<>', '');
-        } else {
-            TextMatch::like($contacts, 'contacts.value', $value, in_array($operation, ['is', 'is_not'], true) ? 'whole' : 'anywhere');
-        }
+        match ($operation) {
+            'empty', 'not_empty' => $contacts->where('contacts.value', '<>', ''),
+            'one_of', 'not_one_of' => $contacts->whereIn(TextMatch::trimmed('contacts.value'), $values),
+            default => TextMatch::like($contacts, 'contacts.value', $values[0], in_array($operation, ['is', 'is_not'], true) ? 'whole' : 'anywhere'),
+        };
 
         $query->whereExists(
             $contacts->select(DB::raw('1'))->toBase(),
-            not: in_array($operation, ['not_contains', 'is_not', 'empty'], true),
+            not: in_array($operation, ['not_contains', 'is_not', 'not_one_of', 'empty'], true),
         );
+    }
+
+    /**
+     * The contacts of the listed users but guests, each with how many of them have it.
+     *
+     * @param  Builder<Model>  $query
+     * @return list<array{value: string, count: int}>
+     */
+    public function contactsAmong(Builder $query, string $filter, string $part, int $most): array
+    {
+        $visible = $this->tenancy->visible();
+        $value = TextMatch::trimmed('contacts.value');
+        $query->when($visible !== null, static fn (Builder $seen): Builder => $seen->whereIn('users.member_tenant_id', $visible ?? []));
+
+        $contacts = Contact::query()
+            ->join('users_contacts', 'users_contacts.contact_id', '=', 'contacts.id')
+            ->whereIn('users_contacts.user_id', $query->toBase()->reorder()->select('users.id'))
+            ->where('contacts.type', self::CONTACT_TYPES[$filter])
+            ->where($value, '<>', '');
+
+        if ($part !== '') {
+            TextMatch::like($contacts, 'contacts.value', $part);
+        }
+
+        /** @var literal-string $written */
+        $written = $value->getValue($contacts->getQuery()->getGrammar());
+
+        return array_values($contacts->toBase()
+            ->selectRaw($written.' AS value')->selectRaw('count(DISTINCT users_contacts.user_id) AS users')
+            ->groupBy($value)->orderBy($value)->limit($most)
+            ->pluck('users', 'value')
+            ->map(static fn (mixed $users, int|string $value): array => ['value' => (string) $value, 'count' => is_numeric($users) ? (int) $users : 0])
+            ->all());
     }
 
     private function flattened(): QueryBuilder

@@ -62,6 +62,128 @@
             }
           ]
         },
+        "last_changed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contacts": {
+          "type": "object",
+          "properties": {
+            "phone": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "type": {
+                      "type": "number"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "verify": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "value",
+                    "country_code",
+                    "country",
+                    "verify"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "email": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "type": {
+                      "type": "number"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "verify": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "value",
+                    "country_code",
+                    "country",
+                    "verify"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "others": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "phone",
+            "email",
+            "others"
+          ],
+          "additionalProperties": false
+        },
         "affiliations": {
           "type": "array",
           "items": {
@@ -135,6 +257,12 @@
                 ]
               },
               "leaving_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ends_on": {
                 "type": [
                   "string",
                   "null"
@@ -716,6 +844,8 @@
         "is_former",
         "locked",
         "archived",
+        "last_changed_at",
+        "contacts",
         "affiliations",
         "main_user",
         "added_by",

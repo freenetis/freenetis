@@ -33,7 +33,11 @@ trait PicksAffiliations
 
         $asked = $this->query('affiliations');
         $ids = array_values(array_unique(explode(',', is_string($asked) ? $asked : '')));
-        abort_if(count($ids) > self::MOST_PICKED || ! array_all($ids, static fn (string $id): bool => preg_match('/^[0-9]{1,18}$/', $id) === 1), 404);
+        abort_if(! array_all($ids, static fn (string $id): bool => preg_match('/^[0-9]{1,18}$/', $id) === 1), 404);
+
+        if (count($ids) > self::MOST_PICKED) {
+            throw new Conflict((string) __('memberships.messages.too_many', ['most' => self::MOST_PICKED]));
+        }
 
         $affiliations = Affiliation::query()->whereKey($ids)->whereHas('member')->with(['member', 'operator'])->orderBy('id')->get();
         abort_if($affiliations->isEmpty(), 404);

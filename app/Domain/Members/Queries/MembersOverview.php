@@ -31,6 +31,7 @@ final readonly class MembersOverview
     private const string REDIRECT_CASE = 'CASE messages.type'
         .' WHEN '.Message::INTERRUPTED_MEMBERSHIP.' THEN ?'
         .' WHEN '.Message::DEBTOR.' THEN ?'
+        .' WHEN '.Message::BIG_DEBTOR.' THEN ?'
         .' WHEN '.Message::PAYMENT_NOTICE.' THEN ?'
         .' WHEN '.Message::UNALLOWED_CONNECTING_PLACE.' THEN ?'
         .' WHEN '.Message::CONNECTION_TEST_EXPIRED.' THEN ?'
@@ -41,6 +42,7 @@ final readonly class MembersOverview
     private const array REDIRECTS = [
         Message::INTERRUPTED_MEMBERSHIP => 'interrupted_membership',
         Message::DEBTOR => 'debtor',
+        Message::BIG_DEBTOR => 'big_debtor',
         Message::PAYMENT_NOTICE => 'payment_notice',
         Message::UNALLOWED_CONNECTING_PLACE => 'unallowed_connecting_place',
         Message::CONNECTION_TEST_EXPIRED => 'connection_test_expired',

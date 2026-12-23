@@ -116,6 +116,10 @@ final class AffiliationResource extends JsonResource
                 $reader?->can('viewLeavingDate', $this->resource) === true,
                 fn (): ?string => $this->leaving_date?->toDateString(),
             ),
+            'ends_on' => $this->when(
+                $reader?->can('viewLeavingDate', $this->resource) === true,
+                fn (): ?string => $this->endsOn()?->toDateString(),
+            ),
         ];
     }
 

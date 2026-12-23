@@ -182,11 +182,12 @@ class UserPolicy
         return $this->viewParts($user, $subject);
     }
 
-    /** Archives. A member keeps its main user, and nobody archives themselves. */
+    /** Archives. A member keeps its main user, and nobody archives themselves or who may more than they. */
     public function delete(User $user, User $subject): bool
     {
         return $subject->type !== UserKind::MainUser && ! $user->is($subject)
-            && $this->edits($user, 'users.delete', 'users.delete.own', $subject);
+            && $this->edits($user, 'users.delete', 'users.delete.own', $subject)
+            && $this->permissions->covers($user, $subject);
     }
 
     public function viewTrashed(User $user): bool

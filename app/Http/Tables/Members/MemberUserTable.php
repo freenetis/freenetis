@@ -25,6 +25,10 @@ final class MemberUserTable extends Table
 
     protected string $resource = UserRowResource::class;
 
+    protected int $perPage = 200;
+
+    protected array $perPageOptions = [200, 400, 600, 800, 1000];
+
     protected array $defaultSort = ['full_name', 'id'];
 
     protected function columns(): array

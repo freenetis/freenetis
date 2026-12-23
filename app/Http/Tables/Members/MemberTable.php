@@ -41,6 +41,13 @@ final class MemberTable extends Table
 
     protected string $resource = MemberRowResource::class;
 
+    /** @var list<int> some of those of the old version, up to its most */
+    public const array PAGES = [40, 80, 120, 160, 200, 400, 600, 800, 1000];
+
+    protected int $perPage = 40;
+
+    protected array $perPageOptions = self::PAGES;
+
     protected array $with = ['listedAffiliation'];
 
     public static function listing(): string
@@ -62,7 +69,7 @@ final class MemberTable extends Table
             Column::number('id')->sortable(),
             Column::text('sequence_name')->sortable()->when($numbered)->hideable(),
             Column::text('sequence_number')->sortable()->when($numbered)->hideable(),
-            Column::boolean('registration')->sortable()->hideable(),
+            Column::badge('registration')->options(RegistrationState::class)->sortable()->hideable(),
             Column::text('type_name')->sortable()->hideable(),
             Column::text('operator')->sortable()->when($this->tellsOperators())->hideable(),
             Column::link('name')->to('members')->sortable()->searchable(),
@@ -72,7 +79,7 @@ final class MemberTable extends Table
             Column::text('quarter')->sortable()->hideable(),
             Column::money('balance')->sortable()->when($finance)->hideable(),
             Column::text('redirect')->sortable()->when($this->may('viewAnyRedirection'))->hideable(),
-            Column::badge('whitelisted')->options($this->whitelistStates())->sortable()
+            Column::badge('whitelisted')->options(WhitelistState::class)->sortable()
                 ->when($this->may('viewAnyWhitelistState'))->hideable(),
             Column::date('entrance_date')->sortable()->hiddenByDefault()
                 ->when($this->may('viewAnyEntranceDate')),
@@ -101,24 +108,24 @@ final class MemberTable extends Table
             Filter::select('type_name')->column('type')->options(app(MemberTypes::class)->all(App::getLocale()))->negatable(),
             Filter::select('operator')->column('operator_id')->options($this->operators()->names())->negatable()
                 ->via($this->affiliatedWith(...))->when($this->tellsOperators()),
-            Filter::text('name')->negatable(),
-            Filter::text('street')->negatable()->emptiable(),
+            Filter::text('name')->negatable()->offersValues(),
+            Filter::text('street')->negatable()->emptiable()->offersValues(),
             Filter::text('street_number')->negatable()->emptiable(),
             Filter::select('town')->ofText()->options($this->towns())->negatable(),
-            Filter::text('quarter')->negatable()->emptiable(),
+            Filter::text('quarter')->negatable()->emptiable()->offersValues(),
             Filter::number('balance')->when($finance),
             Filter::select('redirect')->options($this->redirects())->negatable()->via($this->redirected(...))
                 ->when($this->may('viewAnyRedirection')),
-            Filter::select('whitelisted')->options($this->whitelistStates())->negatable()
+            Filter::select('whitelisted')->options(WhitelistState::class)->negatable()
                 ->when($this->may('viewAnyWhitelistState')),
             Filter::date('entrance_date')->when($this->may('viewAnyEntranceDate')),
             Filter::date('leaving_date')->emptiable()->when($this->may('viewAnyLeavingDate')),
             Filter::number('entrance_fee')->when($finance),
             Filter::text('variable_symbol')->partOnly()->negatable()->emptiable()->when($finance),
             Filter::text('comment')->negatable()->emptiable()->when($this->may('viewAnyComment')),
-            Filter::text('organization_identifier')->negatable()->emptiable()
+            Filter::text('organization_identifier')->negatable()->emptiable()->offersValues()
                 ->when($this->may('viewOrganizationIdentifier')),
-            Filter::text('vat_organization_identifier')->negatable()->emptiable()
+            Filter::text('vat_organization_identifier')->negatable()->emptiable()->offersValues()
                 ->when($this->may('viewVatOrganizationIdentifier')),
             Filter::boolean('membership_interrupt')->when($this->may('viewAnyMembershipInterrupt')),
             Filter::select('cloud')->options($this->clouds())->negatable()->via($this->inClouds(...))
@@ -144,9 +151,17 @@ final class MemberTable extends Table
 
     protected function mobile(): Mobile
     {
-        $lines = [...$this->operatorLine(), 'town', ...($this->may('viewAnyBalance') ? ['balance'] : [])];
+        $shown = fn (string $ability, string $column): array => $this->may($ability) ? [$column] : [];
 
-        return Mobile::card(title: 'name', identifier: 'id')->badges('type_name')->lines(...$lines);
+        return Mobile::card(title: 'name', identifier: 'id')
+            ->badges('type_name', ...$shown('viewAnyRedirection', 'redirect'))
+            ->lines(
+                ...$this->operatorLine(),
+                ...$shown('viewAnySequenceNumber', 'sequence_number'),
+                ...['town'],
+                ...$shown('viewAnyBalance', 'balance'),
+                ...$shown('viewAnyWhitelistState', 'whitelisted'),
+            );
     }
 
     /**
@@ -204,22 +219,13 @@ final class MemberTable extends Table
         return $this->tellsOperators() ? App::make(MembersOverview::class)->leading($rows) : null;
     }
 
-    /** @return array<int, string> */
-    private function whitelistStates(): array
-    {
-        return [
-            0 => (string) __('members.whitelist_states.none'),
-            1 => (string) __('members.whitelist_states.permanent'),
-            2 => (string) __('members.whitelist_states.temporary'),
-        ];
-    }
-
     /** @return array<int, string> the message types a member is redirected by, as `MembersOverview` names them */
     private function redirects(): array
     {
         $types = [
             Message::INTERRUPTED_MEMBERSHIP => 'interrupted_membership',
             Message::DEBTOR => 'debtor',
+            Message::BIG_DEBTOR => 'big_debtor',
             Message::PAYMENT_NOTICE => 'payment_notice',
             Message::UNALLOWED_CONNECTING_PLACE => 'unallowed_connecting_place',
             Message::CONNECTION_TEST_EXPIRED => 'connection_test_expired',

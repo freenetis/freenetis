@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Activity\Queries\LastChange;
+use App\Domain\Contacts\Queries\MainContacts;
 use App\Domain\Operators\Queries\OperatorsRead;
 use App\Http\Tables\Members\AffiliationActions;
 use App\Http\Tables\Members\MainUserActions;
@@ -15,7 +17,12 @@ use App\Support\Settings\Settings;
 /** The base of a member's page with all it reads, answered to who opens it and to who saves the member. */
 final readonly class MemberPage
 {
-    public function __construct(private Settings $settings, private OperatorsRead $operators) {}
+    public function __construct(
+        private Settings $settings,
+        private OperatorsRead $operators,
+        private MainContacts $contacts,
+        private LastChange $changes,
+    ) {}
 
     /** @param  array<string, mixed>  $meta */
     public function of(Member $member, User $reader, array $meta = []): MemberResource
@@ -40,6 +47,8 @@ final readonly class MemberPage
         return MemberResource::make($member)
             ->numbered($this->settings->bool('member_sequence_numbers_enabled'))
             ->among($this->operators->severalInATenant($member->tenant_id) ? $this->operators->all() : [])
+            ->reachedBy($this->contacts->of($member))
+            ->lastChangedAt($this->changes->of($member, ...$member->affiliations))
             ->withActions($actions->names())
             ->withMainUserActions($ofMainUser?->names() ?? [])
             ->withAffiliationActions($names)

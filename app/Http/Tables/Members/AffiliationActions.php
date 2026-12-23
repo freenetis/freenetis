@@ -28,12 +28,14 @@ final class AffiliationActions extends RecordActions
         $gone = $this->record->member instanceof Member && $this->record->member->affiliations->count() === 1
             && ! $this->user->can('viewTrashed', Member::class);
 
+        $isMembership = ! $this->record->isCustomer();
+
         return [
             $dialog('approve', 'approval', Icon::Approve)->tone('primary')->can('approveApplicant'),
             $dialog('refuse', 'refusal', Icon::Cancel)->tone('danger')->can('refuseApplicant')
                 ->after(...$gone ? ['open_listing', 'applicants'] : ['reload']),
-            $dialog('end', 'termination', Icon::Cancel)->tone('danger')->can('endMembership'),
-            $dialog('restore', 'reinstatement', Icon::Restore)->can('restoreMembership'),
+            $dialog($isMembership ? 'end' : 'end_relation', 'termination', Icon::Cancel)->tone('danger')->can('endMembership'),
+            $dialog($isMembership ? 'restore' : 'restore_relation', 'reinstatement', Icon::Restore)->can('restoreMembership'),
         ];
     }
 }

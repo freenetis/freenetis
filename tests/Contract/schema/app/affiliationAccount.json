@@ -96,11 +96,15 @@
                               },
                               "name": {
                                 "type": "string"
+                              },
+                              "may_open": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "may_open"
                             ],
                             "additionalProperties": false
                           },

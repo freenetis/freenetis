@@ -65,7 +65,6 @@ class ContactPolicyTest extends TestCase
         return [
             'update' => ['update', 'users.additional_contacts.edit'],
             'delete' => ['delete', 'users.additional_contacts.delete'],
-            'verify' => ['verify', 'users.additional_contacts.edit'],
         ];
     }
 
@@ -77,6 +76,12 @@ class ContactPolicyTest extends TestCase
         foreach ([[Contact::EMAIL, false, true], [Contact::EMAIL, true, false], [Contact::PHONE, false, false]] as [$type, $verified, $may]) {
             $this->assertSame($may, $reader->can('verify', [Contact::factory()->createOne(['type' => $type, 'verify' => $verified]), $owner]));
         }
+
+        $email = Contact::factory()->createOne(['type' => Contact::EMAIL, 'verify' => false]);
+        $this->assertFalse($reader->can('verify', [$email, $reader]), 'Nobody confirms an e-mail of their own.');
+        $relative = $this->userWith('users.additional_contacts.edit.own');
+        $this->assertFalse($relative->can('verify', [$email, User::factory()->createOne(['member_id' => $relative->member_id])]));
+        $this->assertFalse($reader->can('verify', [$email, $this->userWith('users.additional_contacts.edit', 'members.view')]), 'Who may more is left to those who may as much.');
     }
 
     public function test_the_last_contact_is_deleted_by_a_right_of_its_own(): void

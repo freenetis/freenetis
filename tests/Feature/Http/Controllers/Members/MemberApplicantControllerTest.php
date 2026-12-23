@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Members;
 
+use App\Http\Tables\Members\MemberTable;
 use App\Models\AddressPoint;
 use App\Models\Affiliation;
 use App\Models\Member;
@@ -28,6 +29,12 @@ class MemberApplicantControllerTest extends TestCase
     use UserWithPermissions;
 
     private ?User $reader = null;
+
+    /** @return list<int> */
+    protected function pageSizes(): array
+    {
+        return MemberTable::PAGES;
+    }
 
     public function test_it_forbids_a_reader_who_may_not_list_members(): void
     {

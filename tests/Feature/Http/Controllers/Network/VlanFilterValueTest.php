@@ -235,7 +235,7 @@ class VlanFilterValueTest extends TestCase
     /** @return TestResponse<JsonResponse> */
     private function read(string $query): TestResponse
     {
-        return $this->actingAs($this->reader)->getJson('/app/v1/vlans?per_page=100&'.$query);
+        return $this->actingAs($this->reader)->getJson('/app/v1/vlans?per_page=50&'.$query);
     }
 
     /** @return list<int> */

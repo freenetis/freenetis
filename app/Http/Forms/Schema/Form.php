@@ -326,7 +326,7 @@ abstract class Form
     {
         [$label, $help] = $field->textKeys($this->translations);
 
-        return [(string) __($label), Lang::has($help) ? (string) __($help) : null];
+        return [(string) __($label), $field->ownHelp() ?? (Lang::has($help) ? (string) __($help) : null)];
     }
 
     private function text(string $key): string

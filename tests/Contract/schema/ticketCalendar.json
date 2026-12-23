@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.24.0/ticketCalendar.json",
+  "$id": "https://freenetis.org/contract/0.26.0/ticketCalendar.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -2038,8 +2038,162 @@
                   "null"
                 ]
               },
+              "duration": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "agreed_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "done_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "planned_date_start": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "planned_date_end": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state_id": {
+                "type": "number"
+              },
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "priority_id": {
+                "type": "number"
+              },
+              "priority": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type_id": {
+                "type": "number"
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "member_id": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "comment": {
+                "type": "string"
+              },
+              "assigned_users": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "can_edit": {
+                "type": "boolean"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "agreed",
+                  "planned"
+                ]
+              },
               "starts_at": {
                 "type": "string"
+              },
+              "ends_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "contact_name",
+              "phone",
+              "duration",
+              "agreed_date",
+              "done_date",
+              "planned_date_start",
+              "planned_date_end",
+              "state_id",
+              "state",
+              "priority_id",
+              "priority",
+              "type_id",
+              "type",
+              "member_id",
+              "assigned_users",
+              "can_edit",
+              "kind",
+              "starts_at",
+              "ends_at"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "calendar_unplanned": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "number"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "contact_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "duration": {
                 "type": [
@@ -2104,6 +2258,9 @@
                   "null"
                 ]
               },
+              "comment": {
+                "type": "string"
+              },
               "assigned_users": {
                 "type": "array",
                 "items": {
@@ -2132,7 +2289,6 @@
               "title",
               "contact_name",
               "phone",
-              "starts_at",
               "duration",
               "agreed_date",
               "done_date",
@@ -2150,6 +2306,9 @@
             ],
             "additionalProperties": {}
           }
+        },
+        "calendar_unplanned_total": {
+          "type": "number"
         },
         "calendar_technicians": {
           "type": "object",

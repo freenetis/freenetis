@@ -32,8 +32,8 @@ final class AffiliationTerminationController extends Controller
 
         return new JsonResponse(['data' => ['id' => $affiliation->member_id], 'meta' => [
             'message' => $leaving->lessThan(CarbonImmutable::today())
-                ? __('memberships.messages.ended')
-                : __('memberships.messages.end_planned', ['date' => $leaving->isoFormat('l')]),
+                ? __('memberships.messages.'.($affiliation->isCustomer() ? 'relation_ended' : 'ended'))
+                : __('memberships.messages.'.($affiliation->isCustomer() ? 'relation_end_planned' : 'end_planned'), ['date' => $leaving->isoFormat('l')]),
             ...$member?->isFormer() === true && $member->locked !== true ? ['warnings' => [__('memberships.messages.not_locked')]] : [],
         ]]);
     }

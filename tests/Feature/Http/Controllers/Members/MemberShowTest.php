@@ -6,6 +6,7 @@ namespace Tests\Feature\Http\Controllers\Members;
 
 use App\Models\AddressPoint;
 use App\Models\Affiliation;
+use App\Models\Contact;
 use App\Models\Country;
 use App\Models\Enums\AffiliationKind;
 use App\Models\Enums\UserKind;
@@ -99,6 +100,28 @@ class MemberShowTest extends TestCase
             ->assertJsonPath('data.affiliations.0.type', $type->id)
             ->assertJsonPath('data.affiliations.0.type_name', 'Řádný člen')
             ->assertJsonPath('data.affiliations.0.registration', true);
+    }
+
+    public function test_it_says_how_the_member_is_reached_when_it_changed_and_when_the_membership_ends(): void
+    {
+        $member = $this->member(['leaving_date' => now()->addDays(3)->toDateString()]);
+        $main = User::factory()->createOne(['member_id' => $member->id, 'type' => UserKind::MainUser]);
+        $main->contacts()->attach(Contact::factory()->createOne(['type' => Contact::PHONE, 'value' => '777123456']));
+        $main->contacts()->attach(Contact::factory()->createOne(['type' => Contact::PHONE, 'value' => '777000000']));
+        $this->actingAs($main);
+        $member->update(['comment' => 'Jiný']);
+
+        $answer = $this->detail($member, reader: $this->userWith('members.view', 'members.leaving_date.view'))->assertOk()
+            ->assertJsonPath('data.contacts.phone.value', '777123456')
+            ->assertJsonPath('data.contacts.email', null)
+            ->assertJsonPath('data.contacts.others', 1)
+            ->assertJsonPath('data.affiliations.0.ends_on', now()->addDays(3)->toDateString());
+        ContractSchema::assertMatches('app/member', (string) $answer->getContent());
+        $this->assertIsString($answer->json('data.last_changed_at'));
+
+        $this->detail($member, reader: $this->userWith('members.view'))->assertJsonMissingPath('data.affiliations.0.ends_on');
+        $stays = $this->member(['leaving_date' => null]);
+        $this->detail($stays, reader: $this->userWith('members.view', 'members.leaving_date.view'))->assertJsonPath('data.affiliations.0.ends_on', null);
     }
 
     /** The page branches on the state, so the numbers behind it are not the page's to know. */
@@ -608,7 +631,7 @@ class MemberShowTest extends TestCase
         $many = $this->queriesOf($busy, $reader);
 
         $this->assertLessThanOrEqual($few + 5, $many, "A plain member cost {$few} queries and a busy one {$many}.");
-        $this->assertLessThanOrEqual(20, $many, "The detail asked {$many} queries.");
+        $this->assertLessThanOrEqual(22, $many, "The detail asked {$many} queries.");
     }
 
     private function queriesOf(Member $member, User $reader): int

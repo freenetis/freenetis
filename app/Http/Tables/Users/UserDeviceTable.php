@@ -22,6 +22,10 @@ final class UserDeviceTable extends Table
 
     protected string $translations = 'user_devices';
 
+    protected int $perPage = 10;
+
+    protected array $perPageOptions = [10, 40, 70, 100, 130];
+
     protected string $resource = UserDeviceResource::class;
 
     protected array $defaultSort = ['name', 'id'];

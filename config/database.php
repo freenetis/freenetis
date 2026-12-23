@@ -130,6 +130,9 @@ return [
              * day than the one the user sees just after midnight.
              */
             'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
+
+            /* The listings are short queries over many joins, which take longer to compile than to run. */
+            'server_options' => ['jit' => 'off'],
         ],
 
         /*

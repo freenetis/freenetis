@@ -19,6 +19,9 @@ final class Group
     /** @var list<Field> */
     private array $fields = [];
 
+    /** @var list<array{tone: string, text: string}> */
+    private array $notices = [];
+
     private ?When $visibleWhen = null;
 
     /** @var array{uri: string, label: string, fills: array<string, string>, visible_if?: array<string, mixed>}|null */
@@ -63,6 +66,18 @@ final class Group
     public function ownLabel(): ?string
     {
         return $this->label;
+    }
+
+    /**
+     * What the reader should not miss before they save, in a box of its own above the fields.
+     *
+     * @param  'danger'|'info'|'success'|'warning'  $tone
+     */
+    public function notice(string $text, string $tone = 'warning'): self
+    {
+        $this->notices[] = ['tone' => $tone, 'text' => $text];
+
+        return $this;
     }
 
     public function fields(Field ...$fields): self
@@ -158,6 +173,7 @@ final class Group
             'visible_if' => $this->visibleWhen?->toMeta(),
             'lookup' => $this->lookup,
             'swap' => $this->swap,
+            'notices' => $this->notices === [] ? null : $this->notices,
         ], static fn (?array $value): bool => $value !== null)];
     }
 }

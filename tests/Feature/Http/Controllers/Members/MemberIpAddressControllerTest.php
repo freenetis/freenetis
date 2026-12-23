@@ -293,6 +293,12 @@ class MemberIpAddressControllerTest extends TestCase
         ContractSchema::assertMatches('app/memberIpAddresses', $this->read($this->listingWith(1))->getContent());
     }
 
+    /** @return list<int> */
+    protected function pageSizes(): array
+    {
+        return [20, 40, 60, 80, 100];
+    }
+
     protected function listingWith(int $rows): string
     {
         $member = Member::factory()->createOne();

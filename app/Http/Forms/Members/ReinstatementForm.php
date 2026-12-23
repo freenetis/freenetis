@@ -34,7 +34,7 @@ final class ReinstatementForm extends Form
     {
         $described = parent::describe();
         $affiliation = $this->affiliation();
-        $described['groups'][0]['description'] = __($affiliation->isFormer() ? 'memberships.reinstatement.former' : 'memberships.reinstatement.planned', [
+        $described['groups'][0]['description'] = __('memberships.reinstatement.'.($affiliation->isCustomer() ? 'relation_' : '').($affiliation->isFormer() ? 'former' : 'planned'), [
             'date' => (string) $affiliation->leaving_date?->isoFormat('l'),
         ]);
 
@@ -53,7 +53,7 @@ final class ReinstatementForm extends Form
         $types = app(MemberTypes::class)->toChoose(App::getLocale());
 
         return [
-            Group::make('reinstatement')->fields(...Gate::allows('chooseRestoredType', $this->affiliation()) ? [
+            Group::make($this->affiliation()->isCustomer() ? 'relation_reinstatement' : 'reinstatement')->fields(...Gate::allows('chooseRestoredType', $this->affiliation()) ? [
                 Field::select('type')->texts('members.type')->options($types)->stored(self::defaultType())
                     ->rules(['required', Rule::in(array_keys($types))]),
             ] : []),

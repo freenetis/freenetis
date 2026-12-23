@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Tables\Schema;
 
+use App\Support\Database\ColumnExpression;
 use App\Support\Database\TextMatch;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,11 +35,6 @@ final class Filter
     /** The most values one `one_of` or `not_one_of` takes, as many as the list of a column's values shows. */
     public const int MOST_PICKED = 100;
 
-    /** What Laravel's TrimStrings takes off the ends of a value (`Str::trim`), as a class of a PostgreSQL pattern. */
-    private const string TRIMMED = '[\u0009-\u000D\u0020\u0085\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5'
-        .'\u180E\u2000-\u200F\u2028\u2029\u202F\u205F\u2060-\u2065\u206A-\u206F\u2800\u3000\u3164\uFEFF'
-        .'\uFFA0\U0001D159\U0001D173-\U0001D17A\U000E0020]';
-
     private const array COMPARISONS = ['eq' => '=', 'neq' => '<>', 'lt' => '<', 'lte' => '<=', 'gt' => '>', 'gte' => '>='];
 
     private ?string $column = null;
@@ -54,6 +50,11 @@ final class Filter
     private bool $emptiable = false;
 
     private bool $offersValues = false;
+
+    private ?string $shownBy = null;
+
+    /** @var (Closure(Builder<Model>, string, int): list<array{value: string|null, count: int}>)|null */
+    private ?Closure $valuesFrom = null;
 
     /** @var (Closure(Builder<Model>, string, list<string>): mixed)|null */
     private ?Closure $via = null;
@@ -158,12 +159,35 @@ final class Filter
     /**
      * Offers the values of its column to be picked, through `GET {resource}/filters/{name}/values`, and asks them
      * first. Only for a column the listing shows as it stands in the database, the same in every row.
+     *
+     * @param  string|null  $shownBy  the column the values are read in, when it is not one of the filter's own name
      */
-    public function offersValues(): self
+    public function offersValues(?string $shownBy = null): self
     {
         $this->offersValues = true;
+        $this->shownBy = $shownBy;
 
         return $this;
+    }
+
+    /**
+     * Offers values to be picked under a filter asked by something that is no column (`via`), which then takes the
+     * picked ones together under `one_of` and `not_one_of`.
+     *
+     * @param  Closure(Builder<Model>, string, int): list<array{value: string|null, count: int}>  $values  of the rows, narrowed by what was typed, at most so many
+     */
+    public function offersValuesFrom(Closure $values): self
+    {
+        $this->offersValues = true;
+        $this->valuesFrom = $values;
+
+        return $this;
+    }
+
+    /** The column a reader has to have to be offered the values, null where the filter itself is enough. */
+    public function shownBy(): ?string
+    {
+        return $this->valuesFrom instanceof Closure ? null : $this->shownBy ?? $this->name;
     }
 
     public function isOfferingValues(): bool
@@ -258,7 +282,8 @@ final class Filter
     /** Whether the filter takes values picked from its column: a text or a number compared by itself. */
     private function picks(): bool
     {
-        return in_array($this->type, ['text', 'number'], true) && ! $this->via instanceof Closure && ! $this->partOnly;
+        return in_array($this->type, ['text', 'number'], true) && ! $this->partOnly
+            && (! $this->via instanceof Closure || $this->valuesFrom instanceof Closure);
     }
 
     /** @return list<AllowedFilter> */
@@ -475,7 +500,9 @@ final class Filter
 
         foreach ($picked as $operation => $values) {
             abort_if(count($values) > self::MOST_PICKED, 400, "Filter {$this->name} takes at most ".self::MOST_PICKED." values under {$operation}.");
-            $this->picked($query, $values, $operation === 'not_one_of');
+            $this->via instanceof Closure
+                ? ($this->via)($query, $operation, $values)
+                : $this->picked($query, $values, $operation === 'not_one_of');
         }
     }
 
@@ -529,6 +556,25 @@ final class Filter
     }
 
     /**
+     * The values offered among the rows of the query, narrowed by what was typed.
+     *
+     * @param  Builder<Model>  $query
+     * @return list<array{value: string|null, count: int}>
+     */
+    public function valuesOffered(Builder $query, string $part, int $most, bool $severalRowsEach): array
+    {
+        if ($this->valuesFrom instanceof Closure) {
+            return ($this->valuesFrom)($query, $part, $most);
+        }
+
+        if ($part !== '') {
+            TextMatch::like($query, $this->target($query), $part);
+        }
+
+        return $this->valuesAmong($query, $most, $severalRowsEach);
+    }
+
+    /**
      * The values of the column among the rows of the query, each with how many rows hold it, in their order with
      * nothing last as the database orders them.
      *
@@ -536,7 +582,7 @@ final class Filter
      * @param  bool  $severalRowsEach  one record may have several rows, and is counted once
      * @return list<array{value: string|null, count: int}>
      */
-    public function valuesAmong(Builder $query, int $most, bool $severalRowsEach = false): array
+    private function valuesAmong(Builder $query, int $most, bool $severalRowsEach = false): array
     {
         $value = $this->valueOf($query)->getValue($query->getQuery()->getGrammar());
         // A number is listed as the database writes it and ordered as a number.
@@ -571,17 +617,10 @@ final class Filter
      * The text of the column without what Laravel trims off a value the reader sends.
      *
      * @param  Builder<Model>  $query
-     * @return Expression<float|int|literal-string>
      */
-    private function trimmed(Builder $query): Expression
+    private function trimmed(Builder $query): ColumnExpression
     {
-        $column = $query->getQuery()->getGrammar()->wrap($this->qualified($query));
-
-        // An escape string reads the same whatever `standard_conforming_strings` says.
-        $class = str_replace('\\', '\\\\', self::TRIMMED);
-
-        /** @phpstan-ignore argument.type (the name is a declared column quoted by the grammar, never a reader's text) */
-        return new Expression("regexp_replace({$column}::text, E'^{$class}+|{$class}+\$', '', 'g')");
+        return TextMatch::trimmed($this->qualified($query));
     }
 
     /**

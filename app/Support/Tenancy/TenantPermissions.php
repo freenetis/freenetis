@@ -69,6 +69,24 @@ final class TenantPermissions
         ));
     }
 
+    /**
+     * Reads what several users may at once, where each would be asked about alone.
+     *
+     * @param  iterable<User>  $users
+     */
+    public function prepare(iterable $users): void
+    {
+        $missing = [];
+
+        foreach ($users as $user) {
+            if (! isset($this->granted[$user->id])) {
+                $missing[] = $user->id;
+            }
+        }
+
+        $this->granted += $missing === [] ? [] : $this->grants->ofAll($missing);
+    }
+
     /** A role or a permission was given or taken. */
     public function forget(): void
     {
@@ -78,6 +96,6 @@ final class TenantPermissions
     /** @return array<int, array<string, true>> */
     private function of(User $user): array
     {
-        return $this->granted[$user->id] ??= $this->grants->of($user);
+        return $this->granted[$user->id] ??= $this->grants->ofAll([$user->id])[$user->id];
     }
 }

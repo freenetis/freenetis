@@ -28,6 +28,7 @@ use App\Http\Controllers\Members\MemberApplicantController;
 use App\Http\Controllers\Members\MemberContactController;
 use App\Http\Controllers\Members\MemberController;
 use App\Http\Controllers\Members\MemberDeletionController;
+use App\Http\Controllers\Members\MemberFilterValueController;
 use App\Http\Controllers\Members\MemberInterruptController;
 use App\Http\Controllers\Members\MemberIpAddressController;
 use App\Http\Controllers\Members\MemberOptionController;
@@ -59,6 +60,7 @@ use App\Http\Controllers\Users\UserCommentController;
 use App\Http\Controllers\Users\UserContactController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Controllers\Users\UserDeletionController;
+use App\Http\Controllers\Users\UserFilterValueController;
 use App\Http\Controllers\Users\UserOptionController;
 use App\Http\Controllers\Users\UserPasswordController;
 use App\Http\Controllers\Users\UserPrivateContactController;
@@ -205,6 +207,11 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('members/applicants', [MemberApplicantController::class, 'index'])
         ->name('members.applicants')
+        ->can('viewAny', Member::class);
+
+    Route::get('members/filters/{filter}/values', [MemberFilterValueController::class, 'index'])
+        ->name('members.filters.values.index')
+        ->where('filter', '[a-z0-9_]+')
         ->can('viewAny', Member::class);
 
     Route::get('members', [MemberController::class, 'index'])
@@ -363,6 +370,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('activities', [ActivityController::class, 'index'])
         ->name('activities.index')
         ->can('viewAny', Activity::class);
+
+    Route::get('users/filters/{filter}/values', [UserFilterValueController::class, 'index'])
+        ->name('users.filters.values.index')
+        ->where('filter', '[a-z0-9_]+')
+        ->can('viewAny', User::class);
 
     Route::get('users', [UserController::class, 'index'])
         ->name('users.index')

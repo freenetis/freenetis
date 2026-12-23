@@ -21,6 +21,32 @@
               "null"
             ]
           },
+          "notices": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "success",
+                    "warning",
+                    "danger",
+                    "info"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tone",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
           "columns": {
             "type": "integer",
             "minimum": 1,

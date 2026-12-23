@@ -26,6 +26,10 @@ final class VlanTable extends Table
 
     protected string $resource = VlanRowResource::class;
 
+    protected int $perPage = 50;
+
+    protected array $perPageOptions = [10, 20, 30, 40, 50];
+
     protected array $defaultSort = ['tag_802_1q', 'id'];
 
     public static function listing(): string

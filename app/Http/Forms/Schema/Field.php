@@ -60,6 +60,8 @@ final class Field
 
     private ?string $texts = null;
 
+    private ?string $help = null;
+
     private ?When $visibleWhen = null;
 
     private ?When $enabledWhen = null;
@@ -247,6 +249,19 @@ final class Field
         $this->texts = $key;
 
         return $this;
+    }
+
+    /** A help worked out by the form, in place of the one of the language file. */
+    public function help(string $help): self
+    {
+        $this->help = $help;
+
+        return $this;
+    }
+
+    public function ownHelp(): ?string
+    {
+        return $this->help;
     }
 
     public function span(int|Span $span): self

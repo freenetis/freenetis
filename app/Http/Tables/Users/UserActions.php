@@ -34,7 +34,7 @@ final class UserActions extends RecordActions
     public static function account(): array
     {
         return [
-            Action::edit('users')->scope(Action::SCOPE_RECORD)->target('page')->prominent()->can('update'),
+            Action::edit('users')->scope(Action::SCOPE_RECORD)->prominent()->can('update'),
             Action::make('change_password')->icon(Icon::Password)->section(ActionSection::Access)->scope(Action::SCOPE_RECORD)
                 ->form('users/{id}/password/edit')->target('dialog')->can('editPassword'),
             Action::make('change_application_password')->icon(Icon::Password)->section(ActionSection::Access)->scope(Action::SCOPE_RECORD)

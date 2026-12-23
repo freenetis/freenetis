@@ -41,7 +41,7 @@ final readonly class RestoreMembership
             [$member, $affiliation] = $this->membership->handle($affiliation);
 
             if ($affiliation->isApplicant() || $affiliation->leaving_date === null) {
-                throw new Conflict((string) __('memberships.messages.not_ended'));
+                throw new Conflict((string) __($affiliation->isCustomer() ? 'memberships.messages.relation_not_ended' : 'memberships.messages.not_ended'));
             }
 
             $this->callOff($affiliation);

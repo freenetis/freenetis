@@ -60,7 +60,7 @@ final readonly class CreateMember
     private function member(array $values, AddressInput $address, ?AddressInput $domicile, User $author): Member
     {
         $point = $this->points->handle($address);
-        $lives = $domicile instanceof AddressInput ? $this->points->handle($domicile, $point) : $point;
+        $lives = $domicile instanceof AddressInput ? $this->points->handle($domicile, null, $point) : $point;
         $member = Member::query()->create([
             'name' => $values['organization_name'] ?? "{$this->text($values, 'name')} {$this->text($values, 'surname')}",
             'user_id' => $author->id,

@@ -90,6 +90,12 @@ class Affiliation extends Model
         return AffiliationState::ofType($this->type);
     }
 
+    /** Buys services and is no member, so what they are is called a relation. */
+    public function isCustomer(): bool
+    {
+        return $this->kind === AffiliationKind::Customer;
+    }
+
     public function isApplicant(): bool
     {
         return $this->state() === AffiliationState::Applicant;
@@ -98,6 +104,14 @@ class Affiliation extends Model
     public function isFormer(): bool
     {
         return $this->state() === AffiliationState::Former;
+    }
+
+    /** The last day of a membership that is to end; the member is still one on it. */
+    public function endsOn(): ?CarbonInterface
+    {
+        return $this->leaving_date !== null && ! $this->isFormer() && $this->leaving_date->toDateString() >= now()->toDateString()
+            ? $this->leaving_date
+            : null;
     }
 
     /**

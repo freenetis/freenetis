@@ -29,6 +29,12 @@ class UserControllerTest extends TestCase
 
     private ?User $reader = null;
 
+    /** @return list<int> */
+    protected function pageSizes(): array
+    {
+        return range(50, 500, 50);
+    }
+
     public function test_every_row_says_which_actions_hold_for_it(): void
     {
         $uri = $this->listingWith(1);

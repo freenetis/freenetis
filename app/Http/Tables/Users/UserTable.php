@@ -32,6 +32,10 @@ final class UserTable extends Table
 
     protected string $resource = ListedUserResource::class;
 
+    protected int $perPage = 50;
+
+    protected array $perPageOptions = [50, 100, 150, 200, 250, 300, 350, 400, 450, 500];
+
     public static function listing(): string
     {
         return User::class;
@@ -52,20 +56,21 @@ final class UserTable extends Table
     {
         $filters = [
             Filter::number('id'),
-            Filter::text('name')->negatable(),
-            Filter::text('surname')->negatable(),
-            Filter::text('login')->negatable(),
+            Filter::text('name')->negatable()->offersValues(shownBy: 'full_name'),
+            Filter::text('surname')->negatable()->offersValues(shownBy: 'full_name'),
+            Filter::text('login')->negatable()->offersValues(),
             Filter::number('member_id'),
-            Filter::text('member_name')->negatable()->emptiable(),
+            Filter::text('member_name')->negatable()->emptiable()->offersValues(),
             Filter::select('type')->options(UserKind::class),
             Filter::date('birthday')->emptiable(),
         ];
 
         foreach (array_keys(UsersOverview::CONTACT_TYPES) as $contact) {
-            $filters[] = Filter::text($contact)->negatable()->emptiable()->via(
-                static fn (Builder $query, string $operation, array $values) => App::make(UsersOverview::class)
-                    ->reachedBy($query, $contact, $operation, $values[0]),
-            );
+            $filters[] = Filter::text($contact)->negatable()->emptiable()
+                ->via(static fn (Builder $query, string $operation, array $values) => App::make(UsersOverview::class)
+                    ->reachedBy($query, $contact, $operation, $values))
+                ->offersValuesFrom(static fn (Builder $query, string $part, int $most): array => App::make(UsersOverview::class)
+                    ->contactsAmong($query, $contact, $part, $most));
         }
 
         return $filters;
@@ -80,7 +85,7 @@ final class UserTable extends Table
     {
         return [
             Action::show('users')->can('view'),
-            Action::edit('users')->target('page')->can('update'),
+            Action::edit('users')->can('update'),
             Action::archive('users')->can('delete'),
             Action::restore('users')->can('restore'),
             Action::delete('users')->can('forceDelete'),

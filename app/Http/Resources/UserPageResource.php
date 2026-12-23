@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Contacts\ReachedBy;
 use App\Http\Resources\Concerns\DescribesArchive;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Contact;
 use App\Models\Member;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,6 +25,25 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class UserPageResource extends JsonResource
 {
     use DescribesArchive, ListsActions;
+
+    private ?ReachedBy $reached = null;
+
+    private ?CarbonInterface $lastChange = null;
+
+    /** How the user's member is reached. */
+    public function reachedBy(?ReachedBy $reached): self
+    {
+        $this->reached = $reached;
+
+        return $this;
+    }
+
+    public function lastChangedAt(?CarbonInterface $at): self
+    {
+        $this->lastChange = $at;
+
+        return $this;
+    }
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -43,6 +64,7 @@ final class UserPageResource extends JsonResource
             'member' => $this->member instanceof Member ? $this->ofMember($this->member, $request) : null,
             'roles' => $this->whenLoaded('roles', fn (): array => $this->roles->pluck('name')->sort()->values()->all()),
             'archived' => $this->archived($this->resource, $request),
+            'last_changed_at' => $this->moment($this->lastChange),
             'sections' => [
                 'contacts' => $may('viewContacts'),
                 // Offered only to who has some: nobody adds to them any more.
@@ -60,8 +82,6 @@ final class UserPageResource extends JsonResource
     /** @return array<string, mixed> whom the user belongs to, and how that member is reached */
     private function ofMember(Member $member, Request $request): array
     {
-        $contact = static fn (int $type): ?Contact => $member->mainUser?->contacts->where('type', $type)->sortBy('id')->first();
-
         return [
             'id' => $member->id,
             'name' => $member->name,
@@ -69,8 +89,8 @@ final class UserPageResource extends JsonResource
             'comment' => $this->when($request->user()?->can('viewComment', $member) === true, fn (): ?string => $member->comment),
             'address_point' => AddressPointResource::make($member->addressPoint),
             'domicile' => AddressPointResource::make($member->domicile),
-            'phone' => ContactResource::make($contact(Contact::PHONE)),
-            'email' => ContactResource::make($contact(Contact::EMAIL)),
+            'phone' => $this->reached?->phone instanceof Contact ? ContactResource::make($this->reached->phone) : null,
+            'email' => $this->reached?->email instanceof Contact ? ContactResource::make($this->reached->email) : null,
         ];
     }
 }

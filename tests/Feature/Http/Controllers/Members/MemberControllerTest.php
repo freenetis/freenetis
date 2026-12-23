@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Members;
 
+use App\Http\Tables\Members\MemberTable;
 use App\Models\Account;
 use App\Models\AddressPoint;
 use App\Models\Affiliation;
@@ -66,6 +67,12 @@ class MemberControllerTest extends TestCase
         foreach (['redirection_enabled', 'networks_enabled', 'membership_interrupt_enabled', 'member_sequence_numbers_enabled'] as $key) {
             $settings->set($key, true);
         }
+    }
+
+    /** @return list<int> */
+    protected function pageSizes(): array
+    {
+        return MemberTable::PAGES;
     }
 
     public function test_it_forbids_a_reader_who_may_not_list_members(): void
@@ -327,6 +334,30 @@ class MemberControllerTest extends TestCase
         $this->read('/app/v1/members', 'filter[redirect][is][0]=1')->assertStatus(400);
     }
 
+    public function test_a_big_debtor_is_among_the_kinds_of_redirection(): void
+    {
+        $this->listingWith(1);
+        $member = $this->member();
+        $this->redirect($member, Message::BIG_DEBTOR);
+        $this->redirect($this->member(), Message::DEBTOR);
+
+        $answer = $this->read('/app/v1/members', 'lang=cs&filter[redirect][is][0]='.Message::BIG_DEBTOR);
+        $this->assertSame([$member->id], $this->column($answer, 'id'));
+        $answer->assertJsonPath('data.0.redirect', 'VD');
+    }
+
+    public function test_the_names_and_the_places_are_suggested_and_picked(): void
+    {
+        $this->listingWith(1);
+        $member = $this->member(['name' => 'Hledaný, s. r. o.']);
+        $reader = $this->userWith('members.view');
+
+        $this->read('/app/v1/members/filters/name/values', 'q=hledan', $reader)->assertJsonPath('data', [['value' => 'Hledaný, s. r. o.', 'count' => 1]]);
+        $this->assertSame([$member->id], $this->column($this->read('/app/v1/members', 'filter[name][one_of][0]='.urlencode('Hledaný, s. r. o.')), 'id'));
+        $this->read('/app/v1/members/filters/organization_identifier/values', reader: $reader)->assertNotFound();
+        $this->read('/app/v1/members/filters/name/values', reader: $this->userWith('members.view.own'))->assertForbidden();
+    }
+
     public function test_the_whitelist_counts_the_permanent_record_first_and_forgets_one_that_ran_out(): void
     {
         $this->listingWith(1);
@@ -490,7 +521,8 @@ class MemberControllerTest extends TestCase
             ->assertJsonPath('meta.key', 'members')
             ->assertJsonPath('meta.default_sort', ['id'])
             ->assertJsonPath('meta.mobile', [
-                'title' => 'name', 'identifier' => 'id', 'badges' => ['type_name'], 'lines' => ['town', 'balance'],
+                'title' => 'name', 'identifier' => 'id', 'badges' => ['type_name', 'redirect'],
+                'lines' => ['sequence_number', 'town', 'balance', 'whitelisted'],
             ]);
 
         $this->assertSame([
@@ -517,7 +549,7 @@ class MemberControllerTest extends TestCase
             $this->described($answer, 'filters', 'comment'),
         );
         $this->assertSame(
-            [['value' => 0, 'label' => 'Není'], ['value' => 1, 'label' => 'Trvale'], ['value' => 2, 'label' => 'Dočasně']],
+            [['value' => 0, 'label' => 'Není'], ['value' => 1, 'label' => 'Trvale', 'tone' => 'success'], ['value' => 2, 'label' => 'Dočasně', 'tone' => 'warning']],
             $this->described($answer, 'filters', 'whitelisted')['options'],
         );
         $this->assertContains(
@@ -630,17 +662,17 @@ class MemberControllerTest extends TestCase
         $firm = $this->firm();
         $reader = $this->listingReader();
 
-        foreach (['Adam', 'Bára', 'Cyril', ...array_fill(0, 25, 'Aleš')] as $name) {
+        foreach (['Adam', 'Bára', 'Cyril', ...array_fill(0, 40, 'Aleš')] as $name) {
             $this->affiliate($this->member(['name' => $name]), [], $firm);
         }
 
-        $first = $this->read('/app/v1/members', 'filter[operator][is][0]='.$firm->id.'&sort=-name&per_page=25', $reader)
-            ->assertJsonPath('meta.total', 28)->assertJsonPath('meta.last_page', 2);
-        $this->assertCount(25, $this->column($first, 'id'));
+        $first = $this->read('/app/v1/members', 'filter[operator][is][0]='.$firm->id.'&sort=-name&per_page=40', $reader)
+            ->assertJsonPath('meta.total', 43)->assertJsonPath('meta.last_page', 2);
+        $this->assertCount(40, $this->column($first, 'id'));
         $this->assertSame(['Cyril', 'Bára', 'Aleš'], array_slice($this->column($first, 'name'), 0, 3));
 
         $total = Member::query()->count();
-        $all = $this->read('/app/v1/members', 'per_page=100', $reader)->assertJsonPath('meta.total', $total);
+        $all = $this->read('/app/v1/members', 'per_page=80', $reader)->assertJsonPath('meta.total', $total);
         $this->assertCount($total, collect($this->column($all, 'id'))->unique());
     }
 

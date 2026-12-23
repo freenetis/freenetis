@@ -174,7 +174,7 @@ class TableViewControllerTest extends TestCase
         $view['definition']['per_page'] = 30;
         $this->save($reader, $view)->assertJsonValidationErrors('definition');
 
-        $view['definition']['per_page'] = '50';
+        $view['definition']['per_page'] = '80';
         $this->save($reader, $view)->assertJsonValidationErrors('definition.per_page');
     }
 
@@ -308,7 +308,7 @@ class TableViewControllerTest extends TestCase
             'search' => 'nová',
             'filters' => [['name' => 'registration', 'conditions' => [['operation' => 'is', 'value' => '1']]]],
             'columns' => ['shown' => [], 'hidden' => ['town']],
-            'per_page' => 50,
+            'per_page' => 80,
         ]];
     }
 

@@ -196,7 +196,7 @@ class MemberCreateTest extends TestCase
         yield 'a former member' => [['type' => Affiliation::FORMER], 'type'];
         yield 'an applicant' => [['type' => Affiliation::APPLICANT], 'type'];
         yield 'a short login' => [['login' => 'jan'], 'login'];
-        yield 'a login with an accent' => [['login' => 'jánnový'], 'login', 'Uživatelské jméno smí mít jen malá písmena bez diakritiky a číslice a začíná písmenem.'];
+        yield 'a login with an accent' => [['login' => 'jánnový'], 'login', 'Přihlašovací jméno smí mít jen malá písmena bez diakritiky a číslice a začíná písmenem.'];
         yield 'a short password' => [['password' => 'kratke', 'password_confirmation' => 'kratke'], 'password'];
         yield 'a weak password' => [['password' => 'tajneheslo', 'password_confirmation' => 'tajneheslo'], 'password', 'Heslo je příliš slabé. Přidejte číslice, velká písmena nebo jiné znaky.'];
         yield 'passwords that differ' => [['password_confirmation' => 'jine-heslo'], 'password', 'Hesla se neshodují.'];

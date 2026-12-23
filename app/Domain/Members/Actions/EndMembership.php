@@ -36,7 +36,7 @@ final readonly class EndMembership
             [$member, $affiliation] = $this->membership->handle($affiliation);
 
             if ($affiliation->isApplicant() || $affiliation->isFormer()) {
-                throw new Conflict((string) __('memberships.messages.not_member'));
+                throw new Conflict((string) __($affiliation->isCustomer() ? 'memberships.messages.relation_over' : 'memberships.messages.not_member'));
             }
 
             $today = CarbonImmutable::today();

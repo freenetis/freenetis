@@ -61,7 +61,7 @@ final class UserFields
         $shortest = $settings->int('security_password_length');
         $level = max(1, min(4, (int) $settings->string('security_password_level')));
 
-        return Field::password('password')->texts('users.password')->span(Span::Full)->strength($level)
+        return Field::password('password')->texts('users.password')->help((string) __('users.password_help', ['count' => $shortest]))->span(Span::Full)->strength($level)
             ->rules(['required', 'string', 'min:'.$shortest, 'max:'.self::LONGEST_PASSWORD, new StrongPassword($shortest, $level), 'confirmed']);
     }
 

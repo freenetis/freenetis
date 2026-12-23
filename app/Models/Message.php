@@ -35,6 +35,8 @@ class Message extends Model
 
     public const int FORMER_MEMBER = 19;
 
+    public const int BIG_DEBTOR = 20;
+
     protected $table = 'messages';
 
     /** @var list<string> */

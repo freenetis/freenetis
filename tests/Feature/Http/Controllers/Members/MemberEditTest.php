@@ -97,7 +97,7 @@ class MemberEditTest extends TestCase
             'the lock' => ['members.locked.edit', ['locked']],
             'who added them' => ['members.user_id.edit', ['user_id']],
             'the comment' => ['members.comment.edit', ['comment']],
-            'the address' => ['members.address.edit', ['town_id', 'street_id', 'street_number', 'country_id', 'gps', 'domicile_use']],
+            'the address' => ['members.address.edit', ['point_name', 'town_id', 'street_id', 'street_number', 'country_id', 'gps', 'domicile_use']],
         ];
     }
 

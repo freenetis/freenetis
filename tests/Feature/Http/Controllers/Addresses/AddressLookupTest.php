@@ -10,6 +10,7 @@ use App\Domain\Addresses\PlaceOffer;
 use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\ContractSchema;
 use Tests\Support\MakesAddresses;
@@ -86,7 +87,11 @@ class AddressLookupTest extends TestCase
             ['Radnice (Horní náměstí 367/5, Slavičín, 76321)', 'ours'],
             ['Horní náměstí 367/5, Slavičín, 76321', 'register'],
         ], array_map(static fn (mixed $found): array => [data_get($found, 'label'), data_get($found, 'source')], (array) $answer->json('data')));
-        $this->assertSame($answer->json('data.0.values'), $answer->json('data.1.values'));
+        $answer->assertJsonPath('data.0.values.point_name.value', 'Radnice')->assertJsonPath('data.1.values.point_name.value', null);
+        $this->assertSame(
+            Arr::except((array) $answer->json('data.0.values'), 'point_name'),
+            Arr::except((array) $answer->json('data.1.values'), 'point_name'),
+        );
         $answer->assertJsonPath('data.1.values.town_id', ['value' => $point->town_id, 'label' => 'Slavičín, 76321'])
             ->assertJsonPath('data.1.values.gps.value', '49.088, 17.8735')
             ->assertJsonPath('meta.notice', null);

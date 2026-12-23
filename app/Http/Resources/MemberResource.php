@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Contacts\ReachedBy;
 use App\Http\Resources\Concerns\DescribesArchive;
 use App\Http\Resources\Concerns\ListsActions;
 use App\Models\Affiliation;
+use App\Models\Contact;
 use App\Models\Member;
 use App\Models\Operator;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,6 +37,24 @@ final class MemberResource extends JsonResource
 
     /** @var array<int, list<string>> */
     private array $affiliationActions = [];
+
+    private ?ReachedBy $reached = null;
+
+    private ?CarbonInterface $lastChange = null;
+
+    public function reachedBy(ReachedBy $reached): self
+    {
+        $this->reached = $reached;
+
+        return $this;
+    }
+
+    public function lastChangedAt(?CarbonInterface $at): self
+    {
+        $this->lastChange = $at;
+
+        return $this;
+    }
 
     /** @param  array<int, list<string>>  $actions  the affiliation => the names of what may be done with it */
     public function withAffiliationActions(array $actions): self
@@ -88,6 +109,8 @@ final class MemberResource extends JsonResource
             'is_former' => $this->isFormer(),
             'locked' => $this->locked,
             'archived' => $this->archived($this->resource, $request),
+            'last_changed_at' => $this->moment($this->lastChange),
+            'contacts' => $this->contacts(),
             'affiliations' => $this->rankedAffiliations()->map(fn (Affiliation $affiliation): AffiliationResource => AffiliationResource::make($affiliation)
                 ->numbered($this->numbersMembers)
                 ->among($this->operators)
@@ -142,6 +165,18 @@ final class MemberResource extends JsonResource
                     ? UserResource::make($this->user)
                     : null,
             ),
+        ];
+    }
+
+    /** @return array{phone: ContactResource|null, email: ContactResource|null, others: int} */
+    private function contacts(): array
+    {
+        $contact = static fn (?Contact $one): ?ContactResource => $one instanceof Contact ? ContactResource::make($one) : null;
+
+        return [
+            'phone' => $contact($this->reached?->phone),
+            'email' => $contact($this->reached?->email),
+            'others' => $this->reached->others ?? 0,
         ];
     }
 

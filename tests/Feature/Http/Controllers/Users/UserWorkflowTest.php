@@ -6,6 +6,7 @@ namespace Tests\Feature\Http\Controllers\Users;
 
 use App\Domain\Auth\Actions\EndSessions;
 use App\Domain\Users\Queries\WhatHoldsUsers;
+use App\Models\Account;
 use App\Models\Activity;
 use App\Models\Comment;
 use App\Models\CommentsThread;
@@ -489,6 +490,21 @@ class UserWorkflowTest extends TestCase
         ContractSchema::assertMatches('app/userComments', (string) $comments->getContent());
     }
 
+    public function test_what_a_comment_is_about_is_opened_by_who_may(): void
+    {
+        $user = $this->subject();
+        $member = Member::factory()->createOne();
+        $thread = CommentsThread::factory()->createOne(['type' => 'account']);
+        Account::factory()->createOne(['member_id' => $member->id, 'comments_thread_id' => $thread->id]);
+        Comment::factory()->createOne(['user_id' => $user->id, 'comments_thread_id' => $thread->id]);
+        $uri = "/app/v1/users/{$user->id}/comments";
+
+        $this->asReader('users.view');
+        $this->getJson($uri)->assertOk()->assertJsonPath('data.0.member_id', null);
+        $this->asReader('users.view', 'members.view');
+        $this->getJson($uri)->assertOk()->assertJsonPath('data.0.member_id', $member->id);
+    }
+
     public function test_the_history_tells_what_changed_and_conceals_the_passwords(): void
     {
         $user = $this->subject(['name' => 'Jana']);
@@ -603,7 +619,10 @@ class UserWorkflowTest extends TestCase
 
         $worker = $this->subject();
         app(Tenancy::class)->within(Tenant::factory()->createOne(['slug' => 'firma']), fn (): User => $this->grant($worker, 'members.view'));
-        $this->deleteJson("/app/v1/users/{$worker->id}")->assertConflict();
+        $this->deleteJson("/app/v1/users/{$worker->id}")->assertForbidden();
+        $both = $this->userWith('users.view', 'users.delete', 'users.view_archived', 'users.restore');
+        app(Tenancy::class)->within(Tenant::query()->where('slug', 'firma')->sole(), fn (): User => $this->grant($both, 'members.view'));
+        $this->actingAs($both)->deleteJson("/app/v1/users/{$worker->id}")->assertConflict();
 
         $orphan = $this->subject();
         $orphan->delete();

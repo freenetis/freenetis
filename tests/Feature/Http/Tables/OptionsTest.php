@@ -28,13 +28,13 @@ class OptionsTest extends TestCase
     {
         app()->setLocale('cs');
         $this->assertSame(
-            [['value' => 1, 'label' => 'hlavní'], ['value' => 2, 'label' => 'další']],
+            [['value' => 1, 'label' => 'Hlavní'], ['value' => 2, 'label' => 'Vedlejší']],
             Options::from(UserKind::class),
         );
 
         app()->setLocale('en');
         $this->assertSame(
-            [['value' => 1, 'label' => 'main'], ['value' => 2, 'label' => 'other']],
+            [['value' => 1, 'label' => 'Main'], ['value' => 2, 'label' => 'Collateral']],
             Options::from(UserKind::class),
         );
     }

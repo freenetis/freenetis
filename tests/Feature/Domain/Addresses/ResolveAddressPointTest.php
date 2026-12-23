@@ -187,13 +187,77 @@ class ResolveAddressPointTest extends TestCase
         $this->assertSame(1, DB::table('pg_locks')->where('locktype', 'advisory')->whereRaw('pid = pg_backend_pid()')->count());
     }
 
+    public function test_a_name_told_is_given_to_the_point_the_record_has(): void
+    {
+        $held = $this->point(name: 'Kovárna');
+
+        $this->assertSame($held->id, $this->resolve($this->asking($held, name: 'Stará kovárna'), $held)->id);
+        $this->assertSame('Stará kovárna', $held->refresh()->name);
+
+        $this->assertSame($held->id, $this->resolve($this->asking($held, name: ''), $held)->id);
+        $this->assertNull($held->refresh()->name);
+    }
+
+    public function test_a_name_told_finds_the_point_of_that_name_among_others_of_the_address(): void
+    {
+        $this->point(place: new Coordinates(49.1, 17.9));
+        $named = $this->point(name: 'Kovárna');
+
+        $this->assertSame($named->id, $this->resolve($this->asking($named, name: 'Kovárna'))->id);
+        $this->assertDatabaseCount('address_points', 2);
+    }
+
+    public function test_a_point_named_by_others_keeps_its_name_and_another_is_created(): void
+    {
+        $theirs = $this->point(name: 'Kovárna');
+        $resolved = $this->resolve($this->asking($theirs, name: 'Sklad'));
+
+        $this->assertNotSame($theirs->id, $resolved->id);
+        $this->assertSame(['Kovárna', 'Sklad'], [$theirs->refresh()->name, $resolved->name]);
+    }
+
+    public function test_an_empty_name_takes_none_off_a_point_of_others(): void
+    {
+        $theirs = $this->point(name: 'Kovárna');
+
+        $this->assertSame($theirs->id, $this->resolve($this->asking($theirs, name: ''))->id);
+        $this->assertSame('Kovárna', $theirs->refresh()->name);
+    }
+
+    public function test_a_complete_point_without_a_name_gets_the_one_told(): void
+    {
+        $bare = $this->point();
+
+        $this->assertSame($bare->id, $this->resolve($this->asking($bare, name: 'Kovárna'))->id);
+        $this->assertSame('Kovárna', $bare->refresh()->name);
+    }
+
+    public function test_another_address_of_the_record_never_loses_its_name(): void
+    {
+        $address = $this->point(name: 'Vysílač');
+        $domicile = fn (string $name): AddressPoint => app(ResolveAddressPoint::class)->handle($this->asking($address, name: $name), null, $address);
+
+        $this->assertSame($address->id, $domicile('')->id);
+        $this->assertNotSame($address->id, $domicile('Chata')->id);
+        $this->assertSame('Vysílač', $address->refresh()->name);
+    }
+
+    public function test_the_point_of_no_name_at_the_address_is_picked_before_a_name_is_erased(): void
+    {
+        $held = $this->point(name: 'Vysílač');
+        $unnamed = $this->point();
+
+        $this->assertSame($unnamed->id, $this->resolve($this->asking($held, name: ''), $held)->id);
+        $this->assertSame('Vysílač', $held->refresh()->name);
+    }
+
     private function resolve(AddressInput $address, ?AddressPoint $current = null): AddressPoint
     {
         return app(ResolveAddressPoint::class)->handle($address, $current);
     }
 
-    private function asking(AddressPoint $point, ?Coordinates $place = null): AddressInput
+    private function asking(AddressPoint $point, ?Coordinates $place = null, ?string $name = null): AddressInput
     {
-        return new AddressInput((int) $point->country_id, (int) $point->town_id, $point->street_id, $point->street_number, $place);
+        return new AddressInput((int) $point->country_id, (int) $point->town_id, $point->street_id, $point->street_number, $place, $name);
     }
 }

@@ -48,13 +48,13 @@ class AddressLookupTest extends TestCase
 
     public function test_a_town_is_found_by_its_name_quarter_and_post_code_without_accents(): void
     {
-        $bylnice = $this->town('Brumov-Bylnice', '76331', 'Bylnice');
+        $vetrov = $this->town('Lhota-Větrov', '99901', 'Větrov');
         $this->town('Slavičín', '76321');
         $reader = $this->actingAs($this->userWith(...self::FILLS));
 
-        foreach (['bylnice', '76331', 'brumov bylnice', 'Brumov-Bylnice - Bylnice, 76331'] as $search) {
+        foreach (['vetrov', '99901', 'lhota vetrov', 'Lhota-Větrov - Větrov, 99901'] as $search) {
             $answer = $reader->getJson('/app/v1/towns/options?search='.urlencode($search))->assertOk()
-                ->assertExactJson([['value' => $bylnice->id, 'label' => 'Brumov-Bylnice - Bylnice, 76331']]);
+                ->assertExactJson([['value' => $vetrov->id, 'label' => 'Lhota-Větrov - Větrov, 99901']]);
             ContractSchema::assertMatches('app/fieldOptions', (string) $answer->getContent());
         }
 

@@ -81,36 +81,55 @@ push:
 # A version tag X.Y.Z publishes :X.Y.Z, :X.Y and :latest to the project's
 # registry. Only the newest release line is tagged from this file (1.1.x has
 # its own CI), so :latest always follows the newest version.
+# A pre-release tag X.Y.Z_alphaN (or _betaN, _rcN) publishes :X.Y.Z-alphaN
+# and :X.Y-alpha (-beta, -rc), never :latest.
+#
+# The script below sets RELEASE_TAGS from the commit tag (empty without one).
+.release-tags-script: &release-tags-script
+  - |
+    case $CI_COMMIT_TAG in
+      "")
+        RELEASE_TAGS=""
+        ;;
+      *_*)
+        version=${CI_COMMIT_TAG%%_*}
+        pre=${CI_COMMIT_TAG#*_}
+        stage=$(echo "$pre" | sed 's/[0-9]*$//')
+        RELEASE_TAGS="$version-$pre ${version%.*}-$stage"
+        ;;
+      *)
+        RELEASE_TAGS="$CI_COMMIT_TAG ${CI_COMMIT_TAG%.*} latest"
+        ;;
+    esac
+    echo "Image tags: $RELEASE_TAGS"
+
 release:
   stage: deploy
   rules:
-  - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/
+  - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+(_(alpha|beta|rc)[0-9]+)?$/
   script:
+  - *release-tags-script
   - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
   - docker pull $IMAGE_COMMIT
-  - for tag in $CI_COMMIT_TAG ${CI_COMMIT_TAG%.*} latest; do
+  - for tag in $RELEASE_TAGS; do
       docker tag $IMAGE_COMMIT $CI_REGISTRY_IMAGE:$tag;
       docker push $CI_REGISTRY_IMAGE:$tag;
     done
 
-# Docker Hub: a version tag X.Y.Z publishes :X.Y.Z, :X.Y and :latest,
-# develop publishes :develop.
+# Docker Hub: the same tags as the release job, develop publishes :develop.
 dockerhub:
   stage: deploy
   rules:
   - if: $DOCKERHUB_USERNAME == null || $DOCKERHUB_TOKEN == null || $DOCKERHUB_USERNAME == "" || $DOCKERHUB_TOKEN == ""
     when: never
-  - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/
-    variables:
-      DOCKERHUB_TAGS: $CI_COMMIT_TAG latest
+  - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+(_(alpha|beta|rc)[0-9]+)?$/
   - if: $CI_COMMIT_BRANCH == "develop"
-    variables:
-      DOCKERHUB_TAGS: develop
   script:
+  - *release-tags-script
+  - DOCKERHUB_TAGS=${RELEASE_TAGS:-develop}
   - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
   - docker pull $IMAGE_COMMIT
   - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-  - if [ -n "$CI_COMMIT_TAG" ]; then DOCKERHUB_TAGS="$DOCKERHUB_TAGS ${CI_COMMIT_TAG%.*}"; fi
   - for tag in $DOCKERHUB_TAGS; do
       docker tag $IMAGE_COMMIT $DOCKERHUB_REPOSITORY:$tag;
       docker push $DOCKERHUB_REPOSITORY:$tag;
